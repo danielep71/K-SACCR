@@ -97,6 +97,17 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Specify the COREP C 34 sheets that K-SACCR fills (#666, first of three parts).
+  `docs/corep/c34-layout.json` records, from the EBA reporting framework 4.2 annotated table layouts
+  (named with their SHA-256), the rows, columns and datapoint IDs of C 34.02.a and C 34.02.b (both
+  z-axes), C 34.03 (SA-CCR and simplified SA-CCR), C 34.06 and C 34.10. `docs/corep/c34-mapping.json`
+  classifies each of their 816 reportable cells: 212 FILLED from the run's CRR results, 218 NOT_YET
+  (simplified SA-CCR, #850; original exposure method, #851) and 386 NOT_FILLED with the reason
+  (risk-weighted amounts, IMM, SFTs, the SA/IRB split, the output floor, initial margin and default
+  funds). `docs/corep/C34.md` defines each filled cell and lists the decisions to confirm;
+  `tools/corep.py` checks the two files and computes the filled cells, with its tests. No workbook,
+  VBA or calculation change.
+
 - Check the counterparty input in every run (#831, second part). **Run SA-CCR** and **Validate
   inputs** check the Counterparties sheet with the rules of the CSV contract and write each finding
   to Checks: `CP-ID`, `CP-ID-DUPLICATE`, `CP-NAME`, `CP-CATEGORY`, `CP-INTRAGROUP`, `CP-LIMIT`,
