@@ -113,8 +113,15 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 197               'Cases in a complete run
-        Private Const CHECKS      As Long = 345               'Checks in a complete run
+        Private Const CASES       As Long = 201               'Cases in a complete run
+        Private Const CHECKS      As Long = 366               'Checks in a complete run
+        Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
+
+'------------------------------------------------------------------------------
+' MODULE STATE
+'------------------------------------------------------------------------------
+        Private mSavedCpty        As Variant                  'Counterparties rows before the counterparty cases
+        Private mCptySaved        As Boolean                  'mSavedCpty holds rows to restore
 
 
 '
@@ -146,6 +153,7 @@ Public Sub RunInputValidationTests()
     Dim TextFields    As Variant    'Trades column and field name, in pairs
     Dim f             As Long       'Index of a column in TextFields
     Dim SavedFormat   As String     'Number format of a cell a case changes
+    Dim EadUnlinked   As Double     'Total EAD with no counterparty input (#831)
 
 '------------------------------------------------------------------------------
 ' RUN CASES
@@ -237,6 +245,74 @@ Public Sub RunInputValidationTests()
         AddSwap "T1"
         TEST_CaseRunner.SetInputCell SH_NS, 2, NS_ID, "NS1"
         ExpectStatus "INVALID: 1 input error(s)"
+
+    'Counterparty input (#831): an empty Counterparties sheet gives no line;
+    'every invalid field of a row is an ERROR and a netting set naming an
+    'unknown counterparty a WARNING, but no figure, status or run class
+    'changes, in a run and in Validate inputs.
+        SaveCounterparties
+        StartCase "counterparties-empty", "N"
+        ClearCounterparties
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        EadUnlinked = CORE_Engine.TotalEAD("CRR")
+        TEST_CaseRunner.ExpectTrue "no-counterparty-lines", _
+                                   ChecksCodeCount("", "CP-") + ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
+                                   "an empty Counterparties sheet gave Checks lines", "illustrative"
+
+        StartCase "counterparty-invalid-rows", "N"
+        ClearCounterparties
+        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 100, "K5ACCR0ALPHA0BANK057", "", "GB")
+        SetCounterparty 2, Array("cp-a", "Bank A again", "", "", "", "", "", "")
+        SetCounterparty 3, Array("CP-B", "", "BANKS", "Maybe", -5, "K5ACCR0ALPHA0BANK058", "", "gbr")
+        SetCounterparty 4, Array("", "No ID", "", "", "", "", "", "")
+        SetCounterparty 5, Array("CP|X", "Bad ID", "", "", "", "", "", "")
+        SetCounterparty 6, Array("CP-C", "Limit as text", "", "", "abc", "", "", "")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "cp-a"
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectChecksCode "id", SEV_ERROR, DIAG_CP_ID, "illustrative", "Counterparty ID"
+        TEST_CaseRunner.ExpectChecksCode "id-duplicate", SEV_ERROR, DIAG_CP_DUP_ID, "illustrative", "Counterparty ID"
+        TEST_CaseRunner.ExpectChecksCode "name", SEV_ERROR, DIAG_CP_NAME, "illustrative", "Counterparty name"
+        TEST_CaseRunner.ExpectChecksCode "category", SEV_ERROR, DIAG_CP_CATEGORY, "illustrative", "Report category"
+        TEST_CaseRunner.ExpectChecksCode "intragroup", SEV_ERROR, DIAG_CP_INTRAGROUP, "illustrative", "Intragroup"
+        TEST_CaseRunner.ExpectChecksCode "limit", SEV_ERROR, DIAG_CP_LIMIT, "illustrative", "Internal EAD limit"
+        TEST_CaseRunner.ExpectChecksCode "lei", SEV_ERROR, DIAG_CP_LEI, "illustrative", "LEI"
+        TEST_CaseRunner.ExpectChecksCode "country", SEV_ERROR, DIAG_CP_COUNTRY, "illustrative", "Country"
+        TEST_CaseRunner.ExpectTrue "known-id-any-case", ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
+                                   "cp-a was not found as CP-A", "illustrative"
+        TEST_CaseRunner.ExpectTrue "ead-unchanged", Abs(CORE_Engine.TotalEAD("CRR") - EadUnlinked) < 0.000001, _
+                                   "EAD " & CORE_Engine.TotalEAD("CRR") & ", without counterparties " & EadUnlinked, _
+                                   "illustrative"
+        ExpectRunClass RUN_REGULATORY
+        CORE_Engine.Calculate False
+        TEST_CaseRunner.ExpectChecksCode "validate-only", SEV_ERROR, DIAG_CP_NAME, "illustrative", "Counterparty name"
+
+        StartCase "counterparty-unknown-id", "N"
+        ClearCounterparties
+        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", "", "", "", "")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-NONE"
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectChecksCode "unknown-id", SEV_WARN, DIAG_NS_CPTY_UNKNOWN, "illustrative", "Counterparty ID"
+        TEST_CaseRunner.ExpectTrue "no-counterparty-errors", ChecksCodeCount(SEV_ERROR, "CP-") = 0, _
+                                   "a valid Counterparties row gave an ERROR", "illustrative"
+        TEST_CaseRunner.ExpectTrue "ead-unchanged", Abs(CORE_Engine.TotalEAD("CRR") - EadUnlinked) < 0.000001, _
+                                   "EAD " & CORE_Engine.TotalEAD("CRR") & ", without counterparties " & EadUnlinked, _
+                                   "illustrative"
+
+        StartCase "counterparty-valid-rows", "N"
+        ClearCounterparties
+        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 0, "K5ACCR0ALPHA0BANK057", "", "GB")
+        SetCounterparty 2, Array("CP-G", "Group bank", "BANK", "Y", "", "", "", "IT")
+        SetCounterparty 3, Array("CP-S", "Treasury", "", "", "", "", "NAT-0001", "")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-S"
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectTrue "no-counterparty-lines", _
+                                   ChecksCodeCount("", "CP-") + ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
+                                   "valid counterparty rows gave Checks lines", "illustrative"
+        RestoreCounterparties
 
     'Excel error values are invalid, never blank.
         StartCase "trade-error-value-mtm", "N"
@@ -1520,6 +1596,7 @@ Public Sub RunInputValidationTests()
         Exit Sub
 
 Failed:
+        RestoreCounterparties
         TEST_CaseRunner.EndSuite "unexpected error " & Err.Number & ": " & Err.Description
 
 End Sub
@@ -2319,3 +2396,151 @@ Private Sub ExpectStatus( _
         TEST_CaseRunner.ExpectText "status", "", "netting_set_status", ExpectedStatus, "illustrative"
 
 End Sub
+
+
+Private Sub SaveCounterparties()
+'
+'==============================================================================
+'                              SaveCounterparties
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Keep the formulas of the first CPTY_ROWS rows of Counterparties before
+'   the counterparty cases change them (#831), for RestoreCounterparties.
+'
+' UPDATED
+'   2026-11-28
+'==============================================================================
+'
+        mSavedCpty = CounterpartyRows().Formula
+        mCptySaved = True
+
+End Sub
+
+
+Private Sub RestoreCounterparties()
+'
+'==============================================================================
+'                            RestoreCounterparties
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Put back the Counterparties rows kept by SaveCounterparties, once; a
+'   restore without a save does nothing.
+'
+' UPDATED
+'   2026-11-28
+'==============================================================================
+'
+        If Not mCptySaved Then Exit Sub
+        CounterpartyRows().Formula = mSavedCpty
+        mCptySaved = False
+
+End Sub
+
+
+Private Sub ClearCounterparties()
+'
+'==============================================================================
+'                             ClearCounterparties
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Empty the first CPTY_ROWS rows of Counterparties for a case (#831).
+'
+' UPDATED
+'   2026-11-28
+'==============================================================================
+'
+        CounterpartyRows().ClearContents
+
+End Sub
+
+
+Private Sub SetCounterparty( _
+    ByVal DataRow As Long, _
+    ByVal Fields As Variant)
+'
+'==============================================================================
+'                               SetCounterparty
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write one Counterparties row (#831): Fields holds the ID, name,
+'   category, intragroup, limit, LEI, national code and country; "" leaves
+'   a field blank.
+'
+' UPDATED
+'   2026-11-28
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim f   As Long    'Index into Fields
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
+        For f = 0 To UBound(Fields)
+            If VarType(Fields(f)) = vbString And Len(Fields(f)) = 0 Then
+                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, f + 1, Empty
+            Else
+                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, f + 1, Fields(f)
+            End If
+        Next f
+
+End Sub
+
+
+Private Function CounterpartyRows() As Range
+'
+'==============================================================================
+'                               CounterpartyRows
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The first CPTY_ROWS data rows of the Counterparties table (#831).
+'
+' UPDATED
+'   2026-11-28
+'==============================================================================
+'
+        Set CounterpartyRows = TableRange(GetSheet(SH_CPTY), TableFirstRow(SH_CPTY), 1, _
+                                          TableFirstRow(SH_CPTY) + CPTY_ROWS - 1, CP_NCOLS)
+
+End Function
+
+
+Private Function ChecksCodeCount( _
+    ByVal Severity As String, _
+    ByVal CodePrefix As String) _
+    As Long
+'
+'==============================================================================
+'                               ChecksCodeCount
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Count the Checks lines whose code starts with CodePrefix, of Severity,
+'   or of any severity when Severity is "" (#831).
+'
+' UPDATED
+'   2026-11-28
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet   As Worksheet    'Checks
+    Dim r       As Long         'Data row
+
+'------------------------------------------------------------------------------
+' COUNT
+'------------------------------------------------------------------------------
+        Set Sheet = GetSheet(SH_CHECKS)
+        For r = OutputFirstRow(SH_CHECKS) To UsedLastRow(Sheet)
+            If Left$(SafeStr(TableCell(Sheet, r, CK_CODE_COL).Value2), Len(CodePrefix)) = CodePrefix Then
+                If Len(Severity) = 0 Or SafeStr(TableCell(Sheet, r, 1).Value2) = Severity Then
+                    ChecksCodeCount = ChecksCodeCount + 1
+                End If
+            End If
+        Next r
+
+End Function

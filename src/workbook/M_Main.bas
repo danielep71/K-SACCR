@@ -928,43 +928,60 @@ Public Function ResultsStatusText( _
     ByVal StoredInputs As Variant, _
     ByVal NettingSetRows As Range, _
     ByVal TradeRows As Range, _
-    ByVal ParamRows As Range) _
+    ByVal ParamRows As Range, _
+    Optional ByVal CounterpartyRows As Range = Nothing) _
     As String
 '
 '==============================================================================
 '                              ResultsStatusText
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Worksheet function for the status cell in Results C5 (#36):
-'     =ResultsStatusText(SACCR_RunInputs, NettingSets!$C:$T, Trades!$C:$AC,
-'                        Params!$1:$1048576)
+'   Worksheet function for the status cell in Results C5 (#36), and the
+'   Dashboard's:
+'     =ResultsStatusText(SACCR_RunInputs, NettingSets!$C:$U, Trades!$C:$AC,
+'                        Params!$1:$1048576, Counterparties!$C:$K)
+'
+' WHY THIS EXISTS
 '   Its arguments are what Excel watches: a run changes the hidden name
 '   SACCR_RunInputs and an edit changes an input range, and either makes
-'   Excel recalculate the cell. Params is watched whole, because its tables
-'   are located through workbook names and can move (#152). A formula
-'   never clears Excel's undo history, as a macro writing to the sheet
-'   would.
+'   Excel recalculate the cell. Params is watched whole, because its
+'   tables are located through workbook names and can move (#152). A
+'   formula never clears Excel's undo history, as a macro writing to the
+'   sheet would.
 '
 ' INPUTS
-'   StoredInputs: the value of SACCR_RunInputs.
-'   NettingSetRows, TradeRows, ParamRows: the input ranges, only so that
-'   Excel recalculates; the fingerprint is computed from the sheets as the
-'   engine reads them.
+'   StoredInputs
+'     The value of SACCR_RunInputs
+'
+'   NettingSetRows, TradeRows, ParamRows, CounterpartyRows
+'     The input ranges, only so that Excel recalculates; the fingerprint is
+'     computed from the sheets as the engine reads them. CounterpartyRows
+'     (#831) is optional, so that a formula written before it still works
 '
 ' RETURNS
 '   "Inputs unchanged since the last run (inputs XXXXXXXX); outputs are
 '   checked when evidence is exported", "OUT OF DATE - inputs changed
 '   since the last run; press Run SA-CCR." or "No results: press Run
-'   SA-CCR." The cell checks the inputs only: an edited output cell is
-'   reported by ResultsStatus() and refused by the evidence export (#315).
+'   SA-CCR."
+'
+' BEHAVIOR
+'   - Compares the stored fingerprint with CORE_Engine.InputFingerprint
+'   - Checks the inputs only: an edited output cell is reported by
+'     ResultsStatus() and refused by the evidence export (#315)
 '
 ' ERROR POLICY
 '   Returns "Status unavailable: " and the reason instead of raising, for
 '   example when a Params workbook name is missing (#152): a worksheet
 '   function must not interrupt Excel.
 '
+' DEPENDENCIES
+'   CORE_Engine.InputFingerprint, SafeStr (CORE_Util)
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-22
+'   2026-11-28
 '==============================================================================
 '
 
@@ -1008,7 +1025,8 @@ Public Function ReconciliationStatusText( _
     ByVal BankRows As Range, _
     ByVal NettingSetRows As Range, _
     ByVal TradeRows As Range, _
-    ByVal ParamRows As Range) _
+    ByVal ParamRows As Range, _
+    Optional ByVal CounterpartyRows As Range = Nothing) _
     As String
 '
 '==============================================================================
@@ -1017,24 +1035,43 @@ Public Function ReconciliationStatusText( _
 ' PURPOSE
 '   Worksheet function for the status cell in Reconciliation C5 (#45):
 '     =ReconciliationStatusText(SACCR_ReconInputs, SACCR_RunInputs,
-'        BankNettingSets!$1:$1048576, NettingSets!$C:$T, Trades!$C:$AC,
-'        Params!$1:$1048576)
+'        BankNettingSets!$1:$1048576, NettingSets!$C:$U, Trades!$C:$AC,
+'        Params!$1:$1048576, Counterparties!$C:$K)
+'
+' WHY THIS EXISTS
 '   As ResultsStatusText: a run changes the hidden names and an edit
 '   changes a watched range, and either makes Excel recalculate the cell.
 '   BankNettingSets is watched whole, because its settings and table are
 '   located through workbook names.
 '
 ' INPUTS
-'   StoredRecon: the value of SACCR_ReconInputs; StoredRun: the value of
-'   SACCR_RunInputs.
-'   BankRows, NettingSetRows, TradeRows, ParamRows: the watched ranges,
-'   only so that Excel recalculates.
+'   StoredRecon
+'     The value of SACCR_ReconInputs
+'
+'   StoredRun
+'     The value of SACCR_RunInputs
+'
+'   BankRows, NettingSetRows, TradeRows, ParamRows, CounterpartyRows
+'     The watched ranges, only so that Excel recalculates; CounterpartyRows
+'     (#831) is optional
 '
 ' RETURNS
 '   As ReconStatus.
 '
+' BEHAVIOR
+'   - Delegates to ReconStatus for the netting-set reconciliation
+'
+' ERROR POLICY
+'   As ReconStatus: a status that cannot be computed is returned as text
+'
+' DEPENDENCIES
+'   ReconStatus
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-22
+'   2026-11-28
 '==============================================================================
 '
         ReconciliationStatusText = ReconStatus(RECON_NS, StoredRecon, StoredRun)
@@ -1048,7 +1085,8 @@ Public Function TradeReconciliationStatusText( _
     ByVal BankRows As Range, _
     ByVal NettingSetRows As Range, _
     ByVal TradeRows As Range, _
-    ByVal ParamRows As Range) _
+    ByVal ParamRows As Range, _
+    Optional ByVal CounterpartyRows As Range = Nothing) _
     As String
 '
 '==============================================================================
@@ -1058,18 +1096,36 @@ Public Function TradeReconciliationStatusText( _
 '   Worksheet function for the status cell in TradeReconciliation C5
 '   (#45), as ReconciliationStatusText:
 '     =TradeReconciliationStatusText(SACCR_TradeReconInputs,
-'        SACCR_RunInputs, BankTrades!$1:$1048576, NettingSets!$C:$T,
-'        Trades!$C:$AC, Params!$1:$1048576)
+'        SACCR_RunInputs, BankTrades!$1:$1048576, NettingSets!$C:$U,
+'        Trades!$C:$AC, Params!$1:$1048576, Counterparties!$C:$K)
+'
+' WHY THIS EXISTS
+'   As ReconciliationStatusText, for the trade reconciliation.
 '
 ' INPUTS
-'   StoredRecon: the value of SACCR_TradeReconInputs; the others as
-'   ReconciliationStatusText, with BankTrades as BankRows.
+'   StoredRecon
+'     The value of SACCR_TradeReconInputs
+'
+'   StoredRun, the ranges
+'     As ReconciliationStatusText, with BankTrades as BankRows
 '
 ' RETURNS
 '   As ReconStatus.
 '
+' BEHAVIOR
+'   - Delegates to ReconStatus for the trade reconciliation
+'
+' ERROR POLICY
+'   As ReconStatus: a status that cannot be computed is returned as text
+'
+' DEPENDENCIES
+'   ReconStatus
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-22
+'   2026-11-28
 '==============================================================================
 '
         TradeReconciliationStatusText = ReconStatus(RECON_TR, StoredRecon, StoredRun)

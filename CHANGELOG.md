@@ -97,6 +97,19 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Check the counterparty input in every run (#831, second part). **Run SA-CCR** and **Validate
+  inputs** check the Counterparties sheet with the rules of the CSV contract and write each finding
+  to Checks: `CP-ID`, `CP-ID-DUPLICATE`, `CP-NAME`, `CP-CATEGORY`, `CP-INTRAGROUP`, `CP-LIMIT`,
+  `CP-LEI` (form and MOD 97-10 check digits) and `CP-COUNTRY` are ERROR lines, and a netting set
+  whose Counterparty ID is not on the sheet is a WARNING, `NS-COUNTERPARTY-UNKNOWN`. None of them
+  withholds an EAD or changes the run class, and an empty sheet gives no line. The Counterparties
+  sheet is now an input sheet of the run: its layout is checked as NettingSets' and Trades', and
+  its rows enter the input fingerprint and the status cells of Results, the Dashboard and both
+  reconciliations, so an edit there shows the results as out of date; the demonstration
+  portfolio's fingerprint changes again. The README sheet describes the sheet in step 3 and in
+  the sheet list. `TEST_InputValidation` checks every code, the empty sheet, a valid sheet, the
+  unchanged EAD and run class, and Validate inputs (201 cases, 366 checks). The released 1.3.0
+  user manual is not changed.
 - Describe the counterparties in a **Counterparties** sheet and link each netting set to one (#831,
   first part), as the owner decided on 2026-11-28. The sheet, after NettingSets, holds the
   counterparty ID and name (required), the report category (BANK, NBFI, CORPORATE, CCP or
