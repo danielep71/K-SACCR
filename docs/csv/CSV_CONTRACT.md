@@ -97,7 +97,7 @@ guessing what a column means.
 | NettingSets | 1 | The 17 columns from `netting_set_id` to `ccp_retains_variation_margin` (v1.1.0) |
 | NettingSets | 2 | Adds `counterparty_sector`, last (#674) |
 | NettingSets | 3 | Adds `counterparty_id`, last: the link to the Counterparties sheet (#831) |
-| Counterparties | 1 | The 8 columns from `counterparty_id` to `comment` (#831) |
+| Counterparties | 1 | The 9 columns from `counterparty_id` to `comment` (#831) |
 | Trades | 1 | The 28 columns (v1.1.0) |
 
 A file is read as an earlier version only when its header is exactly that
@@ -542,6 +542,19 @@ before they are replaced, every field but the limit is written as text, the
 limit as a number, and an error while writing puts the old rows back.
 **Clear** on the sheet empties it, after a confirmation. A netting set that
 names an ID the sheet does not hold is not a finding of either file.
+
+**Run SA-CCR** and **Validate inputs** check what is on the sheet, typed or
+loaded, with the rules of this contract, and write each finding to Checks with
+its code: `CP-ID` (a row without an ID, or an ID longer than 64 characters or
+holding `|` or `#`), `CP-ID-DUPLICATE`, `CP-NAME`, `CP-CATEGORY`,
+`CP-INTRAGROUP` (Y or N, as the engine reads a flag), `CP-LIMIT`, `CP-LEI` and
+`CP-COUNTRY` are **ERROR** lines, and a netting set whose `counterparty_id` is
+not on the sheet is a **WARNING** line, `NS-COUNTERPARTY-UNKNOWN`. None of them
+withholds an EAD or changes the run class, because no SA-CCR rule reads the
+counterparty input; an empty sheet gives no line. An Excel error value in a field, or in
+a netting set's Counterparty ID, is a finding, never a blank; a row with a comment only is not a
+counterparty and gives no line, as it does not enter the fingerprint either. The sheet is part of the
+input fingerprint, so an edit there shows the results as out of date.
 
 ## 🏦 The bank files
 

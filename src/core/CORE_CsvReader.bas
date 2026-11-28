@@ -3460,6 +3460,104 @@ Private Function LeiChecksumOk( _
 End Function
 
 
+Public Function IsValidLei( _
+    ByVal Value As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                         TELL WHETHER A TEXT IS AN LEI
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tells whether Value is an LEI (ISO 17442) as the CSV contract checks
+'   one (#831): 18 capital letters or digits, then 2 check digits that
+'   pass ISO 7064 MOD 97-10
+'
+' WHY THIS EXISTS
+'   The run checks the LEIs on the Counterparties sheet with the rule the
+'   CSV reader applies to a file, so that a typed and a loaded LEI are
+'   judged alike
+'
+' INPUTS
+'   Value
+'     The text to check, as entered; leading or trailing spaces fail
+'
+' RETURNS
+'   True for a well-formed LEI whose check digits pass; False otherwise
+'
+' BEHAVIOR
+'   - Checks the form (IsLeiForm), then the check digits (LeiChecksumOk)
+'
+' ERROR POLICY
+'   None: nothing it does can raise
+'
+' DEPENDENCIES
+'   IsLeiForm, LeiChecksumOk
+'
+' NOTES
+'   Whether the LEI is assigned to an entity is not checked
+'
+' UPDATED
+'   2026-11-28
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+    'The form first: the check digits are computed over a valid form only
+        If IsLeiForm(Value) Then
+            IsValidLei = LeiChecksumOk(Value)
+        End If
+
+End Function
+
+
+Public Function IsValidCountry( _
+    ByVal Value As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                      TELL WHETHER A TEXT IS A COUNTRY CODE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tells whether Value has the form of an ISO 3166-1 alpha-2 country
+'   code, two capital letters, as the CSV contract checks one (#831)
+'
+' WHY THIS EXISTS
+'   The run checks the countries on the Counterparties sheet with the rule
+'   the CSV reader applies to a file
+'
+' INPUTS
+'   Value
+'     The text to check, as entered
+'
+' RETURNS
+'   True for two ASCII capital letters; False otherwise
+'
+' BEHAVIOR
+'   - Checks the form only (IsCountryCode)
+'
+' ERROR POLICY
+'   None: nothing it does can raise
+'
+' DEPENDENCIES
+'   IsCountryCode
+'
+' NOTES
+'   The list of assigned codes is not checked
+'
+' UPDATED
+'   2026-11-28
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+    'Two capital letters
+        IsValidCountry = IsCountryCode(Value)
+
+End Function
+
+
 '
 '------------------------------------------------------------------------------
 '
