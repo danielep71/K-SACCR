@@ -160,6 +160,15 @@
               <button id="ksGoBankTrades" label="BankTrades" image="ksiBankTradesSmall" onAction="RibbonGoTo" supertip="A bank's own figures per trade leg."/>
               <button id="ksGoTradeReconciliation" label="TradeReconciliation" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Bank figures against TradeCalc."/>
               <button id="ksGoReconSummary" label="ReconSummary" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Sums, counts and the largest difference per measure, from the rows the reconciliation filters leave."/>
+              <menuSeparator id="ksGoSepReporting" title="Reporting"/>
+              <button id="ksGoCorepExposuresAll" label="C_34.02.a(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, all CCR exposures (COREP C 34.02, part a)."/>
+              <button id="ksGoCorepExposuresNoCCP" label="C_34.02.a(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, excluding exposures to CCPs (COREP C 34.02, part a)."/>
+              <button id="ksGoCorepMethodsAll" label="C_34.02.b(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="IMM, SFT methods and totals, all CCR exposures (COREP C 34.02, part b)."/>
+              <button id="ksGoCorepMethodsNoCCP" label="C_34.02.b(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="IMM, SFT methods and totals, excluding exposures to CCPs (COREP C 34.02, part b)."/>
+              <button id="ksGoCorepRiskSACCR" label="C_34.03(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="SA-CCR exposures by risk category (COREP C 34.03)."/>
+              <button id="ksGoCorepRiskSimplified" label="C_34.03(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="Simplified SA-CCR exposures by risk category (COREP C 34.03)."/>
+              <button id="ksGoCorepTopTwenty" label="C_34.06" image="ksiReportSmall" onAction="RibbonGoTo" supertip="The twenty largest counterparties by exposure value (COREP C 34.06)."/>
+              <button id="ksGoCorepCCPs" label="C_34.10" image="ksiReportSmall" onAction="RibbonGoTo" supertip="Exposures to CCPs (COREP C 34.10)."/>
               <menuSeparator id="ksGoSepReference" title="Reference and tests"/>
               <button id="ksGoTestCatalogue" label="TestCatalogue" image="ksiStagingSmall" onAction="RibbonGoTo" supertip="The reference tests read from Results and TradeCalc."/>
               <button id="ksGoFormulaTest" label="FormulaTest" image="ksiStagingSmall" onAction="RibbonGoTo" supertip="The worksheet functions against Excel's own formulas."/>

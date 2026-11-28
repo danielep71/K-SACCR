@@ -164,6 +164,14 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Reconciliation | `ksGoBankTrades` | BankTrades | `shBankTrades` |
 | Reconciliation | `ksGoTradeReconciliation` | TradeReconciliation | `shTradeReconciliation` |
 | Reconciliation | `ksGoReconSummary` | ReconSummary | `shReconSummary` |
+| Reporting | `ksGoCorepExposuresAll` | C_34.02.a(0001) | `shC3402aAll` |
+| Reporting | `ksGoCorepExposuresNoCCP` | C_34.02.a(0002) | `shC3402aNoCCP` |
+| Reporting | `ksGoCorepMethodsAll` | C_34.02.b(0001) | `shC3402bAll` |
+| Reporting | `ksGoCorepMethodsNoCCP` | C_34.02.b(0002) | `shC3402bNoCCP` |
+| Reporting | `ksGoCorepRiskSACCR` | C_34.03(0001) | `shC3403SACCR` |
+| Reporting | `ksGoCorepRiskSimplified` | C_34.03(0002) | `shC3403Simple` |
+| Reporting | `ksGoCorepTopTwenty` | C_34.06 | `shC3406` |
+| Reporting | `ksGoCorepCCPs` | C_34.10 | `shC3410` |
 | Reference and tests | `ksGoTestCatalogue` | TestCatalogue | `shTestCatalogue` |
 | Reference and tests | `ksGoFormulaTest` | FormulaTest | `shTests` |
 | Reference and tests | `ksGoBaselVsCRR` | Basel_vs_CRR | `shBaselVsCRR` |

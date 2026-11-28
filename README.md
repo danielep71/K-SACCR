@@ -504,6 +504,7 @@ the exposure value (select it to open it full size):
 | `BankNettingSets` · `Reconciliation` | A bank's own figures per netting set, and their comparison with Results |
 | `BankTrades` · `TradeReconciliation` | The same per trade leg, against TradeCalc |
 | `ReconSummary` | One row per measure of the two reconciliation sheets: rows shown, results, and over the rows compared (MATCH and DIFFERENCE) the sums of the bank's and the calculator's amounts, the sum and the largest of the absolute differences, following the filters |
+| `C_34.02.a(0001)` · `C_34.02.a(0002)` · `C_34.02.b(0001)` · `C_34.02.b(0002)` · `C_34.03(0001)` · `C_34.03(0002)` · `C_34.06` · `C_34.10` | The COREP C 34 templates laid out as the EBA lays them out, with their row and column codes: white cells for a run to fill, orange cells waiting for the issue they name (#850, #851), grey cells not filled with the reason in a note; empty until the run writes them (#666, [specification](docs/corep/C34.md)) |
 | `TestCatalogue` · `FormulaTest` | Reference-test catalogue; worksheet-function examples, with a seed, a range table and buttons to randomize their inputs reproducibly |
 | `Basel_vs_CRR` | The two regimes side by side |
 | `README` | In-workbook guide: conventions, methodology summary, worksheet functions and the reference card; the last tab |

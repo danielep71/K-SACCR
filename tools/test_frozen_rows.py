@@ -18,7 +18,9 @@ HEADER_HEIGHT = 63.75             # the column header of an output table
 HEADER_TOP = 110.1                # where the first table or column header starts
 GROUPS = {
     "no frozen header": (("Home", "Params", "NettingSets", "Trades", "Dashboard", "ReconSummary", "FormulaTest",
-                          "README"), 120.75),  # row 4 holds the bar's top block: four inputs since #831
+                          "README", "C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)",
+                          "C_34.03(0001)", "C_34.03(0002)", "C_34.06", "C_34.10"),
+                         120.75),  # row 4 holds the bar's top block: four inputs since #831; the COREP sheets (#666)
     "tables": (("Results", "HedgingSets", "Buckets", "TradeCalc", "Checks", "TestCatalogue", "Basel_vs_CRR"), 173.85),
     "staging sheets": (("Import_NettingSets", "Import_Trades"), 235.35),
     "bank sheets": (("Counterparties", "BankNettingSets", "BankTrades"), 205.5),  # loaded from a CSV file (#831)

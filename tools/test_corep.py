@@ -76,6 +76,17 @@ class LayoutAndMapping(unittest.TestCase):
             if entry["sheet"].startswith("C_34.02.a") and entry["row"] == "0010":
                 self.assertEqual((entry["status"], entry["issue"]), ("NOT_YET", 851), entry)
 
+    def test_the_enumerated_cells_of_c_34_06_name_their_dpm_members(self) -> None:
+        enumerations = self.mapping["enumerations"]
+        self.assertEqual(enumerations["C_34.06/0050"]["hierarchy"], "qTE_5")
+        self.assertEqual(enumerations["C_34.06/0040"]["members"], cp.SECTOR_CODES)
+        mapping = copy.deepcopy(self.mapping)
+        mapping["enumerations"]["C_34.06/0030"]["members"]["LEI"] = "LEI"
+        del mapping["enumerations"]["C_34.06/0060"]
+        findings = cp.check(self.layout, mapping)
+        self.assertTrue(any("C_34.06/0030: members" in f for f in findings), findings)
+        self.assertTrue(any("are not the enumerated cells" in f for f in findings), findings)
+
     def test_risk_weighted_amounts_are_never_filled(self) -> None:
         for sheet in self.layout["sheets"]:
             rwea = {c["code"] for c in sheet["columns"] if c["label"].startswith("Risk weighted exposure amounts")}
@@ -143,8 +154,10 @@ class Figures(unittest.TestCase):
     def test_c_34_06_ranks_by_exposure_value(self) -> None:
         rows = cp.counterparty_rows(portfolio())
         self.assertEqual([r["id"] for r in rows], ["CP-A", "CP-B", "CP-C"])
-        self.assertEqual((rows[0]["code_type"], rows[0]["sector"]), ("LEI", "Credit institutions"))
-        self.assertEqual((rows[1]["code"], rows[1]["code_type"]), ("NAT-1", "National code"))
+        self.assertEqual((rows[0]["code_type"], rows[0]["sector"]), ("eba_qCO:qx2000", "eba_qSR:qx2023"))
+        self.assertEqual((rows[0]["residency"], rows[2]["residency"]), ("eba_GA:IT", "eba_GA:FR"))
+        self.assertEqual((rows[1]["code"], rows[1]["code_type"]), ("NAT-1", "eba_qCO:qx2001"))
+        self.assertEqual(rows[1]["sector"], "eba_qSR:qx2040")
         self.assertEqual(rows[1]["cmv_negative"], 200.0)
         self.assertEqual(rows[2]["ccp_type"], cp.CCP_QUALIFYING)
 

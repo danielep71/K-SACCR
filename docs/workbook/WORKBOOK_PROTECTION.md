@@ -75,6 +75,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `BankTrades` | Bank figures | `BankTR_Scale`, `BankTR_AbsTol`, `BankTR_RelTol` and columns `C:O` below `BankTrades_Header` | Sorting, inserting rows |
 | `TradeReconciliation` | Working | — | Never protected, as `Reconciliation` |
 | `ReconSummary` | Output | — | — (formulas only) |
+| `C_34.02.a(0001)` to `C_34.10` | Output | — | — (the COREP C 34 templates, #666; empty until a run writes them) |
 | `TestCatalogue` | Test | `L7:L34` | — |
 | `FormulaTest` | Test | `E4`, `H4`, `E7:E28`, `F7:F28`, `G9:G28`, `H13:J21`, `K15`, `G33:H81`, `K33:L81` | — |
 | `Basel_vs_CRR` | Reference | — | Filtering |
