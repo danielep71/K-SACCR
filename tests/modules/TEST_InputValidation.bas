@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 201               'Cases in a complete run
-        Private Const CHECKS      As Long = 366               'Checks in a complete run
+        Private Const CASES       As Long = 202               'Cases in a complete run
+        Private Const CHECKS      As Long = 373               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -300,6 +300,25 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.ExpectTrue "ead-unchanged", Abs(CORE_Engine.TotalEAD("CRR") - EadUnlinked) < 0.000001, _
                                    "EAD " & CORE_Engine.TotalEAD("CRR") & ", without counterparties " & EadUnlinked, _
                                    "illustrative"
+
+    'An Excel error value is invalid, never blank, in every field and in a
+    'netting set's Counterparty ID; a row with a comment only is not a
+    'counterparty and gives no line (Codex on #855).
+        StartCase "counterparty-error-values", "N"
+        ClearCounterparties
+        SetCounterparty 1, Array("CP-E", "Error values", CVErr(xlErrNA), "", CVErr(xlErrNA), CVErr(xlErrNA), "", _
+                                 CVErr(xlErrNA))
+        TEST_CaseRunner.SetInputCell SH_CPTY, 2, CP_COMMENT, "a comment only"
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, CVErr(xlErrNA)
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectChecksCode "category-error", SEV_ERROR, DIAG_CP_CATEGORY, "illustrative", "Report category"
+        TEST_CaseRunner.ExpectChecksCode "limit-error", SEV_ERROR, DIAG_CP_LIMIT, "illustrative", "Internal EAD limit"
+        TEST_CaseRunner.ExpectChecksCode "lei-error", SEV_ERROR, DIAG_CP_LEI, "illustrative", "LEI"
+        TEST_CaseRunner.ExpectChecksCode "country-error", SEV_ERROR, DIAG_CP_COUNTRY, "illustrative", "Country"
+        TEST_CaseRunner.ExpectChecksCode "id-error", SEV_WARN, DIAG_NS_CPTY_UNKNOWN, "illustrative", "Counterparty ID"
+        TEST_CaseRunner.ExpectTrue "comment-only-row", ChecksCodeCount("", DIAG_CP_ID) = 0, _
+                                   "a row with a comment only gave a CP-ID line", "illustrative"
 
         StartCase "counterparty-valid-rows", "N"
         ClearCounterparties

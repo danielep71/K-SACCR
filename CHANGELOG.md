@@ -108,7 +108,9 @@ Use only the categories needed by a release.
   reconciliations, so an edit there shows the results as out of date; the demonstration
   portfolio's fingerprint changes again. The README sheet describes the sheet in step 3 and in
   the sheet list. `TEST_InputValidation` checks every code, the empty sheet, a valid sheet, the
-  unchanged EAD and run class, and Validate inputs (201 cases, 366 checks). The released 1.3.0
+  unchanged EAD and run class, Excel error values, a row with a comment only, and Validate inputs
+  (202 cases, 373 checks). An error value is invalid in every field, never blank, and a row with a
+  comment only is not a counterparty and gives no line (Codex on #855). The released 1.3.0
   user manual is not changed.
 - Describe the counterparties in a **Counterparties** sheet and link each netting set to one (#831,
   first part), as the owner decided on 2026-11-28. The sheet, after NettingSets, holds the

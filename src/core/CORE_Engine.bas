@@ -4350,14 +4350,19 @@ Private Sub CheckCounterparties()
 '
 ' BEHAVIOR
 '   - An empty sheet is valid and gives no line: the input is optional
-'   - Each row with data is checked with the rules of the CSV contract:
-'     an ID (required, at most 64 characters, no | or #, unique compared
-'     case-insensitively), a name (required), the report category, the
-'     intragroup flag, the internal EAD limit (a number, not negative),
-'     the LEI (form and ISO 7064 MOD 97-10 check digits) and the country
-'     (two capital letters); every finding is an ERROR line
-'   - A netting set whose Counterparty ID is not on the sheet is a
-'     WARNING line; a blank Counterparty ID is not linked and gives none
+'   - Each row with data outside the comment column is checked with the
+'     rules of the CSV contract: an ID (required, at most 64 characters,
+'     no | or #, unique compared case-insensitively), a name (required),
+'     the report category, the intragroup flag, the internal EAD limit (a
+'     number, not negative), the LEI (form and ISO 7064 MOD 97-10 check
+'     digits) and the country (two capital letters); an Excel error value
+'     in any of them is invalid, never blank; every finding is an ERROR
+'     line
+'   - A row with a comment only is not a counterparty: it is skipped, as
+'     the input fingerprint, which leaves the comment out, skips it
+'   - A netting set whose Counterparty ID is not on the sheet, or is an
+'     error value, is a WARNING line; a blank Counterparty ID is not
+'     linked and gives none
 '
 ' ERROR POLICY
 '   None of its own: a sheet or name that cannot be located has stopped
@@ -4370,7 +4375,9 @@ Private Sub CheckCounterparties()
 '
 ' NOTES
 '   No finding changes a netting set's status or EAD, and the run class
-'   is unchanged: SA-CCR does not read the counterparty input
+'   is unchanged: SA-CCR does not read the counterparty input. IsBlankCell
+'   reads an error value as blank, so each field is tested with IsError
+'   first (Codex on #855)
 '
 ' UPDATED
 '   2026-11-28
@@ -4392,6 +4399,7 @@ Private Sub CheckCounterparties()
     Dim NettingSetRef   As String        'Netting-set ID, upper case
     Dim FlagValue       As Boolean       'Intragroup as read
     Dim CodeText        As String        'A coded or checked field as text
+    Dim CategoryInvalid As Boolean       'The report category is not a code or blank
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -4403,14 +4411,14 @@ Private Sub CheckCounterparties()
 '------------------------------------------------------------------------------
 ' CHECK THE COUNTERPARTIES
 '------------------------------------------------------------------------------
-    'The comment column is read for whether a row has data only
+    'A row with data in the comment column only is not a counterparty
         TopRow = TableFirstRow(SH_CPTY)
         LastRow = LastDataRowAny(CptySheet, TopRow, CP_NCOLS, 0)
         If LastRow >= TopRow Then
             Block = TableRange(CptySheet, TopRow, 1, LastRow, CP_NCOLS).Value2
             For i = 1 To LastRow - TopRow + 1
                 RowNumber = TopRow + i - 1
-                If Not RowHasData(Block, i, CP_NCOLS, 0) Then GoTo NextCounterparty
+                If Not RowHasData(Block, i, CP_COMMENT - 1, 0) Then GoTo NextCounterparty
 
     'The ID: present, well formed and not seen before; a row without a
     'usable ID takes no further check, as a repeated one
@@ -4434,22 +4442,29 @@ Private Sub CheckCounterparties()
                 End If
                 Known.Add CptyKey, CptyKey
 
-    'The name is required
-                If Len(Trim$(SafeStr(Block(i, CP_NAME)))) = 0 Then
+    'The name is required, and an error value is not a name
+                If IsError(Block(i, CP_NAME)) Then
+                    LogMsg DIAG_CP_NAME, "Counterparty name", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Counterparty name is an error value - enter the name.", RowNumber
+                ElseIf Len(Trim$(SafeStr(Block(i, CP_NAME)))) = 0 Then
                     LogMsg DIAG_CP_NAME, "Counterparty name", SEV_ERROR, SH_CPTY, CptyKey, _
                            "Counterparty name is required.", RowNumber
                 End If
 
     'The report category, blank for not classified
-                If Not IsBlankCell(Block(i, CP_CATEGORY)) Then
+                If IsError(Block(i, CP_CATEGORY)) Then
+                    CategoryInvalid = True
+                ElseIf IsBlankCell(Block(i, CP_CATEGORY)) Then
+                    CategoryInvalid = False
+                Else
                     CodeText = UTxt(Block(i, CP_CATEGORY))
-                    If IsError(Block(i, CP_CATEGORY)) Or _
-                       InStr(1, "|" & CP_CATEGORY_CODES & "|", "|" & CodeText & "|", vbBinaryCompare) = 0 Or _
-                       Len(CodeText) = 0 Then
-                        LogMsg DIAG_CP_CATEGORY, "Report category", SEV_ERROR, SH_CPTY, CptyKey, _
-                               "Report category must be one of " & Replace(CP_CATEGORY_CODES, "|", ", ") & _
-                               ", or blank (found " & DescribeValue(Block(i, CP_CATEGORY)) & ").", RowNumber
-                    End If
+                    CategoryInvalid = (InStr(1, "|" & CP_CATEGORY_CODES & "|", "|" & CodeText & "|", _
+                                             vbBinaryCompare) = 0)
+                End If
+                If CategoryInvalid Then
+                    LogMsg DIAG_CP_CATEGORY, "Report category", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Report category must be one of " & Replace(CP_CATEGORY_CODES, "|", ", ") & _
+                           ", or blank (found " & DescribeValue(Block(i, CP_CATEGORY)) & ").", RowNumber
                 End If
 
     'The intragroup flag, blank for not provided
@@ -4460,8 +4475,8 @@ Private Sub CheckCounterparties()
                 End If
 
     'The internal EAD limit: blank for no limit, 0 for a limit of zero
-                If Not IsBlankCell(Block(i, CP_LIMIT)) Then
-                    If Not IsNum(Block(i, CP_LIMIT)) Then
+                If IsError(Block(i, CP_LIMIT)) Or Not IsBlankCell(Block(i, CP_LIMIT)) Then
+                    If IsError(Block(i, CP_LIMIT)) Or Not IsNum(Block(i, CP_LIMIT)) Then
                         LogMsg DIAG_CP_LIMIT, "Internal EAD limit", SEV_ERROR, SH_CPTY, CptyKey, _
                                "Internal EAD limit must be a number (found " & _
                                DescribeValue(Block(i, CP_LIMIT)) & ").", RowNumber
@@ -4474,7 +4489,7 @@ Private Sub CheckCounterparties()
                 End If
 
     'The LEI and the country, by their form
-                If Not IsBlankCell(Block(i, CP_LEI)) Then
+                If IsError(Block(i, CP_LEI)) Or Not IsBlankCell(Block(i, CP_LEI)) Then
                     CodeText = SafeStr(Block(i, CP_LEI))
                     If IsError(Block(i, CP_LEI)) Or Not IsValidLei(CodeText) Then
                         LogMsg DIAG_CP_LEI, "LEI", SEV_ERROR, SH_CPTY, CptyKey, _
@@ -4482,7 +4497,7 @@ Private Sub CheckCounterparties()
                                "MOD 97-10 (found " & DescribeValue(Block(i, CP_LEI)) & ").", RowNumber
                     End If
                 End If
-                If Not IsBlankCell(Block(i, CP_COUNTRY)) Then
+                If IsError(Block(i, CP_COUNTRY)) Or Not IsBlankCell(Block(i, CP_COUNTRY)) Then
                     CodeText = SafeStr(Block(i, CP_COUNTRY))
                     If IsError(Block(i, CP_COUNTRY)) Or Not IsValidCountry(CodeText) Then
                         LogMsg DIAG_CP_COUNTRY, "Country", SEV_ERROR, SH_CPTY, CptyKey, _
@@ -4505,7 +4520,8 @@ NextCounterparty:
             Block = TableRange(NsSheet, TopRow, 1, LastRow, NS_NCOLS).Value2
             For i = 1 To LastRow - TopRow + 1
                 NettingSetRef = UTxt(Block(i, NS_ID))
-                If Len(NettingSetRef) > 0 And Not IsBlankCell(Block(i, NS_CPTY_ID)) Then
+                If Len(NettingSetRef) > 0 And _
+                   (IsError(Block(i, NS_CPTY_ID)) Or Not IsBlankCell(Block(i, NS_CPTY_ID))) Then
                     CptyKey = UTxt(Block(i, NS_CPTY_ID))
                     If IsError(Block(i, NS_CPTY_ID)) Or Not InCollection(Known, CptyKey) Then
                         LogMsg DIAG_NS_CPTY_UNKNOWN, "Counterparty ID", SEV_WARN, SH_NS, _

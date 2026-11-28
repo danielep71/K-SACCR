@@ -551,7 +551,9 @@ holding `|` or `#`), `CP-ID-DUPLICATE`, `CP-NAME`, `CP-CATEGORY`,
 `CP-COUNTRY` are **ERROR** lines, and a netting set whose `counterparty_id` is
 not on the sheet is a **WARNING** line, `NS-COUNTERPARTY-UNKNOWN`. None of them
 withholds an EAD or changes the run class, because no SA-CCR rule reads the
-counterparty input; an empty sheet gives no line. The sheet is part of the
+counterparty input; an empty sheet gives no line. An Excel error value in a field, or in
+a netting set's Counterparty ID, is a finding, never a blank; a row with a comment only is not a
+counterparty and gives no line, as it does not enter the fingerprint either. The sheet is part of the
 input fingerprint, so an edit there shows the results as out of date.
 
 ## 🏦 The bank files
