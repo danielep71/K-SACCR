@@ -76,11 +76,14 @@ DROP_TRADES = 0.08
 # Share of netting sets that join a counterparty already drawn instead of a new one.
 SHARED_COUNTERPARTY = 0.18
 
-SYLLABLES = ("val", "dor", "mon", "te", "li", "no", "ar", "de", "sia", "cor", "bri", "sa", "lu", "net",
-             "ves", "pra", "ri", "gal", "fe", "ro", "zan", "bel", "mi", "ra", "tor", "ca", "len", "vi",
-             "sol", "ma", "quen", "dal", "ber", "go", "fio", "ren")
-INDUSTRIES = ("Industrie", "Logistica", "Energia", "Costruzioni", "Alimentare", "Meccanica", "Tessile",
-              "Immobiliare", "Trasporti", "Farmaceutica", "Holding", "Servizi", "Ceramiche", "Acciai")
+# Invented English-sounding names: two parts from these lists, never a name taken from the bank's files.
+NAME_STARTS = ("Ash", "Bram", "Brook", "Cald", "Carr", "Dun", "Elm", "Fair", "Fern", "Glen", "Hart", "Hollin",
+               "Kes", "Lang", "Lark", "Marl", "Nor", "Oak", "Pen", "Quill", "Rad", "Red", "Rook", "Sel", "Shel",
+               "Stan", "Thorn", "Tal", "Wel", "Wren", "Yar", "Whit")
+NAME_ENDS = ("bourne", "brook", "by", "combe", "croft", "dale", "den", "field", "ford", "gate", "hurst", "ley",
+             "mere", "more", "stead", "stow", "thorpe", "ton", "vale", "wick", "worth", "wyn")
+INDUSTRIES = ("Industries", "Logistics", "Energy", "Construction", "Foods", "Engineering", "Textiles",
+              "Properties", "Transport", "Pharmaceuticals", "Holdings", "Services", "Ceramics", "Steel")
 LEGAL_FORMS = {"IT": ("S.p.A.", "S.r.l."), "DE": ("GmbH", "AG"), "FR": ("SAS", "SA"), "ES": ("S.A.",),
                "GB": ("Ltd", "plc"), "NL": ("B.V.", "N.V."), "LU": ("S.A.",), "US": ("Inc.", "LLC"),
                "IE": ("Ltd",), "AT": ("GmbH",), "BE": ("SA",), "CH": ("AG",)}
@@ -195,13 +198,17 @@ def round_like(original: str, value: float) -> str:
     return fmt(value)
 
 
+def ratio(value: float) -> str:
+    """A ratio, never scaled, with 12 significant digits, so that a tiny delta keeps its size."""
+    return "0" if abs(value) < 1e-300 else f"{value:.12g}"
+
+
 def parse_date(text: str) -> date | None:
     return date.fromisoformat(text) if text else None
 
 
-def invented_word(rng: random.Random, syllables: int | None = None) -> str:
-    count = syllables or rng.choice((2, 3, 3))
-    return "".join(rng.choice(SYLLABLES) for _ in range(count)).capitalize()
+def invented_word(rng: random.Random) -> str:
+    return rng.choice(NAME_STARTS) + rng.choice(NAME_ENDS)
 
 
 def weighted(rng: random.Random, pairs: tuple[tuple[str, int], ...]) -> str:
@@ -224,13 +231,11 @@ def counterparty_name(rng: random.Random, category: str, country: str, used: set
         root = invented_word(rng)
         form = rng.choice(LEGAL_FORMS.get(country, ("S.A.",)))
         if category == "BANK":
-            name = rng.choice((f"Banca {root}", f"Credito {root}", f"{root} Bank {form}",
-                               f"Banca Popolare di {root}", f"Cassa di Risparmio di {root}"))
-            if country != "IT":
-                name = rng.choice((f"{root} Bank {form}", f"Banque {root} {form}", f"{root} Kredit {form}"))
+            name = rng.choice((f"{root} Bank {form}", f"Bank of {root}", f"{root} Savings Bank",
+                               f"{root} Cooperative Bank", f"{root} Banking Group {form}"))
         elif category == "NBFI":
             name = rng.choice((f"{root} Asset Management {form}", f"{root} Capital {form}",
-                               f"{root} Assicurazioni {form}", f"Fondo Pensione {root}", f"{root} Leasing {form}"))
+                               f"{root} Insurance {form}", f"{root} Pension Fund", f"{root} Leasing {form}"))
         elif category == "CCP":
             name = f"{root} Clearing House {form}"
         elif category == "CLEARING_BROKER":
@@ -402,7 +407,7 @@ def link_counterparties(portfolio: Portfolio, rng: random.Random) -> None:
     withdrawn = rng.choice(corporate)
     withdrawn.limit, withdrawn.comment = "0", "Limit withdrawn: no new exposure"
     quoted = rng.choice([p for p in corporate if p is not withdrawn])
-    quoted.name = f'{invented_word(rng)} & Figli; "Holding" S.p.A.'
+    quoted.name = f'{invented_word(rng)} & Sons; "Holdings" Ltd'
     for row in portfolio.netting_sets:
         if row["counterparty_id"] == quoted.counterparty_id:
             row["counterparty"] = quoted.name
@@ -599,7 +604,7 @@ class Supplement:
 # ---------------------------------------------------------------------------
 
 def phi(x: float) -> float:
-    return 0.5 * (1.0 + math.erf(x / math.sqrt(2.0)))
+    return 0.5 * math.erfc(-x / math.sqrt(2.0))
 
 
 @dataclass
@@ -642,6 +647,10 @@ def leg_figures(leg: dict[str, str], ns: dict[str, str], context: Context, mpor:
         maturity = max(years(leg["next_reset_date"], as_of), 0.0)
     mf_unmargined = math.sqrt(min(max(maturity, floor), 1.0))
     mf_margined = 1.5 * math.sqrt(mpor / 250)
+    if ns["clearing_role"] == "CCP" and ns["ccp_retains_variation_margin"] == "Y":
+        # A CCP that retains the VM: each trade's horizon is the lower of one year and its maturity,
+        # at least 10 business days, where it exceeds the MPOR (CRE54.8(3); CRR Art. 304(3)(d)).
+        mf_margined = 1.5 * math.sqrt(max(mpor / 250, min(max(maturity, floor), 1.0)))
     duration: float | None = None
     adjusted = notional
     if asset in ("IR", "CR"):
@@ -659,7 +668,7 @@ def leg_figures(leg: dict[str, str], ns: dict[str, str], context: Context, mpor:
         shift = 0.0
         if regime == "CRR" and asset == "IR":
             shift = max(0.001 - min(price, strike), 0.0)
-        expiry = max(years(leg["option_expiry_date"], as_of), floor)
+        expiry = years(leg["option_expiry_date"], as_of)
         vol = row["vol"]
         d1 = (math.log((price + shift) / (strike + shift)) + 0.5 * vol * vol * expiry) / (vol * math.sqrt(expiry))
         delta = sign * (phi(d1) if leg["option_type"] == "Call" else -phi(-d1))
@@ -667,6 +676,12 @@ def leg_figures(leg: dict[str, str], ns: dict[str, str], context: Context, mpor:
         attach, detach = number(leg["attachment_rate"]), number(leg["detachment_rate"])
         delta = sign * 15 / ((1 + 14 * attach) * (1 + 14 * detach))
     hedging_set = leg["risk_factor"] if asset in ("IR", "FX") else row["set"] or asset
+    if asset == "FX":
+        # One hedging set per pair in alphabetical order; an inverted pair flips the delta (CRE52.58).
+        first, second = leg["risk_factor"][:3], leg["risk_factor"][-3:]
+        if first > second:
+            delta = -delta
+        hedging_set = "/".join(sorted((first, second)))
     if leg["nature"] in ("Basis", "Volatility"):
         hedging_set = f"{leg['nature']}:{leg['hedging_set_label']}"
     bucket = 0
@@ -736,25 +751,25 @@ def netting_set_figures(ns: dict[str, str], legs: list[LegFigures], vm_shift: fl
     pfe = multiplier * aggregate
     ead = 1.4 * (rc + pfe)
     if margined:
-        unmargined = netting_set_figures({**ns, "margined": "N"}, legs, vm_shift)
-        ead = min(ead, unmargined["ead"])
+        # The cap is the EAD of the same set without a margin agreement, with its NICA only as collateral.
+        cap_ns = {**ns, "margined": "N", "variation_margin_net_amount": "0"}
+        ead = min(ead, netting_set_figures(cap_ns, legs)["ead"])
     figures = {"ead": ead, "rc": rc, "pfe": pfe, "addon_aggregate": aggregate, "multiplier": multiplier}
     for asset in ("IR", "FX", "CR", "EQ", "CO", "OT"):
         figures[f"addon_{asset.lower()}"] = add_ons.get(asset, 0.0)
     return figures
 
 
-def trade_record(item: LegFigures, margined: bool) -> dict[str, str]:
-    """A BankTrades record of one leg's figures."""
-    mf = item.mf_margined if margined else item.mf_unmargined
+def trade_record(item: LegFigures) -> dict[str, str]:
+    """A BankTrades record of one leg's figures; the stand-alone add-on is on the unmargined basis."""
     return {"trade_id": item.trade_id, "notional": fmt(item.notional), "mtm": fmt(item.mtm),
-            "maturity": fmt(item.maturity, 6),
-            "supervisory_duration": fmt(item.duration, 6) if item.duration is not None else "",
-            "adjusted_notional": fmt(item.adjusted), "supervisory_delta": fmt(item.delta, 6),
-            "mf_unmargined": fmt(item.mf_unmargined, 6), "mf_margined": fmt(item.mf_margined, 6),
+            "maturity": ratio(item.maturity),
+            "supervisory_duration": ratio(item.duration) if item.duration is not None else "",
+            "adjusted_notional": fmt(item.adjusted), "supervisory_delta": ratio(item.delta),
+            "mf_unmargined": ratio(item.mf_unmargined), "mf_margined": ratio(item.mf_margined),
             "effective_notional_unmargined": fmt(item.delta * item.adjusted * item.mf_unmargined),
             "effective_notional_margined": fmt(item.delta * item.adjusted * item.mf_margined),
-            "standalone_addon": fmt(item.factor * abs(item.delta * item.adjusted * mf)), "comment": ""}
+            "standalone_addon": fmt(item.factor * abs(item.delta * item.adjusted * item.mf_unmargined)), "comment": ""}
 
 
 def bank_figures(portfolio: Portfolio, context: Context, rng: random.Random) -> tuple[list[dict[str, str]],
@@ -790,12 +805,11 @@ def bank_figures(portfolio: Portfolio, context: Context, rng: random.Random) -> 
         result = netting_set_figures(ns, figures, vm_shift)
         record = {"netting_set_id": ns["netting_set_id"], "regime": ns["regime_override"] or context.regime,
                   "comment": comment}
-        record.update({name: fmt(value, 6 if name == "multiplier" else 2) for name, value in result.items()})
+        record.update({name: ratio(value) if name == "multiplier" else fmt(value) for name, value in result.items()})
         ns_rows.append(record)
         if ns["netting_set_id"] in with_trades and len(figures) <= trade_budget:
             trade_budget -= len(figures)
-            margined = ns["margined"] == "Y"
-            trade_rows += [trade_record(item, margined) for item in figures]
+            trade_rows += [trade_record(item) for item in figures]
     # Two netting sets the bank reports and the portfolio does not hold.
     for index in (1, 2):
         ns_rows.append({"netting_set_id": f"NS-BANK-ONLY-{index}", "regime": context.regime,
