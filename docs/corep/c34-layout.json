@@ -1,0 +1,5355 @@
+{
+ "schema": "k-saccr-corep-c34-layout",
+ "version": 1,
+ "description": "Facts of the EBA annotated table layouts of the COREP C 34 templates that K-SACCR fills (#666): each sheet's title, open (z) axis, column and row codes and labels, and each reportable cell's datapoint ID, data type and sign constraint. Extracted from the EBA file named below; the file itself is not in the repository.",
+ "source": {
+  "publisher": "European Banking Authority",
+  "framework": "EBA reporting framework 4.2 (annotated table layouts dated 2026-01-06; FINREP 4.2.1 of 2026-02-10 in the same package)",
+  "package": "260106_Annotated_templates_with_finpre9dp_4.2.1.zip",
+  "package_sha256": "e022598f9f98408d6920555a90c899bea5a1a2519b696703c232526a45b7cc07",
+  "file": "20260106 Annotated Table Layout  COREP 4.2 COREP_OFCOREP 4.2.xlsx",
+  "file_sha256": "f288f8a5f6bff3ad21e2d43f09d24451195ef617436da83dc40ccace826627eb",
+  "extracted": "2026-11-28",
+  "provided_by": "the owner, recorded on #666"
+ },
+ "sheets": [
+  {
+   "sheet": "C_34.02.a(0001)",
+   "title": "C_34.02.a - CCR exposures by approach (CCR 2) .a",
+   "z": [
+    "0001 All CCR exposures"
+   ],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Number of counterparties"
+    },
+    {
+     "code": "0020",
+     "label": "Number of transactions"
+    },
+    {
+     "code": "0030",
+     "label": "Notional amounts"
+    },
+    {
+     "code": "0040",
+     "label": "Current market value (CMV), positive"
+    },
+    {
+     "code": "0050",
+     "label": "Current market value (CMV), negative"
+    },
+    {
+     "code": "0060",
+     "label": "Variation margin (VM), received"
+    },
+    {
+     "code": "0070",
+     "label": "Variation margin (VM), posted"
+    },
+    {
+     "code": "0080",
+     "label": "Net independent collateral amount (NICA), received"
+    },
+    {
+     "code": "0090",
+     "label": "Net independent collateral amount (NICA), posted"
+    },
+    {
+     "code": "0100",
+     "label": "Replacement cost (RC)"
+    },
+    {
+     "code": "0110",
+     "label": "Potential future exposure  (PFE)"
+    },
+    {
+     "code": "0120",
+     "label": "Current exposure"
+    },
+    {
+     "code": "0130",
+     "label": "EEPE"
+    },
+    {
+     "code": "0140",
+     "label": "Alpha used for computing regulatory exposure value"
+    },
+    {
+     "code": "0150",
+     "label": "Exposure value pre-CRM"
+    },
+    {
+     "code": "0160",
+     "label": "Exposure value post-CRM"
+    },
+    {
+     "code": "0170",
+     "label": "Exposure value"
+    },
+    {
+     "code": "0180",
+     "label": "Exposure value / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0190",
+     "label": "Exposure value / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0200",
+     "label": "Risk weighted exposure amounts"
+    },
+    {
+     "code": "0210",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0220",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0230",
+     "label": "OUTPUT FLOOR / EXPOSURE VALUE FOR CALCULATING S-TREA"
+    },
+    {
+     "code": "0240",
+     "label": "OUTPUT FLOOR / S-TREA"
+    },
+    {
+     "code": "0250",
+     "label": "OUTPUT FLOOR / MEMORANDUM ITEMS: RWEA RELATED TO THE IMPACT OF APPLICATION OF ARTICLE 465(4) OF REGULATION (EU) NO 575/2013"
+    }
+   ],
+   "rows": [
+    {
+     "code": "0010",
+     "label": "Original exposure method (for derivatives)",
+     "cells": {
+      "0010": {
+       "datapoint": "5486773",
+       "type": "#",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457074",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0030": {
+       "datapoint": "456519",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "457537",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457683",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0100": {
+       "datapoint": "457454",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0110": {
+       "datapoint": "457003",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456115",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456087",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456165",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443145",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442113",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457913",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0210": {
+       "datapoint": "445945",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442250",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295204",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    },
+    {
+     "code": "0020",
+     "label": "Simplified SA-CCR (for derivatives)",
+     "cells": {
+      "0020": {
+       "datapoint": "457075",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0030": {
+       "datapoint": "456520",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "457538",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457684",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457785",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0070": {
+       "datapoint": "457783",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0080": {
+       "datapoint": "457793",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0090": {
+       "datapoint": "457791",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0100": {
+       "datapoint": "457455",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0110": {
+       "datapoint": "457004",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456116",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456088",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456166",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443146",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442114",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457914",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0210": {
+       "datapoint": "445946",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442251",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295206",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0250": {
+       "datapoint": "5489361",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    },
+    {
+     "code": "0030",
+     "label": "SA-CCR (for derivatives)",
+     "cells": {
+      "0020": {
+       "datapoint": "457076",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0030": {
+       "datapoint": "456521",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "457539",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457685",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457786",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0070": {
+       "datapoint": "457784",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0080": {
+       "datapoint": "457794",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0090": {
+       "datapoint": "457792",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0100": {
+       "datapoint": "457456",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0110": {
+       "datapoint": "457005",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456117",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456089",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456167",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443147",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442115",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457915",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0210": {
+       "datapoint": "445947",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442252",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295208",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    }
+   ]
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "title": "C_34.02.a - CCR exposures by approach (CCR 2) .a",
+   "z": [
+    "0002 All CCR exposures excluding exposures to central counterparties (CCPs)"
+   ],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Number of counterparties"
+    },
+    {
+     "code": "0020",
+     "label": "Number of transactions"
+    },
+    {
+     "code": "0030",
+     "label": "Notional amounts"
+    },
+    {
+     "code": "0040",
+     "label": "Current market value (CMV), positive"
+    },
+    {
+     "code": "0050",
+     "label": "Current market value (CMV), negative"
+    },
+    {
+     "code": "0060",
+     "label": "Variation margin (VM), received"
+    },
+    {
+     "code": "0070",
+     "label": "Variation margin (VM), posted"
+    },
+    {
+     "code": "0080",
+     "label": "Net independent collateral amount (NICA), received"
+    },
+    {
+     "code": "0090",
+     "label": "Net independent collateral amount (NICA), posted"
+    },
+    {
+     "code": "0100",
+     "label": "Replacement cost (RC)"
+    },
+    {
+     "code": "0110",
+     "label": "Potential future exposure  (PFE)"
+    },
+    {
+     "code": "0120",
+     "label": "Current exposure"
+    },
+    {
+     "code": "0130",
+     "label": "EEPE"
+    },
+    {
+     "code": "0140",
+     "label": "Alpha used for computing regulatory exposure value"
+    },
+    {
+     "code": "0150",
+     "label": "Exposure value pre-CRM"
+    },
+    {
+     "code": "0160",
+     "label": "Exposure value post-CRM"
+    },
+    {
+     "code": "0170",
+     "label": "Exposure value"
+    },
+    {
+     "code": "0180",
+     "label": "Exposure value / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0190",
+     "label": "Exposure value / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0200",
+     "label": "Risk weighted exposure amounts"
+    },
+    {
+     "code": "0210",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0220",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0230",
+     "label": "OUTPUT FLOOR / EXPOSURE VALUE FOR CALCULATING S-TREA"
+    },
+    {
+     "code": "0240",
+     "label": "OUTPUT FLOOR / S-TREA"
+    },
+    {
+     "code": "0250",
+     "label": "OUTPUT FLOOR / MEMORANDUM ITEMS: RWEA RELATED TO THE IMPACT OF APPLICATION OF ARTICLE 465(4) OF REGULATION (EU) NO 575/2013"
+    }
+   ],
+   "rows": [
+    {
+     "code": "0010",
+     "label": "Original exposure method (for derivatives)",
+     "cells": {
+      "0020": {
+       "datapoint": "457088",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0030": {
+       "datapoint": "456533",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "457551",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457697",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0100": {
+       "datapoint": "457457",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0110": {
+       "datapoint": "457006",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456126",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456101",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456179",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443156",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442124",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457927",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0210": {
+       "datapoint": "445956",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442261",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "5487303",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0240": {
+       "datapoint": "3295024",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0250": {
+       "datapoint": "5489404",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    },
+    {
+     "code": "0020",
+     "label": "Simplified SA-CCR (for derivatives)",
+     "cells": {
+      "0020": {
+       "datapoint": "457089",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0030": {
+       "datapoint": "456534",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "457552",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457698",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457789",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0070": {
+       "datapoint": "457787",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0080": {
+       "datapoint": "457797",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0090": {
+       "datapoint": "457795",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0100": {
+       "datapoint": "457458",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0110": {
+       "datapoint": "457007",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456127",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456102",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456180",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443157",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442125",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457928",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0210": {
+       "datapoint": "445957",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442262",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "5487287",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0240": {
+       "datapoint": "3295205",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0250": {
+       "datapoint": "5489362",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    },
+    {
+     "code": "0030",
+     "label": "SA-CCR (for derivatives)",
+     "cells": {
+      "0020": {
+       "datapoint": "457090",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0030": {
+       "datapoint": "456535",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "457553",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457699",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457790",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0070": {
+       "datapoint": "457788",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0080": {
+       "datapoint": "457798",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0090": {
+       "datapoint": "457796",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0100": {
+       "datapoint": "457459",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0110": {
+       "datapoint": "457008",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456128",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456103",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456181",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443158",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442126",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457929",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0210": {
+       "datapoint": "445958",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442263",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "5487321",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0240": {
+       "datapoint": "3295207",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    }
+   ]
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "title": "C_34.02.b - CCR exposures by approach (CCR 2) .b",
+   "z": [
+    "0001 All CCR exposures"
+   ],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Number of counterparties"
+    },
+    {
+     "code": "0020",
+     "label": "Number of transactions"
+    },
+    {
+     "code": "0030",
+     "label": "Notional amounts"
+    },
+    {
+     "code": "0040",
+     "label": "Current market value (CMV), positive"
+    },
+    {
+     "code": "0050",
+     "label": "Current market value (CMV), negative"
+    },
+    {
+     "code": "0120",
+     "label": "Current exposure"
+    },
+    {
+     "code": "0130",
+     "label": "EEPE"
+    },
+    {
+     "code": "0140",
+     "label": "Alpha used for computing regulatory exposure value"
+    },
+    {
+     "code": "0150",
+     "label": "Exposure value pre-CRM"
+    },
+    {
+     "code": "0160",
+     "label": "Exposure value post-CRM"
+    },
+    {
+     "code": "0170",
+     "label": "Exposure value"
+    },
+    {
+     "code": "0180",
+     "label": "Exposure value / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0190",
+     "label": "Exposure value / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0200",
+     "label": "Risk weighted exposure amounts"
+    },
+    {
+     "code": "0210",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0220",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0230",
+     "label": "OUTPUT FLOOR / EXPOSURE VALUE FOR CALCULATING S-TREA"
+    },
+    {
+     "code": "0240",
+     "label": "OUTPUT FLOOR / S-TREA"
+    },
+    {
+     "code": "0250",
+     "label": "OUTPUT FLOOR / MEMORANDUM ITEMS: RWEA RELATED TO THE IMPACT OF APPLICATION OF ARTICLE 465(4) OF REGULATION (EU) NO 575/2013"
+    }
+   ],
+   "rows": [
+    {
+     "code": "0040",
+     "label": "IMM (for derivatives and SFTS)",
+     "cells": {
+      "0020": {
+       "datapoint": "457078",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456523",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457541",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457687",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457812",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457832",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0140": {
+       "datapoint": "457839",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456119",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456091",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456169",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443149",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442117",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457917",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445949",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442254",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3293049",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295026",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295590",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0050",
+     "label": "Securities financing transactions netting sets",
+     "cells": {
+      "0020": {
+       "datapoint": "457081",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456526",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457544",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457690",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457814",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457834",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456122",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456094",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456172",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443152",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442120",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457920",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445952",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442257",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292680",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295210",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295592",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0060",
+     "label": "Derivatives and long settlement transactions netting sets",
+     "cells": {
+      "0020": {
+       "datapoint": "457077",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456522",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457540",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457686",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457811",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457831",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456118",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456090",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456168",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443148",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442116",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457916",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445948",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442253",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292678",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295027",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295588",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0070",
+     "label": "From contractual cross-product netting sets",
+     "cells": {
+      "0020": {
+       "datapoint": "457080",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456525",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457543",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457689",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457813",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457833",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456121",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456093",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456171",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443151",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442119",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457919",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445951",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442256",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292676",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295029",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295587",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0080",
+     "label": "Financial collateral simple method (for SFTS)",
+     "cells": {
+      "0020": {
+       "datapoint": "457072",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456517",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457535",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457681",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456113",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456085",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456163",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443143",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442111",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457911",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445943",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442248",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295154",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0090",
+     "label": "Financial collateral comprehensive method (for SFTS)",
+     "cells": {
+      "0020": {
+       "datapoint": "457071",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456516",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457534",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457680",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456112",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456084",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456162",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443142",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442110",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457910",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445942",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442247",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295156",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0100",
+     "label": "VAR for SFTS",
+     "cells": {
+      "0020": {
+       "datapoint": "457073",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456518",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457536",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457682",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456114",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456086",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456164",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443144",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442112",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457912",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445944",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442249",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295153",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0110",
+     "label": "Total",
+     "cells": {
+      "0010": {
+       "datapoint": "456639",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457079",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456524",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457542",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457688",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456120",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456092",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456170",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443150",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442118",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457918",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445950",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442255",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292674",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295031",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295830",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0120",
+     "label": "Of which: SWWR positions",
+     "cells": {
+      "0020": {
+       "datapoint": "457082",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456527",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457545",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457691",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0160": {
+       "datapoint": "456095",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456173",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457921",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3293051",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295034",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0130",
+     "label": "Margined business",
+     "cells": {
+      "0020": {
+       "datapoint": "457083",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456528",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457546",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457692",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0160": {
+       "datapoint": "456096",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456174",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457922",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292671",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295212",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295584",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0140",
+     "label": "Unmargined business",
+     "cells": {
+      "0020": {
+       "datapoint": "457084",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456529",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457547",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457693",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0160": {
+       "datapoint": "456097",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456175",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457923",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292658",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295183",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295679",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "title": "C_34.02.b - CCR exposures by approach (CCR 2) .b",
+   "z": [
+    "0002 All CCR exposures excluding exposures to central counterparties (CCPs)"
+   ],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Number of counterparties"
+    },
+    {
+     "code": "0020",
+     "label": "Number of transactions"
+    },
+    {
+     "code": "0030",
+     "label": "Notional amounts"
+    },
+    {
+     "code": "0040",
+     "label": "Current market value (CMV), positive"
+    },
+    {
+     "code": "0050",
+     "label": "Current market value (CMV), negative"
+    },
+    {
+     "code": "0120",
+     "label": "Current exposure"
+    },
+    {
+     "code": "0130",
+     "label": "EEPE"
+    },
+    {
+     "code": "0140",
+     "label": "Alpha used for computing regulatory exposure value"
+    },
+    {
+     "code": "0150",
+     "label": "Exposure value pre-CRM"
+    },
+    {
+     "code": "0160",
+     "label": "Exposure value post-CRM"
+    },
+    {
+     "code": "0170",
+     "label": "Exposure value"
+    },
+    {
+     "code": "0180",
+     "label": "Exposure value / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0190",
+     "label": "Exposure value / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0200",
+     "label": "Risk weighted exposure amounts"
+    },
+    {
+     "code": "0210",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR standardised approach"
+    },
+    {
+     "code": "0220",
+     "label": "Risk weighted exposure amounts / Positions treated with the CR IRB approach"
+    },
+    {
+     "code": "0230",
+     "label": "OUTPUT FLOOR / EXPOSURE VALUE FOR CALCULATING S-TREA"
+    },
+    {
+     "code": "0240",
+     "label": "OUTPUT FLOOR / S-TREA"
+    },
+    {
+     "code": "0250",
+     "label": "OUTPUT FLOOR / MEMORANDUM ITEMS: RWEA RELATED TO THE IMPACT OF APPLICATION OF ARTICLE 465(4) OF REGULATION (EU) NO 575/2013"
+    }
+   ],
+   "rows": [
+    {
+     "code": "0040",
+     "label": "IMM (for derivatives and SFTS)",
+     "cells": {
+      "0020": {
+       "datapoint": "457092",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456537",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457555",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457701",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457816",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457836",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0140": {
+       "datapoint": "457840",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456130",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456105",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456183",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443160",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442128",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457931",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445960",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442265",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292679",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295025",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295591",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0050",
+     "label": "Securities financing transactions netting sets",
+     "cells": {
+      "0020": {
+       "datapoint": "457095",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456540",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457558",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457704",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457818",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457838",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456133",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456108",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456188",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443163",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442131",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457936",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445963",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442268",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3293048",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295209",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295593",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0060",
+     "label": "Derivatives and long settlement transactions netting sets",
+     "cells": {
+      "0020": {
+       "datapoint": "457091",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456536",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457554",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457700",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457815",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457835",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456129",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456104",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456182",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443159",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442127",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457930",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445959",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442264",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3293050",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295211",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295589",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0070",
+     "label": "From contractual cross-product netting sets",
+     "cells": {
+      "0020": {
+       "datapoint": "457094",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456539",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457557",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457703",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0120": {
+       "datapoint": "457817",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "457837",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0150": {
+       "datapoint": "456132",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456107",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456187",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443162",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442130",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457935",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445962",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442267",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292677",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295028",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295829",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0080",
+     "label": "Financial collateral simple method (for SFTS)",
+     "cells": {
+      "0020": {
+       "datapoint": "457086",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456531",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457549",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457695",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456124",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456099",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456177",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443154",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442122",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457925",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445954",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442259",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295155",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0090",
+     "label": "Financial collateral comprehensive method (for SFTS)",
+     "cells": {
+      "0020": {
+       "datapoint": "457085",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456530",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457548",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457694",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456123",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456098",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456176",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443153",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442121",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457924",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445953",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442258",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295157",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0100",
+     "label": "VAR for SFTS",
+     "cells": {
+      "0020": {
+       "datapoint": "457087",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456532",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457550",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457696",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456125",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456100",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456178",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443155",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442123",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457926",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445955",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442260",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3294960",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0110",
+     "label": "Total",
+     "cells": {
+      "0010": {
+       "datapoint": "456640",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457093",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456538",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457556",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457702",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0150": {
+       "datapoint": "456131",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0160": {
+       "datapoint": "456106",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456184",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0180": {
+       "datapoint": "443161",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0190": {
+       "datapoint": "442129",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457932",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "445961",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0220": {
+       "datapoint": "442266",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292675",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295030",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295586",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0120",
+     "label": "Of which: SWWR positions",
+     "cells": {
+      "0020": {
+       "datapoint": "457096",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456541",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457559",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457705",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0160": {
+       "datapoint": "456109",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456189",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457937",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292672",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295033",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0130",
+     "label": "Margined business",
+     "cells": {
+      "0020": {
+       "datapoint": "457097",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456542",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457560",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457706",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0160": {
+       "datapoint": "456110",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456190",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457938",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292673",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3295032",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295585",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0140",
+     "label": "Unmargined business",
+     "cells": {
+      "0020": {
+       "datapoint": "457098",
+       "type": "#",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "456543",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "457561",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457707",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0160": {
+       "datapoint": "456111",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0170": {
+       "datapoint": "456191",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0200": {
+       "datapoint": "457939",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0210": {
+       "datapoint": "5488486",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0230": {
+       "datapoint": "3292657",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0240": {
+       "datapoint": "3294916",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0250": {
+       "datapoint": "3295890",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "title": "C_34.03 - CCR exposures treated with standardised approaches: SA-CCR or simplified SA-CCR (CCR 3)",
+   "z": [
+    "0001 SA-CCR"
+   ],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Currency"
+    },
+    {
+     "code": "0020",
+     "label": "Second currency in pair"
+    },
+    {
+     "code": "0030",
+     "label": "Number of transactions"
+    },
+    {
+     "code": "0040",
+     "label": "Notional amounts"
+    },
+    {
+     "code": "0050",
+     "label": "Current market value (CMV), positive"
+    },
+    {
+     "code": "0060",
+     "label": "Current market value (CMV), negative"
+    },
+    {
+     "code": "0070",
+     "label": "Add-on"
+    }
+   ],
+   "rows": [
+    {
+     "code": "0010",
+     "label": "Total",
+     "cells": {
+      "0030": {
+       "datapoint": "457167",
+       "type": "#",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "456625",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457630",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0060": {
+       "datapoint": "457776",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457888",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    },
+    {
+     "code": "0020",
+     "label": "Of which: mapped to 2 risk categories",
+     "cells": {
+      "0030": {
+       "datapoint": "457159",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456617",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457622",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457768",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0030",
+     "label": "Of which: mapped to 3 risk categories",
+     "cells": {
+      "0030": {
+       "datapoint": "457160",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456618",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457623",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457769",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0040",
+     "label": "Of which: mapped to more than 3 risk categories",
+     "cells": {
+      "0030": {
+       "datapoint": "457161",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456619",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457624",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457770",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0050",
+     "label": "Interest rate risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457169",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456627",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457632",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457778",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457890",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0060",
+     "label": "Of which: mapped exclusively to interest rate risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457162",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456620",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457625",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457771",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0070",
+     "label": "Of which: largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456955",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457101",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456546",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457564",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457710",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457853",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0080",
+     "label": "Of which: 2nd largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456959",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457105",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456550",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457568",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457714",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457857",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0090",
+     "label": "Of which: 3rd largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456963",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457109",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456554",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457572",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457718",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457861",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0100",
+     "label": "Of which: 4th largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456967",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457113",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456558",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457576",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457722",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457865",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0110",
+     "label": "Of which: 5th largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456971",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457117",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456562",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457580",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457726",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457869",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0120",
+     "label": "Foreign exchange risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457172",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456630",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457635",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457781",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457893",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0130",
+     "label": "Of which: mapped exclusively to foreign exchange risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457163",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456621",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457626",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457772",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0140",
+     "label": "Of which: largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456956",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457842",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457102",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456547",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457565",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457711",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457854",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0150",
+     "label": "Of which: 2nd largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456960",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457844",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457106",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456551",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457569",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457715",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457858",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0160",
+     "label": "Of which: 3rd largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456964",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457846",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457110",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456555",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457573",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457719",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457862",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0170",
+     "label": "Of which: 4th largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456968",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457848",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457114",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456559",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457577",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457723",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457866",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0180",
+     "label": "Of which: 5th largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456972",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457850",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457118",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456563",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457581",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457727",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457870",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0190",
+     "label": "Credit risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457168",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456626",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457631",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457777",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457889",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0200",
+     "label": "Of which: mapped exclusively to credit risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457164",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456622",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457627",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457773",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0210",
+     "label": "Single-name transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457121",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456579",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457584",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457730",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0220",
+     "label": "Multi-names transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457125",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456583",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457588",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457734",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0230",
+     "label": "Equity risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457171",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456629",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457634",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457780",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457892",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0240",
+     "label": "Of which: mapped exclusively to equity risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457165",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456623",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457628",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457774",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0250",
+     "label": "Single-name transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457122",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456580",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457585",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457731",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0260",
+     "label": "Multi-names transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457126",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456584",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457589",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457735",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0270",
+     "label": "Commodity risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457170",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456628",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457633",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457779",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457891",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0280",
+     "label": "Of which: mapped exclusively to commodity risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457166",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456624",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457629",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457775",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0290",
+     "label": "Energy",
+     "cells": {
+      "0030": {
+       "datapoint": "457128",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456586",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457591",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457737",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457872",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0300",
+     "label": "Metals",
+     "cells": {
+      "0030": {
+       "datapoint": "457130",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456588",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457593",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457739",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457874",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0310",
+     "label": "Agricultural goods",
+     "cells": {
+      "0030": {
+       "datapoint": "457132",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456590",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457595",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457741",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457876",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0320",
+     "label": "Climatic conditions",
+     "cells": {
+      "0030": {
+       "datapoint": "457134",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456592",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457597",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457743",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457878",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0330",
+     "label": "Other commodities",
+     "cells": {
+      "0030": {
+       "datapoint": "457136",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456594",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457599",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457745",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457880",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0340",
+     "label": "Other risks",
+     "cells": {
+      "0030": {
+       "datapoint": "457173",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456631",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457636",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457782",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457894",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "title": "C_34.03 - CCR exposures treated with standardised approaches: SA-CCR or simplified SA-CCR (CCR 3)",
+   "z": [
+    "0002 Simplified SA-CCR"
+   ],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Currency"
+    },
+    {
+     "code": "0020",
+     "label": "Second currency in pair"
+    },
+    {
+     "code": "0030",
+     "label": "Number of transactions"
+    },
+    {
+     "code": "0040",
+     "label": "Notional amounts"
+    },
+    {
+     "code": "0050",
+     "label": "Current market value (CMV), positive"
+    },
+    {
+     "code": "0060",
+     "label": "Current market value (CMV), negative"
+    },
+    {
+     "code": "0070",
+     "label": "Add-on"
+    }
+   ],
+   "rows": [
+    {
+     "code": "0010",
+     "label": "Total",
+     "cells": {
+      "0030": {
+       "datapoint": "457152",
+       "type": "#",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "456610",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "457615",
+       "type": "€£$",
+       "sign": ""
+      },
+      "0060": {
+       "datapoint": "457761",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457881",
+       "type": "€£$",
+       "sign": ""
+      }
+     }
+    },
+    {
+     "code": "0020",
+     "label": "Of which: mapped to 2 risk categories",
+     "cells": {
+      "0030": {
+       "datapoint": "457144",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456602",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457607",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457753",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0030",
+     "label": "Of which: mapped to 3 risk categories",
+     "cells": {
+      "0030": {
+       "datapoint": "457145",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456603",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457608",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457754",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0040",
+     "label": "Of which: mapped to more than 3 risk categories",
+     "cells": {
+      "0030": {
+       "datapoint": "457146",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456604",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457609",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457755",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0050",
+     "label": "Interest rate risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457154",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456612",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457617",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457763",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457883",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0060",
+     "label": "Of which: mapped exclusively to interest rate risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457147",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456605",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457610",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457756",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0070",
+     "label": "Of which: largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456953",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457099",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456544",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457562",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457708",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457851",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0080",
+     "label": "Of which: 2nd largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456957",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457103",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456548",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457566",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457712",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457855",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0090",
+     "label": "Of which: 3rd largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456961",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457107",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456552",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457570",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457716",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457859",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0100",
+     "label": "Of which: 4th largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456965",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457111",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456556",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457574",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457720",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457863",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0110",
+     "label": "Of which: 5th largest currency",
+     "cells": {
+      "0010": {
+       "datapoint": "456969",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457115",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456560",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457578",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457724",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457867",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0120",
+     "label": "Foreign exchange risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457157",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456615",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457620",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457766",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457886",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0130",
+     "label": "Of which: mapped exclusively to foreign exchange risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457148",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456606",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457611",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457757",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0140",
+     "label": "Of which: largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456954",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457841",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457100",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456545",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457563",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457709",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457852",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0150",
+     "label": "Of which: 2nd largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456958",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457843",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457104",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456549",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457567",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457713",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457856",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0160",
+     "label": "Of which: 3rd largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456962",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457845",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457108",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456553",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457571",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457717",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457860",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0170",
+     "label": "Of which: 4th largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456966",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457847",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457112",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456557",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457575",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457721",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457864",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0180",
+     "label": "Of which: 5th largest currency pair",
+     "cells": {
+      "0010": {
+       "datapoint": "456970",
+       "type": "[Currency code]",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "457849",
+       "type": "[Second currency in pair code]",
+       "sign": ""
+      },
+      "0030": {
+       "datapoint": "457116",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456561",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457579",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457725",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457868",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0190",
+     "label": "Credit risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457153",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456611",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457616",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457762",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457882",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0200",
+     "label": "Of which: mapped exclusively to credit risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457149",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456607",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457612",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457758",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0210",
+     "label": "Single-name transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457119",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456577",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457582",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457728",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0220",
+     "label": "Multi-names transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457123",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456581",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457586",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457732",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0230",
+     "label": "Equity risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457156",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456614",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457619",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457765",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457885",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0240",
+     "label": "Of which: mapped exclusively to equity risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457150",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456608",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457613",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457759",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0250",
+     "label": "Single-name transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457120",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456578",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457583",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457729",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0260",
+     "label": "Multi-names transactions",
+     "cells": {
+      "0030": {
+       "datapoint": "457124",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456582",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457587",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457733",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0270",
+     "label": "Commodity risk",
+     "cells": {
+      "0030": {
+       "datapoint": "457155",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456613",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457618",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457764",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457884",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0280",
+     "label": "Of which: mapped exclusively to commodity risk category",
+     "cells": {
+      "0030": {
+       "datapoint": "457151",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456609",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457614",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457760",
+       "type": "€£$",
+       "sign": "negative"
+      }
+     }
+    },
+    {
+     "code": "0290",
+     "label": "Energy",
+     "cells": {
+      "0030": {
+       "datapoint": "457127",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456585",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457590",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457736",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457871",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0300",
+     "label": "Metals",
+     "cells": {
+      "0030": {
+       "datapoint": "457129",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456587",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457592",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457738",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457873",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0310",
+     "label": "Agricultural goods",
+     "cells": {
+      "0030": {
+       "datapoint": "457131",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456589",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457594",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457740",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457875",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0320",
+     "label": "Climatic conditions",
+     "cells": {
+      "0030": {
+       "datapoint": "457133",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456591",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457596",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457742",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457877",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0330",
+     "label": "Other commodities",
+     "cells": {
+      "0030": {
+       "datapoint": "457135",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456593",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457598",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457744",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457879",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0340",
+     "label": "Other risks",
+     "cells": {
+      "0030": {
+       "datapoint": "457158",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0040": {
+       "datapoint": "456616",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0050": {
+       "datapoint": "457621",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0060": {
+       "datapoint": "457767",
+       "type": "€£$",
+       "sign": "negative"
+      },
+      "0070": {
+       "datapoint": "457887",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "sheet": "C_34.06",
+   "title": "C_34.06 - Top twenty counterparties  (CCR 6)",
+   "z": [],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Name"
+    },
+    {
+     "code": "0020",
+     "label": "Code"
+    },
+    {
+     "code": "0030",
+     "label": "Type of code"
+    },
+    {
+     "code": "0035",
+     "label": "National code"
+    },
+    {
+     "code": "0040",
+     "label": "Sector of the counterparty"
+    },
+    {
+     "code": "0050",
+     "label": "Counterparty type"
+    },
+    {
+     "code": "0060",
+     "label": "Residency of the counterparty"
+    },
+    {
+     "code": "0070",
+     "label": "Number of transactions"
+    },
+    {
+     "code": "0080",
+     "label": "Notional amounts"
+    },
+    {
+     "code": "0090",
+     "label": "Current market value (CMV), positive"
+    },
+    {
+     "code": "0100",
+     "label": "Current market value (CMV), negative"
+    },
+    {
+     "code": "0110",
+     "label": "Exposure value post-CRM"
+    },
+    {
+     "code": "0120",
+     "label": "Exposure value"
+    },
+    {
+     "code": "0130",
+     "label": "Risk weighted exposure amounts"
+    }
+   ],
+   "rows": [
+    {
+     "code": "open",
+     "label": "Open Rows",
+     "cells": {
+      "0010": {
+       "datapoint": "5486557",
+       "type": "text",
+       "sign": ""
+      },
+      "0020": {
+       "datapoint": "3531160",
+       "type": "text",
+       "sign": "<Counterparty>"
+      },
+      "0030": {
+       "datapoint": "3531118",
+       "type": "[Is LEI Code/National Code of Counterparty Credit Risk]",
+       "sign": "<Is LEI Code/National Code of Counterparty Credit Risk>"
+      },
+      "0035": {
+       "datapoint": "5486587",
+       "type": "text",
+       "sign": ""
+      },
+      "0040": {
+       "datapoint": "5486634",
+       "type": "[Sector or type of entity serving as counterparty]",
+       "sign": ""
+      },
+      "0050": {
+       "datapoint": "5490053",
+       "type": "[Type of central clearing counterparty in the transaction]",
+       "sign": ""
+      },
+      "0060": {
+       "datapoint": "5485643",
+       "type": "[Jurisdiction of incorporation]",
+       "sign": ""
+      },
+      "0070": {
+       "datapoint": "5486835",
+       "type": "#",
+       "sign": "positive"
+      },
+      "0080": {
+       "datapoint": "5487953",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0090": {
+       "datapoint": "5486541",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0100": {
+       "datapoint": "5486544",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0110": {
+       "datapoint": "5487417",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0120": {
+       "datapoint": "5487362",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0130": {
+       "datapoint": "5488503",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "sheet": "C_34.10",
+   "title": "C_34.10 - Exposures to CCPs  (CCR 10)",
+   "z": [],
+   "columns": [
+    {
+     "code": "0010",
+     "label": "Exposure value"
+    },
+    {
+     "code": "0020",
+     "label": "Risk weighted exposure amounts"
+    }
+   ],
+   "rows": [
+    {
+     "code": "0010",
+     "label": "Exposures to QCCPs (total)",
+     "cells": {
+      "0020": {
+       "datapoint": "457955",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0020",
+     "label": "Exposures for trades at QCCPs (excluding initial margin and default fund contributions); of which",
+     "cells": {
+      "0010": {
+       "datapoint": "456204",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457951",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0030",
+     "label": "(i) OTC derivatives",
+     "cells": {
+      "0010": {
+       "datapoint": "456199",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457947",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0040",
+     "label": "(ii) Exchange-traded derivatives",
+     "cells": {
+      "0010": {
+       "datapoint": "456201",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457949",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0050",
+     "label": "(iii) SFTs",
+     "cells": {
+      "0010": {
+       "datapoint": "456200",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457948",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0060",
+     "label": "(iv) Netting sets where cross-product netting has been approved",
+     "cells": {
+      "0010": {
+       "datapoint": "456205",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457952",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0070",
+     "label": "Segregated initial margin",
+     "cells": {
+      "0010": {
+       "datapoint": "456202",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0080",
+     "label": "Non-segregated initial margin",
+     "cells": {
+      "0010": {
+       "datapoint": "456203",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457950",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0090",
+     "label": "Prefunded default fund contributions",
+     "cells": {
+      "0010": {
+       "datapoint": "456206",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457953",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0100",
+     "label": "Unfunded default fund contributions",
+     "cells": {
+      "0010": {
+       "datapoint": "456207",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457954",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0110",
+     "label": "Exposures to non-QCCPs (total)",
+     "cells": {
+      "0020": {
+       "datapoint": "457946",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0120",
+     "label": "Exposures for trades at non-QCCPs (excluding initial margin and default fund contributions); of which",
+     "cells": {
+      "0010": {
+       "datapoint": "456195",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457942",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0130",
+     "label": "(i) OTC derivatives",
+     "cells": {
+      "0010": {
+       "datapoint": "456185",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457933",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0140",
+     "label": "(ii) Exchange-traded derivatives",
+     "cells": {
+      "0010": {
+       "datapoint": "456192",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457940",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0150",
+     "label": "(iii) SFTs",
+     "cells": {
+      "0010": {
+       "datapoint": "456186",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457934",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0160",
+     "label": "(iv) Netting sets where cross-product netting has been approved",
+     "cells": {
+      "0010": {
+       "datapoint": "456196",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457943",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0170",
+     "label": "Segregated initial margin",
+     "cells": {
+      "0010": {
+       "datapoint": "456193",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0180",
+     "label": "Non-segregated initial margin",
+     "cells": {
+      "0010": {
+       "datapoint": "456194",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457941",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0190",
+     "label": "Prefunded default fund contributions",
+     "cells": {
+      "0010": {
+       "datapoint": "456197",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457944",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    },
+    {
+     "code": "0200",
+     "label": "Unfunded default fund contributions",
+     "cells": {
+      "0010": {
+       "datapoint": "456198",
+       "type": "€£$",
+       "sign": "positive"
+      },
+      "0020": {
+       "datapoint": "457945",
+       "type": "€£$",
+       "sign": "positive"
+      }
+     }
+    }
+   ]
+  }
+ ]
+}
