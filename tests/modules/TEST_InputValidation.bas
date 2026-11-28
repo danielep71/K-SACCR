@@ -154,6 +154,7 @@ Public Sub RunInputValidationTests()
     Dim f             As Long       'Index of a column in TextFields
     Dim SavedFormat   As String     'Number format of a cell a case changes
     Dim EadUnlinked   As Double     'Total EAD with no counterparty input (#831)
+    Dim FailureText   As String     'The unexpected error, kept before the restore clears Err
 
 '------------------------------------------------------------------------------
 ' RUN CASES
@@ -1615,8 +1616,9 @@ Public Sub RunInputValidationTests()
         Exit Sub
 
 Failed:
+        FailureText = "unexpected error " & Err.Number & ": " & Err.Description
         RestoreCounterparties
-        TEST_CaseRunner.EndSuite "unexpected error " & Err.Number & ": " & Err.Description
+        TEST_CaseRunner.EndSuite FailureText
 
 End Sub
 
@@ -2493,13 +2495,19 @@ Private Sub SetCounterparty( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim f   As Long    'Index into Fields
+    Dim f            As Long       'Index into Fields
+    Dim BlankField   As Boolean    'The field is "", written as a blank cell
 
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
+    'VBA evaluates both sides of And: an error value is never passed to Len
         For f = 0 To UBound(Fields)
-            If VarType(Fields(f)) = vbString And Len(Fields(f)) = 0 Then
+            BlankField = False
+            If VarType(Fields(f)) = vbString Then
+                BlankField = (Len(Fields(f)) = 0)
+            End If
+            If BlankField Then
                 TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, f + 1, Empty
             Else
                 TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, f + 1, Fields(f)
