@@ -122,6 +122,7 @@ Attribute VB_Name = "TEST_InputValidation"
 '------------------------------------------------------------------------------
         Private mSavedCpty        As Variant                  'Counterparties rows before the counterparty cases
         Private mCptySaved        As Boolean                  'mSavedCpty holds rows to restore
+        Private mCptyEvents       As Boolean                  'EnableEvents before the counterparty cases
 
 
 '
@@ -286,7 +287,7 @@ Public Sub RunInputValidationTests()
                                    "EAD " & CORE_Engine.TotalEAD("CRR") & ", without counterparties " & EadUnlinked, _
                                    "illustrative"
         ExpectRunClass RUN_REGULATORY
-        CORE_Engine.Calculate False
+        M_Main.ValidateInputs_Silent
         TEST_CaseRunner.ExpectChecksCode "validate-only", SEV_ERROR, DIAG_CP_NAME, "illustrative", "Counterparty name"
 
         StartCase "counterparty-unknown-id", "N"
@@ -2425,15 +2426,20 @@ Private Sub SaveCounterparties()
 '                              SaveCounterparties
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Keep the formulas of the first CPTY_ROWS rows of Counterparties before
-'   the counterparty cases change them (#831), for RestoreCounterparties.
+'   Keep the values of the first CPTY_ROWS rows of Counterparties before
+'   the counterparty cases change them (#831), for RestoreCounterparties,
+'   and switch Excel's events off until then, so that the cases' writes
+'   to Counterparties and NettingSets raise no Workbook_SheetChange and
+'   leave no refresh of the Ribbon scheduled.
 '
 ' UPDATED
 '   2026-11-28
 '==============================================================================
 '
-        mSavedCpty = CounterpartyRows().Formula
+        mSavedCpty = CounterpartyRows().Value2
+        mCptyEvents = Application.EnableEvents
         mCptySaved = True
+        Application.EnableEvents = False
 
 End Sub
 
@@ -2444,16 +2450,21 @@ Private Sub RestoreCounterparties()
 '                            RestoreCounterparties
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Put back the Counterparties rows kept by SaveCounterparties, once; a
-'   restore without a save does nothing.
+'   Put back the Counterparties rows kept by SaveCounterparties, and
+'   Excel's events as they were, once; a restore without a save does
+'   nothing. The Failed handler of RunInputValidationTests calls it too.
 '
 ' UPDATED
 '   2026-11-28
 '==============================================================================
 '
         If Not mCptySaved Then Exit Sub
-        CounterpartyRows().Formula = mSavedCpty
         mCptySaved = False
+        On Error GoTo Done
+        CounterpartyRows().Value2 = mSavedCpty
+
+Done:
+        Application.EnableEvents = mCptyEvents
 
 End Sub
 
