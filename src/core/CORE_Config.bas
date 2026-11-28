@@ -264,6 +264,9 @@ Attribute VB_Name = "CORE_Config"
     'financial corporations, non-financial corporations and households. A
     'blank sector is not classified. No SA-CCR rule reads it.
         Public Const SECTOR_CODES As String = "CB|GG|CI|OFC|NFC|HH"    'Allowed counterparty sectors
+    'Report categories of a counterparty on the Counterparties sheet (#831),
+    'as the CSV contract lists them; blank is not classified.
+        Public Const CP_CATEGORY_CODES As String = "BANK|NBFI|CORPORATE|CCP|CLEARING_BROKER"    'Allowed report categories
     'Trades in a netting set above which the 20-day MPOR floor applies in the
     'following quarter [CRE52.51(1); CRR Art. 285(3)(a)].
         Public Const LARGE_NS_TRADES As Long = 5000
@@ -718,6 +721,14 @@ Attribute VB_Name = "CORE_Config"
         Public Const CSV_TOO_LARGE As String = "CSV-TOO-LARGE"    'active
         Public Const CSV_TOO_MANY_RECORDS As String = "CSV-TOO-MANY-RECORDS"    'active
         Public Const CSV_TYPE As String = "CSV-TYPE"    'active
+        Public Const DIAG_CP_CATEGORY As String = "CP-CATEGORY"    'active
+        Public Const DIAG_CP_COUNTRY As String = "CP-COUNTRY"    'active
+        Public Const DIAG_CP_DUP_ID As String = "CP-ID-DUPLICATE"    'active
+        Public Const DIAG_CP_ID As String = "CP-ID"    'active
+        Public Const DIAG_CP_INTRAGROUP As String = "CP-INTRAGROUP"    'active
+        Public Const DIAG_CP_LEI As String = "CP-LEI"    'active
+        Public Const DIAG_CP_LIMIT As String = "CP-LIMIT"    'active
+        Public Const DIAG_CP_NAME As String = "CP-NAME"    'active
         Public Const DIAG_ECON_ASSET_CLASS As String = "ECON-ASSET-CLASS"    'active
         Public Const DIAG_ECON_ID As String = "ECON-ID"    'active
         Public Const DIAG_ECON_MTM_COUNT As String = "ECON-MTM-COUNT"    'active
@@ -745,6 +756,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_NS_CCP_UNMARGINED As String = "NS-CCP-UNMARGINED"    'active
         Public Const DIAG_NS_CLEARING_UNMARGINED As String = "NS-CLEARING-UNMARGINED"    'active
         Public Const DIAG_NS_CODE As String = "NS-CODE"    'active
+        Public Const DIAG_NS_CPTY_UNKNOWN As String = "NS-COUNTERPARTY-UNKNOWN"    'active
         Public Const DIAG_NS_DUP_ID As String = "NS-DUP-ID"    'active
         Public Const DIAG_NS_EMPTY As String = "NS-EMPTY"    'active
         Public Const DIAG_NS_FLAG As String = "NS-FLAG"    'active
