@@ -254,7 +254,7 @@ Public Sub RunInputValidationTests()
     'changes, in a run and in Validate inputs.
         SaveCounterparties
         StartCase "counterparties-empty", "N"
-        ClearCounterparties
+        EmptyCounterpartyRows
         AddSwap "T1"
         ExpectStatus "VALID"
         EadUnlinked = CORE_Engine.TotalEAD("CRR")
@@ -263,7 +263,7 @@ Public Sub RunInputValidationTests()
                                    "an empty Counterparties sheet gave Checks lines", "illustrative"
 
         StartCase "counterparty-invalid-rows", "N"
-        ClearCounterparties
+        EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 100, "K5ACCR0ALPHA0BANK057", "", "GB")
         SetCounterparty 2, Array("cp-a", "Bank A again", "", "", "", "", "", "")
         SetCounterparty 3, Array("CP-B", "", "BANKS", "Maybe", -5, "K5ACCR0ALPHA0BANK058", "", "gbr")
@@ -291,7 +291,7 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.ExpectChecksCode "validate-only", SEV_ERROR, DIAG_CP_NAME, "illustrative", "Counterparty name"
 
         StartCase "counterparty-unknown-id", "N"
-        ClearCounterparties
+        EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", "", "", "", "")
         TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-NONE"
         AddSwap "T1"
@@ -307,7 +307,7 @@ Public Sub RunInputValidationTests()
     'netting set's Counterparty ID; a row with a comment only is not a
     'counterparty and gives no line (Codex on #855).
         StartCase "counterparty-error-values", "N"
-        ClearCounterparties
+        EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-E", "Error values", CVErr(xlErrNA), "", CVErr(xlErrNA), CVErr(xlErrNA), "", _
                                  CVErr(xlErrNA))
         TEST_CaseRunner.SetInputCell SH_CPTY, 2, CP_COMMENT, "a comment only"
@@ -323,7 +323,7 @@ Public Sub RunInputValidationTests()
                                    "a row with a comment only gave a CP-ID line", "illustrative"
 
         StartCase "counterparty-valid-rows", "N"
-        ClearCounterparties
+        EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 0, "K5ACCR0ALPHA0BANK057", "", "GB")
         SetCounterparty 2, Array("CP-G", "Group bank", "BANK", "Y", "", "", "", "IT")
         SetCounterparty 3, Array("CP-S", "Treasury", "", "", "", "", "NAT-0001", "")
@@ -2469,13 +2469,18 @@ Done:
 End Sub
 
 
-Private Sub ClearCounterparties()
+Private Sub EmptyCounterpartyRows()
 '
 '==============================================================================
-'                             ClearCounterparties
+'                            EmptyCounterpartyRows
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Empty the first CPTY_ROWS rows of Counterparties for a case (#831).
+'   Not named ClearCounterparties: that is the workbook's macro behind the
+'   sheet's Clear counterparties button ([0]!ClearCounterparties), and a
+'   second procedure of that name made Excel's lookup of macros ambiguous,
+'   failing a later recalculation with error 1004 "Cannot run Visual Basic
+'   macro because of a syntax error" (#855).
 '
 ' UPDATED
 '   2026-11-28
