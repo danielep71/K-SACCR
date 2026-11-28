@@ -108,6 +108,7 @@ class Figures(unittest.TestCase):
         v = self.values
         self.assertEqual(v[(C3, "0010", "0070")], 1150.0)
         self.assertEqual(v[(C3, "0020", "0030")], 0)
+        self.assertEqual((v[(C3, "0060", "0030")], v[(C3, "0130", "0030")]), (2, 1))  # single-class trades
         self.assertEqual((v[(C3, "0070", "0010")], v[(C3, "0070", "0070")]), ("USD", 400.0))
         self.assertEqual((v[(C3, "0080", "0010")], v[(C3, "0080", "0070")]), ("EUR", 200.0))
         self.assertIsNone(v[(C3, "0090", "0010")])
@@ -117,6 +118,27 @@ class Figures(unittest.TestCase):
         self.assertEqual((v[(C3, "0250", "0030")], v[(C3, "0260", "0030")]), (1, 1))
         self.assertEqual((v[(C3, "0220", "0040")], v[(C3, "0210", "0040")]), (800.0, 0.0))
         self.assertEqual((v[(C3, "0290", "0040")], v[(C3, "0290", "0070")]), (300.0, 100.0))
+
+    def test_a_transaction_with_legs_in_several_asset_classes(self) -> None:
+        run = portfolio()
+        run.legs[1].economic_trade = "X1"  # T2 (IR) joins the FX trade X1 (T3, T4)
+        v = cp.compute(run)
+        self.assertEqual(v[(C3, "0020", "0030")], 1)          # X1: IR and FX
+        self.assertEqual(v[(C3, "0020", "0040")], 7000.0)     # its three legs
+        self.assertEqual((v[(C3, "0030", "0030")], v[(C3, "0040", "0030")]), (0, 0))
+        self.assertEqual((v[(C3, "0050", "0030")], v[(C3, "0060", "0030")]), (2, 1))  # IR: T1 and X1; only T1
+        self.assertEqual((v[(C3, "0120", "0030")], v[(C3, "0130", "0030")]), (1, 0))  # FX: X1; none only FX
+        self.assertEqual(v[(C3, "0010", "0030")], 6)
+
+    def test_inflation_is_ranked_with_its_currency(self) -> None:
+        run = portfolio()
+        run.legs.append(Leg("T11", "N1", "IR", "OK", risk_factor="eur-INFL", notional=500.0, mtm=10.0))
+        run.hedging_sets.append(HedgingSet("N1", "IR", "EUR-INFL", 250.0))
+        v = cp.compute(run)
+        self.assertEqual((v[(C3, "0070", "0010")], v[(C3, "0070", "0070")]), ("EUR", 450.0))  # 200 + 250 > USD 400
+        self.assertEqual((v[(C3, "0070", "0030")], v[(C3, "0070", "0040")]), (2, 1500.0))
+        self.assertEqual(v[(C3, "0080", "0010")], "USD")
+        self.assertIsNone(v[(C3, "0090", "0010")])
 
     def test_c_34_06_ranks_by_exposure_value(self) -> None:
         rows = cp.counterparty_rows(portfolio())

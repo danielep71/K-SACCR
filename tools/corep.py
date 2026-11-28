@@ -27,7 +27,7 @@ import re
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Optional
 
 ROOT = Path(__file__).resolve().parent.parent
 LAYOUT = ROOT / "docs" / "corep" / "c34-layout.json"
@@ -63,9 +63,9 @@ CCP_NONE = "Not a CCP"
 COMMODITY_ROWS = {"0290": "ENERGY", "0300": "METALS", "0310": "AGRICULTURAL", "0320": "CLIMATIC", "0330": "OTHER"}
 COMMODITY_GROUP = {"ELECTRICITY": "ENERGY", "OIL_GAS": "ENERGY", "METALS": "METALS", "AGRICULTURAL": "AGRICULTURAL",
                    "CLIMATIC": "CLIMATIC", "OTHER": "OTHER"}
-CLASS_ROWS = {"0050": "IR", "0060": "IR", "0120": "FX", "0130": "FX", "0190": "CR", "0200": "CR",
-              "0230": "EQ", "0240": "EQ", "0270": "CO", "0280": "CO", "0340": "OT"}
-MULTI_CATEGORY_ROWS = {"0020", "0030", "0040"}
+CLASS_ROWS = {"0050": "IR", "0120": "FX", "0190": "CR", "0230": "EQ", "0270": "CO", "0340": "OT"}
+EXCLUSIVE_ROWS = {"0060": "IR", "0130": "FX", "0200": "CR", "0240": "EQ", "0280": "CO"}
+MULTI_CATEGORY_ROWS: dict[str, tuple[int, Optional[int]]] = {"0020": (2, 2), "0030": (3, 3), "0040": (4, None)}
 CURRENCY_ROWS = {"0070": 1, "0080": 2, "0090": 3, "0100": 4, "0110": 5}
 PAIR_ROWS = {"0140": 1, "0150": 2, "0160": 3, "0170": 4, "0180": 5}
 NAME_ROWS = {"0210": ("CR", False), "0220": ("CR", True), "0250": ("EQ", False), "0260": ("EQ", True)}
@@ -159,13 +159,13 @@ def layout_cells(layout: dict[str, Any]) -> dict[tuple[str, str, str], dict[str,
     return cells
 
 
-def check(layout: dict[str, Any], mapping: dict[str, Any]) -> list[str]:
-    """Findings about the layout and the mapping; none when they agree."""
+def check_layout(layout: dict[str, Any]) -> list[str]:
+    """Findings about the layout alone: its source, sheets, codes and datapoints."""
     findings: list[str] = []
     source = layout.get("source", {})
-    for key in ("package_sha256", "file_sha256"):
-        if not re.fullmatch(r"[0-9a-f]{64}", str(source.get(key, ""))):
-            findings.append(f"layout source: {key} is not a SHA-256")
+    for field_name in ("package_sha256", "file_sha256"):
+        if not re.fullmatch(r"[0-9a-f]{64}", str(source.get(field_name, ""))):
+            findings.append(f"layout source: {field_name} is not a SHA-256")
     names = [sheet["sheet"] for sheet in layout["sheets"]]
     if tuple(names) != SHEETS:
         findings.append(f"layout sheets {names} are not {list(SHEETS)}")
@@ -182,12 +182,37 @@ def check(layout: dict[str, Any], mapping: dict[str, Any]) -> list[str]:
                     findings.append(f"{sheet['sheet']} {row['code']}/{column}: not a column of the sheet")
                 if not re.fullmatch(r"\d+", cell.get("datapoint", "")):
                     findings.append(f"{sheet['sheet']} {row['code']}/{column}: no datapoint ID")
+    return findings
+
+
+def check_entry(entry: dict[str, Any], where: str, family: str) -> list[str]:
+    """Findings about the status of one mapping entry and what that status needs."""
+    status = entry.get("status")
+    if status not in STATUSES:
+        return [f"{where}: unknown status {status!r}"]
+    findings: list[str] = []
+    if status == "FILLED":
+        if entry.get("measure") not in MEASURES.get(family, set()):
+            findings.append(f"{where}: measure {entry.get('measure')!r} is not computed for {family}")
+        if entry.get("scope") not in SCOPES:
+            findings.append(f"{where}: unknown scope {entry.get('scope')!r}")
+    elif status == "NOT_YET":
+        if entry.get("issue") not in NOT_YET_ISSUES or not entry.get("reason"):
+            findings.append(f"{where}: NOT_YET needs the issue (#850 or #851) and a reason")
+    elif not entry.get("reason"):
+        findings.append(f"{where}: NOT_FILLED needs a reason")
+    return findings
+
+
+def check(layout: dict[str, Any], mapping: dict[str, Any]) -> list[str]:
+    """Findings about the layout and the mapping; none when they agree."""
+    findings = check_layout(layout)
     cells = layout_cells(layout)
     seen: set[tuple[str, str, str]] = set()
     if mapping.get("regime") != REGIME:
         findings.append("mapping: the regime is not CRR")
     for entry in mapping["cells"]:
-        key = (entry["sheet"], entry["row"], entry["column"])
+        key: tuple[str, str, str] = (entry["sheet"], entry["row"], entry["column"])
         where = f"{key[0]} {key[1]}/{key[2]}"
         if key in seen:
             findings.append(f"{where}: mapped twice")
@@ -197,20 +222,7 @@ def check(layout: dict[str, Any], mapping: dict[str, Any]) -> list[str]:
             continue
         if entry.get("datapoint") != cells[key]["datapoint"]:
             findings.append(f"{where}: datapoint {entry.get('datapoint')} is not the layout's {cells[key]['datapoint']}")
-        status = entry.get("status")
-        if status not in STATUSES:
-            findings.append(f"{where}: unknown status {status!r}")
-        elif status == "FILLED":
-            family = key[0].split("(")[0]
-            if entry.get("measure") not in MEASURES.get(family, set()):
-                findings.append(f"{where}: measure {entry.get('measure')!r} is not computed for {family}")
-            if entry.get("scope") not in SCOPES:
-                findings.append(f"{where}: unknown scope {entry.get('scope')!r}")
-        elif status == "NOT_YET":
-            if entry.get("issue") not in NOT_YET_ISSUES or not entry.get("reason"):
-                findings.append(f"{where}: NOT_YET needs the issue (#850 or #851) and a reason")
-        elif not entry.get("reason"):
-            findings.append(f"{where}: NOT_FILLED needs a reason")
+        findings += check_entry(entry, where, key[0].split("(")[0])
     findings += [f"{k[0]} {k[1]}/{k[2]}: reportable cell not mapped" for k in sorted(set(cells) - seen)]
     return findings
 
@@ -231,9 +243,25 @@ def used_legs(run: Run, netting_sets: list[NettingSet]) -> list[Leg]:
     return [t for t in run.legs if t.status == "OK" and t.netting_set in ids]
 
 
+def trade_key(leg: Leg) -> tuple[str, str]:
+    """The transaction of a leg: its economic trade, or the leg itself when it has no Economic trade ID."""
+    return ("E", leg.economic_trade.upper()) if leg.economic_trade else ("L", leg.id.upper())
+
+
 def transactions(legs: list[Leg]) -> int:
     """Economic trades: the legs that share an Economic trade ID count once."""
-    return len({("E", t.economic_trade.upper()) if t.economic_trade else ("L", t.id.upper()) for t in legs})
+    return len({trade_key(t) for t in legs})
+
+
+def ir_currency(risk_factor: str) -> str:
+    """The currency of an IR risk factor or hedging set: EUR for EUR and for the inflation factor EUR-INFL."""
+    text = risk_factor.strip().upper()
+    return text[: -len("-INFL")] if text.endswith("-INFL") else text
+
+
+def bucket(asset_class: str, risk_factor: str) -> str:
+    """The key of a currency row (IR, inflation in its currency) or of a currency-pair row (FX) of C 34.03."""
+    return ir_currency(risk_factor) if asset_class == "IR" else risk_factor.strip().upper()
 
 
 def signed(value: float, constraint: str) -> float:
@@ -259,11 +287,13 @@ def ranked_keys(hedging_sets: list[HedgingSet], asset_class: str, legs: list[Leg
     add_on: dict[str, float] = {}
     for h in hedging_sets:
         if h.asset_class == asset_class:
-            add_on[h.key.upper()] = add_on.get(h.key.upper(), 0.0) + h.add_on
+            key = bucket(asset_class, h.key)
+            add_on[key] = add_on.get(key, 0.0) + h.add_on
     notional: dict[str, float] = {}
     for t in legs:
         if t.asset_class == asset_class:
-            notional[t.risk_factor.upper()] = notional.get(t.risk_factor.upper(), 0.0) + abs(t.notional)
+            key = bucket(asset_class, t.risk_factor)
+            notional[key] = notional.get(key, 0.0) + abs(t.notional)
     keys = set(add_on) | set(notional)
     return sorted(keys, key=lambda k: (-add_on.get(k, 0.0), -notional.get(k, 0.0), k))
 
@@ -273,63 +303,96 @@ def pair_currencies(pair: str) -> tuple[str, str]:
     return (parts[0], parts[1]) if len(parts) == 2 else (pair.upper(), "")
 
 
-def c3403(run: Run, mapping: dict[str, Any], layout: dict[str, Any]) -> dict[tuple[str, str, str], Any]:
+@dataclass
+class RiskCategories:
+    """The legs, hedging sets and rankings that the rows of C 34.03(0001) are read from."""
+
+    sets: list[NettingSet]
+    legs: list[Leg]
+    hedging: list[HedgingSet]
+    categories: dict[tuple[str, str], set[str]]
+    ranked: dict[str, list[str]]
+
+
+def risk_categories(run: Run) -> RiskCategories:
+    """The SA-CCR legs of the run, with the asset classes of each transaction (economic trade)."""
     sets = selected(run, "sa_ccr")
     ids = {n.id for n in sets}
     legs = used_legs(run, sets)
     hedging = [h for h in run.hedging_sets if h.netting_set in ids]
-    currencies = ranked_keys(hedging, "IR", legs)
-    pairs = ranked_keys(hedging, "FX", legs)
+    categories: dict[tuple[str, str], set[str]] = {}
+    for t in legs:
+        categories.setdefault(trade_key(t), set()).add(t.asset_class)
+    ranked = {ac: ranked_keys(hedging, ac, legs) for ac in ("IR", "FX")}
+    return RiskCategories(sets, legs, hedging, categories, ranked)
+
+
+RowLegs = tuple[list[Leg], Optional[float], str, str]
+
+
+def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> RowLegs:
+    """A largest-currency (IR) or largest-pair (FX) row: its legs, add-on and currencies."""
+    keys = rc.ranked[asset_class]
+    if rank > len(keys):
+        return [], None, "", ""
+    key = keys[rank - 1]
+    chosen = [t for t in rc.legs if t.asset_class == asset_class and bucket(asset_class, t.risk_factor) == key]
+    add_on = float(sum(h.add_on for h in rc.hedging if h.asset_class == asset_class and bucket(asset_class, h.key) == key))
+    first, second = (key, "") if asset_class == "IR" else pair_currencies(key)
+    return chosen, add_on, first, second
+
+
+def category_row(rc: RiskCategories, row: str) -> RowLegs:
+    """The legs of a row, its add-on, and its currency and second currency."""
+    if row == "0010":
+        return rc.legs, float(sum(sum(n.add_ons.values()) for n in rc.sets)), "", ""
+    if row in MULTI_CATEGORY_ROWS:
+        low, high = MULTI_CATEGORY_ROWS[row]
+        counts = {k: len(v) for k, v in rc.categories.items()}
+        return [t for t in rc.legs if counts[trade_key(t)] >= low and (high is None or counts[trade_key(t)] <= high)], None, "", ""
+    if row in EXCLUSIVE_ROWS:
+        return [t for t in rc.legs if rc.categories[trade_key(t)] == {EXCLUSIVE_ROWS[row]}], None, "", ""
+    if row in CLASS_ROWS:
+        ac = CLASS_ROWS[row]
+        return [t for t in rc.legs if t.asset_class == ac], float(sum(n.add_ons.get(ac, 0.0) for n in rc.sets)), "", ""
+    if row in CURRENCY_ROWS:
+        return ranked_row(rc, "IR", CURRENCY_ROWS[row])
+    if row in PAIR_ROWS:
+        return ranked_row(rc, "FX", PAIR_ROWS[row])
+    if row in NAME_ROWS:
+        ac, index = NAME_ROWS[row]
+        return [t for t in rc.legs if t.asset_class == ac and (t.sub_class.upper() in INDEX_SUB_CLASSES) == index], None, "", ""
+    if row in COMMODITY_ROWS:
+        group = COMMODITY_ROWS[row]
+        chosen = [t for t in rc.legs if t.asset_class == "CO" and COMMODITY_GROUP.get(t.sub_class.upper()) == group]
+        return chosen, float(sum(h.add_on for h in rc.hedging if h.asset_class == "CO" and h.key.upper() == group)), "", ""
+    raise ValueError(f"C_34.03 row {row} has no definition")
+
+
+def leg_figure(measure: str, row: RowLegs, constraint: str) -> Any:
+    """One cell of C 34.03(0001) from the legs, add-on and currencies of its row."""
+    chosen, add_on, first, second = row
+    figures: dict[str, Callable[[], Any]] = {
+        "currency": lambda: first or None,
+        "second_currency": lambda: second or None,
+        "transactions": lambda: transactions(chosen),
+        "notional": lambda: float(sum(abs(t.notional) for t in chosen)),
+        "cmv_positive": lambda: float(sum(t.mtm for t in chosen if t.mtm > 0)),
+        "cmv_negative": lambda: signed(float(sum(t.mtm for t in chosen if t.mtm < 0)), constraint),
+        "add_on": lambda: add_on,
+    }
+    return figures[measure]()
+
+
+def c3403(run: Run, mapping: dict[str, Any], layout: dict[str, Any]) -> dict[tuple[str, str, str], Any]:
+    rc = risk_categories(run)
     constraints = layout_cells(layout)
-
-    def rows_legs(row: str) -> tuple[list[Leg], float | None, str, str]:
-        """The legs of a row, its add-on, and its currency and second currency."""
-        if row == "0010":
-            return legs, float(sum(sum(n.add_ons.values()) for n in sets)), "", ""
-        if row in MULTI_CATEGORY_ROWS:
-            return [], 0.0, "", ""
-        if row in CLASS_ROWS:
-            ac = CLASS_ROWS[row]
-            return [t for t in legs if t.asset_class == ac], float(sum(n.add_ons.get(ac, 0.0) for n in sets)), "", ""
-        if row in CURRENCY_ROWS or row in PAIR_ROWS:
-            ac, keys, rank = ("IR", currencies, CURRENCY_ROWS[row]) if row in CURRENCY_ROWS else ("FX", pairs, PAIR_ROWS[row])
-            if rank > len(keys):
-                return [], None, "", ""
-            key = keys[rank - 1]
-            chosen = [t for t in legs if t.asset_class == ac and t.risk_factor.upper() == key]
-            add_on = float(sum(h.add_on for h in hedging if h.asset_class == ac and h.key.upper() == key))
-            first, second = (key, "") if ac == "IR" else pair_currencies(key)
-            return chosen, add_on, first, second
-        if row in NAME_ROWS:
-            ac, index = NAME_ROWS[row]
-            return [t for t in legs if t.asset_class == ac and (t.sub_class.upper() in INDEX_SUB_CLASSES) == index], None, "", ""
-        if row in COMMODITY_ROWS:
-            group = COMMODITY_ROWS[row]
-            chosen = [t for t in legs if t.asset_class == "CO" and COMMODITY_GROUP.get(t.sub_class.upper()) == group]
-            return chosen, float(sum(h.add_on for h in hedging if h.asset_class == "CO" and h.key.upper() == group)), "", ""
-        raise ValueError(f"C_34.03 row {row} has no definition")
-
     values: dict[tuple[str, str, str], Any] = {}
     for entry in mapping["cells"]:
         if entry["sheet"] != "C_34.03(0001)" or entry["status"] != "FILLED":
             continue
         key = (entry["sheet"], entry["row"], entry["column"])
-        chosen, add_on, first, second = rows_legs(entry["row"])
-        measure, constraint = entry["measure"], constraints[key]["sign"]
-        if measure == "currency":
-            values[key] = first or None
-        elif measure == "second_currency":
-            values[key] = second or None
-        elif measure == "transactions":
-            values[key] = transactions(chosen)
-        elif measure == "notional":
-            values[key] = float(sum(abs(t.notional) for t in chosen))
-        elif measure == "cmv_positive":
-            values[key] = float(sum(t.mtm for t in chosen if t.mtm > 0))
-        elif measure == "cmv_negative":
-            values[key] = signed(float(sum(t.mtm for t in chosen if t.mtm < 0)), constraint)
-        elif measure == "add_on":
-            values[key] = add_on
+        values[key] = leg_figure(entry["measure"], category_row(rc, entry["row"]), constraints[key]["sign"])
     return values
 
 
@@ -341,7 +404,7 @@ def counterparty_rows(run: Run) -> list[dict[str, Any]]:
     for n in sets:
         if n.counterparty_id.upper() in known:
             groups.setdefault(n.counterparty_id.upper(), []).append(n)
-    rows = []
+    rows: list[dict[str, Any]] = []
     for key, members in groups.items():
         cp = known[key]
         legs = used_legs(run, members)
