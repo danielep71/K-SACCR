@@ -84,9 +84,8 @@ NAME_ENDS = ("bourne", "brook", "by", "combe", "croft", "dale", "den", "field", 
              "mere", "more", "stead", "stow", "thorpe", "ton", "vale", "wick", "worth", "wyn")
 INDUSTRIES = ("Industries", "Logistics", "Energy", "Construction", "Foods", "Engineering", "Textiles",
               "Properties", "Transport", "Pharmaceuticals", "Holdings", "Services", "Ceramics", "Steel")
-LEGAL_FORMS = {"IT": ("S.p.A.", "S.r.l."), "DE": ("GmbH", "AG"), "FR": ("SAS", "SA"), "ES": ("S.A.",),
-               "GB": ("Ltd", "plc"), "NL": ("B.V.", "N.V."), "LU": ("S.A.",), "US": ("Inc.", "LLC"),
-               "IE": ("Ltd",), "AT": ("GmbH",), "BE": ("SA",), "CH": ("AG",)}
+# English legal forms in every country, as the owner chose (2026-11-28).
+ENGLISH_FORMS = ("Ltd", "Ltd", "plc")
 COUNTRIES = {
     "BANK": (("IT", 55), ("DE", 10), ("FR", 10), ("ES", 5), ("GB", 8), ("NL", 4), ("US", 4), ("AT", 2),
              ("BE", 2)),
@@ -226,10 +225,10 @@ def lei(rng: random.Random) -> str:
     return value
 
 
-def counterparty_name(rng: random.Random, category: str, country: str, used: set[str]) -> str:
+def counterparty_name(rng: random.Random, category: str, used: set[str]) -> str:
     while True:
         root = invented_word(rng)
-        form = rng.choice(LEGAL_FORMS.get(country, ("S.A.",)))
+        form = rng.choice(ENGLISH_FORMS)
         if category == "BANK":
             name = rng.choice((f"{root} Bank {form}", f"Bank of {root}", f"{root} Savings Bank",
                                f"{root} Cooperative Bank", f"{root} Banking Group {form}"))
@@ -370,7 +369,7 @@ def category_of(row: dict[str, str], rng: random.Random) -> str:
 
 def new_counterparty(rng: random.Random, category: str, number_: int, used: set[str]) -> Counterparty:
     country = weighted(rng, COUNTRIES[category])
-    party = Counterparty(f"CP-{number_:04d}", counterparty_name(rng, category, country, used), category, country)
+    party = Counterparty(f"CP-{number_:04d}", counterparty_name(rng, category, used), category, country)
     if category != "CORPORATE" or rng.random() < 0.55:
         party.lei = lei(rng)
     else:
@@ -625,6 +624,7 @@ class LegFigures:
     mf_margined: float
     factor: float
     rho: float
+    currency: str = "EUR"
 
 
 def years(day: str, as_of: date) -> float:
@@ -690,7 +690,7 @@ def leg_figures(leg: dict[str, str], ns: dict[str, str], context: Context, mpor:
         bucket = 1 if stop < 1 else 2 if stop <= 5 else 3
     return LegFigures(leg["trade_id"], leg["netting_set_id"], asset, hedging_set, leg["risk_factor"], bucket,
                       notional, mtm, maturity, duration, adjusted, delta, mf_unmargined, mf_margined, factor,
-                      row["rho"])
+                      row["rho"], leg["notional_currency"] or "EUR")
 
 
 def mpor_days(ns: dict[str, str]) -> float:
@@ -772,49 +772,169 @@ def trade_record(item: LegFigures) -> dict[str, str]:
             "standalone_addon": fmt(item.factor * abs(item.delta * item.adjusted * item.mf_unmargined)), "comment": ""}
 
 
-def bank_figures(portfolio: Portfolio, context: Context, rng: random.Random) -> tuple[list[dict[str, str]],
-                                                                                         list[dict[str, str]]]:
-    """BankNettingSets and BankTrades records, with differences put in on purpose."""
+# The typical errors of a bank's file, planted on purpose so that a user of the examples sees what the
+# reconciliation shows for each: the error code, what the bank did, and how many netting sets get it.
+BANK_ERRORS = (
+    ("MTM-VALUATION", "the MtM of one trade comes from another valuation", 25),
+    ("MTM-SIGN", "the MtM of one trade has the wrong sign", 5),
+    ("LATE-TRADE", "one trade, booked after the bank's cut-off, is missing", 5),
+    ("STALE-COLLATERAL", "the variation margin is that of the previous day", 4),
+    ("FX-NOT-CONVERTED", "a trade in another currency is not converted into EUR", 3),
+    ("MATURITY-TYPO", "the maturity of one short trade is a year later than booked", 3),
+    ("MISSING-ADDON-CLASS", "the add-on of one asset class is missing", 3),
+    ("ROUNDED", "the figures are rounded to thousands", 8),
+    ("THOUSANDS", "the amounts are in thousands while the sheet's scale is 1", 2),
+    ("REGIME", "the figures are reported under BCBS for a CRR netting set", 3),
+    ("MISSING-IN-BANK", "the netting set is missing from the bank's file", 8),
+)
+
+
+def eligible(code: str, ns: dict[str, str], legs: list[dict[str, str]], as_of: date) -> bool:
+    """Whether a netting set can carry the error code."""
+    if code == "LATE-TRADE":
+        return len(legs) > 3
+    if code == "STALE-COLLATERAL":
+        return ns["margined"] == "Y" and ns["clearing_role"] == "N"
+    if code == "FX-NOT-CONVERTED":
+        return any((leg["notional_currency"] or "EUR") != "EUR" for leg in legs)
+    if code == "MATURITY-TYPO":
+        return any(0 < years(leg["maturity_date"] or leg["end_date"], as_of) < 0.9 for leg in legs)
+    if code == "MISSING-ADDON-CLASS":
+        return len({leg["asset_class"] for leg in legs}) > 1
+    if code == "REGIME":
+        return not ns["regime_override"]
+    return True
+
+
+def plan_errors(portfolio: Portfolio, legs_by_ns: dict[str, list[dict[str, str]]], context: Context,
+                rng: random.Random) -> dict[str, str]:
+    """The netting sets that get each error of BANK_ERRORS, the rarest conditions first."""
+    free = [ns for ns in portfolio.netting_sets if legs_by_ns[ns["netting_set_id"]]]
+    rng.shuffle(free)
+    plan: dict[str, str] = {}
+    for code, _, count in sorted(BANK_ERRORS, key=lambda item: item[0] not in (
+            "FX-NOT-CONVERTED", "MISSING-ADDON-CLASS", "MATURITY-TYPO", "STALE-COLLATERAL")):
+        chosen = [ns["netting_set_id"] for ns in free if ns["netting_set_id"] not in plan
+                  and eligible(code, ns, legs_by_ns[ns["netting_set_id"]], context.as_of)][:count]
+        plan.update({ns_id: code for ns_id in chosen})
+    return plan
+
+
+def plant_error(code: str, ns: dict[str, str], figures: list[LegFigures], context: Context,
+                rng: random.Random) -> tuple[list[LegFigures], float, str] | None:
+    """The legs and VM shift of a netting set with the error code put in, or None when it does not apply."""
+    if code in ("MTM-VALUATION", "MTM-SIGN"):
+        valued = [item for item in figures if abs(item.mtm) > 1000] or figures
+        target = rng.choice(valued)
+        if code == "MTM-SIGN" and abs(target.mtm) > 1000:
+            target.mtm = -target.mtm
+        else:
+            target.mtm = target.mtm * rng.uniform(0.6, 1.4) + rng.choice((-1, 1)) * rng.uniform(20_000, 300_000)
+        return figures, 0.0, target.trade_id
+    if code == "LATE-TRADE" and len(figures) > 3:
+        target = figures.pop(rng.randrange(len(figures)))
+        return figures, 0.0, target.trade_id
+    if code == "STALE-COLLATERAL" and ns["margined"] == "Y":
+        return figures, rng.choice((-1, 1)) * rng.uniform(100_000, 1_000_000), ""
+    if code == "FX-NOT-CONVERTED":
+        foreign = [item for item in figures if item.currency != "EUR"]
+        if foreign:
+            target = rng.choice(foreign)
+            rate = context.rates[target.currency]
+            target.notional, target.adjusted = target.notional * rate, target.adjusted * rate
+            target.mtm *= rate
+            return figures, 0.0, target.trade_id
+    if code == "MATURITY-TYPO":
+        short = [item for item in figures if 0 < item.maturity < 0.9 and item.adjusted]
+        if short:
+            target = rng.choice(short)
+            target.maturity += 1.0
+            target.mf_unmargined = math.sqrt(min(max(target.maturity, 10 / 250), 1.0))
+            return figures, 0.0, target.trade_id
+    if code in ("MISSING-ADDON-CLASS", "ROUNDED", "THOUSANDS", "REGIME"):
+        return figures, 0.0, ""
+    return None
+
+
+def result_error(code: str, result: dict[str, float], regime: str) -> tuple[str, dict[str, float], str]:
+    """The errors a bank makes on the netting set's figures rather than on its trades."""
+    if code == "MISSING-ADDON-CLASS":
+        present = [name for name in ("addon_fx", "addon_cr", "addon_eq", "addon_co", "addon_ot", "addon_ir")
+                   if result[name] > 0]
+        if len(present) < 2:
+            return "", result, regime
+        result = dict(result)
+        result["addon_aggregate"] -= result[present[0]]
+        result[present[0]] = 0.0
+    elif code == "ROUNDED":
+        result = {name: value if name == "multiplier" else round(value, -3) for name, value in result.items()}
+    elif code == "THOUSANDS":
+        result = {name: value if name == "multiplier" else value / 1000 for name, value in result.items()}
+    elif code == "REGIME":
+        regime = "BCBS" if regime == "CRR" else "CRR"
+    return code, result, regime
+
+
+def bank_figures(portfolio: Portfolio, context: Context,
+                 rng: random.Random) -> tuple[list[dict[str, str]], list[dict[str, str]], list[dict[str, str]]]:
+    """BankNettingSets and BankTrades records with typical errors put in on purpose, and their key."""
     legs_by_ns: dict[str, list[dict[str, str]]] = defaultdict(list)
     for leg in portfolio.trades:
         legs_by_ns[leg["netting_set_id"]].append(leg)
     ns_rows: list[dict[str, str]] = []
     trade_rows: list[dict[str, str]] = []
+    key: list[dict[str, str]] = []
     traded = [ns for ns in portfolio.netting_sets if legs_by_ns[ns["netting_set_id"]]]
-    with_trades = {ns["netting_set_id"] for ns in rng.sample(traded, k=len(traded) // 4)}
+    plan = plan_errors(portfolio, legs_by_ns, context, rng)
+    # A quarter of the netting sets have trade-level figures, half of the planted errors among them.
+    errored = [ns_id for ns_id, code in plan.items() if code != "MISSING-IN-BANK"]
+    with_trades = set(rng.sample(errored, k=len(errored) // 2))
+    others = [ns["netting_set_id"] for ns in traded if ns["netting_set_id"] not in plan]
+    with_trades |= set(rng.sample(others, k=max(0, len(traded) // 4 - len(with_trades))))
     trade_budget = 5000
     for ns in portfolio.netting_sets:
-        legs = legs_by_ns[ns["netting_set_id"]]
-        if not legs or rng.random() < 0.02:
+        ns_id = ns["netting_set_id"]
+        legs = legs_by_ns[ns_id]
+        if not legs:
             continue
-        mpor = mpor_days(ns)
-        figures = [leg_figures(leg, ns, context, mpor) for leg in legs]
-        comment, vm_shift = "", 0.0
-        roll = rng.random()
-        if roll < 0.05:
-            target = rng.choice(figures)
-            target.mtm *= rng.uniform(0.6, 1.4) if target.mtm else 1.0
-            target.mtm += rng.choice((-1, 1)) * rng.uniform(20_000, 300_000)
-            comment = "MtM of the bank's valuation"
-        elif roll < 0.08 and len(figures) > 3:
-            figures.pop(rng.randrange(len(figures)))
-            comment = "A trade booked after the cut-off"
-        elif roll < 0.10 and ns["margined"] == "Y":
-            vm_shift = rng.choice((-1, 1)) * rng.uniform(100_000, 1_000_000)
-            comment = "Collateral of the previous day"
+        code = plan.get(ns_id, "")
+        if code == "MISSING-IN-BANK":
+            key.append({"level": "netting set", "id": ns_id, "error": code,
+                        "what_the_bank_did": "the netting set is missing from the bank's file"})
+            continue
+        figures = [leg_figures(leg, ns, context, mpor_days(ns)) for leg in legs]
+        vm_shift, trade_id = 0.0, ""
+        if code:
+            planted = plant_error(code, ns, figures, context, rng)
+            if planted is None:
+                code = ""
+            else:
+                figures, vm_shift, trade_id = planted
         result = netting_set_figures(ns, figures, vm_shift)
-        record = {"netting_set_id": ns["netting_set_id"], "regime": ns["regime_override"] or context.regime,
-                  "comment": comment}
+        code, result, regime = result_error(code, result, ns["regime_override"] or context.regime)
+        if code:
+            text = next(what for candidate, what, _ in BANK_ERRORS if candidate == code)
+            key.append({"level": "netting set", "id": ns_id, "error": code, "trade_id": trade_id,
+                        "what_the_bank_did": text})
+        record = {"netting_set_id": ns_id, "regime": regime, "comment": ""}
         record.update({name: ratio(value) if name == "multiplier" else fmt(value) for name, value in result.items()})
         ns_rows.append(record)
-        if ns["netting_set_id"] in with_trades and len(figures) <= trade_budget:
+        if ns_id in with_trades and len(figures) <= trade_budget:
             trade_budget -= len(figures)
             trade_rows += [trade_record(item) for item in figures]
-    # Two netting sets the bank reports and the portfolio does not hold.
+    # Netting sets and trade legs the bank reports and the portfolio does not hold.
     for index in (1, 2):
-        ns_rows.append({"netting_set_id": f"NS-BANK-ONLY-{index}", "regime": context.regime,
-                        "ead": fmt(rng.uniform(1e5, 5e6)), "comment": "Closed in the bank's system after the cut-off"})
-    return ns_rows, trade_rows
+        ns_id = f"NS-BANK-ONLY-{index}"
+        ns_rows.append({"netting_set_id": ns_id, "regime": context.regime, "ead": fmt(rng.uniform(1e5, 5e6))})
+        key.append({"level": "netting set", "id": ns_id, "error": "ONLY-IN-BANK",
+                    "what_the_bank_did": "a netting set closed in the portfolio is still in the bank's file"})
+    for index in (1, 2, 3):
+        trade_id = f"T-BANK-ONLY-{index}"
+        trade_rows.append({"trade_id": trade_id, "notional": fmt(rng.choice((1, 5, 10)) * 1_000_000, 0),
+                           "mtm": fmt(rng.gauss(0, 50_000))})
+        key.append({"level": "trade", "id": trade_id, "error": "ONLY-IN-BANK",
+                    "what_the_bank_did": "a matured trade leg is still in the bank's file"})
+    return ns_rows, trade_rows, key
 
 
 # ---------------------------------------------------------------------------
@@ -843,7 +963,7 @@ def check_files(files: dict[str, tuple[str, str]], context: Context) -> list[str
     problems: list[str] = []
     rows_by_kind: dict[str, list[tuple[int, dict[str, str]]]] = {}
     for kind, (_, text) in files.items():
-        if kind == "FX":
+        if kind in ("FX", "Key"):
             continue
         _, findings = csv_contract.validate(text.encode("utf-8"), kind, contract)
         problems += [f"{kind}: {finding.code} line {finding.line} {finding.column}: {finding.message}"
@@ -875,7 +995,7 @@ def build(args: argparse.Namespace) -> int:
     link_counterparties(portfolio, rng)
     enrich_margins(portfolio, rng)
     Supplement(portfolio, rng, context).build()
-    bank_ns, bank_trades = bank_figures(portfolio, context, rng)
+    bank_ns, bank_trades, bank_key = bank_figures(portfolio, context, rng)
     contract = csv_contract.load_contract(ROOT)
 
     def columns(kind: str) -> list[str]:
@@ -890,6 +1010,8 @@ def build(args: argparse.Namespace) -> int:
                            csv_text(columns("Counterparties"), counterparty_rows(portfolio))),
         "BankNettingSets": ("K-SACCR_BankNettingSets_example.csv", csv_text(columns("BankNettingSets"), bank_ns)),
         "BankTrades": ("K-SACCR_BankTrades_example.csv", csv_text(columns("BankTrades"), bank_trades)),
+        "Key": ("K-SACCR_Bank_errors_key.csv",
+                csv_text(["level", "id", "error", "trade_id", "what_the_bank_did"], bank_key)),
         "FX": ("K-SACCR_FX_rates_example.csv",
                csv_text(["currency_code", "currency_description", "units_per_reporting_currency"], fx_rows)),
     }
