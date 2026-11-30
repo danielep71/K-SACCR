@@ -1,4 +1,4 @@
-"""K-SACCR desktop preview: a mock-up of the v1.7.0 desktop application (#694).
+"""K-SACCR desktop preview: a mock-up of the v2.0.0 desktop application (#694).
 
 Demo data only. The trades are the five CRE99 worked examples of
 tests/fixtures and the figures are the values CRE99 prints, from
@@ -1268,7 +1268,7 @@ class MainWindow(QMainWindow):
         units.currentTextChanged.connect(lambda text: self.store_item("application", "units", text))
         folder.editingFinished.connect(
             lambda: self.store_item("application", "data_folder", folder.text()) if folder.text().strip() else None)
-        engine = QLineEdit("Excel/VBA engine: K-SACCR_1.7.0.xlsm (not installed in this preview)")
+        engine = QLineEdit("Excel/VBA engine: K-SACCR_2.0.0.xlsm (not installed in this preview)")
         engine.setReadOnly(True)
         form.addRow("Theme:", theme)
         form.addRow("Amounts shown in:", units)
