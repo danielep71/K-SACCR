@@ -146,7 +146,7 @@ footer { color: var(--muted); font-size: 13px; padding-top: 24px; padding-bottom
 <p>A clearing member's trade exposure to a central counterparty is a netting set with <code>clearing_role</code> <code>CCP</code>; a client of a clearing member enters <code>CLIENT</code>, and a clearing member facing its client <code>CM</code>. <code>MULTI</code> declares a multi-level client structure, which the file accepts and the calculation rejects.</p>
 <h3>Example</h3>
 <pre class="csv" id="example-nettingsets">netting_set_id;counterparty;margined;clearing_role;remargin_period_business_days;large_or_illiquid;margin_disputes;mpor_override_business_days;variation_margin_net_amount;independent_collateral_net_amount;threshold_amount;minimum_transfer_amount;alpha_factor;regime_override;margin_agreements;qccp;ccp_retains_variation_margin;counterparty_sector;counterparty_id
-NS-001;Synthetic Bank, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-001
+NS-001;Alpha Bank plc, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-ALPHA
 00731;&quot;Müller &amp; Søn &quot;&quot;Nord&quot;&quot;; &lt;Example&gt; AG&quot;;N;;;;;;;;;;;BCBS;;;;NFC;
 NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;;
 </pre>
@@ -254,7 +254,7 @@ TRD-CCP-1;NS-CCP;IR;;GBP;Linear;Long;;;;2000000;GBP;-15000;;;;2028-06-30;;;;;;;;
 </table></div>
 <h3>Example</h3>
 <pre class="csv" id="example-counterparties">counterparty_id;counterparty_name;report_category;intragroup;internal_ead_limit;lei;national_code;country;comment
-CP-001;Synthetic Bank, London;BANK;N;25000000;5493001KJTIIGC8Y1R12;;GB;
+CP-ALPHA;Alpha Bank plc, London;BANK;N;50000000;K5ACCR0ALPHA0BANK057;;GB;
 CP-002;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;0;;GB01234567;;Limit withdrawn
 CP-003;Example CCP;CCP;;;;;DE;
 </pre>

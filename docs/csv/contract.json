@@ -39,7 +39,7 @@
       "reserved_keys": ["TOTAL", "TOTAL CRR", "TOTAL BCBS"],
       "max_records": 10000,
       "examples": [
-        {"netting_set_id": "NS-001", "counterparty": "Synthetic Bank, London", "counterparty_sector": "CI", "counterparty_id": "CP-001", "margined": "Y", "clearing_role": "N", "remargin_period_business_days": "1", "large_or_illiquid": "N", "margin_disputes": "N", "variation_margin_net_amount": "-150000", "independent_collateral_net_amount": "250000", "threshold_amount": "0", "minimum_transfer_amount": "100000"},
+        {"netting_set_id": "NS-001", "counterparty": "Alpha Bank plc, London", "counterparty_sector": "CI", "counterparty_id": "CP-ALPHA", "margined": "Y", "clearing_role": "N", "remargin_period_business_days": "1", "large_or_illiquid": "N", "margin_disputes": "N", "variation_margin_net_amount": "-150000", "independent_collateral_net_amount": "250000", "threshold_amount": "0", "minimum_transfer_amount": "100000"},
         {"netting_set_id": "00731", "counterparty": "Müller & Søn \"Nord\"; <Example> AG", "counterparty_sector": "NFC", "margined": "N", "regime_override": "BCBS"},
         {"netting_set_id": "NS-CCP", "counterparty": "Example CCP", "margined": "Y", "clearing_role": "CCP", "remargin_period_business_days": "1", "large_or_illiquid": "N", "margin_disputes": "N", "variation_margin_net_amount": "0", "independent_collateral_net_amount": "0", "threshold_amount": "0", "minimum_transfer_amount": "0", "qccp": "Y", "ccp_retains_variation_margin": "N"}
       ],
@@ -198,7 +198,7 @@
       "reserved_keys": [],
       "max_records": 10000,
       "examples": [
-        {"counterparty_id": "CP-001", "counterparty_name": "Synthetic Bank, London", "report_category": "BANK", "intragroup": "N", "internal_ead_limit": "25000000", "lei": "5493001KJTIIGC8Y1R12", "country": "GB"},
+        {"counterparty_id": "CP-ALPHA", "counterparty_name": "Alpha Bank plc, London", "report_category": "BANK", "intragroup": "N", "internal_ead_limit": "50000000", "lei": "K5ACCR0ALPHA0BANK057", "country": "GB"},
         {"counterparty_id": "CP-002", "counterparty_name": "Example Corp \"North\"; Ltd", "report_category": "CORPORATE", "internal_ead_limit": "0", "national_code": "GB01234567", "comment": "Limit withdrawn"},
         {"counterparty_id": "CP-003", "counterparty_name": "Example CCP", "report_category": "CCP", "country": "DE"}
       ],

@@ -97,6 +97,24 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
+  netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
+  (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets
+  and trades left out, synthetic credit, commodity, equity, other-risk, CCP and clearing-member
+  supplements), with the bank's netting-set and trade-level figures for the reconciliation, which
+  carry typical errors on purpose, a key of those errors, the FX table the figures assume, and
+  counterparty limits that give every status of the limits of #837. `tools/example_portfolio.py`
+  builds the files from a bank's Trades and NettingSets files and sets the limits from a run; the
+  real files, any mapping and the seed are never in the repository. A run of the files in Excel 365
+  64-bit (owner, 2026-11-30) imported them without a finding and calculated every netting set
+  `VALID` with no error or warning; the reconciliation shows exactly the errors of the key. The files
+  are examples, not validation evidence. `tools/test_example_portfolio.py` checks the script and
+  that the committed files are valid and consistent.
+- Make the examples of the import specification consistent with the demonstration: the example
+  NettingSets file names `CP-ALPHA`, a counterparty the template holds, and the example
+  Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
+  warning (#847).
+
 - Specify the COREP C 34 sheets that K-SACCR fills (#666, first of three parts).
   `docs/corep/c34-layout.json` records, from the EBA reporting framework 4.2 annotated table layouts
   (named with their SHA-256), the rows, columns and datapoint IDs of C 34.02.a and C 34.02.b (both
