@@ -59,7 +59,8 @@ start one. It finds the checkout, the folder that holds
    `ksDesktopCheckout`, kept when the workbook is saved);
 3. the workbook's folder or a folder above it, as for a workbook built inside
    the checkout;
-4. a folder you pick when none of these is a checkout; it is then stored.
+4. a folder you pick when none of these is a checkout, after a message that
+   says which one to choose and why; it is then stored.
 
 For a workbook saved elsewhere, set the variable once, for example:
 

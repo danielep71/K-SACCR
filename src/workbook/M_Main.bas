@@ -7750,8 +7750,9 @@ Private Function DesktopCheckout() As String
 '     - the environment variable KSACCR_HOME
 '     - the folder stored in the hidden workbook name ksDesktopCheckout
 '     - the workbook's folder and every folder above it
-'     - a folder the user picks, which is then stored in the workbook name,
-'       after a message when it is not a checkout
+'     - a folder the user picks, after a message that says which folder to
+'       choose and why (Cancel stops), which is then stored in the
+'       workbook name, after a message when it is not a checkout
 '
 ' ERROR POLICY
 '   Raises to the caller
@@ -7806,6 +7807,18 @@ Private Function DesktopCheckout() As String
 '------------------------------------------------------------------------------
 ' ASK THE USER
 '------------------------------------------------------------------------------
+    'Say first which folder to choose and why, since the picker alone does not
+    'tell a user who has never seen it (owner, 2026-11-30); Cancel stops here
+        If MsgBox("The desktop preview is not part of the workbook: it is a Python program in the " & _
+            "K-SACCR repository, the folder you cloned from GitHub or unpacked from the source " & _
+            "archive (for example C:\Dev\K-SACCR). It holds the folders desktop, docs, src and " & _
+            "tests." & vbLf & vbLf & _
+            "Choose that folder in the next window. The workbook remembers it, so you are asked " & _
+            "only once; the environment variable " & DESKTOP_HOME_VARIABLE & " can give it instead." & _
+            vbLf & vbLf & "Without the repository, the desktop preview cannot run: press Cancel.", _
+            vbOKCancel + vbInformation, MSG_TITLE & " - Desktop preview") <> vbOK Then
+            Exit Function
+        End If
     'A folder the user picks, until it is a checkout or the user cancels
         Set Picker = Application.FileDialog(DESKTOP_FOLDER_PICKER)
         Picker.Title = "Choose the K-SACCR repository folder (it holds the desktop folder)"

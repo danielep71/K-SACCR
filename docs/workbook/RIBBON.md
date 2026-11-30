@@ -142,7 +142,10 @@ workbook starts no program: managed endpoints block Office macros that do
 - **Checkout.** The first of: the folder in the environment variable
   `KSACCR_HOME`; the folder stored in the workbook by an earlier choice (the
   hidden workbook name `ksDesktopCheckout`); the folder of the workbook or a
-  folder above it; a folder the user picks, which is then stored. A folder is a
+  folder above it; a folder the user picks, which is then stored. Before the
+  folder picker opens, a message says which folder to choose and why: the
+  repository cloned or unpacked, with the desktop, docs, src and tests folders,
+  asked only once (owner, 2026-11-30); Cancel stops there. A folder is a
   checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
   path is absolute, so Excel's current folder plays no part.
 - **Clipboard and message.** The full path of the launcher
