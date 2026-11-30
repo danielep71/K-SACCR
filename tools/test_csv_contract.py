@@ -28,6 +28,8 @@ def codes(data: str | bytes, kind: str = "NettingSets", **options: Any) -> list[
     return [(f.code, f.line, f.record, f.column) for f in csv.validate(raw, kind, CONTRACT, **options)[1]]
 
 
+COUNTRY_LIST = "docs/csv/iso3166-1.csv"  # the assigned country codes (#863)
+
 class ParserTests(unittest.TestCase):
     def test_quoting_rules(self) -> None:
         records, findings = csv.parse('a;"b;c";"d ""e""";\r\n"multi\nline";x;;\n')
@@ -351,12 +353,19 @@ class GateTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         for path in (csv.CONTRACT, csv.DOCUMENT, gate.CONFIG, gate.SCHEMA, gate.TEMPLATE, gate.EXPECTED, gate.CASES,
-                     gate.PORTFOLIO, gate.STAGED, import_spec.SPECIFICATION):
+                     gate.PORTFOLIO, gate.STAGED, import_spec.SPECIFICATION, COUNTRY_LIST):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / path, self.root / path)
         shutil.copytree(ROOT / csv.TEMPLATES, self.root / csv.TEMPLATES)
         for folder in ("valid", "invalid"):
             shutil.copytree(ROOT / gate.FIXTURES / folder, self.root / gate.FIXTURES / folder)
+
+    def test_the_lists_sheet_must_hold_the_country_list(self) -> None:
+        # The template's hidden Lists sheet and the contract's country list stay equal (#863).
+        path = self.root / COUNTRY_LIST
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        path.write_text("".join(lines[:-1]), encoding="utf-8")
+        self.assertTrue(any("Lists: the country list differs" in f for f in gate.run_check(self.root)["findings"]))
 
     def edit_contract(self, change: Any) -> None:
         path = self.root / csv.CONTRACT
