@@ -46,7 +46,8 @@ missing and 3 when the demo data is.
 ## From the workbook
 
 **Desktop preview** on the K-SACCR tab of the Ribbon (#861) shows where the
-launcher is and the command that runs it, selected so that Ctrl+C copies it.
+launcher's full path, without quotes and selected, so that Ctrl+C copies it to
+paste in the File Explorer address bar or in Run (Windows+R).
 The workbook starts no program: managed endpoints block Office macros that
 start one. It finds the checkout, the folder that holds
 `desktop\preview\ksaccr_desktop_preview.py`, in this order:

@@ -7620,8 +7620,10 @@ Public Sub OpenDesktopPreview()
 '     picker and messages cannot be shown
 '   - Finds the checkout (DesktopCheckout); stops when the user cancels
 '   - Says so when the checkout has no launcher, an older checkout
-'   - Otherwise shows the launcher's full path in a dialog whose text box
-'     holds the command, selected, so that Ctrl+C copies it
+'   - Otherwise shows a short prompt, which the dialog shows whole, and the
+'     launcher's full path, without quotes, selected in its text box, so
+'     that Ctrl+C copies it, to paste in File Explorer's address bar or in
+'     Run (owner, 2026-11-30)
 '
 ' ERROR POLICY
 '   An error is reported in a message box, never raised: the macro runs
@@ -7632,7 +7634,7 @@ Public Sub OpenDesktopPreview()
 '
 ' NOTES
 '   The workbook starts no process and creates no COM object here: the
-'   command is offered in VBA's own InputBox, not put on the clipboard,
+'   path is offered in VBA's own InputBox, not put on the clipboard,
 '   which would need an Office forms object. The launcher checks the
 '   Python environment, PySide6 and the demo data and says what is
 '   missing; SECURITY.md describes it
@@ -7648,7 +7650,7 @@ Public Sub OpenDesktopPreview()
 
     Dim Checkout            As String    'Folder of the repository checkout
     Dim Launcher            As String    'The launcher's full path
-    Dim Command             As String    'The command that runs it
+    Dim Command             As String    'The launcher's path, to copy
     Dim Prompt              As String    'What the dialog says
     Dim ErrorNumber         As Long      'Error number captured in the handler
     Dim ErrorDescription    As String    'Error text captured in the handler
@@ -7688,13 +7690,13 @@ Public Sub OpenDesktopPreview()
 '------------------------------------------------------------------------------
 ' SAY HOW TO START IT
 '------------------------------------------------------------------------------
-    'The launcher to double-click, and the command to copy
-        Command = """" & Launcher & """"
-        Prompt = "Excel does not start programs. Start the desktop preview yourself:" & vbLf & vbLf & _
-            "- In File Explorer, double-click Start-Desktop-Preview.cmd in" & vbLf & "  " & Checkout & _
-            "\desktop\preview" & vbLf & vbLf & "- Or run this command in a terminal (it is selected: Ctrl+C " & _
-            "copies it)." & vbLf & vbLf & "The launcher checks Python, PySide6 and the demo data first and " & _
-            "says what to install when something is missing. Excel stays usable while the preview is open."
+    'A short prompt that the dialog shows whole, and the launcher's path, without
+    'quotes, in its text box: selected, so that Ctrl+C copies it
+        Command = Launcher
+        Prompt = "Excel does not start programs." & vbLf & vbLf & _
+            "1. Press Ctrl+C to copy the launcher's path below." & vbLf & _
+            "2. Paste it in the File Explorer address bar, or in Run (Windows+R)." & vbLf & _
+            "3. Press Enter: the launcher checks Python and PySide6 and opens the preview."
         VBA.InputBox Prompt, MSG_TITLE & " - Desktop preview", Command
 
 '------------------------------------------------------------------------------

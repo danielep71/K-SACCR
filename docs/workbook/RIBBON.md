@@ -145,11 +145,12 @@ workbook starts no program: managed endpoints block Office macros that do
   folder above it; a folder the user picks, which is then stored. A folder is a
   checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
   path is absolute, so Excel's current folder plays no part.
-- **Message.** A dialog gives the folder of the launcher
-  `desktop\preview\Start-Desktop-Preview.cmd`, to double-click in File
-  Explorer, and the command that runs it in a terminal, selected in its text
-  box so that Ctrl+C copies it. The command is not put on the clipboard, which
-  would need an Office forms object. A checkout without the launcher, an older
+- **Message.** A dialog says, in three short steps that it shows whole, to copy
+  the full path of the launcher `desktop\preview\Start-Desktop-Preview.cmd`,
+  which its text box holds without quotes and selected, with Ctrl+C, to paste
+  it in the File Explorer address bar or in Run (Windows+R), and to press Enter
+  (owner, 2026-11-30). The path is not put on the clipboard, which would need an
+  Office forms object. A checkout without the launcher, an older
   one, is told to update.
 - **Launcher.** It finds the checkout from its own folder, runs
   `.venv\Scripts\python.exe` on the script with `--check` (exit code 0 ready,
