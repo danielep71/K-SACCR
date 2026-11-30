@@ -110,9 +110,10 @@ exposure figure, which are reported as issues.
   each of its files as `K-SACCR_csv_benchmark_<n>.csv`, under a number not
   already taken, and deletes it once read. Run them only in a development
   workbook.
-  `src/` and `tests/` contain no `Shell` statement and one `Declare`,
-  described below. `CreateObject` appears twice, both in `M_Main`, never in
-  `src/core`: the two items that follow.
+  `src/` and `tests/` start no process: they contain no `Shell` statement,
+  no `WScript.Shell` and no other launch of a program, and one `Declare`,
+  described below. `CreateObject` appears once, in `M_Main`, never in
+  `src/core`: the item that follows.
 - **ECB rates.** **Download prices** on Params (`M_Main.DownloadClosingPrices`,
   #745), with the ECB reference rate chosen as the source and after a
   confirmation, asks the ECB data portal for the euro reference rates through
@@ -120,21 +121,20 @@ exposure figure, which are reported as issues.
   currency codes and two dates, nothing else. It is the workbook's only network
   access; the closing-price source uses Excel's own `STOCKHISTORY`.
 - **Desktop preview** (`M_Main.OpenDesktopPreview`, #861, the Ribbon's
-  **Desktop preview**) is the only place that starts a program, through
-  `CreateObject("WScript.Shell")`, and only on the user's click. It runs the
-  Python of the repository checkout's own `.venv`: first
-  `.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py --check`,
-  hidden, whose exit code says whether PySide6 and the demo data are there,
-  then the same script with `pythonw.exe`, without waiting. The checkout is the
-  folder of the `KSACCR_HOME` environment variable, or one stored in the hidden
-  workbook name `ksDesktopCheckout` by the user's earlier choice, or the
-  workbook's folder or one above it, or a folder the user picks; a folder
-  counts only when it holds that script. Paths are absolute and quoted, and no
-  argument comes from a cell. Whoever can write to the checkout, or set
-  `KSACCR_HOME`, decides what runs: treat the checkout as code you trust, as
-  you treat the workbook's macros. The preview reads the repository's test
-  fixtures only and writes nothing but its log of start-up errors,
-  `%TEMP%\K-SACCR_desktop_preview.log`.
+  **Desktop preview**) starts nothing: managed endpoints rightly block Office
+  macros that start programs. It finds the repository checkout (the
+  `KSACCR_HOME` environment variable, a folder stored in the hidden workbook
+  name `ksDesktopCheckout` by the user's earlier choice, the workbook's folder
+  or one above it, or a folder the user picks) and shows the path of the
+  launcher `desktop\preview\Start-Desktop-Preview.cmd` and the command that
+  runs it. The user runs the launcher from File Explorer or a terminal, not
+  Office: it runs the checkout's `.venv\Scripts\python.exe` on
+  `desktop\preview\ksaccr_desktop_preview.py --check`, then `pythonw.exe` on
+  the same script. **Trust boundary:** whoever can write to the checkout, its
+  `.venv` included, decides what the launcher runs; treat the checkout as code
+  you trust, as you treat the workbook's macros. The preview reads the
+  repository's test fixtures only and writes nothing but its log of start-up
+  errors, `%TEMP%\K-SACCR_desktop_preview.log`.
 - **Windows API.** `M_Ribbon` declares one function of Windows,
   `RtlMoveMemory` of `kernel32`, with `PtrSafe` and `LongPtr`. It copies the
   Ribbon object's pointer into an object variable to recover the K-SACCR tab

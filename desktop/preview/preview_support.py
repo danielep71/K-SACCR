@@ -1,8 +1,8 @@
 """Start-up support of the desktop preview, with no dependency on PySide6 (#861).
 
-The workbook's Ribbon command Desktop preview runs the preview's script with
+The launcher Start-Desktop-Preview.cmd runs the preview's script with
 ``--check`` before it starts the preview: the check imports PySide6 and
-looks for the demo data, and its exit code tells the workbook what is
+looks for the demo data, and its exit code tells the launcher what is
 missing. An error while the preview starts is written to a log in the temporary
 folder, since the preview runs without a console.
 """
@@ -17,7 +17,7 @@ from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 
-# The exit codes of --check; M_Main.OpenDesktopPreview maps each to its message.
+# The exit codes of --check; Start-Desktop-Preview.cmd maps each to its message.
 EXIT_OK = 0
 EXIT_NO_PYSIDE6 = 2
 EXIT_NO_DATA = 3

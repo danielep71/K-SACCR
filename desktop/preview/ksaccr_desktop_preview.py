@@ -9,8 +9,8 @@ workbook is opened and no file is written.
     python desktop/preview/ksaccr_desktop_preview.py
 
 ``--check`` imports PySide6 and looks for the demo data, then exits: 0 when
-both are there, 2 when PySide6 is missing, 3 when the data is. The workbook's
-Ribbon command Desktop preview runs it before it starts the preview (#861).
+both are there, 2 when PySide6 is missing, 3 when the data is. The launcher
+Start-Desktop-Preview.cmd runs it before it starts the preview (#861).
 An error while the preview starts is written to K-SACCR_desktop_preview.log
 in the temporary folder and shown in a message box when Qt can show one.
 """

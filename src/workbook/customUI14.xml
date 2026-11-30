@@ -120,8 +120,8 @@
 
         <group id="ksGrpDesktop" label="Desktop">
           <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
-                  screentip="Open the desktop preview"
-                  supertip="Open the Python desktop preview in its own window (#861): a mock-up of the v1.7.0 application on the five CRE99 examples, demo data only, nothing calculated. Needs the repository checkout with its .venv and PySide6; Excel stays usable while it is open."
+                  screentip="Start the desktop preview"
+                  supertip="Show how to start the Python desktop preview (#861), a mock-up of the v1.7.0 application on the five CRE99 examples: the launcher to double-click in the repository checkout and its command. Excel starts no program."
                   onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 

@@ -2,8 +2,8 @@
 
 A mock-up of the desktop application planned for v1.7.0 (#694 to #700), kept
 as design input for the architecture decision of #694. It has no tests of its
-screens and is not maintained with the workbook; its start-up check is tested
-(`tools/test_desktop_preview.py`).
+screens and is not maintained with the workbook; its start-up check and its
+launcher are tested (`tools/test_desktop_preview.py`).
 
 It shows the planned sections (Dashboard, Counterparties, Trades, Netting
 Sets, Calculation, Results, Reports and Settings) on demo data: the five CRE99
@@ -22,22 +22,33 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install PySide6
 ```
 
-Then start it from the command line:
+## Start
+
+Double-click `Start-Desktop-Preview.cmd` in this folder in File Explorer, or
+run it in a terminal:
 
 ```powershell
 cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
-.\.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py
+.\desktop\preview\Start-Desktop-Preview.cmd
 ```
 
-`--screenshots FOLDER` saves one PNG per section and exits. `--check` imports
-PySide6 and looks for the demo data, prints what it found and exits: 0 when
-both are there, 2 when PySide6 is missing, 3 when the demo data is.
+The launcher finds the checkout from its own folder, so it works from any
+current folder and in a path with spaces. It runs the preview's `--check` with
+the checkout's `.venv`, says what to install when something is missing and
+waits for a key, and otherwise starts the preview with `pythonw.exe`, without a
+console, and closes.
+
+The script also runs directly: `--screenshots FOLDER` saves one PNG per
+section and exits; `--check` imports PySide6 and looks for the demo data,
+prints what it found and exits with 0 when both are there, 2 when PySide6 is
+missing and 3 when the demo data is.
 
 ## From the workbook
 
-**Desktop preview** on the K-SACCR tab of the Ribbon (#861) starts the
-preview from a built workbook, before or after a calculation; the workbook's
-data is not read. The workbook finds the checkout, the folder that holds
+**Desktop preview** on the K-SACCR tab of the Ribbon (#861) shows where the
+launcher is and the command that runs it, selected so that Ctrl+C copies it.
+The workbook starts no program: managed endpoints block Office macros that
+start one. It finds the checkout, the folder that holds
 `desktop\preview\ksaccr_desktop_preview.py`, in this order:
 
 1. the folder in the environment variable `KSACCR_HOME`;
@@ -54,19 +65,16 @@ cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
 [Environment]::SetEnvironmentVariable("KSACCR_HOME", (Get-Location).Path, "User")
 ```
 
-and restart Excel so that it reads it. The workbook then runs
-`.venv\Scripts\python.exe` with `--check`, hidden, and starts the preview with
-`.venv\Scripts\pythonw.exe`, so no console window opens and Excel stays usable
-while the preview is open.
+and restart Excel so that it reads it.
 
 ## Troubleshooting
 
-| The workbook says | What to do |
+| The launcher says | What to do |
 | --- | --- |
 | The checkout has no Python environment | Run the two setup commands above in the checkout it names. |
-| PySide6 is missing | `.\.venv\Scripts\python.exe -m pip install PySide6` in the checkout. |
+| PySide6 is missing | `.venv\Scripts\python.exe -m pip install PySide6` in the checkout. |
 | The demo data is missing | Restore the checkout's `tests` folder, for example `git checkout -- tests`. |
-| The check ended with another code | Run the `--check` command it shows in PowerShell to read the error. |
+| The check ended with another code | Read the lines above it, or run `.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py --check` in the checkout. |
 
 An error while the preview starts is written to
 `%TEMP%\K-SACCR_desktop_preview.log` and shown in a message box when Qt can

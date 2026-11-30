@@ -56,7 +56,7 @@ the user. They never replace those gates.
 | CSV import | Menu **Import CSV** (NettingSets file, Trades file) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Import specification) |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
-| Desktop | **Desktop preview**, which opens the Python desktop preview of the planned v1.7.0 application in its own window (#861) |
+| Desktop | **Desktop preview**, which shows how to start the Python desktop preview of the planned v1.7.0 application from its launcher in the repository checkout (#861) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | Split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
 
@@ -132,11 +132,12 @@ set, the one every run is compared with:
   evidence export refuses until then. Automation calls
   `RestoreRegulatoryParameters_Silent`, which returns a result line.
 
-**Desktop preview** (#861) opens `desktop/preview/ksaccr_desktop_preview.py`,
-a mock-up of the v1.7.0 desktop application on the five CRE99 examples, in its
-own window; nothing is calculated and no workbook data is read. It runs the
-Python of the repository checkout and needs that checkout, its `.venv` and
-PySide6 ([`desktop/preview/README.md`](../../desktop/preview/README.md)):
+**Desktop preview** (#861) shows how to start
+`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v1.7.0 desktop
+application on the five CRE99 examples; the preview reads no workbook data. The
+workbook starts no program: managed endpoints block Office macros that do
+(owner, 2026-11-30). The launcher of the checkout, run by the user, starts it
+([`desktop/preview/README.md`](../../desktop/preview/README.md)):
 
 - **Checkout.** The first of: the folder in the environment variable
   `KSACCR_HOME`; the folder stored in the workbook by an earlier choice (the
@@ -144,19 +145,21 @@ PySide6 ([`desktop/preview/README.md`](../../desktop/preview/README.md)):
   folder above it; a folder the user picks, which is then stored. A folder is a
   checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
   path is absolute, so Excel's current folder plays no part.
-- **Check.** It first runs `.venv\Scripts\python.exe` on the script with
-  `--check`, hidden, and waits for it: exit code 0 when PySide6 imports and the
-  demo data is there, 2 when PySide6 is missing, 3 when the demo data is. Any
-  other outcome, and a missing `.venv` or script, gives a message that says
-  what to install or where to look, and nothing is started.
-- **Start.** It then starts `.venv\Scripts\pythonw.exe` on the script, with
-  no console window, and returns at once: Excel stays usable while the
-  preview is open, and closing either does not close the other. An error
-  while the preview starts is written to `%TEMP%\K-SACCR_desktop_preview.log`
-  and shown in a message of the preview.
+- **Message.** A dialog gives the folder of the launcher
+  `desktop\preview\Start-Desktop-Preview.cmd`, to double-click in File
+  Explorer, and the command that runs it in a terminal, selected in its text
+  box so that Ctrl+C copies it. The command is not put on the clipboard, which
+  would need an Office forms object. A checkout without the launcher, an older
+  one, is told to update.
+- **Launcher.** It finds the checkout from its own folder, runs
+  `.venv\Scripts\python.exe` on the script with `--check` (exit code 0 ready,
+  2 PySide6 missing, 3 demo data missing), says what to install when something
+  is missing and waits for a key, and otherwise starts the preview with
+  `pythonw.exe`, without a console, and closes. Excel stays usable while the
+  preview is open. An error while the preview starts is written to
+  `%TEMP%\K-SACCR_desktop_preview.log` and shown in a message of the preview.
 
-It is the only command that starts a program (`WScript.Shell`); see
-[SECURITY.md](../../SECURITY.md).
+[SECURITY.md](../../SECURITY.md) describes the launcher and its trust boundary.
 
 `ksRunSplit`, `ksImportMenu` and `ksTemplatesMenu` hold the controls above
 and call no macro themselves. The Templates menu writes blank CSV templates
