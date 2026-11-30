@@ -140,6 +140,22 @@ Use only the categories needed by a release.
   Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
   warning (#847).
 
+- Add the eight COREP C 34 sheets to the template (#666, second of three parts):
+  `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`,
+  `C_34.03(0002)`, `C_34.06` and `C_34.10`, after ReconSummary, each laid out as the EBA template with
+  its row and column codes and labels. A cell a run will fill is white; a cell waiting for the
+  simplified SA-CCR or the original exposure method reads `Not yet: #850` or `Not yet: #851` on
+  orange; a cell K-SACCR does not fill is grey with the reason in a note; a cell without a datapoint
+  is hatched. The sheets are empty until part C writes them; each has a workbook name over its
+  value cells, the status cell of Results, a link on Home and README, a **Reporting** section in
+  **Go to** and the navigation bar, and a protected Output role. `tools/test_corep_sheets.py` checks
+  every sheet against `docs/corep/c34-layout.json` and `c34-mapping.json`. The owner confirmed the
+  decisions of `docs/corep/C34.md` on 2026-11-28: C 34.06 now writes the EBA DPM member codes of its
+  enumerated cells (type of code `eba_qCO:qx2000`/`qx2001`, the six sectors `eba_qSR:...`, the CCP type
+  `eba_qTE:qx2057`/`qx2058`/`qx2059`, the residency `eba_GA:` and the country), taken with their
+  hierarchies from the EBA DPM glossary and checked by `tools/corep.py`; the exchange-traded flag
+  and the CCR-scope statement that would fill more of C 34.02.b and C 34.10 are #858. No VBA or
+  calculation change.
 - Specify the COREP C 34 sheets that K-SACCR fills (#666, first of three parts).
   `docs/corep/c34-layout.json` records, from the EBA reporting framework 4.2 annotated table layouts
   (named with their SHA-256), the rows, columns and datapoint IDs of C 34.02.a and C 34.02.b (both

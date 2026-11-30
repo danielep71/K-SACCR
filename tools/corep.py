@@ -50,14 +50,21 @@ COUNTERPARTY_MEASURES = {"name", "code", "code_type", "national_code", "sector",
                          "transactions", "notional", "cmv_positive", "cmv_negative", "ead"}
 MEASURES = {"C_34.02.a": NETTING_SET_MEASURES, "C_34.03": LEG_MEASURES, "C_34.06": COUNTERPARTY_MEASURES}
 
-# C 34.06 enumerations, written as K-SACCR words until the EBA member codes are mapped (docs/corep/C34.md).
-CODE_TYPE_LEI = "LEI"
-CODE_TYPE_NATIONAL = "National code"
-SECTOR_LABELS = {"CB": "Central banks", "GG": "General governments", "CI": "Credit institutions",
-                 "OFC": "Other financial corporations", "NFC": "Non-financial corporations", "HH": "Households"}
-CCP_QUALIFYING = "Qualifying CCP"
-CCP_NON_QUALIFYING = "Non-qualifying CCP"
-CCP_NONE = "Not a CCP"
+# C 34.06 enumerations: the EBA DPM 4.2 member of each value, as the "enumerations" of the mapping record
+# them with their hierarchy and source (owner's decision of 2026-11-28; docs/corep/C34.md).
+CODE_TYPE_LEI = "eba_qCO:qx2000"
+CODE_TYPE_NATIONAL = "eba_qCO:qx2001"
+SECTOR_CODES = {"CB": "eba_qSR:qx2012", "GG": "eba_qSR:qx2001", "CI": "eba_qSR:qx2023",
+                "OFC": "eba_qSR:qx2042", "NFC": "eba_qSR:qx2040", "HH": "eba_qSR:qx2043"}
+CCP_QUALIFYING = "eba_qTE:qx2057"
+CCP_NON_QUALIFYING = "eba_qTE:qx2058"
+CCP_NONE = "eba_qTE:qx2059"
+RESIDENCY_PREFIX = "eba_GA:"
+ENUMERATION_MEMBERS = {
+    "C_34.06/0030": {"LEI": CODE_TYPE_LEI, "NATIONAL": CODE_TYPE_NATIONAL},
+    "C_34.06/0040": SECTOR_CODES,
+    "C_34.06/0050": {"QCCP": CCP_QUALIFYING, "NON_QCCP": CCP_NON_QUALIFYING, "NO_CCP": CCP_NONE},
+}
 
 # C 34.03: each row of the template and the legs it covers.
 COMMODITY_ROWS = {"0290": "ENERGY", "0300": "METALS", "0310": "AGRICULTURAL", "0320": "CLIMATIC", "0330": "OTHER"}
@@ -204,6 +211,32 @@ def check_entry(entry: dict[str, Any], where: str, family: str) -> list[str]:
     return findings
 
 
+def check_enumerations(cells: dict[tuple[str, str, str], dict[str, str]], mapping: dict[str, Any]) -> list[str]:
+    """The enumerated cells of C 34.06: the layout's type, the DPM hierarchy and the members the reference writes."""
+    findings: list[str] = []
+    enumerations = mapping.get("enumerations", {})
+    source = enumerations.get("source", {})
+    if not re.fullmatch(r"[0-9a-f]{64}", str(source.get("sha256", ""))):
+        findings.append("enumerations source: sha256 is not a SHA-256")
+    expected = {f"C_34.06/{column}" for (sheet, _, column), cell in cells.items()
+                if sheet == "C_34.06" and cell["type"].startswith("[")}
+    listed = {key for key in enumerations if key != "source"}
+    if listed != expected:
+        findings.append(f"enumerations: {sorted(listed)} are not the enumerated cells {sorted(expected)}")
+    for key in sorted(listed & expected):
+        entry, column = enumerations[key], key.split("/")[1]
+        if entry.get("type") != cells[("C_34.06", "open", column)]["type"]:
+            findings.append(f"enumerations {key}: type {entry.get('type')!r} is not the layout's")
+        if not entry.get("domain") or not entry.get("hierarchy"):
+            findings.append(f"enumerations {key}: no domain or hierarchy")
+        members = entry.get("members")
+        if key in ENUMERATION_MEMBERS and members != ENUMERATION_MEMBERS[key]:
+            findings.append(f"enumerations {key}: members {members} are not the reference's {ENUMERATION_MEMBERS[key]}")
+        if key == "C_34.06/0060" and members != RESIDENCY_PREFIX + "<country>":
+            findings.append(f"enumerations {key}: members must be {RESIDENCY_PREFIX}<country>")
+    return findings
+
+
 def check(layout: dict[str, Any], mapping: dict[str, Any]) -> list[str]:
     """Findings about the layout and the mapping; none when they agree."""
     findings = check_layout(layout)
@@ -224,6 +257,7 @@ def check(layout: dict[str, Any], mapping: dict[str, Any]) -> list[str]:
             findings.append(f"{where}: datapoint {entry.get('datapoint')} is not the layout's {cells[key]['datapoint']}")
         findings += check_entry(entry, where, key[0].split("(")[0])
     findings += [f"{k[0]} {k[1]}/{k[2]}: reportable cell not mapped" for k in sorted(set(cells) - seen)]
+    findings += check_enumerations(cells, mapping)
     return findings
 
 
@@ -424,8 +458,8 @@ def counterparty_rows(run: Run) -> list[dict[str, Any]]:
             "code": cp.lei or cp.national_code or None,
             "code_type": CODE_TYPE_LEI if cp.lei else (CODE_TYPE_NATIONAL if cp.national_code else None),
             "national_code": cp.national_code or None,
-            "sector": SECTOR_LABELS.get(next(iter(sectors))) if len(sectors) == 1 and "" not in sectors else None,
-            "ccp_type": ccp_type, "residency": cp.country or None,
+            "sector": SECTOR_CODES.get(next(iter(sectors)).upper()) if len(sectors) == 1 and "" not in sectors else None,
+            "ccp_type": ccp_type, "residency": RESIDENCY_PREFIX + cp.country.strip().upper() if cp.country.strip() else None,
             "transactions": transactions(legs), "notional": float(sum(abs(t.notional) for t in legs)),
             "cmv_positive": float(sum(max(n.v, 0.0) for n in members)),
             "cmv_negative": abs(float(sum(min(n.v, 0.0) for n in members))),
