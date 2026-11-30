@@ -2853,6 +2853,7 @@ Private Sub CaseNavigationBar()
     Dim Result      As String     'What a call returned
     Dim WasSaved    As Boolean    'The workbook's Saved flag before the hide
     Dim SheetCount  As Long       'Worksheets in the workbook
+    Dim BarCount    As Long       'Visible worksheets, which carry the bar (#863)
 
 '------------------------------------------------------------------------------
 ' HIDE
@@ -2860,13 +2861,14 @@ Private Sub CaseNavigationBar()
         On Error GoTo Unexpected
         TEST_Kit.BeginCase "navigation.bar-toggle"
         SheetCount = ThisWorkbook.Worksheets.Count
+        BarCount = VisibleSheets()
         Result = M_Main.SetNavigationBar_Silent(True)
         TEST_Kit.Check Result = "RESULT=SHOWN; sheets=" & SheetCount, "show at the start: " & Result
         WasSaved = ThisWorkbook.Saved
         Result = M_Main.SetNavigationBar_Silent(False)
         TEST_Kit.Check Result = "RESULT=HIDDEN; sheets=" & SheetCount, "hide: " & Result
         TEST_Kit.Check Not M_Main.NavigationBarShown(), "NavigationBarShown after the hide"
-        TEST_Kit.Check BarSheets(False) = SheetCount, "sheets with the bar hidden: " & BarSheets(False) & " of " & SheetCount
+        TEST_Kit.Check BarSheets(False) = BarCount, "sheets with the bar hidden: " & BarSheets(False) & " of " & BarCount
         TEST_Kit.Check ProtectedSheets() = SheetCount - NeverProtected(), "sheets protected after the hide: " & ProtectedSheets() & " of " & SheetCount - NeverProtected()
         TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "the hide changed the Saved flag"
 
@@ -2874,10 +2876,10 @@ Private Sub CaseNavigationBar()
 ' SAVE WITH THE BAR HIDDEN
 '------------------------------------------------------------------------------
         M_Main.NavigationBarBeforeSave
-        TEST_Kit.Check BarSheets(True) = SheetCount, "sheets with the bar shown for a save: " & BarSheets(True) & " of " & SheetCount
+        TEST_Kit.Check BarSheets(True) = BarCount, "sheets with the bar shown for a save: " & BarSheets(True) & " of " & BarCount
         TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "NavigationBarBeforeSave changed the Saved flag"
         M_Main.NavigationBarAfterSave
-        TEST_Kit.Check BarSheets(False) = SheetCount, "sheets with the bar hidden after a save: " & BarSheets(False) & " of " & SheetCount
+        TEST_Kit.Check BarSheets(False) = BarCount, "sheets with the bar hidden after a save: " & BarSheets(False) & " of " & BarCount
         TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "NavigationBarAfterSave changed the Saved flag"
 
 '------------------------------------------------------------------------------
@@ -2886,11 +2888,11 @@ Private Sub CaseNavigationBar()
         Result = M_Main.SetNavigationBar_Silent(True)
         TEST_Kit.Check Result = "RESULT=SHOWN; sheets=" & SheetCount, "show: " & Result
         TEST_Kit.Check M_Main.NavigationBarShown(), "NavigationBarShown after the show"
-        TEST_Kit.Check BarSheets(True) = SheetCount, "sheets with the bar shown: " & BarSheets(True) & " of " & SheetCount
+        TEST_Kit.Check BarSheets(True) = BarCount, "sheets with the bar shown: " & BarSheets(True) & " of " & BarCount
         TEST_Kit.Check ProtectedSheets() = SheetCount - NeverProtected(), "sheets protected after the show: " & ProtectedSheets() & " of " & SheetCount - NeverProtected()
         M_Main.NavigationBarBeforeSave
         M_Main.NavigationBarAfterSave
-        TEST_Kit.Check BarSheets(True) = SheetCount, "a save with the bar shown left it on " & BarSheets(True) & " of " & SheetCount
+        TEST_Kit.Check BarSheets(True) = BarCount, "a save with the bar shown left it on " & BarSheets(True) & " of " & BarCount
         Exit Sub
 
 Unexpected:
@@ -3080,6 +3082,37 @@ Private Function ZoomsAfterOpening() As String
         Next Sheet
         Original.Activate
         ZoomsAfterOpening = Wrong
+
+End Function
+
+
+Private Function VisibleSheets() As Long
+'
+'------------------------------------------------------------------------------
+'                          COUNT THE VISIBLE SHEETS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The number of visible worksheets: those that carry the navigation bar.
+'   A hidden sheet, such as Lists (#863), carries none
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet   As Worksheet    'Each worksheet
+
+'------------------------------------------------------------------------------
+' COUNT
+'------------------------------------------------------------------------------
+    'Every sheet the user sees
+        For Each Sheet In ThisWorkbook.Worksheets
+            If Sheet.Visible = xlSheetVisible Then
+                VisibleSheets = VisibleSheets + 1
+            End If
+        Next Sheet
 
 End Function
 

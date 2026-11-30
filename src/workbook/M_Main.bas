@@ -7583,6 +7583,176 @@ Public Sub ClearCounterparties()
 End Sub
 
 
+Public Sub ShowSheetHelp()
+
+'
+'------------------------------------------------------------------------------
+'                         SHOW THE HELP OF THE SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows, in a message box, what the active sheet is for, how to fill or
+'   read it and its rules (#863)
+'
+' WHY THIS EXISTS
+'   The explanations above a table took the room of its rows; the Help
+'   button of a sheet keeps them one click away instead
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Reads the help text of the active sheet, found by its code name, from
+'     SheetHelpText
+'   - Shows it with the sheet's name in the title, or says that the sheet
+'     has no help yet
+'
+' ERROR POLICY
+'   An error is reported in a message box, never raised: the macro runs
+'   from a button
+'
+' DEPENDENCIES
+'   SheetHelpText
+'
+' NOTES
+'   The Help button of a sheet; one macro for every sheet, which a sheet
+'   joins by a Case of SheetHelpText. A message box shows about 1,000
+'   characters, which tools/test_sheet_help.py checks
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ShowSheetHelp"
+
+    Dim Sheet               As Object    'The active sheet
+    Dim HelpText            As String    'Its help
+    Dim ErrorNumber         As Long      'Error number captured in the handler
+    Dim ErrorDescription    As String    'Error text captured in the handler
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Report any error in a message box
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' SHOW THE HELP
+'------------------------------------------------------------------------------
+    'The help of the active sheet, by its code name
+        Set Sheet = ActiveSheet
+        HelpText = SheetHelpText(Sheet.CodeName)
+        If VBA.Len(HelpText) = 0 Then
+            HelpText = "There is no help for this sheet yet."
+        End If
+    'Show it with the sheet's name
+        MsgBox HelpText, vbInformation, MSG_TITLE & " - " & Sheet.Name
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the sheet
+        Set Sheet = Nothing
+        Exit Sub
+
+ErrorHandler:
+    'Capture the error number
+        ErrorNumber = Err.Number
+    'Capture the error description
+        ErrorDescription = Err.Description
+    'Release the sheet
+        Set Sheet = Nothing
+    'Report it, as a button's macro must not stop with an error
+        MsgBox "The help could not be shown (" & PROC_NAME & ", error " & ErrorNumber & "): " & _
+            ErrorDescription, vbExclamation, MSG_TITLE
+
+End Sub
+
+
+Private Function SheetHelpText( _
+    ByVal CodeName As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                        GIVE THE HELP TEXT OF A SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the help of the sheet with this code name, or an empty text
+'   for a sheet without one (#863)
+'
+' WHY THIS EXISTS
+'   The help of every sheet in one place, which ShowSheetHelp reads and a
+'   test checks
+'
+' INPUTS
+'   CodeName
+'     The code name of the sheet, such as shCounterparties
+'
+' RETURNS
+'   The help, paragraphs separated by line feeds; an empty text for a
+'   sheet without one
+'
+' BEHAVIOR
+'   - Builds the text of the sheet's Case, paragraph by paragraph
+'
+' ERROR POLICY
+'   None: nothing it does can raise
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   One Case per sheet; each text stays under 1,000 characters, which
+'   tools/test_sheet_help.py checks with the Help buttons of the template
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Text    As String    'The help being built
+
+'------------------------------------------------------------------------------
+' BUILD THE TEXT
+'------------------------------------------------------------------------------
+    'The text of the sheet, paragraph by paragraph
+        Select Case CodeName
+            Case "shCounterparties"
+                Text = "One row per counterparty. A netting set names its counterparty in the " & _
+                    "Counterparty ID column of NettingSets; a netting set without one is not linked. " & _
+                    "No SA-CCR rule reads this sheet: it is for the reports."
+                Text = Text & vbLf & vbLf & "Import CSV loads a Counterparties file, which replaces " & _
+                    "the rows after a confirmation; Export CSV template writes a blank file; Clear " & _
+                    "counterparties empties the table. Rows can also be typed."
+                Text = Text & vbLf & vbLf & "- Counterparty ID: required, unique, at most 64 characters."
+                Text = Text & vbLf & "- Report category: BANK, NBFI, CORPORATE, CCP or CLEARING_BROKER; " & _
+                    "blank is not classified, never inferred from the name."
+                Text = Text & vbLf & "- Internal EAD limit: blank is no limit; 0 is a limit of zero."
+                Text = Text & vbLf & "- LEI: 20 capital letters or digits; Run SA-CCR checks its " & _
+                    "check digits. Without one, give the national code."
+                Text = Text & vbLf & "- Country: an ISO 3166-1 alpha-2 code from the list."
+                Text = Text & vbLf & vbLf & "Run SA-CCR and Validate inputs report every invalid field " & _
+                    "on Checks, and a netting set naming an unknown ID; none of them changes an EAD."
+            Case Else
+                Text = vbNullString
+        End Select
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The text, empty when the sheet has none
+        SheetHelpText = Text
+
+End Function
+
+
 Public Sub ClearBankNettingSets()
 
 '

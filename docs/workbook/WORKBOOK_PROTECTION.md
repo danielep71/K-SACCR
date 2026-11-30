@@ -63,8 +63,8 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `Home` | Instructions | — | — |
 | `README` | Instructions | — | Opening and closing row groups |
 | `Params` | Configuration and reference regulatory parameters | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `FX_Source` (the source of the rates Download prices writes), the 200 rows below the header of `FX_Table` (the FX table and the rows below it for added currencies), the 100 rows below the header of `Holiday_Table` (the table of closing days of the calendar) | — |
-| `NettingSets` | Input | Columns `C:U` below `NettingSets_Header` | Sorting, inserting rows |
 | `Counterparties` | Input | Columns `C:K` below `Counterparties_Header` | Sorting, inserting rows |
+| `NettingSets` | Input | Columns `C:U` below `NettingSets_Header` | Sorting, inserting rows |
 | `Trades` | Input | Columns `C:AD` below `Trades_Header` | Sorting, filtering, inserting rows |
 | `Import_NettingSets` | Staging | Columns `D:V` below `ImportNettingSets_Header` | Inserting rows |
 | `Import_Trades` | Staging | Columns `D:AE` below `ImportTrades_Header` | Inserting rows |
@@ -78,6 +78,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `TestCatalogue` | Test | `L7:L34` | — |
 | `FormulaTest` | Test | `E4`, `H4`, `E7:E28`, `F7:F28`, `G9:G28`, `H13:J21`, `K15`, `G33:H81`, `K33:L81` | — |
 | `Basel_vs_CRR` | Reference | — | Filtering |
+| `Lists` | Reference | — | — (hidden: the country codes of the Country drop-down of `Counterparties`, #863) |
 
 Selecting and copying any cell is always allowed. Deleting rows or columns,
 formatting cells and inserting columns are not: to remove an input row, clear

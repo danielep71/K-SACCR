@@ -114,7 +114,7 @@ Attribute VB_Name = "TEST_InputValidation"
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
         Private Const CASES       As Long = 202               'Cases in a complete run
-        Private Const CHECKS      As Long = 373               'Checks in a complete run
+        Private Const CHECKS      As Long = 374               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -269,7 +269,7 @@ Public Sub RunInputValidationTests()
         SetCounterparty 3, Array("CP-B", "", "BANKS", "Maybe", -5, "K5ACCR0ALPHA0BANK058", "", "gbr")
         SetCounterparty 4, Array("", "No ID", "", "", "", "", "", "")
         SetCounterparty 5, Array("CP|X", "Bad ID", "", "", "", "", "", "")
-        SetCounterparty 6, Array("CP-C", "Limit as text", "", "", "abc", "", "", "")
+        SetCounterparty 6, Array("CP-C", "Limit as text", "", "", "abc", "", "", "ZZ")
         TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "cp-a"
         AddSwap "T1"
         ExpectStatus "VALID"
@@ -281,6 +281,9 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.ExpectChecksCode "limit", SEV_ERROR, DIAG_CP_LIMIT, "illustrative", "Internal EAD limit"
         TEST_CaseRunner.ExpectChecksCode "lei", SEV_ERROR, DIAG_CP_LEI, "illustrative", "LEI"
         TEST_CaseRunner.ExpectChecksCode "country", SEV_ERROR, DIAG_CP_COUNTRY, "illustrative", "Country"
+        TEST_CaseRunner.ExpectTrue "country-unassigned", ChecksCodeCount(SEV_ERROR, DIAG_CP_COUNTRY) = 2, _
+                                   "ZZ, well formed but not assigned, and gbr give " & _
+                                   ChecksCodeCount(SEV_ERROR, DIAG_CP_COUNTRY) & " country lines, not 2", "illustrative"
         TEST_CaseRunner.ExpectTrue "known-id-any-case", ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
                                    "cp-a was not found as CP-A", "illustrative"
         TEST_CaseRunner.ExpectTrue "ead-unchanged", Abs(CORE_Engine.TotalEAD("CRR") - EadUnlinked) < 0.000001, _

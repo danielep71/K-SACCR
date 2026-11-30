@@ -35,7 +35,7 @@ Attribute VB_Name = "CORE_ImportSpec"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Public Const IMPORT_SPEC_FILE   As String = "K-SACCR_Import_Specification_v4.html"    'File name the export offers
-        Public Const IMPORT_SPEC_BYTES  As Long = 53515    'Length of the page in UTF-8 bytes
+        Public Const IMPORT_SPEC_BYTES  As Long = 53573    'Length of the page in UTF-8 bytes
 
 
 Public Function ImportSpecificationText() As String
@@ -513,8 +513,8 @@ Private Sub AppendPart6( _
         Page = Page & ">no</td><td>20 capital letters or digits, the last 2 check digits, such as <code>5493001KJTIIGC8Y1R12</code></td><td>not provided</td><td><code>5493001KJTIIGC8Y1R12</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">7</td><td><code>national_code</code></td><td>National code</td><td>National identification code of the counterparty, used when it has no LEI: COREP C 34.06 reports the type of code"
         Page = Page & ", LEI or national code.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td>not provided</td><td><code>GB01234567</code></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">8</td><td><code>country</code></td><td>Country</td><td>Country of residence of the counterparty, as an ISO 3166-1 alpha-2 code in upper case.</td><td>country</td><td>no</td><td>two"
-        Page = Page & " capital letters, such as <code>IT</code></td><td>not provided</td><td><code>GB</code></td></tr>" & vbLf
+        Page = Page & "<tr><td class=""num"">8</td><td><code>country</code></td><td>Country</td><td>Country of residence of the counterparty, as an assigned ISO 3166-1 alpha-2 code in upper case, one of docs/csv/iso3166-1.csv"
+        Page = Page & " (the Lists sheet).</td><td>country</td><td>no</td><td>two capital letters, such as <code>IT</code></td><td>not provided</td><td><code>GB</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">9</td><td><code>comment</code></td><td>Comment</td><td>Free text, not read by the workbook.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td></td><td><code>Limit w"
         Page = Page & "ithdrawn</code></td></tr>" & vbLf
         Page = Page & "</tbody>" & vbLf

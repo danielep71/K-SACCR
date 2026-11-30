@@ -38,6 +38,15 @@ column of its sheet, named in the tables below; the CSV uses short
 `snake_case` names because several sheet headers contain commas and
 brackets.
 
+The country codes a `country` field may hold are in
+[`iso3166-1.csv`](iso3166-1.csv) (#863): the 249 officially assigned codes of
+ISO 3166-1, with the alpha-2 code, the alpha-3 code and the English short name,
+taken on 2026-11-30 from `pycountry` 26.2.16, which carries the ISO 3166-1 data
+of Debian's `iso-codes`. The generated `CSV_COUNTRY_CODES` of `CORE_CsvSchema`
+and the hidden `Lists` sheet of the workbook hold the same list, and the
+`check_csv_contract` gate keeps the three equal; a change of ISO 3166-1 is a
+change of that file, then of the two others.
+
 In the workbook, **NettingSets template**, **Trades template**, **Counterparties
 template**, **BankNettingSets template** and **BankTrades template** in the **Templates** menu of the K-SACCR Ribbon
 tab write the same file, byte for byte, to a file the user chooses. The macros take the header line from constants in `CORE_Config`,
@@ -122,7 +131,7 @@ lists each earlier version that is still read, with its columns and template
 | `flag` | `Y` or `N` | Exact; `y`, `Yes`, `TRUE` or `1` are rejected |
 | `currency` | Three capital letters | `EUR`, not `eur` or `€` |
 | `lei` | Twenty capital letters or digits | A Legal Entity Identifier (ISO 17442): 18 capital letters or digits, then 2 check digits that pass ISO 7064 MOD 97-10, as each letter is read as its number from 10 (`A`) to 35 (`Z`) (#831); `5493001KJTIIGC8Y1R12`, not a lower-case or shortened code |
-| `country` | Two capital letters | An ISO 3166-1 alpha-2 code by its form (#831): `IT`, not `it` or `ITA`; whether the code is assigned is not checked |
+| `country` | Two capital letters | An assigned ISO 3166-1 alpha-2 code (#831, #863): `IT`, not `it`, `ITA` or the unassigned `ZZ`. The codes are those of [`iso3166-1.csv`](iso3166-1.csv), which the hidden `Lists` sheet of the workbook holds for the Country drop-down |
 | `integer` | `-?digits` | No sign `+`, no leading zero, no decimal point |
 | `number` | `-?digits[.digits][e±digits]` | Decimal point `.`, no thousands separator, no sign `+`, no leading zero (`0.5` is a number, `007.5` is not); at most 15 significant digits, so a value is never rounded when it is read; a non-zero magnitude from 2.2250738585072014e-308 to 9.99999999999999e307, as a worksheet cell holds; `NaN` and `inf` are not numbers |
 | `date` | `yyyy-mm-dd` | A calendar date from 1950-01-01 to 2200-12-31, as the sheet's validation allows; `31/03/2027` and serial numbers are rejected |
@@ -272,7 +281,7 @@ total rows on `Results` and are rejected as netting-set IDs.
 | `internal_ead_limit` | Internal EAD limit | number (>= 0) | no | no limit | Internal limit on the counterparty's EAD, in the reporting currency; 0 is a limit of zero, not a missing limit. | `25000000` |
 | `lei` | LEI | LEI: 20 characters, ISO 17442 check digits | no | not provided | Legal Entity Identifier (ISO 17442): 20 upper-case letters and digits whose check digits pass ISO 7064 MOD 97-10. | `5493001KJTIIGC8Y1R12` |
 | `national_code` | National code | text (<= 500 characters) | no | not provided | National identification code of the counterparty, used when it has no LEI: COREP C 34.06 reports the type of code, LEI or national code. | `GB01234567` |
-| `country` | Country | country: ISO 3166-1 alpha-2 | no | not provided | Country of residence of the counterparty, as an ISO 3166-1 alpha-2 code in upper case. | `GB` |
+| `country` | Country | country: ISO 3166-1 alpha-2, assigned | no | not provided | Country of residence of the counterparty, as an assigned ISO 3166-1 alpha-2 code in upper case, one of docs/csv/iso3166-1.csv (the Lists sheet). | `GB` |
 | `comment` | Comment | text (<= 500 characters) | no |  | Free text, not read by the workbook. | `Limit withdrawn` |
 <!-- END GENERATED: Counterparties -->
 

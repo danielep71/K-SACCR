@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,7 @@ from csv_contract import (
     check_context,
     check_portfolio,
     check_staged,
+    country_codes,
     load_contract,
     readable,
     validate,
@@ -50,12 +52,14 @@ CONTEXT = "tests/csv/context.json"
 REJECTED_FIXTURE = "invalid/trades-fields-and-rules.csv"
 # What the reader implements for each type; a contract that asks for anything else needs reader code first.
 TYPES = {"id": {"max_length", "forbidden"}, "text": {"max_length"}, "code": set(), "flag": {"allowed"},
-         "currency": {"pattern"}, "lei": {"pattern", "check"}, "country": {"pattern"},
+         "currency": {"pattern"}, "lei": {"pattern", "check"}, "country": {"pattern", "codes"},
          "integer": set(), "number": set(), "date": {"min", "max"}}
 CURRENCY_PATTERN = "^[A-Z]{3}$"
 # The forms CORE_CsvReader checks for an LEI (IsLeiForm, LeiChecksumOk) and a country (IsCountryCode), #831.
 LEI_TYPE = {"pattern": "^[A-Z0-9]{18}[0-9]{2}$", "check": "ISO 7064 MOD 97-10"}
 COUNTRY_PATTERN = "^[A-Z]{2}$"
+# Country codes per VBA string literal of CSV_COUNTRY_CODES, so that a line stays near 100 columns.
+COUNTRY_PIECE = 28
 # Bytes per VBA string literal of hex, so that a line stays near 100 columns.
 HEX_PER_LINE = 80
 
@@ -132,7 +136,8 @@ SCHEMA_HEADER = '''Attribute VB_Name = "CORE_CsvSchema"
 '   order) and rules (1 To RuleCount; erased when there is none); the CSV_
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
 '   CP_HEADERS, BN_HEADERS and BT_HEADERS the sheet headers the engine
-'   expects (#756, #831).
+'   expects (#756, #831), and CSV_COUNTRY_CODES the assigned country codes
+'   (#863).
 '   Allowed values, reserved keys and column lists are separated by "|",
 '   which no listed value contains.
 '
@@ -299,6 +304,19 @@ def header_constant_lines(contract: dict[str, Any]) -> list[str]:
     return lines
 
 
+def country_constant_lines(file_name: str) -> list[str]:
+    """The assigned ISO 3166-1 alpha-2 codes, "|"-delimited at both ends, that a country must be (#863)."""
+    codes = sorted(country_codes(file_name))
+    if not codes or any(not re.fullmatch(r"[A-Z]{2}", code) for code in codes):
+        raise ValueError(f"{file_name}: not a list of alpha-2 codes")
+    pieces = ["|" + "|".join(codes[start:start + COUNTRY_PIECE]) for start in range(0, len(codes), COUNTRY_PIECE)]
+    pieces[-1] += "|"
+    body = " & _\n            ".join(f'"{piece}"' for piece in pieces)
+    return ["    'The assigned ISO 3166-1 alpha-2 codes, from docs/csv/" + file_name + ", each between two",
+            "    '\"|\": a country of a file or of the Counterparties sheet must be one (#863).",
+            f"        Public Const CSV_COUNTRY_CODES As String = _\n            {body}"]
+
+
 def schema_module(contract: dict[str, Any]) -> str:
     check_supported(contract)
     types = contract["types"]
@@ -318,6 +336,7 @@ def schema_module(contract: dict[str, Any]) -> str:
     lines = [SCHEMA_HEADER.rstrip("\n")]
     for name, kind, value, comment in constants:
         lines.append(f"        Public Const {name.ljust(width)} As {kind} = {value}    '{comment}")
+    lines += country_constant_lines(types["country"]["codes"])
     lines += header_constant_lines(contract)
     lines.append(SCHEMA_TYPES.rstrip("\n"))
     for kind, spec in contract["files"].items():
