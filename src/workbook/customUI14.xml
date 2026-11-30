@@ -186,7 +186,7 @@
         <group id="ksGrpDesktop" label="Desktop">
           <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
                   screentip="Start the desktop preview"
-                  supertip="Copy the path of the Python desktop preview's launcher (#861) to the clipboard, to paste in File Explorer: a mock-up of the v1.7.0 application on the five CRE99 examples. Excel starts no program."
+                  supertip="Copy the path of the Python desktop preview's launcher (#861) to the clipboard, to paste in File Explorer: a mock-up of the v2.0.0 application on the five CRE99 examples. Excel starts no program."
                   onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 
