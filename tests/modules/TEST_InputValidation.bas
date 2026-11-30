@@ -265,11 +265,11 @@ Public Sub RunInputValidationTests()
         StartCase "counterparty-invalid-rows", "N"
         EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 100, "K5ACCR0ALPHA0BANK057", "", "GB")
-        SetCounterparty 2, Array("cp-a", "Bank A again", "", "", "", "", "", "ZZ")
+        SetCounterparty 2, Array("cp-a", "Bank A again", "", "", "", "", "", "")
         SetCounterparty 3, Array("CP-B", "", "BANKS", "Maybe", -5, "K5ACCR0ALPHA0BANK058", "", "gbr")
         SetCounterparty 4, Array("", "No ID", "", "", "", "", "", "")
         SetCounterparty 5, Array("CP|X", "Bad ID", "", "", "", "", "", "")
-        SetCounterparty 6, Array("CP-C", "Limit as text", "", "", "abc", "", "", "")
+        SetCounterparty 6, Array("CP-C", "Limit as text", "", "", "abc", "", "", "ZZ")
         TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "cp-a"
         AddSwap "T1"
         ExpectStatus "VALID"
