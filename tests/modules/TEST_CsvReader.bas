@@ -4029,6 +4029,7 @@ Private Sub Case45()
         Expected = "CSV-TYPE|3|2|country"
         Expected = Expected & vbLf & "CSV-TYPE|4|3|country"
         Expected = Expected & vbLf & "CSV-TYPE|5|4|country"
+        Expected = Expected & vbLf & "CSV-TYPE|6|5|country"
         Expected = Expected & vbLf & "CSV-TYPE|7|6|country"
         Values = ""
         RunInline "country-forms", "Counterparties", HexText, 0, 0, Expected, 0, Values, True, 6

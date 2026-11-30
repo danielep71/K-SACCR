@@ -141,8 +141,8 @@
               <button id="ksGoHome" label="Home" image="ksiHomeSmall" onAction="RibbonGoTo" supertip="The starting page: scope, workflow and links."/>
               <menuSeparator id="ksGoSepInputs" title="Inputs"/>
               <button id="ksGoParams" label="Params" image="ksiGearSmall" onAction="RibbonGoTo" supertip="Reporting date, currency, regime, reference parameters and FX rates."/>
-              <button id="ksGoNettingSets" label="NettingSets" image="ksiNettingSetsSmall" onAction="RibbonGoTo" supertip="One row per netting set."/>
               <button id="ksGoCounterparties" label="Counterparties" image="ksiCounterpartiesSmall" onAction="RibbonGoTo" supertip="One row per counterparty."/>
+              <button id="ksGoNettingSets" label="NettingSets" image="ksiNettingSetsSmall" onAction="RibbonGoTo" supertip="One row per netting set."/>
               <button id="ksGoTrades" label="Trades" image="ksiTradesSmall" onAction="RibbonGoTo" supertip="One row per trade leg."/>
               <menuSeparator id="ksGoSepStaging" title="Staging"/>
               <button id="ksGoImportNettingSets" label="Import_NettingSets" image="ksiNettingSetsSmall" onAction="RibbonGoTo" supertip="Netting sets loaded from a CSV file, before Commit import."/>
@@ -181,6 +181,13 @@
                         supertip="Show or hide the bar of sheet links on the left of every sheet, for this session. The workbook is always saved with the bar shown."
                         getPressed="RibbonGetPressed" onAction="RibbonToggle"
                         getEnabled="RibbonGetEnabled"/>
+        </group>
+
+        <group id="ksGrpDesktop" label="Desktop">
+          <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
+                  screentip="Start the desktop preview"
+                  supertip="Copy the path of the Python desktop preview's launcher (#861) to the clipboard, to paste in File Explorer: a mock-up of the v1.7.0 application on the five CRE99 examples. Excel starts no program."
+                  onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 
       </tab>

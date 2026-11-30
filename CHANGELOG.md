@@ -97,6 +97,49 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
+  K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
+  the workbook, the folders above the workbook, or a folder picker) and helps start the
+  PySide6 mock-up of the v1.7.0 desktop application, `desktop/preview/ksaccr_desktop_preview.py`
+  (from the design branch of #694): the launcher `desktop\preview\Start-Desktop-Preview.cmd` to
+  open: its full path is copied to the clipboard, as Excel copies a cell, and a message says to
+  paste it in the File Explorer address bar or in Run (Windows+R). The group is the last of the tab. The workbook starts no program,
+  since managed endpoints block Office macros that do (owner, 2026-11-30). The launcher runs the
+  script's new `--check` with the checkout's `.venv` (exit 0 ready, 2 PySide6 missing, 3 demo data
+  missing), says what to install when something is missing, and otherwise starts the preview with
+  `pythonw.exe`, without a console; start-up errors of the preview go to
+  `%TEMP%\K-SACCR_desktop_preview.log`. `SECURITY.md` describes the launcher and its trust boundary,
+  and now also the ECB request of **Download prices**. `tools/test_desktop_preview.py` tests the
+  check without PySide6, the launcher and that no VBA starts a process.
+- Rework the Counterparties sheet (#863, first of two parts). It follows Params in the tabs, the
+  navigation bar, Home and **Go to**; its frozen rows have the height of Params, NettingSets and
+  Trades, with the table header on row 4 and its rows from row 5, and the explanations that took rows
+  4 to 6 are in the message of a new **Help** button, which runs `ShowSheetHelp`, the macro every
+  sheet's Help button will run. The LEI column accepts only 20 capital letters or digits, and the
+  Country column offers a drop-down of the ISO 3166-1 alpha-2 codes, held on a new hidden, protected
+  `Lists` sheet. A country must now be an assigned code: `ZZ`, well formed but not assigned, is a
+  `CSV-TYPE` finding of a Counterparties file and a `CP-COUNTRY` ERROR of a run. The list is
+  `docs/csv/iso3166-1.csv` (249 codes, from `pycountry` 26.2.16), which the gate keeps equal to the
+  `Lists` sheet and to the generated `CSV_COUNTRY_CODES`. The quick-check scripts and the tests leave
+  the hidden sheet out of the navigation bar, the Home links and the sheet review.
+- Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
+  netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
+  (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets
+  and trades left out, synthetic credit, commodity, equity, other-risk, CCP and clearing-member
+  supplements), with the bank's netting-set and trade-level figures for the reconciliation, which
+  carry typical errors on purpose, a key of those errors, the FX table the figures assume, and
+  counterparty limits that give every status of the limits of #837. `tools/example_portfolio.py`
+  builds the files from a bank's Trades and NettingSets files and sets the limits from a run; the
+  real files, any mapping and the seed are never in the repository. A run of the files in Excel 365
+  64-bit (owner, 2026-11-30) imported them without a finding and calculated every netting set
+  `VALID` with no error or warning; the reconciliation shows exactly the errors of the key. The files
+  are examples, not validation evidence. `tools/test_example_portfolio.py` checks the script and
+  that the committed files are valid and consistent.
+- Make the examples of the import specification consistent with the demonstration: the example
+  NettingSets file names `CP-ALPHA`, a counterparty the template holds, and the example
+  Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
+  warning (#847).
+
 - Add the eight COREP C 34 sheets to the template (#666, second of three parts):
   `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`,
   `C_34.03(0002)`, `C_34.06` and `C_34.10`, after ReconSummary, each laid out as the EBA template with

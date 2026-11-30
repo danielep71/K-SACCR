@@ -72,6 +72,9 @@
     "Counterparties": [
       "Counterparties_Header"
     ],
+    "Lists": [
+      "Lists_Header"
+    ],
     "BankNettingSets": [
       "BankNettingSets_Header"
     ],

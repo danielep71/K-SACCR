@@ -913,7 +913,7 @@
     },
     "CP-COUNTRY": {
       "constant": "DIAG_CP_COUNTRY",
-      "description": "A country that is not two capital letters, the form of an ISO 3166-1 alpha-2 code (#831).",
+      "description": "A country that is not an assigned ISO 3166-1 alpha-2 code, as listed on the hidden Lists sheet (#831, #863).",
       "status": "active"
     },
     "NS-COUNTERPARTY-UNKNOWN": {

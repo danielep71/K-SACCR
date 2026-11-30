@@ -35,7 +35,7 @@ Attribute VB_Name = "CORE_ImportSpec"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Public Const IMPORT_SPEC_FILE   As String = "K-SACCR_Import_Specification_v4.html"    'File name the export offers
-        Public Const IMPORT_SPEC_BYTES  As Long = 53511    'Length of the page in UTF-8 bytes
+        Public Const IMPORT_SPEC_BYTES  As Long = 53573    'Length of the page in UTF-8 bytes
 
 
 Public Function ImportSpecificationText() As String
@@ -78,7 +78,7 @@ Public Function ImportSpecExample( _
             Case "NettingSets"
                 Text = Text & "netting_set_id;counterparty;margined;clearing_role;remargin_period_business_days;large_or_illiquid;margin_disputes;mpor_override_business_days;variation_margin_net_amount;independent_collateral_net_am"
                 Text = Text & "ount;threshold_amount;minimum_transfer_amount;alpha_factor;regime_override;margin_agreements;qccp;ccp_retains_variation_margin;counterparty_sector;counterparty_id" & vbLf
-                Text = Text & "NS-001;Synthetic Bank, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-001" & vbLf
+                Text = Text & "NS-001;Alpha Bank plc, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-ALPHA" & vbLf
                 Text = Text & "00731;""M" & ChrW(252) & "ller & S" & ChrW(248) & "n """"Nord""""; <Example> AG"";N;;;;;;;;;;;BCBS;;;;NFC;" & vbLf
                 Text = Text & "NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;;" & vbLf
             Case "Trades"
@@ -91,7 +91,7 @@ Public Function ImportSpecExample( _
                 Text = Text & "TRD-CCP-1;NS-CCP;IR;;GBP;Linear;Long;;;;2000000;GBP;-15000;;;;2028-06-30;;;;;;;;;;;Cleared swap" & vbLf
             Case "Counterparties"
                 Text = Text & "counterparty_id;counterparty_name;report_category;intragroup;internal_ead_limit;lei;national_code;country;comment" & vbLf
-                Text = Text & "CP-001;Synthetic Bank, London;BANK;N;25000000;5493001KJTIIGC8Y1R12;;GB;" & vbLf
+                Text = Text & "CP-ALPHA;Alpha Bank plc, London;BANK;N;50000000;K5ACCR0ALPHA0BANK057;;GB;" & vbLf
                 Text = Text & "CP-002;""Example Corp """"North""""; Ltd"";CORPORATE;;0;;GB01234567;;Limit withdrawn" & vbLf
                 Text = Text & "CP-003;Example CCP;CCP;;;;;DE;" & vbLf
             Case "BankNettingSets"
@@ -344,7 +344,7 @@ Private Sub AppendPart4( _
         Page = Page & "<pre class=""csv"" id=""example-nettingsets"">netting_set_id;counterparty;margined;clearing_role;remargin_period_business_days;large_or_illiquid;margin_disputes;mpor_override_business_days;variation_margi"
         Page = Page & "n_net_amount;independent_collateral_net_amount;threshold_amount;minimum_transfer_amount;alpha_factor;regime_override;margin_agreements;qccp;ccp_retains_variation_margin;counterparty_sector;counterpart"
         Page = Page & "y_id" & vbLf
-        Page = Page & "NS-001;Synthetic Bank, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-001" & vbLf
+        Page = Page & "NS-001;Alpha Bank plc, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-ALPHA" & vbLf
         Page = Page & "00731;&quot;M" & ChrW(252) & "ller &amp; S" & ChrW(248) & "n &quot;&quot;Nord&quot;&quot;; &lt;Example&gt; AG&quot;;N;;;;;;;;;;;BCBS;;;;NFC;" & vbLf
         Page = Page & "NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;;" & vbLf
         Page = Page & "</pre>" & vbLf
@@ -513,8 +513,8 @@ Private Sub AppendPart6( _
         Page = Page & ">no</td><td>20 capital letters or digits, the last 2 check digits, such as <code>5493001KJTIIGC8Y1R12</code></td><td>not provided</td><td><code>5493001KJTIIGC8Y1R12</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">7</td><td><code>national_code</code></td><td>National code</td><td>National identification code of the counterparty, used when it has no LEI: COREP C 34.06 reports the type of code"
         Page = Page & ", LEI or national code.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td>not provided</td><td><code>GB01234567</code></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">8</td><td><code>country</code></td><td>Country</td><td>Country of residence of the counterparty, as an ISO 3166-1 alpha-2 code in upper case.</td><td>country</td><td>no</td><td>two"
-        Page = Page & " capital letters, such as <code>IT</code></td><td>not provided</td><td><code>GB</code></td></tr>" & vbLf
+        Page = Page & "<tr><td class=""num"">8</td><td><code>country</code></td><td>Country</td><td>Country of residence of the counterparty, as an assigned ISO 3166-1 alpha-2 code in upper case, one of docs/csv/iso3166-1.csv"
+        Page = Page & " (the Lists sheet).</td><td>country</td><td>no</td><td>two capital letters, such as <code>IT</code></td><td>not provided</td><td><code>GB</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">9</td><td><code>comment</code></td><td>Comment</td><td>Free text, not read by the workbook.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td></td><td><code>Limit w"
         Page = Page & "ithdrawn</code></td></tr>" & vbLf
         Page = Page & "</tbody>" & vbLf
@@ -530,7 +530,7 @@ Private Sub AppendPart7( _
 '   Piece 7 of 9 of the page.
 '
         Page = Page & "<pre class=""csv"" id=""example-counterparties"">counterparty_id;counterparty_name;report_category;intragroup;internal_ead_limit;lei;national_code;country;comment" & vbLf
-        Page = Page & "CP-001;Synthetic Bank, London;BANK;N;25000000;5493001KJTIIGC8Y1R12;;GB;" & vbLf
+        Page = Page & "CP-ALPHA;Alpha Bank plc, London;BANK;N;50000000;K5ACCR0ALPHA0BANK057;;GB;" & vbLf
         Page = Page & "CP-002;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;0;;GB01234567;;Limit withdrawn" & vbLf
         Page = Page & "CP-003;Example CCP;CCP;;;;;DE;" & vbLf
         Page = Page & "</pre>" & vbLf

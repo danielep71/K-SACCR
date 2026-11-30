@@ -42,7 +42,8 @@ EXPECTED = {
     "Import_Trades": tuple((a, b.replace("{import}", "ImportTradesCsv"), c, d) for a, b, c, d in STAGING),
     "Counterparties": (("btn_ImportCsv", "ImportCounterpartiesCsv", "Import CSV", NAVY),  # #831
                        ("btn_ExportCsvTemplate", "ExportCounterpartiesCsvTemplate", "Export CSV template", BLUE),
-                       ("btn_ClearCounterparties", "ClearCounterparties", "Clear counterparties", BLUE)),
+                       ("btn_ClearCounterparties", "ClearCounterparties", "Clear counterparties", BLUE),
+                       ("btn_Help", "ShowSheetHelp", "Help", BLUE)),  # #863
     "BankNettingSets": tuple((a, b.replace("{import}", "ImportBankNettingSetsCsv").replace(
         "{export}", "ExportBankNettingSetsCsvTemplate").replace("{clear}", "ClearBankNettingSets"), c, d)
         for a, b, c, d in (BANK_IMPORT, BANK_TEMPLATE, BANK_CLEAR)),
@@ -117,6 +118,9 @@ class ShapeButtonTests(unittest.TestCase):
             self.assertNotIn("<controls>", sheet, name)
             if name not in NOTES + HEADER_NOTES + COREP_NOTES:
                 self.assertNotIn("legacyDrawing", sheet, name)
+            if name == "Lists":  # the hidden sheet of the drop-down lists (#863) has no drawing
+                self.assertNotIn("<drawing ", sheet)
+                continue
             drawing = self.package.read(drawing_of(self.package, part)).decode("utf-8")
             self.assertNotRegex(drawing, r'name="Button \d+"', name)
 

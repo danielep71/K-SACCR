@@ -62,7 +62,7 @@ Code/Field alongside its existing origin, cell-link and message contract.
 | Code | Status | Meaning / existing message context |
 | --- | --- | --- |
 | `CP-CATEGORY` | active | A report category outside BANK, NBFI, CORPORATE, CCP and CLEARING_BROKER (#831). |
-| `CP-COUNTRY` | active | A country that is not two capital letters, the form of an ISO 3166-1 alpha-2 code (#831). |
+| `CP-COUNTRY` | active | A country that is not an assigned ISO 3166-1 alpha-2 code, as listed on the hidden Lists sheet (#831, #863). |
 | `CP-ID` | active | A Counterparties row with data but no ID, or an ID longer than 64 characters or holding \| or # (#831). |
 | `CP-ID-DUPLICATE` | active | A counterparty ID repeated on Counterparties, compared case-insensitively (#831). |
 | `CP-INTRAGROUP` | active | Intragroup is not Y or N (#831). |

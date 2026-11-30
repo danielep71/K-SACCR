@@ -4355,7 +4355,7 @@ Private Sub CheckCounterparties()
 '     no | or #, unique compared case-insensitively), a name (required),
 '     the report category, the intragroup flag, the internal EAD limit (a
 '     number, not negative), the LEI (form and ISO 7064 MOD 97-10 check
-'     digits) and the country (two capital letters); an Excel error value
+'     digits) and the country (an assigned ISO code); an Excel error value
 '     in any of them is invalid, never blank; every finding is an ERROR
 '     line
 '   - A row with a comment only is not a counterparty: it is skipped, as
@@ -4380,7 +4380,7 @@ Private Sub CheckCounterparties()
 '   first (Codex on #855)
 '
 ' UPDATED
-'   2026-11-28
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4501,7 +4501,7 @@ Private Sub CheckCounterparties()
                     CodeText = SafeStr(Block(i, CP_COUNTRY))
                     If IsError(Block(i, CP_COUNTRY)) Or Not IsValidCountry(CodeText) Then
                         LogMsg DIAG_CP_COUNTRY, "Country", SEV_ERROR, SH_CPTY, CptyKey, _
-                               "Country must be an ISO 3166-1 alpha-2 code, two capital letters (found " & _
+                               "Country must be an assigned ISO 3166-1 alpha-2 code, as on the Lists sheet (found " & _
                                DescribeValue(Block(i, CP_COUNTRY)) & ").", RowNumber
                     End If
                 End If

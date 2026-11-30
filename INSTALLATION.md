@@ -235,7 +235,7 @@ The layout and file conventions are defined in
 2. Open `src/workbook/SACCR_Template.xlsx` from the checkout and save it with
    **File → Save As** as **Excel Macro-Enabled Workbook (`.xlsm`)** outside the
    checkout, or in an ignored location such as `test-results/`. The template
-   holds the 30 sheets, named ranges, formulas, the rounded shapes that act as the buttons of the sheets and
+   holds the 30 visible sheets and the hidden Lists sheet (#863), named ranges, formulas, the rounded shapes that act as the buttons of the sheets and
    the Ribbon part, and no VBA. Built
    workbooks are never committed.
 
@@ -1176,6 +1176,15 @@ source, reapply modifications deliberately and retest them.
 | `tools/check.py` reports CRLF in Git | Renormalize with `git add --renormalize .` and commit the result separately. |
 
 Suspected security problems follow [`SECURITY.md`](SECURITY.md), not issues.
+
+## 🖥️ Desktop preview (optional)
+
+**Desktop preview** on the Ribbon (#861) shows how to start a Python mock-up
+of the planned desktop application: `desktop\preview\Start-Desktop-Preview.cmd`
+in the repository checkout, which needs a Python 3.10+ environment with PySide6
+in `.venv`. The workbook starts no program, and nothing else of it depends on
+the preview. Setup, how the workbook finds the checkout (`KSACCR_HOME`) and
+troubleshooting: [`desktop/preview/README.md`](desktop/preview/README.md).
 
 ## 🗑️ Removal
 

@@ -257,6 +257,14 @@ def counterparties(d: Draw, image: Any) -> None:
     d.line((80, 392, 292, 392), fill=WHITE, width=W)
 
 
+def desktop(d: Draw, image: Any) -> None:
+    """A screen on a stand, with a window bar: the desktop preview (#861)."""
+    d.rounded_rectangle((108, 132, 404, 330), radius=22, outline=WHITE, width=W)
+    d.rectangle((108 + W // 2, 132 + W // 2, 404 - W // 2, 182), fill=WHITE)
+    line(d, [(256, 330), (256, 380)])
+    line(d, [(186, 386), (326, 386)], 26)
+
+
 GLYPHS: dict[str, Callable[[Draw, Any], None]] = {
     "ksiRun": run, "ksiChecklist": checklist, "ksiClear": clear, "ksiImport": import_file,
     "ksiStaging": staging, "ksiCommit": commit, "ksiTemplates": templates, "ksiEvidence": export_file,
@@ -264,7 +272,7 @@ GLYPHS: dict[str, Callable[[Draw, Any], None]] = {
     "ksiTable": table, "ksiGear": gear, "ksiChart": chart, "ksiCalculator": calculator, "ksiBank": bank,
     "ksiCompare": compare, "ksiBook": book, "ksiInfo": info, "ksiSpecification": specification,
     "ksiTrades": trades, "ksiNettingSets": netting_sets, "ksiBankTrades": bank_trades,
-    "ksiBankNettingSets": bank_netting_sets, "ksiCounterparties": counterparties,
+    "ksiBankNettingSets": bank_netting_sets, "ksiCounterparties": counterparties, "ksiDesktop": desktop,
 }
 
 

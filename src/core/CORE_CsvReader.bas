@@ -2777,7 +2777,7 @@ Private Function FieldProblem( _
             Case "country"
                 If Not IsCountryCode(Value) Then
                     Code = CSV_TYPE
-                    Message = "not a 2-letter upper-case code"
+                    Message = "not an assigned ISO 3166-1 alpha-2 code"
                 End If
             Case "lei"
                 If Not IsLeiForm(Value) Then
@@ -3354,8 +3354,8 @@ Private Function IsCountryCode( _
 '
 '==============================================================================
 ' PURPOSE
-'   Whether Value is two ASCII capital letters: an ISO 3166-1 alpha-2
-'   code by its form (#831); the list of assigned codes is not checked.
+'   Whether Value is two ASCII capital letters (#831) and one of the
+'   assigned ISO 3166-1 alpha-2 codes of CSV_COUNTRY_CODES (#863).
 '==============================================================================
 '
 
@@ -3377,7 +3377,8 @@ Private Function IsCountryCode( _
                 Exit Function
             End If
         Next i
-        IsCountryCode = True
+    'One of the assigned codes, each listed between two bars
+        IsCountryCode = VBA.InStr(1, CSV_COUNTRY_CODES, "|" & Value & "|", vbBinaryCompare) > 0
 
 End Function
 
@@ -3519,8 +3520,8 @@ Public Function IsValidCountry( _
 '                      TELL WHETHER A TEXT IS A COUNTRY CODE
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Tells whether Value has the form of an ISO 3166-1 alpha-2 country
-'   code, two capital letters, as the CSV contract checks one (#831)
+'   Tells whether Value is an assigned ISO 3166-1 alpha-2 country code,
+'   as the CSV contract checks one (#831, #863)
 '
 ' WHY THIS EXISTS
 '   The run checks the countries on the Counterparties sheet with the rule
@@ -3531,10 +3532,11 @@ Public Function IsValidCountry( _
 '     The text to check, as entered
 '
 ' RETURNS
-'   True for two ASCII capital letters; False otherwise
+'   True for two ASCII capital letters that CSV_COUNTRY_CODES lists;
+'   False otherwise
 '
 ' BEHAVIOR
-'   - Checks the form only (IsCountryCode)
+'   - Checks the form and the list of assigned codes (IsCountryCode)
 '
 ' ERROR POLICY
 '   None: nothing it does can raise
@@ -3543,10 +3545,10 @@ Public Function IsValidCountry( _
 '   IsCountryCode
 '
 ' NOTES
-'   The list of assigned codes is not checked
+'   The list is docs/csv/iso3166-1.csv, which the Lists sheet holds too
 '
 ' UPDATED
-'   2026-11-28
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
