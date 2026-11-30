@@ -9,6 +9,8 @@ contract; this module is what the contract tests and the gate run.
 from __future__ import annotations
 
 import argparse
+import csv
+import functools
 import json
 import math
 import re
@@ -58,6 +60,14 @@ class Finding:
     def as_dict(self) -> dict[str, Any]:
         return {"code": self.code, "line": self.line, "record": self.record, "column": self.column,
                 "message": self.message}
+
+
+@functools.lru_cache(maxsize=None)
+def country_codes(file_name: str) -> frozenset[str]:
+    """The alpha-2 codes of the ISO 3166-1 list the contract names, docs/csv/<file_name> (#863)."""
+    path = Path(__file__).resolve().parent.parent / Path(CONTRACT).parent / file_name
+    with path.open(encoding="utf-8", newline="") as handle:
+        return frozenset(row["alpha_2"] for row in csv.DictReader(handle, delimiter=";"))
 
 
 def load_contract(root: Path) -> dict[str, Any]:
@@ -227,7 +237,8 @@ def check_value(value: str, column: dict[str, Any], types: dict[str, Any]) -> tu
     if kind == "currency":
         return None if re.match(types["currency"]["pattern"], value) else ("CSV-TYPE", "not a 3-letter code")
     if kind == "country":
-        return None if re.match(types["country"]["pattern"], value) else ("CSV-TYPE", "not a 2-letter upper-case code")
+        known = re.match(types["country"]["pattern"], value) and value in country_codes(types["country"]["codes"])
+        return None if known else ("CSV-TYPE", "not an assigned ISO 3166-1 alpha-2 code")
     if kind == "lei":
         if not re.match(types["lei"]["pattern"], value):
             return "CSV-TYPE", "not 18 upper-case letters or digits and 2 check digits"
@@ -683,7 +694,7 @@ def describe_type(column: dict[str, Any], types: dict[str, Any]) -> str:
     if kind == "lei":
         return "LEI: 20 characters, ISO 17442 check digits"
     if kind == "country":
-        return "country: ISO 3166-1 alpha-2"
+        return "country: ISO 3166-1 alpha-2, assigned"
     limits = [f"{label} {column[key]}" for key, label in (("min", ">="), ("min_exclusive", ">"), ("max", "<="))
               if key in column]
     if kind in ("id", "text"):

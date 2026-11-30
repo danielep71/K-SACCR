@@ -319,7 +319,10 @@ class ReconSummaryTests(unittest.TestCase):
                                         (sheet, measure))
 
     def test_home_links_to_every_other_sheet_in_tab_order(self) -> None:
-        names = re.findall(r'<sheet name="([^"]+)"', self.package.read("xl/workbook.xml").decode("utf-8"))
+        workbook = self.package.read("xl/workbook.xml").decode("utf-8")
+        names = [re.search(r'name="([^"]+)"', element).group(1)  # type: ignore[union-attr]
+                 for element in re.findall(r"<sheet [^>]*/>", workbook)
+                 if "state=" not in element]  # a hidden sheet, such as Lists (#863), has no link
         home = self.package.read(self.parts["Home"]).decode("utf-8")
         links = re.findall(r'<hyperlink ref="C(\d+)" location="\'([^\']+)\'!A1" display="([^"]+)"', home)
         self.assertEqual([name for _, name, _ in links], names[1:])

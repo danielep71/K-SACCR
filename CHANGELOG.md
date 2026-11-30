@@ -97,6 +97,17 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Rework the Counterparties sheet (#863, first of two parts). It follows Params in the tabs, the
+  navigation bar, Home and **Go to**; its frozen rows have the height of Params, NettingSets and
+  Trades, with the table header on row 4 and its rows from row 5, and the explanations that took rows
+  4 to 6 are in the message of a new **Help** button, which runs `ShowSheetHelp`, the macro every
+  sheet's Help button will run. The LEI column accepts only 20 capital letters or digits, and the
+  Country column offers a drop-down of the ISO 3166-1 alpha-2 codes, held on a new hidden, protected
+  `Lists` sheet. A country must now be an assigned code: `ZZ`, well formed but not assigned, is a
+  `CSV-TYPE` finding of a Counterparties file and a `CP-COUNTRY` ERROR of a run. The list is
+  `docs/csv/iso3166-1.csv` (249 codes, from `pycountry` 26.2.16), which the gate keeps equal to the
+  `Lists` sheet and to the generated `CSV_COUNTRY_CODES`. The quick-check scripts and the tests leave
+  the hidden sheet out of the navigation bar, the Home links and the sheet review.
 - Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
   netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
   (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets

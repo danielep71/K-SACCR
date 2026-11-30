@@ -148,8 +148,8 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | — | `ksGo` | Go to | `shHome` |
 | Start | `ksGoHome` | Home | `shHome` |
 | Inputs | `ksGoParams` | Params | `shParams` |
-| Inputs | `ksGoNettingSets` | NettingSets | `shNettingSets` |
 | Inputs | `ksGoCounterparties` | Counterparties | `shCounterparties` |
+| Inputs | `ksGoNettingSets` | NettingSets | `shNettingSets` |
 | Inputs | `ksGoTrades` | Trades | `shTrades` |
 | Staging | `ksGoImportNettingSets` | Import_NettingSets | `shImportNettingSets` |
 | Staging | `ksGoImportTrades` | Import_Trades | `shImportTrades` |

@@ -17,7 +17,8 @@ Attribute VB_Name = "CORE_CsvSchema"
 '   order) and rules (1 To RuleCount; erased when there is none); the CSV_
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
 '   CP_HEADERS, BN_HEADERS and BT_HEADERS the sheet headers the engine
-'   expects (#756, #831).
+'   expects (#756, #831), and CSV_COUNTRY_CODES the assigned country codes
+'   (#863).
 '   Allowed values, reserved keys and column lists are separated by "|",
 '   which no listed value contains.
 '
@@ -45,6 +46,18 @@ Attribute VB_Name = "CORE_CsvSchema"
         Public Const CSV_FLAG_VALUES      As String = "Y|N"    'Allowed values of a flag
         Public Const CSV_DATE_MIN         As String = "1950-01-01"    'Earliest date, yyyy-mm-dd
         Public Const CSV_DATE_MAX         As String = "2200-12-31"    'Latest date, yyyy-mm-dd
+    'The assigned ISO 3166-1 alpha-2 codes, from docs/csv/iso3166-1.csv, each between two
+    '"|": a country of a file or of the Counterparties sheet must be one (#863).
+        Public Const CSV_COUNTRY_CODES As String = _
+            "|AD|AE|AF|AG|AI|AL|AM|AO|AQ|AR|AS|AT|AU|AW|AX|AZ|BA|BB|BD|BE|BF|BG|BH|BI|BJ|BL|BM|BN" & _
+            "|BO|BQ|BR|BS|BT|BV|BW|BY|BZ|CA|CC|CD|CF|CG|CH|CI|CK|CL|CM|CN|CO|CR|CU|CV|CW|CX|CY|CZ" & _
+            "|DE|DJ|DK|DM|DO|DZ|EC|EE|EG|EH|ER|ES|ET|FI|FJ|FK|FM|FO|FR|GA|GB|GD|GE|GF|GG|GH|GI|GL" & _
+            "|GM|GN|GP|GQ|GR|GS|GT|GU|GW|GY|HK|HM|HN|HR|HT|HU|ID|IE|IL|IM|IN|IO|IQ|IR|IS|IT|JE|JM" & _
+            "|JO|JP|KE|KG|KH|KI|KM|KN|KP|KR|KW|KY|KZ|LA|LB|LC|LI|LK|LR|LS|LT|LU|LV|LY|MA|MC|MD|ME" & _
+            "|MF|MG|MH|MK|ML|MM|MN|MO|MP|MQ|MR|MS|MT|MU|MV|MW|MX|MY|MZ|NA|NC|NE|NF|NG|NI|NL|NO|NP" & _
+            "|NR|NU|NZ|OM|PA|PE|PF|PG|PH|PK|PL|PM|PN|PR|PS|PT|PW|PY|QA|RE|RO|RS|RU|RW|SA|SB|SC|SD" & _
+            "|SE|SG|SH|SI|SJ|SK|SL|SM|SN|SO|SR|SS|ST|SV|SX|SY|SZ|TC|TD|TF|TG|TH|TJ|TK|TL|TM|TN|TO" & _
+            "|TR|TT|TV|TW|TZ|UA|UG|UM|US|UY|UZ|VA|VC|VE|VG|VI|VN|VU|WF|WS|YE|YT|ZA|ZM|ZW|"
     'Sheet headers of each file in column order, separated by "|"; an
     'empty entry is a column the engine does not read. The engine compares
     'them with the header row, ignoring case, spaces, tabs and line breaks,
