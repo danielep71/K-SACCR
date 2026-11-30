@@ -17,7 +17,7 @@ price is changed, and synthetic trades fill what the portfolio lacked.
 
 | File | Imports into | Records | What it holds |
 | --- | --- | --- | --- |
-| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v1) | 613 | Invented counterparties: category, group flag, internal limit, synthetic LEI or national code, country |
+| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v1) | 613 | Invented counterparties: category, group flag, internal EAD limit, synthetic LEI or national code, country |
 | [`K-SACCR_NettingSets_example.csv`](K-SACCR_NettingSets_example.csv) | `Import_NettingSets` (NettingSets v3) | 728 | Netting sets: margin terms, clearing role, FINREP sector, counterparty ID |
 | [`K-SACCR_Trades_example.csv`](K-SACCR_Trades_example.csv) | `Import_Trades` (Trades v1) | 18,091 | Trade legs: IR swaps, caps and floors leg by leg, swaptions, FX forwards and options, equity, credit, commodity, other risks |
 | [`K-SACCR_BankNettingSets_example.csv`](K-SACCR_BankNettingSets_example.csv) | `BankNettingSets` (v1) | 722 | The bank's EAD, RC, PFE, add-ons and multiplier per netting set |
@@ -43,6 +43,41 @@ On a workbook made from the template, with its reporting date
 4. **Run SA-CCR**, then read `Results`, `Reconciliation`,
    `TradeReconciliation` and `ReconSummary`, and compare what they show
    with the key.
+
+## 📊 A run of the files
+
+A run of the files on a workbook built from commit `f3de3c8`, in Excel 365 64-bit on Windows
+(owner, 2026-11-30), imported every file without a finding and gave:
+
+| Figure | Value |
+| --- | --- |
+| Legs and economic trades used | 18,091 of 18,091; 9,537 of 9,537 |
+| Netting sets | 727 CRR and 1 BCBS, all `VALID` |
+| Total EAD | CRR 634,604,803.19; BCBS 1,557,878.10 (EUR) |
+| Checks | 0 errors, 0 warnings, 9 INFO lines (clearing roles and CCPs) |
+| Reconciliation of netting sets | 7,887 figures compared: 7,704 MATCH, 183 DIFFERENCE; 3 regime mismatches, 8 not in the bank file, 2 missing in the calculator |
+| Reconciliation of trade legs | 49,725 figures compared: 49,696 MATCH, 29 DIFFERENCE; 3 missing in the calculator |
+
+Every difference is one of the errors below, and every error but one shows
+(an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance).
+The limits were set after this run and are not read by any SA-CCR rule, so
+they leave every figure as it is.
+
+## 🚦 The counterparty limits
+
+The internal EAD limits of `K-SACCR_Counterparties_example.csv` were set
+from the EAD of that run (`example_portfolio.py limits`), so that the
+limits sheet of #837 shows every status with its thresholds of 80%, 100% and
+120% of utilisation:
+
+| Status | Counterparties |
+| --- | --- |
+| `OK` | 379 with a limit used below 80% |
+| `EARLY WARNING` | 20, used from 82% to 97% |
+| `BREACH` | 10, used from 103% to 117% |
+| `ESCALATION` | 5, used from 125% to 160% |
+| Limit of `0` | 1, with an EAD above 0: no new exposure was allowed |
+| `NO LIMIT` | 198 with a blank limit |
 
 ## 🐞 The errors in the bank's files
 
@@ -77,6 +112,9 @@ bank's Trades and NettingSets files and writes the files above:
 ```sh
 python tools/example_portfolio.py build --trades TRADES.csv --netting-sets NETTINGSETS.csv \
     --seed SEED --out DIR
+python tools/example_portfolio.py limits --counterparties DIR/K-SACCR_Counterparties_example.csv \
+    --netting-sets DIR/K-SACCR_NettingSets_example.csv --evidence EVIDENCE.csv --seed SEED \
+    --out DIR/K-SACCR_Counterparties_example.csv
 ```
 
 - **Sanitized.** Netting sets, trades and counterparties are numbered in a

@@ -1044,6 +1044,78 @@ def summary(portfolio: Portfolio, bank_ns: list[dict[str, str]], bank_trades: li
     ))
 
 
+# Bands of utilisation (EAD / limit) for the limits of the example counterparties (#837): how many
+# counterparties get a limit in each band, and its range; the rest of the eligible ones are OK. The
+# thresholds of #837 are 80%, 100% and 120%.
+LIMIT_BANDS = (("EARLY WARNING", 20, 0.82, 0.97), ("BREACH", 10, 1.03, 1.17), ("ESCALATION", 5, 1.25, 1.60))
+LIMIT_OK = (0.10, 0.75)
+LIMIT_MIN_EAD = 50_000
+
+
+def band_of(utilisation: float) -> str:
+    if utilisation > 1.20:
+        return "ESCALATION"
+    if utilisation > 1.00:
+        return "BREACH"
+    if utilisation >= 0.80:
+        return "EARLY WARNING"
+    return "OK"
+
+
+def round_limit(ead: float, low: float, high: float) -> float:
+    """A round limit whose utilisation stays within low to high: two significant digits, then more."""
+    target = ead / ((low + high) / 2)
+    for digits in (2, 3, 4, 6):
+        step = 10 ** max(0, math.floor(math.log10(target)) + 1 - digits)
+        limit = float(round(target / step) * step)
+        if limit > 0 and low <= ead / limit <= high:
+            return limit
+    return round(target, 2)
+
+
+def evidence_ead(path: Path) -> dict[str, float]:
+    """The reported EAD of each VALID netting set on the RESULTS table of an evidence file."""
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = [row[1:] for row in csv.reader(handle, delimiter=";") if row and row[0] == "RESULTS"]
+    header, body = rows[0], rows[1:]
+    return {record["NettingSetID"]: number(record["EAD"]) for record in (dict(zip(header, row)) for row in body)
+            if record.get("Status") == "VALID" and record["NettingSetID"] not in ("TOTAL", "TOTAL CRR", "TOTAL BCBS")}
+
+
+def set_limits(args: argparse.Namespace) -> int:
+    """Rewrite the limits of an example Counterparties file so that a run shows every status of #837.
+
+    Only counterparties with a limit and an EAD of at least LIMIT_MIN_EAD get a new limit, in the bands of
+    LIMIT_BANDS and then in LIMIT_OK; a smaller one keeps its round limit, which it uses far less than 80%.
+    """
+    rng = random.Random(args.seed)
+    ead_by_ns = evidence_ead(args.evidence)
+    ead: dict[str, float] = defaultdict(float)
+    for row in read_rows(args.netting_sets):
+        ead[row["counterparty_id"]] += ead_by_ns.get(row["netting_set_id"], 0.0)
+    parties = read_rows(args.counterparties)
+    limited = [p for p in parties if p["internal_ead_limit"].strip() and p["internal_ead_limit"] != "0"
+               and ead[p["counterparty_id"]] >= LIMIT_MIN_EAD]
+    rng.shuffle(limited)
+    bands = [(low, high) for _, count, low, high in LIMIT_BANDS for _ in range(count)]
+    counts: dict[str, int] = defaultdict(int)
+    for index, party in enumerate(limited):
+        low, high = bands[index] if index < len(bands) else LIMIT_OK
+        limit = round_limit(ead[party["counterparty_id"]], low, high)
+        party["internal_ead_limit"] = fmt(limit)
+        counts[band_of(ead[party["counterparty_id"]] / limit)] += 1
+    zero = sum(1 for p in parties if p["internal_ead_limit"] == "0")
+    blank = sum(1 for p in parties if not p["internal_ead_limit"].strip())
+    contract = csv_contract.load_contract(ROOT)
+    columns = [column["name"] for column in contract["files"]["Counterparties"]["columns"]]
+    text = csv_text(columns, parties)
+    _, findings = csv_contract.validate(text.encode("utf-8"), "Counterparties", contract)
+    args.out.write_bytes(text.encode("utf-8"))
+    print("limits by status: " + ", ".join(f"{k} {v}" for k, v in sorted(counts.items()))
+          + f"; limit of zero {zero}; no limit {blank}; findings {len(findings)}")
+    return 1 if findings else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1053,8 +1125,14 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--seed", type=int, required=True, help="the owner's private seed; never commit it")
     command.add_argument("--out", type=Path, required=True, help="the folder for the example files")
     command.add_argument("--source-as-of", default="2026-06-30", help="the reporting date of the bank's files")
+    command = commands.add_parser("limits", help="set the example limits from the EAD of a run")
+    command.add_argument("--counterparties", type=Path, required=True, help="the example Counterparties file")
+    command.add_argument("--netting-sets", type=Path, required=True, help="the example NettingSets file")
+    command.add_argument("--evidence", type=Path, required=True, help="the evidence CSV of a run of the examples")
+    command.add_argument("--seed", type=int, required=True, help="the seed of the draw of the bands")
+    command.add_argument("--out", type=Path, required=True, help="the Counterparties file to write")
     args = parser.parse_args(argv)
-    return build(args)
+    return build(args) if args.command == "build" else set_limits(args)
 
 
 if __name__ == "__main__":
