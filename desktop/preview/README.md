@@ -1,22 +1,73 @@
 # Desktop preview
 
 A mock-up of the desktop application planned for v1.7.0 (#694 to #700), kept
-as design input for the architecture decision of #694. It is not part of a
-release, has no tests and is not maintained with the workbook.
+as design input for the architecture decision of #694. It has no tests of its
+screens and is not maintained with the workbook; its start-up check is tested
+(`tools/test_desktop_preview.py`).
 
 It shows the planned sections (Dashboard, Counterparties, Trades, Netting
-Sets, Calculation, Results, Reports and Settings) on demo data: the five
-CRE99 worked examples of `tests/fixtures`, with the figures CRE99 prints from
+Sets, Calculation, Results, Reports and Settings) on demo data: the five CRE99
+worked examples of `tests/fixtures`, with the figures CRE99 prints from
 `tests/expected`. The counterparties are invented. Nothing is calculated, no
-workbook is opened and no file is written; the engine choice, the exports
-and the editing buttons are placeholders.
+workbook is opened and no file is written but the log of start-up errors; the
+engine choice, the exports and the editing buttons are placeholders.
 
-From the repository root, with Python 3.10 or later:
+## Setup
+
+Once, from the repository root, with Python 3.10 or later:
 
 ```powershell
+cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install PySide6
+```
+
+Then start it from the command line:
+
+```powershell
+cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
 .\.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py
 ```
 
-`--screenshots FOLDER` saves one PNG per section and exits.
+`--screenshots FOLDER` saves one PNG per section and exits. `--check` imports
+PySide6 and looks for the demo data, prints what it found and exits: 0 when
+both are there, 2 when PySide6 is missing, 3 when the demo data is.
+
+## From the workbook
+
+**Desktop preview** on the K-SACCR tab of the Ribbon (#861) starts the
+preview from a built workbook, before or after a calculation; the workbook's
+data is not read. The workbook finds the checkout, the folder that holds
+`desktop\preview\ksaccr_desktop_preview.py`, in this order:
+
+1. the folder in the environment variable `KSACCR_HOME`;
+2. the folder chosen earlier, stored in the workbook (the hidden name
+   `ksDesktopCheckout`, kept when the workbook is saved);
+3. the workbook's folder or a folder above it, as for a workbook built inside
+   the checkout;
+4. a folder you pick when none of these is a checkout; it is then stored.
+
+For a workbook saved elsewhere, set the variable once, for example:
+
+```powershell
+cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+[Environment]::SetEnvironmentVariable("KSACCR_HOME", (Get-Location).Path, "User")
+```
+
+and restart Excel so that it reads it. The workbook then runs
+`.venv\Scripts\python.exe` with `--check`, hidden, and starts the preview with
+`.venv\Scripts\pythonw.exe`, so no console window opens and Excel stays usable
+while the preview is open.
+
+## Troubleshooting
+
+| The workbook says | What to do |
+| --- | --- |
+| The checkout has no Python environment | Run the two setup commands above in the checkout it names. |
+| PySide6 is missing | `.\.venv\Scripts\python.exe -m pip install PySide6` in the checkout. |
+| The demo data is missing | Restore the checkout's `tests` folder, for example `git checkout -- tests`. |
+| The check ended with another code | Run the `--check` command it shows in PowerShell to read the error. |
+
+An error while the preview starts is written to
+`%TEMP%\K-SACCR_desktop_preview.log` and shown in a message box when Qt can
+show one.

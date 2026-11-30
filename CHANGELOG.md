@@ -97,6 +97,18 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Open the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
+  K-SACCR tab, starts the PySide6 mock-up of the v1.7.0 desktop application,
+  `desktop/preview/ksaccr_desktop_preview.py` (from the design branch of #694), in its own window, on
+  the five CRE99 examples, also before a first calculation. The workbook finds the repository
+  checkout through `KSACCR_HOME`, a folder chosen earlier and stored in the workbook, the folders
+  above the workbook, or a folder picker; it runs the checkout's `.venv` Python with the script's
+  new `--check` (exit 0 ready, 2 PySide6 missing, 3 demo data missing) and says what to install when
+  something is missing, then starts `pythonw.exe` without a console and without waiting, so Excel
+  stays usable. Start-up errors of the preview go to `%TEMP%\K-SACCR_desktop_preview.log`. It is the
+  workbook's only process launch (`WScript.Shell`); `SECURITY.md` describes it and now also the ECB
+  request of **Download prices**. `tools/test_desktop_preview.py` tests the check without PySide6 and
+  keeps the exit codes of the script and the workbook equal.
 - Rework the Counterparties sheet (#863, first of two parts). It follows Params in the tabs, the
   navigation bar, Home and **Go to**; its frozen rows have the height of Params, NettingSets and
   Trades, with the table header on row 4 and its rows from row 5, and the explanations that took rows

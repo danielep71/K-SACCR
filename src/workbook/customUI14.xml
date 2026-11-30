@@ -118,6 +118,13 @@
                   onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 
+        <group id="ksGrpDesktop" label="Desktop">
+          <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
+                  screentip="Open the desktop preview"
+                  supertip="Open the Python desktop preview in its own window (#861): a mock-up of the v1.7.0 application on the five CRE99 examples, demo data only, nothing calculated. Needs the repository checkout with its .venv and PySide6; Excel stays usable while it is open."
+                  onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+        </group>
+
         <group id="ksGrpStatus" label="Status">
           <labelControl id="ksStatusResults" getLabel="RibbonGetLabel"
                         screentip="Results status"

@@ -200,6 +200,20 @@ Attribute VB_Name = "M_Main"
     'Title of every message box: the project name.
         Private Const MSG_TITLE     As String = "K-SACCR"
 
+    'The desktop preview (#861): the script, relative to the checkout; the
+    'environment variable and the hidden workbook name that give the
+    'checkout; the exit codes of the script's --check, as
+    'desktop/preview/preview_support.py defines them; the folder picker of
+    'Office (msoFileDialogFolderPicker) and the log the script writes.
+        Private Const DESKTOP_SCRIPT        As String = "desktop\preview\ksaccr_desktop_preview.py"    'In the checkout
+        Private Const DESKTOP_HOME_VARIABLE As String = "KSACCR_HOME"                                   'Environment variable
+        Private Const DESKTOP_CHECKOUT_NAME As String = "ksDesktopCheckout"                             'Hidden workbook name
+        Private Const DESKTOP_EXIT_OK       As Long = 0                                                 'PySide6 and data there
+        Private Const DESKTOP_EXIT_PYSIDE6  As Long = 2                                                 'PySide6 missing
+        Private Const DESKTOP_EXIT_DATA     As Long = 3                                                 'Demo data missing
+        Private Const DESKTOP_FOLDER_PICKER As Long = 4                                                 'msoFileDialogFolderPicker
+        Private Const DESKTOP_LOG           As String = "K-SACCR_desktop_preview.log"                   'In %TEMP%
+
     'A CSV check's message. A message box shows 1,024 characters at most,
     'so the message is kept shorter and lists fewer findings when it must.
         Private Const CSV_MESSAGE_FINDINGS  As Long = 10      'Findings listed at most
@@ -7581,6 +7595,406 @@ Public Sub ClearCounterparties()
         ClearBankCommand "Counterparties"
 
 End Sub
+
+
+Public Sub OpenDesktopPreview()
+'
+'------------------------------------------------------------------------------
+'                          OPEN THE DESKTOP PREVIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Starts the Python desktop preview of the repository checkout in its own
+'   window, after a check that its Python environment, PySide6 and the demo
+'   data are there (#861)
+'
+' WHY THIS EXISTS
+'   The preview of the v1.7.0 desktop application (#694) is opened from the
+'   workbook, so that a user explores it without a command line
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Refuses while an operation runs, and in silent mode, where a folder
+'     picker and messages cannot be shown
+'   - Finds the checkout (DesktopCheckout); stops when the user cancels
+'   - Runs .venv\Scripts\python.exe on the script with --check, hidden, and
+'     waits for its exit code; any code other than 0, and a missing .venv,
+'     gives the message of DesktopPreviewProblem and starts nothing
+'   - Starts .venv\Scripts\pythonw.exe on the script, with no console and
+'     without waiting, and returns at once
+'
+' ERROR POLICY
+'   An error is reported in a message box, never raised: the macro runs
+'   from the Ribbon. Nothing is written to the sheets
+'
+' DEPENDENCIES
+'   WScript.Shell (late bound), DesktopCheckout, DesktopPreviewProblem,
+'   FileExists (hidden and system files included), Notify
+'
+' NOTES
+'   The only place where the workbook starts a program; SECURITY.md
+'   describes it. Paths are absolute and quoted, so a folder with spaces
+'   works and Excel's current folder plays no part. The preview reads the
+'   repository's test fixtures, never the workbook
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.OpenDesktopPreview"
+
+    Dim Checkout            As String    'Folder of the repository checkout
+    Dim Script              As String    'The preview's script
+    Dim PythonPath          As String    'The console Python of the checkout's .venv
+    Dim WindowlessPath      As String    'Its windowless Python
+    Dim Launcher            As Object    'WScript.Shell
+    Dim ExitCode            As Long      'Exit code of the check
+    Dim Problem             As String    'Why the preview cannot start; "" when it can
+    Dim ErrorNumber         As Long      'Error number captured in the handler
+    Dim ErrorDescription    As String    'Error text captured in the handler
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Report any error in a message box
+        On Error GoTo ErrorHandler
+    'Refuse while an operation runs, and in silent mode
+        If mRunning Then
+            Notify "An SA-CCR operation is already running.", vbExclamation
+            Exit Sub
+        End If
+        If gSilent Then
+            Notify "The desktop preview opens a window, which silent mode does not show.", vbExclamation
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' FIND THE CHECKOUT
+'------------------------------------------------------------------------------
+    'The checkout, or nothing when the user cancels the folder picker
+        Checkout = DesktopCheckout()
+        If VBA.Len(Checkout) = 0 Then
+            Exit Sub
+        End If
+        Script = Checkout & "\" & DESKTOP_SCRIPT
+        PythonPath = Checkout & "\.venv\Scripts\python.exe"
+        WindowlessPath = Checkout & "\.venv\Scripts\pythonw.exe"
+
+'------------------------------------------------------------------------------
+' CHECK THE ENVIRONMENT
+'------------------------------------------------------------------------------
+    'A missing Python environment, before anything is run
+        If Not FileExists(PythonPath) Or Not FileExists(WindowlessPath) Then
+            Problem = DesktopPreviewProblem(-1, Checkout)
+        Else
+    'The script's own check, hidden, waiting for its exit code
+            Set Launcher = CreateObject("WScript.Shell")
+            ExitCode = Launcher.Run("""" & PythonPath & """ """ & Script & """ --check", 0, True)
+            Problem = DesktopPreviewProblem(ExitCode, Checkout)
+        End If
+        If VBA.Len(Problem) > 0 Then
+            MsgBox Problem, vbExclamation, MSG_TITLE & " - Desktop preview"
+            Set Launcher = Nothing
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' START THE PREVIEW
+'------------------------------------------------------------------------------
+    'The windowless Python, in a normal window, without waiting
+        Launcher.Run """" & WindowlessPath & """ """ & Script & """", 1, False
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the shell
+        Set Launcher = Nothing
+        Exit Sub
+
+ErrorHandler:
+    'Capture the error number
+        ErrorNumber = Err.Number
+    'Capture the error description
+        ErrorDescription = Err.Description
+    'Release the shell
+        Set Launcher = Nothing
+    'Report it, as a Ribbon macro must not stop with an error
+        MsgBox "The desktop preview could not be started (" & PROC_NAME & ", error " & ErrorNumber & _
+            "): " & ErrorDescription, vbExclamation, MSG_TITLE
+
+End Sub
+
+
+Private Function DesktopCheckout() As String
+'
+'------------------------------------------------------------------------------
+'                     FIND THE CHECKOUT OF THE REPOSITORY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the folder of the repository checkout that holds the desktop
+'   preview, or "" when the user cancels the folder picker (#861)
+'
+' WHY THIS EXISTS
+'   A built workbook can be saved anywhere; the preview lives in the
+'   checkout, which the workbook has to find
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   The checkout's folder, without a trailing backslash; "" when none was
+'   found and the user cancelled
+'
+' BEHAVIOR
+'   The first folder that holds DESKTOP_SCRIPT among:
+'     - the environment variable KSACCR_HOME
+'     - the folder stored in the hidden workbook name ksDesktopCheckout
+'     - the workbook's folder and every folder above it
+'     - a folder the user picks, which is then stored in the workbook name,
+'       after a message when it is not a checkout
+'
+' ERROR POLICY
+'   Raises to the caller
+'
+' DEPENDENCIES
+'   IsDesktopCheckout, CheckoutAbove, the workbook names of ThisWorkbook,
+'   Application.FileDialog
+'
+' NOTES
+'   Storing the choice marks the workbook as changed, so that it is saved
+'   with it
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Folder      As String    'A candidate folder
+    Dim Picker      As Object    'The folder picker
+    Dim Stored      As Name      'The stored folder's name
+
+'------------------------------------------------------------------------------
+' TRY THE KNOWN PLACES
+'------------------------------------------------------------------------------
+    'The environment variable
+        Folder = TrimSlash(VBA.Environ$(DESKTOP_HOME_VARIABLE))
+        If IsDesktopCheckout(Folder) Then
+            DesktopCheckout = Folder
+            Exit Function
+        End If
+    'The folder stored by an earlier choice
+        On Error Resume Next
+        Set Stored = ThisWorkbook.Names(DESKTOP_CHECKOUT_NAME)
+        On Error GoTo 0
+        If Not Stored Is Nothing Then
+            Folder = TrimSlash(VBA.Replace(VBA.Mid$(Stored.RefersTo, 3, VBA.Len(Stored.RefersTo) - 3), _
+                """""", """"))
+            If IsDesktopCheckout(Folder) Then
+                DesktopCheckout = Folder
+                Exit Function
+            End If
+        End If
+    'The workbook's folder and the folders above it
+        Folder = CheckoutAbove(ThisWorkbook.Path)
+        If VBA.Len(Folder) > 0 Then
+            DesktopCheckout = Folder
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' ASK THE USER
+'------------------------------------------------------------------------------
+    'A folder the user picks, until it is a checkout or the user cancels
+        Set Picker = Application.FileDialog(DESKTOP_FOLDER_PICKER)
+        Picker.Title = "Choose the K-SACCR repository folder (it holds the desktop folder)"
+        Picker.AllowMultiSelect = False
+        Do
+            If Picker.Show <> -1 Then
+                Exit Do
+            End If
+            Folder = TrimSlash(Picker.SelectedItems(1))
+            If IsDesktopCheckout(Folder) Then
+                ThisWorkbook.Names.Add Name:=DESKTOP_CHECKOUT_NAME, _
+                    RefersTo:="=""" & VBA.Replace(Folder, """", """""") & """", Visible:=False
+                DesktopCheckout = Folder
+                Exit Do
+            End If
+            MsgBox "This folder holds no " & DESKTOP_SCRIPT & ":" & vbLf & Folder & vbLf & vbLf & _
+                "Choose the folder of the K-SACCR repository checkout, the one with the desktop and " & _
+                "tests folders.", vbExclamation, MSG_TITLE & " - Desktop preview"
+        Loop
+        Set Picker = Nothing
+
+End Function
+
+
+Private Function CheckoutAbove( _
+    ByVal StartFolder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                   FIND A CHECKOUT IN A FOLDER OR ABOVE IT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the first of StartFolder and the folders above it that holds
+'   the desktop preview, or "" (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Folder      As String    'The folder tried
+    Dim Separator   As Long      'Position of its last backslash
+
+'------------------------------------------------------------------------------
+' WALK UP
+'------------------------------------------------------------------------------
+    'Each folder up to the root of the drive or share
+        Folder = TrimSlash(StartFolder)
+        Do While VBA.Len(Folder) > 0
+            If IsDesktopCheckout(Folder) Then
+                CheckoutAbove = Folder
+                Exit Function
+            End If
+            Separator = VBA.InStrRev(Folder, "\", -1, vbBinaryCompare)
+            If Separator <= 1 Then
+                Exit Do
+            End If
+            Folder = VBA.Left$(Folder, Separator - 1)
+        Loop
+
+End Function
+
+
+Private Function IsDesktopCheckout( _
+    ByVal Folder As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                     TELL WHETHER A FOLDER IS A CHECKOUT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when Folder is an absolute path that holds the desktop preview's
+'   script (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+    'An absolute path, a drive or a share, with the script in it
+        If VBA.Len(Folder) < 3 Then
+            Exit Function
+        End If
+        If VBA.Mid$(Folder, 2, 1) <> ":" And VBA.Left$(Folder, 2) <> "\\" Then
+            Exit Function
+        End If
+        IsDesktopCheckout = FileExists(Folder & "\" & DESKTOP_SCRIPT)
+
+End Function
+
+
+Private Function TrimSlash( _
+    ByVal Folder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                     REMOVE A TRAILING BACKSLASH OF A FOLDER
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns Folder without spaces around it and without a trailing
+'   backslash, so that a file name can be joined with one (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' TRIM
+'------------------------------------------------------------------------------
+    'Spaces, then every trailing backslash
+        TrimSlash = VBA.Trim$(Folder)
+        Do While VBA.Right$(TrimSlash, 1) = "\"
+            TrimSlash = VBA.Left$(TrimSlash, VBA.Len(TrimSlash) - 1)
+        Loop
+
+End Function
+
+
+Private Function DesktopPreviewProblem( _
+    ByVal ExitCode As Long, _
+    ByVal Checkout As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                 SAY WHY THE DESKTOP PREVIEW CANNOT START
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the message for the outcome of the preview's check, or "" when
+'   the preview can start (#861)
+'
+' INPUTS
+'   ExitCode
+'     The exit code of the script's --check; -1 when the checkout has no
+'     Python environment
+'   Checkout
+'     The checkout's folder, named in the setup commands
+'
+' NOTES
+'   The codes are those of desktop/preview/preview_support.py, which
+'   tools/test_desktop_preview.py keeps equal to the DESKTOP_EXIT_ constants
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Setup       As String    'The setup commands, for the checkout
+
+'------------------------------------------------------------------------------
+' CHOOSE THE MESSAGE
+'------------------------------------------------------------------------------
+    'The setup commands of desktop\preview\README.md, from the checkout
+        Setup = vbLf & vbLf & "In PowerShell, once:" & vbLf & "cd """ & Checkout & """" & vbLf & _
+            "python -m venv .venv" & vbLf & ".\.venv\Scripts\python.exe -m pip install PySide6"
+    'One message per outcome
+        Select Case ExitCode
+            Case DESKTOP_EXIT_OK
+                DesktopPreviewProblem = vbNullString
+            Case -1
+                DesktopPreviewProblem = "The desktop preview needs a Python environment in the checkout, " & _
+                    "which has none:" & vbLf & Checkout & "\.venv" & Setup
+            Case DESKTOP_EXIT_PYSIDE6
+                DesktopPreviewProblem = "The desktop preview needs PySide6, which the checkout's Python " & _
+                    "environment does not have." & Setup
+            Case DESKTOP_EXIT_DATA
+                DesktopPreviewProblem = "The demo data of the desktop preview is missing from the " & _
+                    "checkout: the five CRE99 examples of tests\fixtures and tests\expected." & vbLf & vbLf & _
+                    "Restore the checkout, for example with git checkout -- tests."
+            Case Else
+                DesktopPreviewProblem = "The check of the desktop preview ended with code " & ExitCode & _
+                    "." & vbLf & vbLf & "Run it in PowerShell to see why:" & vbLf & "cd """ & Checkout & _
+                    """" & vbLf & ".\.venv\Scripts\python.exe " & DESKTOP_SCRIPT & " --check" & vbLf & vbLf & _
+                    "Errors of the preview are written to %TEMP%\" & DESKTOP_LOG & "."
+        End Select
+
+End Function
 
 
 Public Sub ShowSheetHelp()

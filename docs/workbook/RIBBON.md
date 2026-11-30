@@ -56,6 +56,7 @@ the user. They never replace those gates.
 | CSV import | Menu **Import CSV** (NettingSets file, Trades file) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Import specification) |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
+| Desktop | **Desktop preview**, which opens the Python desktop preview of the planned v1.7.0 application in its own window (#861) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | Split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
 
@@ -101,6 +102,7 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksExportEvidence` | Export evidence | E | `ExportEvidence` |
 | `ksExportReport` | Export report | O | `ExportReport` |
 | `ksRestoreParameters` | Restore parameters | A | `RestoreRegulatoryParameters` |
+| `ksOpenDesktopPreview` | Desktop preview | D | `OpenDesktopPreview` |
 
 A completed run leaves the user on Results; a run that stops, and Validate
 inputs, leave the user on Checks (#589). Clear outputs keeps the active sheet.
@@ -129,6 +131,32 @@ set, the one every run is compared with:
 - **Effect:** Results reads `OUT OF DATE` until the next run, and the
   evidence export refuses until then. Automation calls
   `RestoreRegulatoryParameters_Silent`, which returns a result line.
+
+**Desktop preview** (#861) opens `desktop/preview/ksaccr_desktop_preview.py`,
+a mock-up of the v1.7.0 desktop application on the five CRE99 examples, in its
+own window; nothing is calculated and no workbook data is read. It runs the
+Python of the repository checkout and needs that checkout, its `.venv` and
+PySide6 ([`desktop/preview/README.md`](../../desktop/preview/README.md)):
+
+- **Checkout.** The first of: the folder in the environment variable
+  `KSACCR_HOME`; the folder stored in the workbook by an earlier choice (the
+  hidden workbook name `ksDesktopCheckout`); the folder of the workbook or a
+  folder above it; a folder the user picks, which is then stored. A folder is a
+  checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
+  path is absolute, so Excel's current folder plays no part.
+- **Check.** It first runs `.venv\Scripts\python.exe` on the script with
+  `--check`, hidden, and waits for it: exit code 0 when PySide6 imports and the
+  demo data is there, 2 when PySide6 is missing, 3 when the demo data is. Any
+  other outcome, and a missing `.venv` or script, gives a message that says
+  what to install or where to look, and nothing is started.
+- **Start.** It then starts `.venv\Scripts\pythonw.exe` on the script, with
+  no console window, and returns at once: Excel stays usable while the
+  preview is open, and closing either does not close the other. An error
+  while the preview starts is written to `%TEMP%\K-SACCR_desktop_preview.log`
+  and shown in a message of the preview.
+
+It is the only command that starts a program (`WScript.Shell`); see
+[SECURITY.md](../../SECURITY.md).
 
 `ksRunSplit`, `ksImportMenu` and `ksTemplatesMenu` hold the controls above
 and call no macro themselves. The Templates menu writes blank CSV templates

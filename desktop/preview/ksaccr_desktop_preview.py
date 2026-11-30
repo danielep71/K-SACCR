@@ -7,6 +7,12 @@ workbook is opened and no file is written.
 
     python -m pip install PySide6
     python desktop/preview/ksaccr_desktop_preview.py
+
+``--check`` imports PySide6 and looks for the demo data, then exits: 0 when
+both are there, 2 when PySide6 is missing, 3 when the data is. The workbook's
+Ribbon command Desktop preview runs it before it starts the preview (#861).
+An error while the preview starts is written to K-SACCR_desktop_preview.log
+in the temporary folder and shown in a message box when Qt can show one.
 """
 import argparse
 import json
@@ -15,14 +21,39 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, Qt, QTimer
-from PySide6.QtGui import QColor, QKeySequence, QPainter, QShortcut, QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDateEdit, QFormLayout, QFrame,
-                               QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMainWindow,
-                               QMessageBox, QProgressBar, QPushButton, QStackedWidget, QStatusBar, QTableView,
-                               QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import preview_support  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
+
+if __name__ == "__main__" and "--check" in sys.argv[1:]:
+    CODE, REASON = preview_support.check(ROOT)
+    print(REASON)
+    sys.exit(CODE)
+
+try:
+    from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, Qt, QTimer
+    from PySide6.QtGui import QColor, QKeySequence, QPainter, QShortcut, QStandardItem, QStandardItemModel
+    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDateEdit, QFormLayout, QFrame,
+                                   QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMainWindow,
+                                   QMessageBox, QProgressBar, QPushButton, QStackedWidget, QStatusBar,
+                                   QTableView, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+except ImportError as missing:
+    preview_support.log_error("PySide6 cannot be imported", missing)
+    sys.exit(preview_support.EXIT_NO_PYSIDE6)
+
+
+def startup_failed(context, error):
+    """Log an error of the start-up and show it, since the preview runs without a console."""
+    path = preview_support.log_error(context, error)
+    try:
+        app = QApplication.instance() or QApplication(sys.argv)
+        QMessageBox.critical(None, "K-SACCR desktop preview",
+                             f"The desktop preview could not start: {error}\n\nDetails are in {path}.")
+        del app
+    except Exception:  # noqa: BLE001 - the log already holds the error
+        pass
+
 TRADE_FIELDS = ("id", "asset_class", "sub_class", "risk_factor", "instrument", "direction", "option_type",
                 "notional_amount", "market_value_amount", "maturity_date", "description")
 
@@ -49,7 +80,11 @@ def load_demo():
     return data
 
 
-DATA = load_demo()
+try:
+    DATA = load_demo()
+except Exception as error:  # noqa: BLE001 - reported to the user, then the preview stops
+    startup_failed("The demo data could not be read", error)
+    sys.exit(preview_support.EXIT_NO_DATA)
 
 # ---------------------------------------------------------------------------
 # Demo counterparties (synthetic) and helpers
@@ -614,4 +649,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as error:  # noqa: BLE001 - reported to the user, then the preview stops
+        startup_failed("The desktop preview stopped", error)
+        sys.exit(1)
