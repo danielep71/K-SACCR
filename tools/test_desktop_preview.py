@@ -1,0 +1,185 @@
+"""The start-up check of the desktop preview, its launcher and the Ribbon command (#861).
+
+The check must work without PySide6, which CI does not install: it imports
+PySide6 through an importer the tests replace. The launcher maps the check's
+exit codes to its messages, so its codes must stay equal to the script's. The
+workbook's VBA starts no process (owner, 2026-11-30): managed endpoints block
+Office macros that do, so the Ribbon command only shows how to start the
+launcher.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from types import ModuleType
+
+ROOT = Path(__file__).resolve().parents[1]
+PREVIEW = ROOT / "desktop" / "preview"
+SCRIPT = PREVIEW / "ksaccr_desktop_preview.py"
+LAUNCHER = PREVIEW / "Start-Desktop-Preview.cmd"
+M_MAIN = ROOT / "src" / "workbook" / "M_Main.bas"
+RIBBON = ROOT / "src" / "workbook" / "customUI14.xml"
+VBA_SOURCES = [path for folder in ("src", "tests") for path in (ROOT / folder).rglob("*")
+               if path.suffix.lower() in (".bas", ".cls", ".frm")]
+# Any way for VBA to start a program: the Shell statement, the shells of Windows Script Host and of
+# Explorer, ShellExecute and other APIs, a Run method, and a hyperlink followed to a program or script.
+LAUNCHES = [re.compile(pattern, re.IGNORECASE) for pattern in (
+    r"\bShell\s*\(", r"^\s*(?:Call\s+)?(?:VBA\.)?Shell\s+\S", r"WScript", r"Shell\.Application",
+    r"ShellExecute", r"CreateProcess", r"WinExec", r"\.Run\s*[(\"]",
+    r"FollowHyperlink[^\r\n]*\.(?:exe|cmd|bat|ps1|vbs|py)\b")]
+
+sys.path.insert(0, str(PREVIEW))
+import preview_support as support  # type: ignore[import-not-found]  # noqa: E402
+
+
+def no_pyside(name: str) -> ModuleType:
+    raise ImportError(f"No module named {name!r}")
+
+
+def fake_import(name: str) -> ModuleType:
+    return ModuleType(name)
+
+
+class CheckTests(unittest.TestCase):
+    def test_missing_pyside6_is_exit_code_2(self) -> None:
+        code, reason = support.check(ROOT, no_pyside)
+        self.assertEqual(code, support.EXIT_NO_PYSIDE6)
+        self.assertEqual(code, 2)
+        self.assertIn("PySide6", reason)
+
+    def test_missing_demo_data_is_exit_code_3(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            code, reason = support.check(Path(temp), fake_import)
+        self.assertEqual(code, support.EXIT_NO_DATA)
+        self.assertEqual(code, 3)
+        self.assertIn("cre99-example-1.json", reason)
+
+    def test_pyside6_and_data_is_exit_code_0(self) -> None:
+        self.assertEqual(support.check(ROOT, fake_import), (support.EXIT_OK, "ready"))
+
+    def test_one_missing_file_is_enough(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for path in support.demo_files(ROOT):
+                target = root / path.relative_to(ROOT)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(path, target)
+            (root / "tests" / "expected" / "cre99-example-5.bcbs.json").unlink()
+            code, reason = support.check(root, fake_import)
+        self.assertEqual(code, support.EXIT_NO_DATA)
+        self.assertIn("cre99-example-5.bcbs.json", reason)
+
+    def test_the_script_checks_before_it_imports_pyside6(self) -> None:
+        # The script's own --check runs in this Python: 0 with PySide6, 2 without it.
+        result = subprocess.run([sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True,
+                                timeout=120, check=False)
+        try:
+            import PySide6  # type: ignore[import-not-found, unused-ignore]  # noqa: F401
+            expected = support.EXIT_OK
+        except ImportError:
+            expected = support.EXIT_NO_PYSIDE6
+        self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
+
+    def test_a_start_up_error_is_logged(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            previous = support.tempfile.tempdir
+            support.tempfile.tempdir = temp
+            try:
+                try:
+                    raise RuntimeError("boom")
+                except RuntimeError as error:
+                    path = support.log_error("Test", error)
+            finally:
+                support.tempfile.tempdir = previous
+            text = Path(path).read_text(encoding="utf-8")
+        self.assertEqual(Path(path).name, support.LOG_NAME)
+        self.assertIn("RuntimeError: boom", text)
+
+
+class LauncherTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.data = LAUNCHER.read_bytes()
+        self.text = self.data.decode("ascii")
+
+    def test_the_launcher_has_crlf_line_ends(self) -> None:
+        self.assertNotIn(b"\n", self.data.replace(b"\r\n", b""), "a line ends with LF alone")
+        self.assertTrue(self.data.endswith(b"\r\n"))
+
+    def test_the_launcher_finds_the_checkout_from_its_own_folder(self) -> None:
+        self.assertIn('for %%I in ("%~dp0..\\..") do set "CHECKOUT=%%~fI"', self.text)
+        self.assertIn('set "PYTHON=%CHECKOUT%\\.venv\\Scripts\\python.exe"', self.text)
+        self.assertIn('set "PYTHONW=%CHECKOUT%\\.venv\\Scripts\\pythonw.exe"', self.text)
+
+    def test_the_launcher_checks_then_starts_without_a_console(self) -> None:
+        self.assertIn('"%PYTHON%" "%SCRIPT%" --check', self.text)
+        self.assertIn('start "" "%PYTHONW%" "%SCRIPT%"', self.text)
+        self.assertLess(self.text.index('"%SCRIPT%" --check'), self.text.index('start ""'))
+
+    def test_the_launcher_maps_the_exit_codes_of_the_check(self) -> None:
+        for code, label in ((support.EXIT_OK, ":start"), (support.EXIT_NO_PYSIDE6, ":nopyside"),
+                            (support.EXIT_NO_DATA, ":nodata")):
+            with self.subTest(code=code):
+                self.assertIn(f'if "%CODE%"=="{code}" goto {label}', self.text)
+                self.assertIn(f"\r\n{label}\r\n", self.text)
+        self.assertIn('if not exist "%PYTHON%" goto :novenv', self.text)
+        self.assertIn('if not exist "%SCRIPT%" goto :noscript', self.text)
+        for label in (":start", ":noscript", ":novenv", ":nopyside", ":nodata", ":failed"):
+            with self.subTest(label=label):
+                self.assertEqual(self.text.count(f"\r\n{label}\r\n"), 1, f"{label} is defined once")
+        self.assertIn("python -m venv .venv", self.text)
+        self.assertIn(".venv\\Scripts\\python.exe -m pip install PySide6", self.text)
+        self.assertIn("pause", self.text)
+
+    def test_no_bracketed_block_holds_a_path(self) -> None:
+        # A path such as C:\Program Files (x86) closes a bracketed block of cmd early.
+        self.assertNotRegex(self.text, r"\(\s*\r\n[^)]*%(?:SCRIPT|CHECKOUT|PYTHON)")
+
+
+class WorkbookTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.main = M_MAIN.read_text(encoding="cp1252")
+
+    def constant(self, name: str) -> str:
+        match = re.search(rf"Private Const {name}\s+As \w+ = (\S+)", self.main)
+        if match is None:
+            raise AssertionError(f"M_Main has no constant {name}")
+        return match.group(1).strip('"')
+
+    def test_the_workbook_names_the_script_and_the_launcher(self) -> None:
+        for name in ("DESKTOP_SCRIPT", "DESKTOP_LAUNCHER"):
+            with self.subTest(name=name):
+                path = ROOT / self.constant(name).replace("\\", "/")
+                self.assertTrue(path.is_file(), path)
+
+    def test_the_ribbon_command_runs_the_macro(self) -> None:
+        self.assertIn('id="ksOpenDesktopPreview"', RIBBON.read_text(encoding="utf-8"))
+        self.assertRegex(self.main, r"(?m)^Public Sub OpenDesktopPreview\(\)")
+
+    def test_no_vba_starts_a_process(self) -> None:
+        self.assertGreater(len(VBA_SOURCES), 10)
+        for path in VBA_SOURCES:
+            code = [line for line in path.read_text(encoding="cp1252").splitlines()
+                    if not line.lstrip().startswith("'")]
+            for pattern in LAUNCHES:
+                found = [line.strip() for line in code if pattern.search(line)]
+                with self.subTest(file=path.name, pattern=pattern.pattern):
+                    self.assertEqual(found, [])
+
+    def test_the_macro_creates_no_object(self) -> None:
+        body = re.search(r"(?ms)^Public Sub OpenDesktopPreview\(\).*?^End Sub", self.main)
+        assert body is not None
+        code = "\n".join(line for line in body.group(0).splitlines() if not line.lstrip().startswith("'"))
+        self.assertNotIn("CreateObject", code)
+        self.assertNotIn("Declare", code)
+        # The path reaches the clipboard as Excel copies a cell of the hidden Lists sheet (owner, 2026-11-30).
+        self.assertIn("Holder.Copy", code)
+        self.assertIn("DESKTOP_CLIP_SHEET", code)
+
+
+if __name__ == "__main__":
+    unittest.main()

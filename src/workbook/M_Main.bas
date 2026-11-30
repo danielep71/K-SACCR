@@ -200,6 +200,20 @@ Attribute VB_Name = "M_Main"
     'Title of every message box: the project name.
         Private Const MSG_TITLE     As String = "K-SACCR"
 
+    'The desktop preview (#861): the script and its launcher, relative to the
+    'checkout; the environment variable and the hidden workbook name that
+    'give the checkout; the folder picker of Office
+    '(msoFileDialogFolderPicker).
+        Private Const DESKTOP_SCRIPT        As String = "desktop\preview\ksaccr_desktop_preview.py"    'In the checkout
+        Private Const DESKTOP_LAUNCHER      As String = "desktop\preview\Start-Desktop-Preview.cmd"    'In the checkout
+        Private Const DESKTOP_HOME_VARIABLE As String = "KSACCR_HOME"                                   'Environment variable
+        Private Const DESKTOP_CHECKOUT_NAME As String = "ksDesktopCheckout"                             'Hidden workbook name
+        Private Const DESKTOP_FOLDER_PICKER As Long = 4                                                 'msoFileDialogFolderPicker
+    'The cell of the hidden Lists sheet that holds the launcher's path while
+    'Excel copies it to the clipboard, outside the country table.
+        Private Const DESKTOP_CLIP_SHEET    As String = "Lists"                                         'Hidden sheet
+        Private Const DESKTOP_CLIP_CELL     As String = "G1"                                            'Outside the table
+
     'A CSV check's message. A message box shows 1,024 characters at most,
     'so the message is kept shorter and lists fewer findings when it must.
         Private Const CSV_MESSAGE_FINDINGS  As Long = 10      'Findings listed at most
@@ -7581,6 +7595,350 @@ Public Sub ClearCounterparties()
         ClearBankCommand "Counterparties"
 
 End Sub
+
+
+Public Sub OpenDesktopPreview()
+'
+'------------------------------------------------------------------------------
+'                    SAY HOW TO START THE DESKTOP PREVIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Finds the repository checkout that holds the Python desktop preview and
+'   tells the user how to start it: the launcher to double-click in File
+'   Explorer, or the command to run in a terminal (#861)
+'
+' WHY THIS EXISTS
+'   The preview of the v1.7.0 desktop application (#694) is reached from
+'   the workbook. Managed endpoints block Office macros that start a
+'   program, so the workbook starts none: the launcher of the checkout,
+'   run by the user, starts the preview (owner, 2026-11-30)
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Refuses while an operation runs, and in silent mode, where a folder
+'     picker and messages cannot be shown
+'   - Finds the checkout (DesktopCheckout); stops when the user cancels
+'   - Says so when the checkout has no launcher, an older checkout
+'   - Otherwise copies the launcher's full path to the clipboard, from a
+'     cell of the hidden Lists sheet, and says so in a message box, with
+'     where to paste it: File Explorer's address bar or Run (owner,
+'     2026-11-30)
+'
+' ERROR POLICY
+'   An error is reported in a message box, never raised: the macro runs
+'   from the Ribbon. Nothing is written to the sheets
+'
+' DEPENDENCIES
+'   DesktopCheckout, FileExists, Notify, ProtectSheet; the Lists sheet
+'
+' NOTES
+'   The workbook starts no process, creates no COM object and calls no
+'   Windows API here: Excel's own Copy of a cell puts the path on the
+'   clipboard, which Esc or an edit in Excel empties. The launcher checks the
+'   Python environment, PySide6 and the demo data and says what is
+'   missing; SECURITY.md describes it
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.OpenDesktopPreview"
+
+    Dim Checkout            As String    'Folder of the repository checkout
+    Dim Launcher            As String    'The launcher's full path
+    Dim Holder              As Range     'The cell that Excel copies
+    Dim ErrorNumber         As Long      'Error number captured in the handler
+    Dim ErrorDescription    As String    'Error text captured in the handler
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Report any error in a message box
+        On Error GoTo ErrorHandler
+    'Refuse while an operation runs, and in silent mode
+        If mRunning Then
+            Notify "An SA-CCR operation is already running.", vbExclamation
+            Exit Sub
+        End If
+        If gSilent Then
+            Notify "The desktop preview is started by the user, which silent mode does not ask.", vbExclamation
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' FIND THE CHECKOUT AND ITS LAUNCHER
+'------------------------------------------------------------------------------
+    'The checkout, or nothing when the user cancels the folder picker
+        Checkout = DesktopCheckout()
+        If VBA.Len(Checkout) = 0 Then
+            Exit Sub
+        End If
+    'An older checkout has the preview but not its launcher
+        Launcher = Checkout & "\" & DESKTOP_LAUNCHER
+        If Not FileExists(Launcher) Then
+            MsgBox "The checkout has the desktop preview but not its launcher:" & vbLf & Launcher & vbLf & vbLf & _
+                "Update the checkout (git pull), then press Desktop preview again.", _
+                vbExclamation, MSG_TITLE & " - Desktop preview"
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' SAY HOW TO START IT
+'------------------------------------------------------------------------------
+    'Copy the launcher's path to the clipboard as Excel copies a cell: a cell
+    'of the hidden Lists sheet holds it as text, and Copy puts it there
+        Set Holder = ThisWorkbook.Worksheets(DESKTOP_CLIP_SHEET).Range(DESKTOP_CLIP_CELL)
+        ProtectSheet Holder.Worksheet
+        Holder.NumberFormat = "@"
+        Holder.Value2 = Launcher
+        Holder.Copy
+    'Say that the path is on the clipboard and where to paste it
+        MsgBox "The path of the launcher is on the clipboard:" & vbLf & vbLf & Launcher & vbLf & vbLf & _
+            "Paste it in the File Explorer address bar (or in Run, Windows+R) and press Enter: the " & _
+            "launcher checks Python and PySide6 and opens the preview." & vbLf & vbLf & _
+            "Paste it before you work in Excel again: Esc or an edit there empties the clipboard. " & _
+            "Excel does not start programs itself.", vbInformation, MSG_TITLE & " - Desktop preview"
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Nothing to release
+        Exit Sub
+
+ErrorHandler:
+    'Capture the error number
+        ErrorNumber = Err.Number
+    'Capture the error description
+        ErrorDescription = Err.Description
+    'Report it, as a Ribbon macro must not stop with an error
+        MsgBox "The desktop preview could not be found (" & PROC_NAME & ", error " & ErrorNumber & _
+            "): " & ErrorDescription, vbExclamation, MSG_TITLE
+
+End Sub
+
+
+Private Function DesktopCheckout() As String
+'
+'------------------------------------------------------------------------------
+'                     FIND THE CHECKOUT OF THE REPOSITORY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the folder of the repository checkout that holds the desktop
+'   preview, or "" when the user cancels the folder picker (#861)
+'
+' WHY THIS EXISTS
+'   A built workbook can be saved anywhere; the preview lives in the
+'   checkout, which the workbook has to find
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   The checkout's folder, without a trailing backslash; "" when none was
+'   found and the user cancelled
+'
+' BEHAVIOR
+'   The first folder that holds DESKTOP_SCRIPT among:
+'     - the environment variable KSACCR_HOME
+'     - the folder stored in the hidden workbook name ksDesktopCheckout
+'     - the workbook's folder and every folder above it
+'     - a folder the user picks, after a message that says which folder to
+'       choose and why (Cancel stops), which is then stored in the
+'       workbook name, after a message when it is not a checkout
+'
+' ERROR POLICY
+'   Raises to the caller
+'
+' DEPENDENCIES
+'   IsDesktopCheckout, CheckoutAbove, the workbook names of ThisWorkbook,
+'   Application.FileDialog
+'
+' NOTES
+'   Storing the choice marks the workbook as changed, so that it is saved
+'   with it
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Folder      As String    'A candidate folder
+    Dim Picker      As Object    'The folder picker
+    Dim Stored      As Name      'The stored folder's name
+
+'------------------------------------------------------------------------------
+' TRY THE KNOWN PLACES
+'------------------------------------------------------------------------------
+    'The environment variable
+        Folder = TrimSlash(VBA.Environ$(DESKTOP_HOME_VARIABLE))
+        If IsDesktopCheckout(Folder) Then
+            DesktopCheckout = Folder
+            Exit Function
+        End If
+    'The folder stored by an earlier choice
+        On Error Resume Next
+        Set Stored = ThisWorkbook.Names(DESKTOP_CHECKOUT_NAME)
+        On Error GoTo 0
+        If Not Stored Is Nothing Then
+            Folder = TrimSlash(VBA.Replace(VBA.Mid$(Stored.RefersTo, 3, VBA.Len(Stored.RefersTo) - 3), _
+                """""", """"))
+            If IsDesktopCheckout(Folder) Then
+                DesktopCheckout = Folder
+                Exit Function
+            End If
+        End If
+    'The workbook's folder and the folders above it
+        Folder = CheckoutAbove(ThisWorkbook.Path)
+        If VBA.Len(Folder) > 0 Then
+            DesktopCheckout = Folder
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' ASK THE USER
+'------------------------------------------------------------------------------
+    'Say first which folder to choose and why, since the picker alone does not
+    'tell a user who has never seen it (owner, 2026-11-30); Cancel stops here
+        If MsgBox("The desktop preview is not part of the workbook: it is a Python program in the " & _
+            "K-SACCR repository, the folder you cloned from GitHub or unpacked from the source " & _
+            "archive (for example C:\Dev\K-SACCR). It holds the folders desktop, docs, src and " & _
+            "tests." & vbLf & vbLf & _
+            "Choose that folder in the next window. The workbook remembers it, so you are asked " & _
+            "only once; the environment variable " & DESKTOP_HOME_VARIABLE & " can give it instead." & _
+            vbLf & vbLf & "Without the repository, the desktop preview cannot run: press Cancel.", _
+            vbOKCancel + vbInformation, MSG_TITLE & " - Desktop preview") <> vbOK Then
+            Exit Function
+        End If
+    'A folder the user picks, until it is a checkout or the user cancels
+        Set Picker = Application.FileDialog(DESKTOP_FOLDER_PICKER)
+        Picker.Title = "Choose the K-SACCR repository folder (it holds the desktop folder)"
+        Picker.AllowMultiSelect = False
+        Do
+            If Picker.Show <> -1 Then
+                Exit Do
+            End If
+            Folder = TrimSlash(Picker.SelectedItems(1))
+            If IsDesktopCheckout(Folder) Then
+                ThisWorkbook.Names.Add Name:=DESKTOP_CHECKOUT_NAME, _
+                    RefersTo:="=""" & VBA.Replace(Folder, """", """""") & """", Visible:=False
+                DesktopCheckout = Folder
+                Exit Do
+            End If
+            MsgBox "This folder holds no " & DESKTOP_SCRIPT & ":" & vbLf & Folder & vbLf & vbLf & _
+                "Choose the folder of the K-SACCR repository checkout, the one with the desktop and " & _
+                "tests folders.", vbExclamation, MSG_TITLE & " - Desktop preview"
+        Loop
+        Set Picker = Nothing
+
+End Function
+
+
+Private Function CheckoutAbove( _
+    ByVal StartFolder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                   FIND A CHECKOUT IN A FOLDER OR ABOVE IT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the first of StartFolder and the folders above it that holds
+'   the desktop preview, or "" (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Folder      As String    'The folder tried
+    Dim Separator   As Long      'Position of its last backslash
+
+'------------------------------------------------------------------------------
+' WALK UP
+'------------------------------------------------------------------------------
+    'Each folder up to the root of the drive or share
+        Folder = TrimSlash(StartFolder)
+        Do While VBA.Len(Folder) > 0
+            If IsDesktopCheckout(Folder) Then
+                CheckoutAbove = Folder
+                Exit Function
+            End If
+            Separator = VBA.InStrRev(Folder, "\", -1, vbBinaryCompare)
+            If Separator <= 1 Then
+                Exit Do
+            End If
+            Folder = VBA.Left$(Folder, Separator - 1)
+        Loop
+
+End Function
+
+
+Private Function IsDesktopCheckout( _
+    ByVal Folder As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                     TELL WHETHER A FOLDER IS A CHECKOUT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when Folder is an absolute path that holds the desktop preview's
+'   script (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+    'An absolute path, a drive or a share, with the script in it
+        If VBA.Len(Folder) < 3 Then
+            Exit Function
+        End If
+        If VBA.Mid$(Folder, 2, 1) <> ":" And VBA.Left$(Folder, 2) <> "\\" Then
+            Exit Function
+        End If
+        IsDesktopCheckout = FileExists(Folder & "\" & DESKTOP_SCRIPT)
+
+End Function
+
+
+Private Function TrimSlash( _
+    ByVal Folder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                     REMOVE A TRAILING BACKSLASH OF A FOLDER
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns Folder without spaces around it and without a trailing
+'   backslash, so that a file name can be joined with one (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' TRIM
+'------------------------------------------------------------------------------
+    'Spaces, then every trailing backslash
+        TrimSlash = VBA.Trim$(Folder)
+        Do While VBA.Right$(TrimSlash, 1) = "\"
+            TrimSlash = VBA.Left$(TrimSlash, VBA.Len(TrimSlash) - 1)
+        Loop
+
+End Function
 
 
 Public Sub ShowSheetHelp()

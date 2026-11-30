@@ -350,6 +350,8 @@ Public Sub RibbonAction( _
                 M_Main.ExportReport
             Case "RestoreRegulatoryParameters"
                 M_Main.RestoreRegulatoryParameters
+            Case "OpenDesktopPreview"
+                M_Main.OpenDesktopPreview
             Case vbNullString
                 VBA.MsgBox "The Ribbon control " & Control.Id & " runs no command.", vbExclamation, MSG_TITLE
             Case Else
@@ -616,10 +618,11 @@ Public Function RibbonMacro( _
 '   None
 '
 ' NOTES
-'   ksExportReport runs ExportReport, the formatted run report (#259)
+'   ksExportReport runs ExportReport, the formatted run report (#259);
+'   ksOpenDesktopPreview runs OpenDesktopPreview (#861)
 '
 ' UPDATED
-'   2026-11-28
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -673,6 +676,8 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ExportReport"
             Case "ksRestoreParameters"
                 RibbonMacro = "RestoreRegulatoryParameters"
+            Case "ksOpenDesktopPreview"
+                RibbonMacro = "OpenDesktopPreview"
             Case Else
                 RibbonMacro = vbNullString
         End Select

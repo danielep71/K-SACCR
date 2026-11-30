@@ -97,6 +97,20 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
+  K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
+  the workbook, the folders above the workbook, or a folder picker) and helps start the
+  PySide6 mock-up of the v1.7.0 desktop application, `desktop/preview/ksaccr_desktop_preview.py`
+  (from the design branch of #694): the launcher `desktop\preview\Start-Desktop-Preview.cmd` to
+  open: its full path is copied to the clipboard, as Excel copies a cell, and a message says to
+  paste it in the File Explorer address bar or in Run (Windows+R). The group is the last of the tab. The workbook starts no program,
+  since managed endpoints block Office macros that do (owner, 2026-11-30). The launcher runs the
+  script's new `--check` with the checkout's `.venv` (exit 0 ready, 2 PySide6 missing, 3 demo data
+  missing), says what to install when something is missing, and otherwise starts the preview with
+  `pythonw.exe`, without a console; start-up errors of the preview go to
+  `%TEMP%\K-SACCR_desktop_preview.log`. `SECURITY.md` describes the launcher and its trust boundary,
+  and now also the ECB request of **Download prices**. `tools/test_desktop_preview.py` tests the
+  check without PySide6, the launcher and that no VBA starts a process.
 - Rework the Counterparties sheet (#863, first of two parts). It follows Params in the tabs, the
   navigation bar, Home and **Go to**; its frozen rows have the height of Params, NettingSets and
   Trades, with the table header on row 4 and its rows from row 5, and the explanations that took rows

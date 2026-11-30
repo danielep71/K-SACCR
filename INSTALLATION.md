@@ -1177,6 +1177,15 @@ source, reapply modifications deliberately and retest them.
 
 Suspected security problems follow [`SECURITY.md`](SECURITY.md), not issues.
 
+## 🖥️ Desktop preview (optional)
+
+**Desktop preview** on the Ribbon (#861) shows how to start a Python mock-up
+of the planned desktop application: `desktop\preview\Start-Desktop-Preview.cmd`
+in the repository checkout, which needs a Python 3.10+ environment with PySide6
+in `.venv`. The workbook starts no program, and nothing else of it depends on
+the preview. Setup, how the workbook finds the checkout (`KSACCR_HOME`) and
+troubleshooting: [`desktop/preview/README.md`](desktop/preview/README.md).
+
 ## 🗑️ Removal
 
 The built workbook is the only thing installed: nothing is registered with

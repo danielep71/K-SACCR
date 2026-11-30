@@ -58,6 +58,7 @@ the user. They never replace those gates.
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | Split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
+| Desktop | **Desktop preview**, the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v1.7.0 application, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
 `ActivateTab` for it (#726), and a failure never stops the load. An add-in that
@@ -101,6 +102,7 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksExportEvidence` | Export evidence | E | `ExportEvidence` |
 | `ksExportReport` | Export report | O | `ExportReport` |
 | `ksRestoreParameters` | Restore parameters | A | `RestoreRegulatoryParameters` |
+| `ksOpenDesktopPreview` | Desktop preview | D | `OpenDesktopPreview` |
 
 A completed run leaves the user on Results; a run that stops, and Validate
 inputs, leave the user on Checks (#589). Clear outputs keeps the active sheet.
@@ -129,6 +131,40 @@ set, the one every run is compared with:
 - **Effect:** Results reads `OUT OF DATE` until the next run, and the
   evidence export refuses until then. Automation calls
   `RestoreRegulatoryParameters_Silent`, which returns a result line.
+
+**Desktop preview** (#861) helps start
+`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v1.7.0 desktop
+application on the five CRE99 examples; the preview reads no workbook data. The
+workbook starts no program: managed endpoints block Office macros that do
+(owner, 2026-11-30). The launcher of the checkout, run by the user, starts it
+([`desktop/preview/README.md`](../../desktop/preview/README.md)):
+
+- **Checkout.** The first of: the folder in the environment variable
+  `KSACCR_HOME`; the folder stored in the workbook by an earlier choice (the
+  hidden workbook name `ksDesktopCheckout`); the folder of the workbook or a
+  folder above it; a folder the user picks, which is then stored. Before the
+  folder picker opens, a message says which folder to choose and why: the
+  repository cloned or unpacked, with the desktop, docs, src and tests folders,
+  asked only once (owner, 2026-11-30); Cancel stops there. A folder is a
+  checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
+  path is absolute, so Excel's current folder plays no part.
+- **Clipboard and message.** The full path of the launcher
+  `desktop\preview\Start-Desktop-Preview.cmd`, without quotes, is put on the
+  clipboard the way Excel copies a cell: cell `G1` of the hidden `Lists` sheet
+  holds it as text and is copied. A message box gives the path and says to paste
+  it in the File Explorer address bar or in Run (Windows+R) and press Enter,
+  before working in Excel again, since Esc or an edit there empties the
+  clipboard (owner, 2026-11-30). No form, COM object or Windows API is used. A checkout without the launcher, an older
+  one, is told to update.
+- **Launcher.** It finds the checkout from its own folder, runs
+  `.venv\Scripts\python.exe` on the script with `--check` (exit code 0 ready,
+  2 PySide6 missing, 3 demo data missing), says what to install when something
+  is missing and waits for a key, and otherwise starts the preview with
+  `pythonw.exe`, without a console, and closes. Excel stays usable while the
+  preview is open. An error while the preview starts is written to
+  `%TEMP%\K-SACCR_desktop_preview.log` and shown in a message of the preview.
+
+[SECURITY.md](../../SECURITY.md) describes the launcher and its trust boundary.
 
 `ksRunSplit`, `ksImportMenu` and `ksTemplatesMenu` hold the controls above
 and call no macro themselves. The Templates menu writes blank CSV templates
