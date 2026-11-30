@@ -46,11 +46,11 @@ Current source:
   activation and after an edit, keep its pointer out of every saved file
   (#216), and save the navigation bar shown even while it is hidden
   (#620);
-- `workbook/SACCR_Template.xlsx`: the 22 sheets, in tab order (Home, Params,
-  NettingSets, Counterparties, Trades, Import_NettingSets, Import_Trades, Dashboard, Results,
+- `workbook/SACCR_Template.xlsx`: the 22 visible sheets, in tab order (Home, Params,
+  Counterparties, NettingSets, Trades, Import_NettingSets, Import_Trades, Dashboard, Results,
   HedgingSets, Buckets, TradeCalc, Checks, BankNettingSets, Reconciliation,
   BankTrades, TradeReconciliation, ReconSummary, TestCatalogue, FormulaTest, Basel_vs_CRR,
-  README) with their
+  README), and the hidden Lists sheet of the drop-down lists (#863), with their
   formulas, named ranges, data validation, buttons and the Ribbon part, and no
   VBA project or document properties.
 

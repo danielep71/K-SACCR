@@ -28,6 +28,7 @@ CALLBACK_ATTRIBUTES = ("onLoad", "onAction", "getEnabled", "getLabel", "getPress
 # issue lands, so the target is then checked like every other.
 PLANNED_MACROS: dict[str, str] = {}
 PLANNED_SHEETS: dict[str, str] = {}
+HIDDEN_SHEETS = {"shLists"}  # hidden sheets, with no Go to entry (#863)
 
 
 def local(tag: str) -> str:
@@ -133,7 +134,8 @@ class RibbonContractTests(unittest.TestCase):
         for sheet in targets:
             with self.subTest(sheet=sheet):
                 self.assertTrue(sheet in sheets or sheet in PLANNED_SHEETS, f"{sheet} is not a sheet of the template")
-        self.assertEqual(sheets - targets, set(), "every sheet needs a Go to entry")
+        # The hidden sheet of the drop-down lists is not for the user to go to (#863).
+        self.assertEqual(sheets - targets - HIDDEN_SHEETS, set(), "every visible sheet needs a Go to entry")
 
     def test_vba_command_map_matches_contract(self) -> None:
         documented = {code(row[0]): code(row[3]) for row in contract_table("Commands")}

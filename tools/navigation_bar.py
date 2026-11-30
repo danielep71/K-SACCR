@@ -209,10 +209,14 @@ def rels_path(part: str) -> str:
 
 
 def sheets_of(package: Package) -> list[tuple[str, str]]:
+    """The visible sheets and their parts, in tab order. A hidden sheet, such as Lists (#863), which holds
+    the lists of the drop-downs, carries no bar and is not listed on one."""
     workbook = package.text("xl/workbook.xml")
     targets = relationships(package.text("xl/_rels/workbook.xml.rels"))
     found = []
     for element in re.findall(r"<sheet\b[^>]*/>", workbook):
+        if re.search(r'\bstate="(?:hidden|veryHidden)"', element):
+            continue
         name = unescape(need(r'\bname="([^"]+)"', element).group(1))
         target = targets[need(r'\br:id="([^"]+)"', element).group(1)][1]
         found.append((name, posixpath.normpath(posixpath.join("xl", target.lstrip("/")))

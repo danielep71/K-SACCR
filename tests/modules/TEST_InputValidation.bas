@@ -265,7 +265,7 @@ Public Sub RunInputValidationTests()
         StartCase "counterparty-invalid-rows", "N"
         EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 100, "K5ACCR0ALPHA0BANK057", "", "GB")
-        SetCounterparty 2, Array("cp-a", "Bank A again", "", "", "", "", "", "")
+        SetCounterparty 2, Array("cp-a", "Bank A again", "", "", "", "", "", "ZZ")
         SetCounterparty 3, Array("CP-B", "", "BANKS", "Maybe", -5, "K5ACCR0ALPHA0BANK058", "", "gbr")
         SetCounterparty 4, Array("", "No ID", "", "", "", "", "", "")
         SetCounterparty 5, Array("CP|X", "Bad ID", "", "", "", "", "", "")
@@ -281,6 +281,9 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.ExpectChecksCode "limit", SEV_ERROR, DIAG_CP_LIMIT, "illustrative", "Internal EAD limit"
         TEST_CaseRunner.ExpectChecksCode "lei", SEV_ERROR, DIAG_CP_LEI, "illustrative", "LEI"
         TEST_CaseRunner.ExpectChecksCode "country", SEV_ERROR, DIAG_CP_COUNTRY, "illustrative", "Country"
+        TEST_CaseRunner.ExpectTrue "country-unassigned", ChecksCodeCount(SEV_ERROR, DIAG_CP_COUNTRY) = 2, _
+                                   "ZZ, well formed but not assigned, and gbr give " & _
+                                   ChecksCodeCount(SEV_ERROR, DIAG_CP_COUNTRY) & " country lines, not 2", "illustrative"
         TEST_CaseRunner.ExpectTrue "known-id-any-case", ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
                                    "cp-a was not found as CP-A", "illustrative"
         TEST_CaseRunner.ExpectTrue "ead-unchanged", Abs(CORE_Engine.TotalEAD("CRR") - EadUnlinked) < 0.000001, _

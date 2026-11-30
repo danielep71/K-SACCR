@@ -256,6 +256,10 @@ function Invoke-SheetState {
     $pictures = 0
     $index = 0
     foreach ($sheet in @($Workbook.Worksheets)) {
+        # A hidden sheet, such as Lists (#863), is not shown to a user: it is neither checked nor pictured.
+        if ([int]$sheet.Visible -ne -1) {
+            continue
+        }
         $index++
         $name = [string]$sheet.Name
         $results = New-Object System.Collections.Generic.List[string]

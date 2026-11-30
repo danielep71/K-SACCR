@@ -368,8 +368,11 @@ try {
             $broken.Add($target)
         }
     }
-    $expectedLinks = [int]$workbook.Worksheets.Count - 1
-    $workbookSheetNames = @(foreach ($sheet in $workbook.Worksheets) { [string]$sheet.Name })
+    # A hidden sheet, such as Lists (#863), has neither a Home link nor a bar.
+    $workbookSheetNames = @(foreach ($sheet in $workbook.Worksheets) {
+        if ([int]$sheet.Visible -eq -1) { [string]$sheet.Name }
+    })
+    $expectedLinks = $workbookSheetNames.Count - 1
     $barWrong = New-Object System.Collections.Generic.List[string]
     $barBroken = New-Object System.Collections.Generic.List[string]
     foreach ($sheetName in $workbookSheetNames) {
