@@ -23,14 +23,17 @@ EXIT_NO_PYSIDE6 = 2
 EXIT_NO_DATA = 3
 EXAMPLES = range(1, 6)
 LOG_NAME = "K-SACCR_desktop_preview.log"
+# The parameters of the workbook template, which tools/preview_params.py writes (#871).
+PARAMS_FILE = Path("desktop") / "preview" / "demo_params.json"
 
 
 def demo_files(root: Path) -> list[Path]:
-    """The fixture and expected-result files of the five CRE99 examples the preview shows."""
+    """The files the preview shows: the five CRE99 examples and the template's parameters (#871)."""
     files: list[Path] = []
     for n in EXAMPLES:
         files.append(root / "tests" / "fixtures" / f"cre99-example-{n}.json")
         files.append(root / "tests" / "expected" / f"cre99-example-{n}.bcbs.json")
+    files.append(root / PARAMS_FILE)
     return files
 
 

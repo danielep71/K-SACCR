@@ -61,8 +61,9 @@ goto :failed
 :nodata
 echo.
 echo The demo data of the desktop preview is missing from the checkout: the five
-echo CRE99 examples of tests\fixtures and tests\expected.
-echo Restore it, for example with: git checkout -- tests
+echo CRE99 examples of tests\fixtures and tests\expected, or the parameters of
+echo desktop\preview\demo_params.json.
+echo Restore them, for example with: git checkout -- tests desktop
 goto :failed
 
 :failed

@@ -6,11 +6,28 @@ screens and is not maintained with the workbook; its start-up check and its
 launcher are tested (`tools/test_desktop_preview.py`).
 
 It shows the planned sections (Dashboard, Counterparties, Trades, Netting
-Sets, Calculation, Results, Reports and Settings) on demo data: the five CRE99
-worked examples of `tests/fixtures`, with the figures CRE99 prints from
-`tests/expected`. The counterparties are invented. Nothing is calculated, no
+Sets, Calculation, Results, Reports, and the Settings group) on demo data: the
+five CRE99 worked examples of `tests/fixtures`, with the figures CRE99 prints
+from `tests/expected`. The counterparties are invented. Nothing is calculated, no
 workbook is opened and no file is written but the log of start-up errors; the
 engine choice, the exports and the editing buttons are placeholders.
+
+## Settings
+
+The Settings group splits the workbook's Params sheet in three, as the owner
+designed it (2026-11-30, #871), and keeps the application's own settings apart:
+
+| Page | What it shows |
+| --- | --- |
+| Run Settings | The user's choices for a run, the yellow cells of Params: reporting date, reporting currency, default regime, day-count numerator, days of the year and calendar, each with the values the workbook allows, and the closing days of the calendar. |
+| Supervisory Parameters | The regulatory parameters of CRE52 and CRR (alpha, floors, MPOR, basis and volatility multipliers, IR correlations, lambda thresholds) and the supervisory-factor table, with their references. Read-only; **Edit** makes the values editable, and a value other than the regulatory one shows a WHAT-IF banner and marks the parameter set WHAT-IF on the Dashboard and Calculation pages, as a run of the workbook would. **Restore regulatory values** undoes it. |
+| FX Rates | The FX table, quoted as the market does (units per 1 unit of the reporting currency), its source and price date. **Download ECB rates** is disabled: the preview makes no network call. |
+| Application | Theme, amount units, data folder and engine workbook. |
+
+The values are those of the workbook template, from `demo_params.json`, which
+`tools/preview_params.py` extracts from `src/workbook/SACCR_Template.xlsx`
+(`--check`, part of `tools/check.py`, fails when the file is out of date). Edits
+stay in the window: nothing is written.
 
 ## Setup
 
@@ -39,7 +56,8 @@ waits for a key, and otherwise starts the preview with `pythonw.exe`, without a
 console, and closes.
 
 The script also runs directly: `--screenshots FOLDER` saves one PNG per
-section and exits; `--check` imports PySide6 and looks for the demo data,
+page, and one of the Supervisory Parameters in WHAT-IF, and exits; `--check`
+imports PySide6 and looks for the demo data and the parameters,
 prints what it found and exits with 0 when both are there, 2 when PySide6 is
 missing and 3 when the demo data is.
 
@@ -77,7 +95,7 @@ and restart Excel so that it reads it.
 | --- | --- |
 | The checkout has no Python environment | Run the two setup commands above in the checkout it names. |
 | PySide6 is missing | `.venv\Scripts\python.exe -m pip install PySide6` in the checkout. |
-| The demo data is missing | Restore the checkout's `tests` folder, for example `git checkout -- tests`. |
+| The demo data is missing | Restore the checkout's `tests` folder and `desktop\preview\demo_params.json`, for example `git checkout -- tests desktop`. |
 | The check ended with another code | Read the lines above it, or run `.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py --check` in the checkout. |
 
 An error while the preview starts is written to

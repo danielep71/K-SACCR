@@ -2,8 +2,10 @@
 
 Demo data only. The trades are the five CRE99 worked examples of
 tests/fixtures and the figures are the values CRE99 prints, from
-tests/expected; the counterparties are invented. Nothing is calculated, no
-workbook is opened and no file is written.
+tests/expected; the counterparties are invented. The Settings pages show the
+parameters of the workbook template, from desktop/preview/demo_params.json,
+which tools/preview_params.py writes (#871). Nothing is calculated, no
+workbook is opened and no file is written; edits stay in the window.
 
     python -m pip install PySide6
     python desktop/preview/ksaccr_desktop_preview.py
@@ -35,9 +37,10 @@ try:
     from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, Qt, QTimer
     from PySide6.QtGui import QColor, QKeySequence, QPainter, QShortcut, QStandardItem, QStandardItemModel
     from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDateEdit, QFormLayout, QFrame,
-                                   QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMainWindow,
-                                   QMessageBox, QProgressBar, QPushButton, QStackedWidget, QStatusBar,
-                                   QTableView, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+                                   QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
+                                   QMainWindow, QMessageBox, QProgressBar, QPushButton, QStackedWidget,
+                                   QStatusBar, QTableView, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
+                                   QWidget)
 except ImportError as missing:
     preview_support.log_error("PySide6 cannot be imported", missing)
     sys.exit(preview_support.EXIT_NO_PYSIDE6)
@@ -80,8 +83,14 @@ def load_demo():
     return data
 
 
+def load_params():
+    """The parameters of the workbook template: run settings, regulatory parameters, factors, FX (#871)."""
+    return json.loads((ROOT / preview_support.PARAMS_FILE).read_text(encoding="utf-8"))
+
+
 try:
     DATA = load_demo()
+    PARAMS = load_params()
 except Exception as error:  # noqa: BLE001 - reported to the user, then the preview stops
     startup_failed("The demo data could not be read", error)
     sys.exit(preview_support.EXIT_NO_DATA)
@@ -120,6 +129,37 @@ def ead_of(ns_id):
         if r["netting_set"] == ns_id and r["quantity"] == "exposure_value":
             return r["value"]
     return None
+
+
+def setting(code):
+    """A run setting of the template's Params sheet, by its code."""
+    return next(item for item in PARAMS["run_settings"] if item["code"] == code)
+
+
+def fmt_param(value):
+    """A parameter as the workbook shows it: TRUE/FALSE, a number without trailing zeros, or text."""
+    if isinstance(value, bool):
+        return "TRUE" if value else "FALSE"
+    if isinstance(value, float):
+        return f"{value:g}"
+    return "" if value is None else str(value)
+
+
+def same_param(text, value):
+    """Whether a value typed on a page is the template's value: numbers compared as numbers."""
+    if isinstance(value, bool):
+        return text.strip().upper() == fmt_param(value)
+    if isinstance(value, (int, float)):
+        try:
+            return float(text) == float(value)
+        except ValueError:
+            return False
+    return text.strip() == fmt_param(value)
+
+
+RUN_LABELS = {"AsOfDate": "Reporting date", "ReportingCcy": "Reporting currency", "Regime": "Default regime",
+              "DaycountConvention": "Day-count numerator", "YearConvention": "Days of the year",
+              "Calendar": "Calendar"}
 
 
 def fmt_amount(value):
@@ -168,6 +208,16 @@ QLineEdit, QComboBox, QDateEdit {{ background: {CARD}; border: 1px solid {BORDER
 QProgressBar {{ background: #E6EBF2; border: none; border-radius: 4px; height: 8px; text-align: center; }}
 QProgressBar::chunk {{ background: {BLUE}; border-radius: 4px; }}
 QStatusBar {{ background: {CARD}; border-top: 1px solid {BORDER}; color: {MUTED}; }}
+QListWidget#nav::item:disabled {{ color: #6F87AA; font-size: 8.5pt; font-weight: 600; padding: 16px 18px 4px 18px; }}
+QLabel#note {{ color: {MUTED}; font-size: 8.5pt; }}
+QLabel#whatif {{ background: #FDECEC; color: #9B1C1C; border: 1px solid #F5B5B5; border-radius: 6px;
+    padding: 8px 10px; font-weight: 600; }}
+QLabel#regulatory {{ background: #E8F5EC; color: #1E6B3A; border-radius: 9px; padding: 2px 10px; font-size: 8.5pt; }}
+QPushButton:checked {{ background: #E7F0FF; border-color: {BLUE}; color: {BLUE}; font-weight: 600; }}
+QPushButton:disabled {{ color: #9AA6B6; }}
+QTabWidget::pane {{ border: none; }}
+QTabBar::tab {{ background: transparent; padding: 7px 14px; color: {MUTED}; border-bottom: 2px solid transparent; }}
+QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {BLUE}; font-weight: 600; }}
 """
 
 
@@ -196,6 +246,27 @@ def page(title, subtitle):
     layout.addWidget(head)
     layout.addWidget(sub)
     return widget, layout
+
+
+def with_note(field, note):
+    """A field with a short muted note under it, for a row of a form."""
+    box = QWidget()
+    inner = QVBoxLayout(box)
+    inner.setContentsMargins(0, 0, 0, 4)
+    inner.setSpacing(2)
+    inner.addWidget(field)
+    if note:
+        label = QLabel(note)
+        label.setObjectName("note")
+        label.setWordWrap(True)
+        inner.addWidget(label)
+    return box
+
+
+def heading(text):
+    label = QLabel(text)
+    label.setStyleSheet("font-weight: 600;")
+    return label
 
 
 def table(headers, rows, numeric=()):
@@ -254,8 +325,14 @@ class BarChart(QWidget):
 # ---------------------------------------------------------------------------
 # Main window
 # ---------------------------------------------------------------------------
-SECTIONS = ["Dashboard", "Counterparties", "Trades", "Netting Sets", "Calculation", "Results",
-            "Reports", "Settings"]
+# The left navigation: pages, and a heading (no builder) over the pages of a group. Settings holds the
+# three parts of the workbook's Params sheet and the application's own settings (owner, 2026-11-30, #871).
+NAV = [("Dashboard", "dashboard"), ("Counterparties", "counterparties"), ("Trades", "trades"),
+       ("Netting Sets", "netting_sets"), ("Calculation", "calculation"), ("Results", "results"),
+       ("Reports", "reports"), ("Settings", None), ("Run Settings", "run_settings"),
+       ("Supervisory Parameters", "supervisory_parameters"), ("FX Rates", "fx_rates"),
+       ("Application", "application")]
+SECTIONS = [label for label, builder in NAV if builder]
 
 
 class MainWindow(QMainWindow):
@@ -282,16 +359,27 @@ class MainWindow(QMainWindow):
         brand_sub.setObjectName("brandsub")
         self.nav = QListWidget()
         self.nav.setObjectName("nav")
-        self.nav.addItems(SECTIONS)
+        self.page_rows = {}
+        in_group = False
+        for label, builder in NAV:
+            item = QListWidgetItem(label.upper() if builder is None else ("    " if in_group else "") + label)
+            if builder is None:
+                item.setFlags(Qt.NoItemFlags)
+                in_group = True
+            else:
+                self.page_rows[len(self.page_rows)] = self.nav.count()
+            self.nav.addItem(item)
         side_layout.addWidget(brand)
         side_layout.addWidget(brand_sub)
         side_layout.addWidget(self.nav, 1)
 
         self.stack = QStackedWidget()
-        for build in (self.dashboard, self.counterparties, self.trades, self.netting_sets,
-                      self.calculation, self.results, self.reports, self.settings):
-            self.stack.addWidget(build())
-        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
+        for _label, builder in NAV:
+            if builder:
+                self.stack.addWidget(getattr(self, builder)())
+        row_pages = {row: index for index, row in self.page_rows.items()}
+        self.nav.currentRowChanged.connect(
+            lambda row: self.stack.setCurrentIndex(row_pages[row]) if row in row_pages else None)
         self.nav.setCurrentRow(0)
 
         outer.addWidget(side)
@@ -302,8 +390,12 @@ class MainWindow(QMainWindow):
         status.showMessage("Demo mode  |  no workbook opened  |  engine: demo (published CRE99 values)  |  "
                            "regime: Basel  |  preview build, not a release")
         self.setStatusBar(status)
-        for i, name in enumerate(SECTIONS):
-            QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.nav.setCurrentRow(i))
+        for i in range(min(len(SECTIONS), 9)):
+            QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.show_page(i))
+
+    def show_page(self, index):
+        """Show a page by its position in SECTIONS, selecting its row of the navigation."""
+        self.nav.setCurrentRow(self.page_rows[index])
 
     # -- pages -----------------------------------------------------------------
     def dashboard(self):
@@ -342,7 +434,8 @@ class MainWindow(QMainWindow):
         form.addRow("Run:", self.dash_run)
         form.addRow("Engine:", QLabel("demo (published values)"))
         form.addRow("Regime:", QLabel("Basel (CRE52)"))
-        form.addRow("Parameter set:", QLabel("REGULATORY"))
+        self.dash_params = QLabel("REGULATORY")
+        form.addRow("Parameter set:", self.dash_params)
         form.addRow("Input snapshot:", QLabel("demo-cre99 (21 trades)"))
         inner.addLayout(form)
         inner.addStretch(1)
@@ -454,11 +547,12 @@ class MainWindow(QMainWindow):
                               "Python engine: planned (#450)"])
         regime = QComboBox()
         regime.addItems(["Basel (CRE52)", "CRR (Articles 274-280f)"])
-        date = QDateEdit(QDate(2026, 9, 30))
+        date = QDateEdit(QDate.fromString(setting("AsOfDate")["value"], "yyyy-MM-dd"))
         date.setCalendarPopup(True)
         date.setDisplayFormat("yyyy-MM-dd")
         params = QComboBox()
         params.addItems(["REGULATORY"])
+        self.params_choice = params
         for field in (self.engine, regime, date, params):
             field.setMaximumWidth(460)
         form.addRow("Engine:", self.engine)
@@ -594,8 +688,204 @@ class MainWindow(QMainWindow):
         layout.addStretch(1)
         return widget
 
-    def settings(self):
-        widget, layout = page("Settings", "Local settings of this installation.")
+    def run_settings(self):
+        widget, layout = page("Run Settings", "What you choose for a run: the reporting date, the currency and "
+                              "the regime of the results, and how days are counted. The values of the "
+                              "template's Params sheet; changes stay in this window.")
+        frame, inner = card()
+        inner.addWidget(heading("Run"))
+        form = QFormLayout()
+        form.setVerticalSpacing(6)
+        currencies = [row["code"] for row in PARAMS["fx_table"]]
+        for item in PARAMS["run_settings"]:
+            code, value = item["code"], item["value"]
+            if code == "AsOfDate":
+                field = QDateEdit(QDate.fromString(value, "yyyy-MM-dd"))
+                field.setCalendarPopup(True)
+                field.setDisplayFormat("yyyy-MM-dd")
+            else:
+                field = QComboBox()
+                field.addItems(currencies if code == "ReportingCcy" else item.get("choices", [fmt_param(value)]))
+                field.setCurrentText(fmt_param(value))
+            field.setMaximumWidth(260)
+            field.setToolTip(f"{code}: {item['reference'] or item['description']}")
+            form.addRow(RUN_LABELS[code] + ":", with_note(field, item["description"]))
+        inner.addLayout(form)
+        layout.addWidget(frame)
+
+        frame, inner = card()
+        inner.addWidget(heading("Closing days of the calendar"))
+        holidays = [(day["date"], day["description"]) for day in PARAMS["holidays"]]
+        view, model = table(["Date", "Description"], holidays)
+        for row in range(model.rowCount()):
+            for column in (0, 1):
+                model.item(row, column).setEditable(True)
+        view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed)
+        empty = QLabel("No closing day in the template: with the TABLE calendar every day counts; TARGET "
+                       "closes the days of the EUR TARGET calendar.")
+        empty.setObjectName("note")
+        empty.setWordWrap(True)
+        empty.setVisible(not holidays)
+        buttons = QHBoxLayout()
+        add = QPushButton("Add closing day")
+        remove = QPushButton("Remove")
+        buttons.addWidget(add)
+        buttons.addWidget(remove)
+        buttons.addStretch(1)
+
+        def add_day():
+            items = [QStandardItem(QDate.currentDate().toString("yyyy-MM-dd")), QStandardItem("New closing day")]
+            model.appendRow(items)
+            empty.setVisible(False)
+            view.edit(model.index(model.rowCount() - 1, 1))
+
+        def remove_day():
+            rows = sorted({index.row() for index in view.selectionModel().selectedRows()}, reverse=True)
+            for row in rows:
+                model.removeRow(row)
+            empty.setVisible(model.rowCount() == 0)
+
+        add.clicked.connect(add_day)
+        remove.clicked.connect(remove_day)
+        inner.addLayout(buttons)
+        inner.addWidget(empty)
+        inner.addWidget(view, 1)
+        layout.addWidget(frame, 1)
+        return widget
+
+    def supervisory_parameters(self):
+        widget, layout = page("Supervisory Parameters", "The regulatory parameters of CRE52 and CRR and the "
+                              "supervisory-factor table, as the template holds them. Read-only: Edit makes "
+                              "them editable, and a value other than the regulatory one makes a run WHAT-IF, "
+                              "as in the workbook.")
+        bar = QHBoxLayout()
+        self.edit_toggle = QPushButton("Edit")
+        self.edit_toggle.setCheckable(True)
+        restore = QPushButton("Restore regulatory values")
+        self.param_state = QLabel("REGULATORY")
+        self.param_state.setObjectName("regulatory")
+        bar.addWidget(self.edit_toggle)
+        bar.addWidget(restore)
+        bar.addStretch(1)
+        bar.addWidget(QLabel("Parameter set:"))
+        bar.addWidget(self.param_state)
+        layout.addLayout(bar)
+        self.whatif = QLabel()
+        self.whatif.setObjectName("whatif")
+        self.whatif.setWordWrap(True)
+        self.whatif.setVisible(False)
+        layout.addWidget(self.whatif)
+
+        # The regulatory values of each editable cell: (model, row, column) -> (label, template value).
+        self.regulatory = {}
+        rows = [(p["code"], p["description"], fmt_param(p["value"]), p["reference"]) for p in PARAMS["parameters"]]
+        param_view, self.param_model = table(["Code", "Description", "Value", "Reference"], rows, numeric=(2,))
+        for row, item in enumerate(PARAMS["parameters"]):
+            self.regulatory[(self.param_model, row, 2)] = (item["code"], item["value"])
+        sf_columns = ("key", "asset_class", "category", "factor", "correlation", "option_volatility",
+                      "commodity_hedging_set", "regimes", "reference")
+        sf_rows = [tuple(fmt_param(entry[column]) for column in sf_columns) for entry in PARAMS["sf_table"]]
+        sf_view, self.sf_model = table(["Key", "Class", "Category", "Factor", "Correlation", "Option vol",
+                                        "Commodity set", "Regimes", "Reference"], sf_rows, numeric=(3, 4, 5))
+        for row, entry in enumerate(PARAMS["sf_table"]):
+            for column, name in ((3, "factor"), (4, "correlation"), (5, "option_volatility")):
+                if entry[name] is not None:
+                    self.regulatory[(self.sf_model, row, column)] = (f"{entry['key']} {name.replace('_', ' ')}",
+                                                                     entry[name])
+        for view in (param_view, sf_view):
+            view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
+                                 | QAbstractItemView.AnyKeyPressed)
+        tabs = QTabWidget()
+        tabs.addTab(param_view, f"Parameters ({len(rows)})")
+        tabs.addTab(sf_view, f"Supervisory factors ({len(sf_rows)})")
+        layout.addWidget(tabs, 1)
+
+        def set_editable(on):
+            for model, row, column in self.regulatory:
+                cell = model.item(row, column)
+                cell.setEditable(on)
+                cell.setBackground(QColor("#FFFBE6") if on else QColor(CARD))
+            self.edit_toggle.setText("Editing" if on else "Edit")
+
+        def restore_values():
+            for (model, row, column), (_label, value) in self.regulatory.items():
+                model.item(row, column).setText(fmt_param(value))
+
+        self.edit_toggle.toggled.connect(set_editable)
+        restore.clicked.connect(restore_values)
+        self.param_model.itemChanged.connect(self.parameters_changed)
+        self.sf_model.itemChanged.connect(self.parameters_changed)
+        return widget
+
+    def parameters_changed(self, _item=None):
+        """Mark the run WHAT-IF when a value differs from the regulatory set, as the workbook does."""
+        changed = []
+        for (model, row, column), (label, value) in self.regulatory.items():
+            text = model.item(row, column).text()
+            if not same_param(text, value):
+                changed.append(f"{label} {text or '(blank)'} (regulatory {fmt_param(value)})")
+        whatif = bool(changed)
+        shown = "; ".join(changed[:4]) + ("; ..." if len(changed) > 4 else "")
+        self.whatif.setText(f"WHAT-IF: {len(changed)} value(s) differ from the regulatory set: {shown}. A run "
+                            "with them is WHAT-IF, never REGULATORY; Restore regulatory values undoes them.")
+        self.whatif.setVisible(whatif)
+        state = "WHAT-IF" if whatif else "REGULATORY"
+        self.param_state.setText(state)
+        self.param_state.setObjectName("whatif" if whatif else "regulatory")
+        self.param_state.style().unpolish(self.param_state)
+        self.param_state.style().polish(self.param_state)
+        self.dash_params.setText(state)
+        self.params_choice.setItemText(0, state)
+
+    def fx_rates(self):
+        reporting = setting("ReportingCcy")["value"]
+        widget, layout = page("FX Rates", f"Units of each currency per 1 {reporting}, quoted as the market "
+                              f"does (with {reporting} reporting, EUR/USD 1.13 is entered as 1.13). The "
+                              "reporting currency is 1. The values of the template; changes stay in this window.")
+        frame, inner = card(QHBoxLayout)
+        form = QFormLayout()
+        source = QComboBox()
+        source.addItems(["Closing price", "ECB reference rate"])
+        source.setCurrentText(PARAMS["fx_source"] or "Closing price")
+        price_date = QDateEdit(QDate.fromString(PARAMS["fx_price_date"] or setting("AsOfDate")["value"],
+                                                "yyyy-MM-dd"))
+        price_date.setCalendarPopup(True)
+        price_date.setDisplayFormat("yyyy-MM-dd")
+        for field in (source, price_date):
+            field.setMaximumWidth(220)
+        form.addRow("Source:", source)
+        form.addRow("Price date:", price_date)
+        inner.addLayout(form, 1)
+        download = QPushButton("Download ECB rates")
+        download.setEnabled(False)
+        download.setToolTip("The preview makes no network call. In the workbook, Download ECB rates on "
+                            "Params fetches the ECB reference rates (#745).")
+        inner.addWidget(download, 0, Qt.AlignTop)
+        layout.addWidget(frame)
+
+        rows = [(row["code"], row["description"], fmt_param(row["units_per_reporting_ccy"]))
+                for row in PARAMS["fx_table"]]
+        view, model = table(["Currency", "Description", f"Units per 1 {reporting}"], rows, numeric=(2,))
+        view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
+                             | QAbstractItemView.AnyKeyPressed)
+        for row, entry in enumerate(PARAMS["fx_table"]):
+            if entry["code"] != reporting:
+                model.item(row, 2).setEditable(True)
+        buttons = QHBoxLayout()
+        add = QPushButton("Add currency")
+        add.clicked.connect(lambda: model.appendRow([QStandardItem(""), QStandardItem(""), QStandardItem("")]))
+        buttons.addWidget(add)
+        buttons.addStretch(1)
+        count = QLabel(f"{len(rows)} currencies")
+        count.setObjectName("note")
+        buttons.addWidget(count)
+        layout.addLayout(buttons)
+        layout.addWidget(view, 1)
+        return widget
+
+    def application(self):
+        widget, layout = page("Application", "Local settings of this installation: how the window looks, where "
+                              "its data is kept and which engine it runs.")
         frame, inner = card()
         form = QFormLayout()
         theme = QComboBox()
@@ -622,7 +912,7 @@ class MainWindow(QMainWindow):
 
 def main():
     parser = argparse.ArgumentParser(description="K-SACCR desktop preview (demo data only)")
-    parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per section and exit")
+    parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page and exit")
     args = parser.parse_args()
     app = QApplication(sys.argv)
     app.setStyleSheet(STYLE)
@@ -639,9 +929,15 @@ def main():
                 time.sleep(0.05)
             app.processEvents()
             for i, name in enumerate(SECTIONS):
-                window.nav.setCurrentRow(i)
+                window.show_page(i)
                 app.processEvents()
                 window.grab().save(str(folder / f"{i + 1:02d}-{name.lower().replace(' ', '-')}.png"))
+            # The supervisory parameters in edit mode, with a value off the regulatory set (WHAT-IF).
+            window.show_page(SECTIONS.index("Supervisory Parameters"))
+            window.edit_toggle.setChecked(True)
+            window.param_model.item(0, 2).setText("1.5")
+            app.processEvents()
+            window.grab().save(str(folder / f"{len(SECTIONS) + 1:02d}-supervisory-parameters-what-if.png"))
             app.quit()
 
         QTimer.singleShot(300, shoot)
