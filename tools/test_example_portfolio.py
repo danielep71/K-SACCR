@@ -24,14 +24,14 @@ FILES = {"NettingSets": "K-SACCR_NettingSets_example.csv", "Trades": "K-SACCR_Tr
          "BankTrades": "K-SACCR_BankTrades_example.csv"}
 
 
-def bank_files(folder: Path) -> tuple[Path, Path]:
+def bank_files(folder: Path, margined_all: bool = False) -> tuple[Path, Path]:
     """A small invented bank portfolio in the contract's format, dated 2026-06-30."""
     rng = random.Random(1)
     ns_columns = ep.netting_set_columns()[:-1]
     trade_columns = ep.trade_columns()
     netting_sets, trades = [], []
     for index in range(60):
-        margined = index < 35
+        margined = margined_all or index < 35
         ns_id = f"BANKNS{index:04d}"
         netting_sets.append({**{c: "" for c in ns_columns}, "netting_set_id": ns_id, "counterparty": ns_id,
                              "margined": "Y" if margined else "N", "clearing_role": "N",
@@ -51,6 +51,16 @@ def bank_files(folder: Path) -> tuple[Path, Path]:
                    "direction": "Long", "option_type": "Call", "nature": "Standard", "notional_amount": "1000000",
                    "market_value_amount": "1500", "end_date": "2027-06-30", "maturity_date": "2027-06-30",
                    "option_expiry_date": "2027-06-30", "underlying_price": "100", "strike_price": "110"})
+    trades.append({**{c: "" for c in trade_columns}, "trade_id": "BANKCDS1", "netting_set_id": "BANKNS0002",
+                   "asset_class": "CR", "sub_class": "CQS3", "risk_factor": "REALENTITY", "instrument": "Linear",
+                   "direction": "Long", "nature": "Standard", "notional_amount": "1000000",
+                   "market_value_amount": "-2500", "start_date": "2026-01-15", "end_date": "2029-06-30",
+                   "maturity_date": "2029-06-30"})
+    trades.append({**{c: "" for c in trade_columns}, "trade_id": "BANKBASIS1", "netting_set_id": "BANKNS0003",
+                   "asset_class": "IR", "risk_factor": "EUR", "instrument": "Linear", "direction": "Long",
+                   "nature": "Basis", "hedging_set_label": "REALLABEL", "notional_amount": "1000000",
+                   "market_value_amount": "100", "start_date": "2026-01-15", "end_date": "2030-06-30",
+                   "maturity_date": "2030-06-30"})
     ns_path, trade_path = folder / "ns.csv", folder / "trades.csv"
     ns_path.write_text(ep.csv_text(ns_columns, netting_sets), encoding="utf-8")
     trade_path.write_text(ep.csv_text(trade_columns, trades), encoding="utf-8")
@@ -58,8 +68,8 @@ def bank_files(folder: Path) -> tuple[Path, Path]:
 
 
 class BuildTests(unittest.TestCase):
-    def build(self, folder: Path, seed: int, out: str) -> tuple[int, Path]:
-        ns_path, trade_path = bank_files(folder)
+    def build(self, folder: Path, seed: int, out: str, margined_all: bool = False) -> tuple[int, Path]:
+        ns_path, trade_path = bank_files(folder, margined_all)
         target = folder / out
         with redirect_stdout(io.StringIO()):
             code = ep.main(["build", "--trades", str(trade_path), "--netting-sets", str(ns_path),
@@ -71,9 +81,16 @@ class BuildTests(unittest.TestCase):
             code, out = self.build(Path(temp), 7, "out")
             self.assertEqual(code, 0)
             text = "".join((out / name).read_text(encoding="utf-8") for name in FILES.values())
-            for real in ("BANKNS", "BANKTR", "BANKOPT", "REAL-BOOKING-REFERENCE", "REALINDEX"):
+            for real in ("BANKNS", "BANKTR", "BANKOPT", "BANKCDS", "BANKBASIS", "REAL-BOOKING-REFERENCE", "REALINDEX",
+                         "REALENTITY", "REALLABEL"):
                 self.assertNotIn(real, text)
             self.assertIn("K-SACCR_FX_rates_example.csv", {p.name for p in out.iterdir()})
+
+    def test_portfolio_with_margined_sets_only_builds(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            code, out = self.build(Path(temp), 7, "out", margined_all=True)
+            self.assertEqual(code, 0)
+            self.assertTrue((out / FILES["Counterparties"]).is_file())
 
     def test_same_seed_same_files_other_seed_other_files(self) -> None:
         with tempfile.TemporaryDirectory() as temp:

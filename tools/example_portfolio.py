@@ -53,6 +53,7 @@ import csv
 import io
 import math
 import random
+import re
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -96,6 +97,9 @@ COUNTRIES = {
 }
 SECTOR = {"BANK": "CI", "CLEARING_BROKER": "CI", "NBFI": "OFC", "CCP": "OFC", "CORPORATE": "NFC"}
 EQUITY_NAMES: dict[str, str] = {}
+# Invented names of the other references of the bank's trades, by kind and original name; never written out.
+REFERENCE_NAMES: dict[tuple[str, str], str] = {}
+CURRENCY_KEY = re.compile(r"[A-Z]{3}(-INFL)?")
 
 
 @dataclass
@@ -286,6 +290,33 @@ def rename_equity(risk_factor: str, sub_class: str) -> str:
     return EQUITY_NAMES[risk_factor]
 
 
+def rename_reference(kind: str, original: str) -> str:
+    """An invented name for a reference of kind, the same for every trade with that original name."""
+    if not original:
+        return original
+    key = (kind, original)
+    if key not in REFERENCE_NAMES:
+        count = sum(1 for (other, _) in REFERENCE_NAMES if other == kind)
+        REFERENCE_NAMES[key] = f"{kind}-{count + 1:03d}"
+    return REFERENCE_NAMES[key]
+
+
+def rename_references(leg: dict[str, str]) -> None:
+    """Rename every reference of a leg that may name a real entity or an internal key of the bank.
+
+    Currencies and currency pairs are standard and stay; an IR risk factor stays when it is a currency
+    or a currency's inflation key such as EUR-INFL. Equity keeps its own names (rename_equity).
+    """
+    asset = leg["asset_class"]
+    if asset == "EQ":
+        leg["risk_factor"] = rename_equity(leg["risk_factor"], leg["sub_class"])
+    elif asset == "IR" and not CURRENCY_KEY.fullmatch(leg["risk_factor"]):
+        leg["risk_factor"] = rename_reference("IR-RF", leg["risk_factor"])
+    elif asset in ("CR", "CO", "OT"):
+        leg["risk_factor"] = rename_reference(f"{asset}-REF", leg["risk_factor"])
+    leg["hedging_set_label"] = rename_reference("HS", leg["hedging_set_label"])
+
+
 def sanitize(netting_sets: list[dict[str, str]], trades: list[dict[str, str]], rng: random.Random,
              source_as_of: date, context: Context) -> Portfolio:
     """The bank's netting sets and trades with new identifiers, amounts, dates and prices."""
@@ -336,8 +367,7 @@ def sanitize(netting_sets: list[dict[str, str]], trades: list[dict[str, str]], r
             for name in ("underlying_price", "strike_price"):
                 if leg[name].strip():
                     leg[name] = fmt(number(leg[name]) * price_factor, 8)
-            if leg["asset_class"] == "EQ":
-                leg["risk_factor"] = rename_equity(leg["risk_factor"], leg["sub_class"])
+            rename_references(leg)
             leg["comment"] = ""
             portfolio.trades.append(leg)
     portfolio.trades.sort(key=lambda leg: (leg["netting_set_id"], leg["trade_id"]))
@@ -402,10 +432,12 @@ def link_counterparties(portfolio: Portfolio, rng: random.Random) -> None:
     for party in rng.sample(others, min(4, len(others))):
         party.intragroup = "Y"
         party.comment = "Entity of the reporting group"
+    # Both need two corporates outside the group; a portfolio with fewer goes without them.
     corporate = [p for p in portfolio.counterparties if p.category == "CORPORATE" and p.intragroup == "N"]
-    withdrawn = rng.choice(corporate)
+    if len(corporate) < 2:
+        return
+    withdrawn, quoted = rng.sample(corporate, 2)
     withdrawn.limit, withdrawn.comment = "0", "Limit withdrawn: no new exposure"
-    quoted = rng.choice([p for p in corporate if p is not withdrawn])
     quoted.name = f'{invented_word(rng)} & Sons; "Holdings" Ltd'
     for row in portfolio.netting_sets:
         if row["counterparty_id"] == quoted.counterparty_id:
