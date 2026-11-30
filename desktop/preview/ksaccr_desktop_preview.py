@@ -35,10 +35,12 @@ if __name__ == "__main__" and "--check" in sys.argv[1:]:
 
 try:
     from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, Qt, QTimer
-    from PySide6.QtGui import QColor, QKeySequence, QPainter, QShortcut, QStandardItem, QStandardItemModel
-    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDateEdit, QFormLayout, QFrame,
-                                   QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QListWidgetItem,
-                                   QMainWindow, QMessageBox, QProgressBar, QPushButton, QStackedWidget,
+    from PySide6.QtGui import (QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut, QStandardItem,
+                               QStandardItemModel)
+    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCalendarWidget, QComboBox, QDateEdit,
+                                   QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
+                                   QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
+                                   QScrollArea, QSizePolicy, QStackedWidget,
                                    QStatusBar, QTableView, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
                                    QWidget)
 except ImportError as missing:
@@ -198,13 +200,22 @@ QLabel#warn {{ background: #FFF4E5; color: #8A5300; border: 1px solid #F3D19E; b
 QTableView, QTreeWidget, QListWidget#log {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px;
     gridline-color: #EEF2F7; selection-background-color: #DCE9FF; selection-color: {TEXT}; }}
 QTableView::item {{ padding: 4px 10px; }}
+QCalendarWidget QTableView {{ border: none; border-radius: 0; gridline-color: transparent; }}
+QCalendarWidget QTableView::item {{ padding: 0; }}
+QCalendarWidget QWidget#qt_calendar_navigationbar {{ background: {NAVY}; }}
+QCalendarWidget QToolButton {{ color: white; background: transparent; border: none; padding: 4px 8px;
+    font-weight: 600; }}
+QCalendarWidget QToolButton:hover {{ background: #13345F; border-radius: 4px; }}
+QCalendarWidget QSpinBox {{ min-height: 0; padding: 0 4px; }}
+QScrollArea#pagescroll {{ background: {BG}; border: none; }}
 QHeaderView::section {{ background: #F0F3F8; border: none; border-bottom: 1px solid {BORDER};
     padding: 6px; font-weight: 600; color: {MUTED}; }}
 QPushButton {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px; padding: 7px 14px; }}
 QPushButton:hover {{ border-color: {BLUE}; }}
 QPushButton#primary {{ background: {BLUE}; color: white; border: none; font-weight: 600; }}
 QPushButton#primary:disabled {{ background: #9DB9E8; }}
-QLineEdit, QComboBox, QDateEdit {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px; padding: 5px 8px; }}
+QLineEdit, QComboBox, QDateEdit, QSpinBox {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px;
+    padding: 1px 8px; }}
 QProgressBar {{ background: #E6EBF2; border: none; border-radius: 4px; height: 8px; text-align: center; }}
 QProgressBar::chunk {{ background: {BLUE}; border-radius: 4px; }}
 QStatusBar {{ background: {CARD}; border-top: 1px solid {BORDER}; color: {MUTED}; }}
@@ -248,6 +259,43 @@ def page(title, subtitle):
     return widget, layout
 
 
+def input_style():
+    """The minimum height of the inputs, from the font they show, so that no scaling clips their text."""
+    metrics = QFontMetrics(QFont(["Segoe UI", "Carlito", "DejaVu Sans"], 10))
+    height = metrics.height() + 12
+    return f"QLineEdit, QComboBox, QDateEdit, QSpinBox {{ min-height: {height}px; }}\n"
+
+
+def style_calendar(calendar):
+    """A date picker that shows every day and day name in full: short names, no week numbers, room enough."""
+    calendar.setHorizontalHeaderFormat(QCalendarWidget.ShortDayNames)
+    calendar.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader)
+    calendar.setGridVisible(False)
+    metrics = QFontMetrics(calendar.font())
+    cell = max(metrics.horizontalAdvance("Wed") + 14, metrics.height() + 12)
+    calendar.setMinimumSize(cell * 7 + 16, cell * 7 + metrics.height() + 24)
+    return calendar
+
+
+def date_edit(text):
+    """A date field in ISO form, with a calendar popup that shows every day in full."""
+    field = QDateEdit(QDate.fromString(text, "yyyy-MM-dd"))
+    field.setCalendarPopup(True)
+    field.setDisplayFormat("yyyy-MM-dd")
+    style_calendar(field.calendarWidget())
+    return field
+
+
+def scrolled(widget):
+    """A page inside a scroll area, so that a small window scrolls it instead of squeezing its rows."""
+    area = QScrollArea()
+    area.setObjectName("pagescroll")
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.NoFrame)
+    area.setWidget(widget)
+    return area
+
+
 def with_note(field, note):
     """A field with a short muted note under it, for a row of a form."""
     box = QWidget()
@@ -259,6 +307,7 @@ def with_note(field, note):
         label = QLabel(note)
         label.setObjectName("note")
         label.setWordWrap(True)
+        label.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
         inner.addWidget(label)
     return box
 
@@ -288,10 +337,29 @@ def table(headers, rows, numeric=()):
     view.setSelectionMode(QAbstractItemView.SingleSelection)
     view.setAlternatingRowColors(False)
     view.setShowGrid(False)
-    view.horizontalHeader().setStretchLastSection(True)
-    view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-    view.horizontalHeader().setSectionResizeMode(len(headers) - 1, QHeaderView.Stretch)
+    view.setWordWrap(False)
+    view.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+    header = view.horizontalHeader()
+    header.setSectionResizeMode(QHeaderView.ResizeToContents)
+    header.setStretchLastSection(True)
+    view.setMinimumHeight(180)
     return view, model
+
+
+class NavList(QListWidget):
+    """The left navigation: a click on a group heading collapses or expands its pages."""
+
+    def __init__(self, on_heading):
+        super().__init__()
+        self.on_heading = on_heading
+        self.setCursor(Qt.PointingHandCursor)
+
+    def mousePressEvent(self, event):
+        item = self.itemAt(event.position().toPoint())
+        if item is not None and not item.flags() & Qt.ItemIsEnabled:
+            self.on_heading(self.row(item))
+            return
+        super().mousePressEvent(event)
 
 
 class BarChart(QWidget):
@@ -340,6 +408,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("K-SACCR Desktop - preview")
         self.resize(1280, 800)
+        self.setMinimumSize(900, 600)
         self.last_run = None
 
         root = QWidget()
@@ -357,29 +426,42 @@ class MainWindow(QMainWindow):
         brand.setObjectName("brand")
         brand_sub = QLabel("SA-CCR exposure desktop\npreview, demo data")
         brand_sub.setObjectName("brandsub")
-        self.nav = QListWidget()
+        self.nav = NavList(self.toggle_group)
         self.nav.setObjectName("nav")
         self.page_rows = {}
-        in_group = False
+        # Each group heading's row, its label and the rows of its pages; the collapsed headings (#871).
+        self.groups = {}
+        self.collapsed = set()
+        heading_row = None
         for label, builder in NAV:
-            item = QListWidgetItem(label.upper() if builder is None else ("    " if in_group else "") + label)
+            item = QListWidgetItem(("    " if heading_row is not None else "") + label)
             if builder is None:
                 item.setFlags(Qt.NoItemFlags)
-                in_group = True
+                heading_row = self.nav.count()
+                self.groups[heading_row] = (label.upper(), [])
             else:
                 self.page_rows[len(self.page_rows)] = self.nav.count()
+                if heading_row is not None:
+                    self.groups[heading_row][1].append(self.nav.count())
             self.nav.addItem(item)
+        for row in self.groups:
+            self.mark_group(row)
         side_layout.addWidget(brand)
         side_layout.addWidget(brand_sub)
         side_layout.addWidget(self.nav, 1)
 
         self.stack = QStackedWidget()
+        in_settings = False
         for _label, builder in NAV:
-            if builder:
-                self.stack.addWidget(getattr(self, builder)())
+            if builder is None:
+                in_settings = True
+                continue
+            built = getattr(self, builder)()
+            self.stack.addWidget(scrolled(built) if in_settings else built)
         row_pages = {row: index for index, row in self.page_rows.items()}
         self.nav.currentRowChanged.connect(
             lambda row: self.stack.setCurrentIndex(row_pages[row]) if row in row_pages else None)
+        self.nav.currentRowChanged.connect(lambda _row: [self.mark_group(heading) for heading in self.groups])
         self.nav.setCurrentRow(0)
 
         outer.addWidget(side)
@@ -394,8 +476,31 @@ class MainWindow(QMainWindow):
             QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.show_page(i))
 
     def show_page(self, index):
-        """Show a page by its position in SECTIONS, selecting its row of the navigation."""
-        self.nav.setCurrentRow(self.page_rows[index])
+        """Show a page by its position in SECTIONS, selecting its row; a collapsed group opens for it."""
+        row = self.page_rows[index]
+        for heading, (_label, rows) in self.groups.items():
+            if row in rows and heading in self.collapsed:
+                self.toggle_group(heading)
+        self.nav.setCurrentRow(row)
+
+    def toggle_group(self, heading):
+        """Collapse or expand the pages under a group heading; the page shown stays shown."""
+        if heading in self.collapsed:
+            self.collapsed.discard(heading)
+        else:
+            self.collapsed.add(heading)
+        for row in self.groups[heading][1]:
+            self.nav.setRowHidden(row, heading in self.collapsed)
+        for row in self.groups:
+            self.mark_group(row)
+
+    def mark_group(self, heading):
+        """The heading's text: an arrow for its state, and a dot when it hides the page shown."""
+        label, rows = self.groups[heading]
+        collapsed = heading in self.collapsed
+        hides_current = collapsed and self.nav.currentRow() in rows
+        arrow = "\u25B8" if collapsed else "\u25BE"
+        self.nav.item(heading).setText(f"{arrow}  {label}" + ("  \u25CF" if hides_current else ""))
 
     # -- pages -----------------------------------------------------------------
     def dashboard(self):
@@ -547,9 +652,7 @@ class MainWindow(QMainWindow):
                               "Python engine: planned (#450)"])
         regime = QComboBox()
         regime.addItems(["Basel (CRE52)", "CRR (Articles 274-280f)"])
-        date = QDateEdit(QDate.fromString(setting("AsOfDate")["value"], "yyyy-MM-dd"))
-        date.setCalendarPopup(True)
-        date.setDisplayFormat("yyyy-MM-dd")
+        date = date_edit(setting("AsOfDate")["value"])
         params = QComboBox()
         params.addItems(["REGULATORY"])
         self.params_choice = params
@@ -700,9 +803,8 @@ class MainWindow(QMainWindow):
         for item in PARAMS["run_settings"]:
             code, value = item["code"], item["value"]
             if code == "AsOfDate":
-                field = QDateEdit(QDate.fromString(value, "yyyy-MM-dd"))
-                field.setCalendarPopup(True)
-                field.setDisplayFormat("yyyy-MM-dd")
+                field = date_edit(value)
+                self.run_date = field
             else:
                 field = QComboBox()
                 field.addItems(currencies if code == "ReportingCcy" else item.get("choices", [fmt_param(value)]))
@@ -847,10 +949,7 @@ class MainWindow(QMainWindow):
         source = QComboBox()
         source.addItems(["Closing price", "ECB reference rate"])
         source.setCurrentText(PARAMS["fx_source"] or "Closing price")
-        price_date = QDateEdit(QDate.fromString(PARAMS["fx_price_date"] or setting("AsOfDate")["value"],
-                                                "yyyy-MM-dd"))
-        price_date.setCalendarPopup(True)
-        price_date.setDisplayFormat("yyyy-MM-dd")
+        price_date = date_edit(PARAMS["fx_price_date"] or setting("AsOfDate")["value"])
         for field in (source, price_date):
             field.setMaximumWidth(220)
         form.addRow("Source:", source)
@@ -913,10 +1012,14 @@ class MainWindow(QMainWindow):
 def main():
     parser = argparse.ArgumentParser(description="K-SACCR desktop preview (demo data only)")
     parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page and exit")
+    parser.add_argument("--size", metavar="WxH", help="window size for --screenshots, such as 1100x700")
     args = parser.parse_args()
     app = QApplication(sys.argv)
-    app.setStyleSheet(STYLE)
+    app.setStyleSheet(STYLE + input_style())
     window = MainWindow()
+    if args.size:
+        width, height = (int(part) for part in args.size.lower().split("x"))
+        window.resize(width, height)
     window.show()
     if args.screenshots:
         folder = Path(args.screenshots)
@@ -938,6 +1041,20 @@ def main():
             window.param_model.item(0, 2).setText("1.5")
             app.processEvents()
             window.grab().save(str(folder / f"{len(SECTIONS) + 1:02d}-supervisory-parameters-what-if.png"))
+            # The Settings group collapsed while one of its pages is shown: the heading is marked.
+            settings_heading = next(iter(window.groups))
+            window.show_page(SECTIONS.index("Run Settings"))
+            window.toggle_group(settings_heading)
+            app.processEvents()
+            window.grab().save(str(folder / f"{len(SECTIONS) + 2:02d}-settings-collapsed.png"))
+            window.toggle_group(settings_heading)
+            # The date picker of the reporting date, as its popup shows it.
+            calendar = style_calendar(QCalendarWidget())
+            calendar.setSelectedDate(window.run_date.date())
+            calendar.resize(calendar.minimumSize())
+            calendar.show()
+            app.processEvents()
+            calendar.grab().save(str(folder / f"{len(SECTIONS) + 3:02d}-date-picker.png"))
             app.quit()
 
         QTimer.singleShot(300, shoot)

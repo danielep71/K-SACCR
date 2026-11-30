@@ -29,6 +29,12 @@ The values are those of the workbook template, from `demo_params.json`, which
 (`--check`, part of `tools/check.py`, fails when the file is out of date). Edits
 stay in the window: nothing is written.
 
+A group heading in the navigation (such as SETTINGS) folds and unfolds its
+pages with a click; the arrow shows the state. When the page on screen belongs
+to a folded group, the page stays and the heading carries a dot. The state lasts
+for the session. Each settings page scrolls when the window is small, and the
+tables scroll sideways instead of squeezing their columns.
+
 ## Setup
 
 Once, from the repository root, with Python 3.10 or later:
@@ -56,7 +62,9 @@ waits for a key, and otherwise starts the preview with `pythonw.exe`, without a
 console, and closes.
 
 The script also runs directly: `--screenshots FOLDER` saves one PNG per
-page, and one of the Supervisory Parameters in WHAT-IF, and exits; `--check`
+page, one of the Supervisory Parameters in WHAT-IF, one with the Settings
+group folded and one of the date picker, and exits (`--size WxH` sets the
+window size for them); `--check`
 imports PySide6 and looks for the demo data and the parameters,
 prints what it found and exits with 0 when both are there, 2 when PySide6 is
 missing and 3 when the demo data is.
