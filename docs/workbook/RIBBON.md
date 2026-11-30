@@ -56,9 +56,9 @@ the user. They never replace those gates.
 | CSV import | Menu **Import CSV** (NettingSets file, Trades file) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Import specification) |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
-| Desktop | **Desktop preview**, which shows how to start the Python desktop preview of the planned v1.7.0 application from its launcher in the repository checkout (#861) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | Split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
+| Desktop | **Desktop preview**, the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v1.7.0 application, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
 `ActivateTab` for it (#726), and a failure never stops the load. An add-in that
@@ -132,7 +132,7 @@ set, the one every run is compared with:
   evidence export refuses until then. Automation calls
   `RestoreRegulatoryParameters_Silent`, which returns a result line.
 
-**Desktop preview** (#861) shows how to start
+**Desktop preview** (#861) helps start
 `desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v1.7.0 desktop
 application on the five CRE99 examples; the preview reads no workbook data. The
 workbook starts no program: managed endpoints block Office macros that do
@@ -145,12 +145,13 @@ workbook starts no program: managed endpoints block Office macros that do
   folder above it; a folder the user picks, which is then stored. A folder is a
   checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
   path is absolute, so Excel's current folder plays no part.
-- **Message.** A dialog says, in three short steps that it shows whole, to copy
-  the full path of the launcher `desktop\preview\Start-Desktop-Preview.cmd`,
-  which its text box holds without quotes and selected, with Ctrl+C, to paste
-  it in the File Explorer address bar or in Run (Windows+R), and to press Enter
-  (owner, 2026-11-30). The path is not put on the clipboard, which would need an
-  Office forms object. A checkout without the launcher, an older
+- **Clipboard and message.** The full path of the launcher
+  `desktop\preview\Start-Desktop-Preview.cmd`, without quotes, is put on the
+  clipboard the way Excel copies a cell: cell `G1` of the hidden `Lists` sheet
+  holds it as text and is copied. A message box gives the path and says to paste
+  it in the File Explorer address bar or in Run (Windows+R) and press Enter,
+  before working in Excel again, since Esc or an edit there empties the
+  clipboard (owner, 2026-11-30). No form, COM object or Windows API is used. A checkout without the launcher, an older
   one, is told to update.
 - **Launcher.** It finds the checkout from its own folder, runs
   `.venv\Scripts\python.exe` on the script with `--check` (exit code 0 ready,

@@ -99,11 +99,11 @@ Use only the categories needed by a release.
 
 - Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
   K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
-  the workbook, the folders above the workbook, or a folder picker) and shows how to start the
+  the workbook, the folders above the workbook, or a folder picker) and helps start the
   PySide6 mock-up of the v1.7.0 desktop application, `desktop/preview/ksaccr_desktop_preview.py`
   (from the design branch of #694): the launcher `desktop\preview\Start-Desktop-Preview.cmd` to
-  open: its full path, without quotes and selected for Ctrl+C, to paste in the File Explorer
-  address bar or in Run (Windows+R). The workbook starts no program,
+  open: its full path is copied to the clipboard, as Excel copies a cell, and a message says to
+  paste it in the File Explorer address bar or in Run (Windows+R). The group is the last of the tab. The workbook starts no program,
   since managed endpoints block Office macros that do (owner, 2026-11-30). The launcher runs the
   script's new `--check` with the checkout's `.venv` (exit 0 ready, 2 PySide6 missing, 3 demo data
   missing), says what to install when something is missing, and otherwise starts the preview with

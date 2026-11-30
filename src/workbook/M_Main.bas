@@ -209,6 +209,10 @@ Attribute VB_Name = "M_Main"
         Private Const DESKTOP_HOME_VARIABLE As String = "KSACCR_HOME"                                   'Environment variable
         Private Const DESKTOP_CHECKOUT_NAME As String = "ksDesktopCheckout"                             'Hidden workbook name
         Private Const DESKTOP_FOLDER_PICKER As Long = 4                                                 'msoFileDialogFolderPicker
+    'The cell of the hidden Lists sheet that holds the launcher's path while
+    'Excel copies it to the clipboard, outside the country table.
+        Private Const DESKTOP_CLIP_SHEET    As String = "Lists"                                         'Hidden sheet
+        Private Const DESKTOP_CLIP_CELL     As String = "G1"                                            'Outside the table
 
     'A CSV check's message. A message box shows 1,024 characters at most,
     'so the message is kept shorter and lists fewer findings when it must.
@@ -7620,22 +7624,22 @@ Public Sub OpenDesktopPreview()
 '     picker and messages cannot be shown
 '   - Finds the checkout (DesktopCheckout); stops when the user cancels
 '   - Says so when the checkout has no launcher, an older checkout
-'   - Otherwise shows a short prompt, which the dialog shows whole, and the
-'     launcher's full path, without quotes, selected in its text box, so
-'     that Ctrl+C copies it, to paste in File Explorer's address bar or in
-'     Run (owner, 2026-11-30)
+'   - Otherwise copies the launcher's full path to the clipboard, from a
+'     cell of the hidden Lists sheet, and says so in a message box, with
+'     where to paste it: File Explorer's address bar or Run (owner,
+'     2026-11-30)
 '
 ' ERROR POLICY
 '   An error is reported in a message box, never raised: the macro runs
 '   from the Ribbon. Nothing is written to the sheets
 '
 ' DEPENDENCIES
-'   DesktopCheckout, FileExists, Notify
+'   DesktopCheckout, FileExists, Notify, ProtectSheet; the Lists sheet
 '
 ' NOTES
-'   The workbook starts no process and creates no COM object here: the
-'   path is offered in VBA's own InputBox, not put on the clipboard,
-'   which would need an Office forms object. The launcher checks the
+'   The workbook starts no process, creates no COM object and calls no
+'   Windows API here: Excel's own Copy of a cell puts the path on the
+'   clipboard, which Esc or an edit in Excel empties. The launcher checks the
 '   Python environment, PySide6 and the demo data and says what is
 '   missing; SECURITY.md describes it
 '
@@ -7650,8 +7654,7 @@ Public Sub OpenDesktopPreview()
 
     Dim Checkout            As String    'Folder of the repository checkout
     Dim Launcher            As String    'The launcher's full path
-    Dim Command             As String    'The launcher's path, to copy
-    Dim Prompt              As String    'What the dialog says
+    Dim Holder              As Range     'The cell that Excel copies
     Dim ErrorNumber         As Long      'Error number captured in the handler
     Dim ErrorDescription    As String    'Error text captured in the handler
 
@@ -7690,14 +7693,19 @@ Public Sub OpenDesktopPreview()
 '------------------------------------------------------------------------------
 ' SAY HOW TO START IT
 '------------------------------------------------------------------------------
-    'A short prompt that the dialog shows whole, and the launcher's path, without
-    'quotes, in its text box: selected, so that Ctrl+C copies it
-        Command = Launcher
-        Prompt = "Excel does not start programs." & vbLf & vbLf & _
-            "1. Press Ctrl+C to copy the launcher's path below." & vbLf & _
-            "2. Paste it in the File Explorer address bar, or in Run (Windows+R)." & vbLf & _
-            "3. Press Enter: the launcher checks Python and PySide6 and opens the preview."
-        VBA.InputBox Prompt, MSG_TITLE & " - Desktop preview", Command
+    'Copy the launcher's path to the clipboard as Excel copies a cell: a cell
+    'of the hidden Lists sheet holds it as text, and Copy puts it there
+        Set Holder = ThisWorkbook.Worksheets(DESKTOP_CLIP_SHEET).Range(DESKTOP_CLIP_CELL)
+        ProtectSheet Holder.Worksheet
+        Holder.NumberFormat = "@"
+        Holder.Value2 = Launcher
+        Holder.Copy
+    'Say that the path is on the clipboard and where to paste it
+        MsgBox "The path of the launcher is on the clipboard:" & vbLf & vbLf & Launcher & vbLf & vbLf & _
+            "Paste it in the File Explorer address bar (or in Run, Windows+R) and press Enter: the " & _
+            "launcher checks Python and PySide6 and opens the preview." & vbLf & vbLf & _
+            "Paste it before you work in Excel again: Esc or an edit there empties the clipboard. " & _
+            "Excel does not start programs itself.", vbInformation, MSG_TITLE & " - Desktop preview"
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE

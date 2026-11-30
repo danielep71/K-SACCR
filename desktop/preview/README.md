@@ -45,9 +45,11 @@ missing and 3 when the demo data is.
 
 ## From the workbook
 
-**Desktop preview** on the K-SACCR tab of the Ribbon (#861) shows where the
-launcher's full path, without quotes and selected, so that Ctrl+C copies it to
-paste in the File Explorer address bar or in Run (Windows+R).
+**Desktop preview**, the last group of the K-SACCR tab of the Ribbon (#861),
+copies the launcher's full path to the clipboard and says to paste it in the
+File Explorer address bar or in Run (Windows+R) and press Enter. Excel copies
+it as it copies a cell, from a cell of its hidden `Lists` sheet, so pressing
+Esc or editing a cell in Excel before pasting empties the clipboard.
 The workbook starts no program: managed endpoints block Office macros that
 start one. It finds the checkout, the folder that holds
 `desktop\preview\ksaccr_desktop_preview.py`, in this order:

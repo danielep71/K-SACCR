@@ -175,7 +175,10 @@ class WorkbookTests(unittest.TestCase):
         assert body is not None
         code = "\n".join(line for line in body.group(0).splitlines() if not line.lstrip().startswith("'"))
         self.assertNotIn("CreateObject", code)
-        self.assertIn("VBA.InputBox", code)
+        self.assertNotIn("Declare", code)
+        # The path reaches the clipboard as Excel copies a cell of the hidden Lists sheet (owner, 2026-11-30).
+        self.assertIn("Holder.Copy", code)
+        self.assertIn("DESKTOP_CLIP_SHEET", code)
 
 
 if __name__ == "__main__":

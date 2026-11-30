@@ -118,13 +118,6 @@
                   onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 
-        <group id="ksGrpDesktop" label="Desktop">
-          <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
-                  screentip="Start the desktop preview"
-                  supertip="Show how to start the Python desktop preview (#861), a mock-up of the v1.7.0 application on the five CRE99 examples: the launcher to double-click in the repository checkout and its command. Excel starts no program."
-                  onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
-        </group>
-
         <group id="ksGrpStatus" label="Status">
           <labelControl id="ksStatusResults" getLabel="RibbonGetLabel"
                         screentip="Results status"
@@ -179,6 +172,13 @@
                         supertip="Show or hide the bar of sheet links on the left of every sheet, for this session. The workbook is always saved with the bar shown."
                         getPressed="RibbonGetPressed" onAction="RibbonToggle"
                         getEnabled="RibbonGetEnabled"/>
+        </group>
+
+        <group id="ksGrpDesktop" label="Desktop">
+          <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
+                  screentip="Start the desktop preview"
+                  supertip="Copy the path of the Python desktop preview's launcher (#861) to the clipboard, to paste in File Explorer: a mock-up of the v1.7.0 application on the five CRE99 examples. Excel starts no program."
+                  onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 
       </tab>
