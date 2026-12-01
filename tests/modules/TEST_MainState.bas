@@ -1703,10 +1703,14 @@ Private Sub CaseYearConvention()
 '   TABLE, empty, the maturity of the first trade is its calendar days over
 '   365; with a year of 250 days and the calendar TARGET it is the business
 '   days after the reporting date, as SACCR_BusinessDays counts them, over
-'   250; the day count does not change the class of the run.
+'   250; with WEEKENDS it is the weekdays alone over 250, more than on
+'   TARGET; with NONE and 365 it is the calendar days again (#884); with
+'   ACTUAL it is ACT/ACT ISDA on NONE, each calendar year over 365 or 366,
+'   and on WEEKENDS each year's weekdays over those of the whole year
+'   (#885); the day count does not change the class of the run.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-01
 '==============================================================================
 '
 
@@ -1722,6 +1726,12 @@ Private Sub CaseYearConvention()
     Dim CalendarM   As Double    'M in calendar days over 365
     Dim BusinessM   As Double    'M in business days over 250
     Dim BusinessDays As Variant  'The count of the function
+    Dim WeekdayM    As Double    'M in weekdays over 250 (#884)
+    Dim FirstYear   As Long      'Year of the reporting date (#885)
+    Dim LastYear    As Long      'Year of the maturity
+    Dim NextJan     As Double    '1 January after the reporting date
+    Dim LastJan     As Double    '1 January of the year of the maturity
+    Dim Expected    As Double    'M on ACTUAL, derived here
 
         On Error GoTo Unexpected
         TEST_Kit.BeginCase "params.day-count"
@@ -1761,6 +1771,50 @@ Private Sub CaseYearConvention()
         TEST_Kit.Check Abs(BusinessM - CDbl(BusinessDays) / 250#) < 0.000000000001, _
                        "M on 250 days and TARGET is not the business days over 250: " & CStr(BusinessM)
         TEST_Kit.Check Abs(BusinessM - CalendarM) > 0.000000001, "M is the same on both conventions: " & CStr(BusinessM)
+
+        NamedCell(PRM_CALENDAR).Value = "WEEKENDS"
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check InStr(1, Result, "calendar=WEEKENDS", vbBinaryCompare) > 0, "the run does not record WEEKENDS: " & Result
+        WeekdayM = CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2)
+        BusinessDays = SACCR_BusinessDays(AsOf, Maturity, , False)
+        TEST_Kit.Check Not IsError(BusinessDays), "SACCR_BusinessDays without TARGET: " & CStr(BusinessDays)
+        TEST_Kit.Check Abs(WeekdayM - CDbl(BusinessDays) / 250#) < 0.000000000001, _
+                       "M on 250 days and WEEKENDS is not the weekdays over 250: " & CStr(WeekdayM)
+        TEST_Kit.Check WeekdayM > BusinessM, "M on WEEKENDS is not above M on TARGET: " & CStr(WeekdayM)
+
+        NamedCell(PRM_DAYCOUNT).Value = 365
+        NamedCell(PRM_CALENDAR).Value = "NONE"
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check InStr(1, Result, "holiday_table=unused", vbBinaryCompare) > 0, "NONE reads the table: " & Result
+        TEST_Kit.Check Abs(CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2) - CalendarM) < 0.000000000001, _
+                       "M on 365 days and NONE is not the calendar days over 365: " & _
+                       CStr(TableCell(TradeSheet, FirstRow, TC_M).Value2)
+
+    'ACTUAL (#885): the years split on 1 January, as ACT/ACT ISDA, the whole
+    'years between counting 1 each
+        FirstYear = Year(AsOf)
+        LastYear = Year(Maturity)
+        NextJan = CDbl(DateSerial(FirstYear + 1, 1, 1))
+        LastJan = CDbl(DateSerial(LastYear, 1, 1))
+        NamedCell(PRM_DAYCOUNT).Value = "ACTUAL"
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check InStr(1, Result, "year_convention=ACTUAL", vbBinaryCompare) > 0, "the run does not record ACTUAL: " & Result
+        TEST_Kit.Check LastYear > FirstYear, "the first trade matures in the year of the reporting date: " & CStr(Maturity)
+        Expected = (NextJan - AsOf) / (NextJan - CDbl(DateSerial(FirstYear, 1, 1))) + (LastYear - FirstYear - 1) + _
+                   (Maturity - LastJan) / (CDbl(DateSerial(LastYear + 1, 1, 1)) - LastJan)
+        TEST_Kit.Check Abs(CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2) - Expected) < 0.000000000001, _
+                       "M on ACTUAL and NONE is not ACT/ACT ISDA: " & CStr(TableCell(TradeSheet, FirstRow, TC_M).Value2) & _
+                       " for " & CStr(Expected)
+
+        NamedCell(PRM_CALENDAR).Value = "WEEKENDS"
+        Result = M_Main.RunSACCR_Silent()
+        Expected = SACCR_BusinessDays(AsOf, NextJan, , False) / _
+                   SACCR_BusinessDays(CDbl(DateSerial(FirstYear, 1, 1)), NextJan, , False) + (LastYear - FirstYear - 1) + _
+                   SACCR_BusinessDays(LastJan, Maturity, , False) / _
+                   SACCR_BusinessDays(LastJan, CDbl(DateSerial(LastYear + 1, 1, 1)), , False)
+        TEST_Kit.Check Abs(CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2) - Expected) < 0.000000000001, _
+                       "M on ACTUAL and WEEKENDS is not each year's weekdays over its own: " & _
+                       CStr(TableCell(TradeSheet, FirstRow, TC_M).Value2) & " for " & CStr(Expected)
         PutParamsBack
         Exit Sub
 

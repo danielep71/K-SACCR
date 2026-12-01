@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 202               'Cases in a complete run
-        Private Const CHECKS      As Long = 374               'Checks in a complete run
+        Private Const CASES       As Long = 208               'Cases in a complete run
+        Private Const CHECKS      As Long = 381               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -150,6 +150,7 @@ Public Sub RunInputValidationTests()
 ' DECLARE
 '------------------------------------------------------------------------------
     Dim PatchedRow    As Long       'Params or Trades row a case patches
+    Dim UsdRate       As Variant    'The rate of USD on Params, read before a row becomes USD (#887)
     Dim i             As Long       'Trade number in the large netting set
     Dim TextFields    As Variant    'Trades column and field name, in pairs
     Dim f             As Long       'Index of a column in TextFields
@@ -442,6 +443,12 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 361#
         ExpectStop DIAG_PRM_DAYCOUNT
 
+    'ACTUAL, the ACT/ACT ISDA convention, is a denominator too (#885).
+        StartCase "params-day-count-actual-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), "ACTUAL"
+        ExpectStatus "VALID"
+
         StartCase "params-day-count-numerator", "N"
         AddSwap "T1"
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYNUM), ParamsValueCol(), "30/360"
@@ -516,6 +523,48 @@ Public Sub RunInputValidationTests()
         ExpectStatus "INCOMPLETE: 1 of 1 trade(s) rejected"
         TEST_CaseRunner.ExpectChecksCode "expired", SEV_ERROR, DIAG_TR_EXPIRED, "illustrative"
 
+    'NONE and WEEKENDS read no table (#884): an entry that is not a date
+    'does not stop the run; WEEKENDS+TABLE reads it and stops.
+        StartCase "params-none-ignores-the-table", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "NONE"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), "soon"
+        ExpectStatus "VALID"
+
+        StartCase "params-weekends-ignores-the-table", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 250#
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), "soon"
+        ExpectStatus "VALID"
+
+        StartCase "params-weekends-table-holiday-not-a-date", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS+TABLE"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), "soon"
+        ExpectStop DIAG_PRM_HOLIDAY
+
+    'WEEKENDS counts the weekend as TARGET does: Saturday 3 and Sunday 4
+    'October 2026 are both two business days after the reporting date.
+        StartCase "weekends-start-end-same-business-days", "N"
+        AddSwapTo "T1", "2026-10-04"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 250#
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 1, TR_START, DateSerial(2026, 10, 3)
+        ExpectStatus "VALID"
+
+    'With 1 and 2 October 2026 in the table, an option expiring on Saturday 3
+    'October has no business day left on WEEKENDS+TABLE either.
+        StartCase "weekends-table-option-no-business-day-left", "N"
+        AddEquityCall "T1", "Long", "100", "30"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 250#
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS+TABLE"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), 46296#
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 2, NamedTableCol(NM_HOLIDAY_TABLE), 46297#
+        TEST_CaseRunner.SetInputCell SH_TRADES, 1, TR_EXPIRY, DateSerial(2026, 10, 3)
+        ExpectStatus "INCOMPLETE: 1 of 1 trade(s) rejected"
+        TEST_CaseRunner.ExpectChecksCode "expired", SEV_ERROR, DIAG_TR_EXPIRED, "illustrative"
+
         StartCase "factor-table-negative-factor", "N"
         AddSwap "T1"
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow("EQ_INDEX"), TableCol(NM_SF_TABLE, 4), -0.2
@@ -556,12 +605,14 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 1), "USD"
         ExpectStop DIAG_FX_DUP
 
+    'USD's rate is read before CHF becomes USD: the table is in order of the
+    'code (#887), so CHF comes first and would then be found as USD.
         StartCase "fx-table-duplicate-same-rate", "N"
         AddSwap "T1"
         PatchedRow = ParamsRow("CHF")
+        UsdRate = ParamsValue("USD", TableCol(NM_FX_TABLE, 3))
         TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 1), "USD"
-        TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 3), _
-                                  ParamsValue("USD", TableCol(NM_FX_TABLE, 3))
+        TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 3), UsdRate
         ExpectStatus "VALID"
 
     'Gaps: a table ends at its first blank key, so a row below a blank row,

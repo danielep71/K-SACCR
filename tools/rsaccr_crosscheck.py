@@ -66,7 +66,7 @@ class Basis:
     of the conventional year. The default, 365 days on the calendar TABLE with no table, is calendar days
     over 365."""
 
-    year_days: float = 365.0
+    year_days: float | str = 365.0
     calendar: str = bc.CALENDAR_TABLE
 
 
@@ -80,8 +80,12 @@ def time_basis(parameters: dict[str, Any]) -> Basis:
     calendar = parameters.get("Calendar", bc.CALENDAR_TABLE)
     if numerator != "ACTUAL":
         raise Unsupported(f"day-count numerator {numerator!r} is not ACTUAL")
+    if year_days == bc.YEAR_ACTUAL:
+        if calendar not in bc.CALENDARS:
+            raise Unsupported(f"calendar {calendar!r} is not one of {bc.CALENDARS}")
+        return Basis(bc.YEAR_ACTUAL, calendar)
     if isinstance(year_days, bool) or year_days not in bc.YEAR_BASES:
-        raise Unsupported(f"day-count convention {year_days!r} is not one of {bc.YEAR_BASES}")
+        raise Unsupported(f"day-count convention {year_days!r} is not one of {bc.YEAR_BASES} or {bc.YEAR_ACTUAL}")
     if calendar not in bc.CALENDARS:
         raise Unsupported(f"calendar {calendar!r} is not one of {bc.CALENDARS}")
     return Basis(float(year_days), calendar)
@@ -91,14 +95,17 @@ def years(date: str | None, valuation: dt.date, basis: float | Basis) -> float |
     """Years from the valuation date as the engine computes them: the ACTUAL days after the valuation date on
     the calendar over the days of the year; a date that is not after the valuation date takes the calendar-day
     measure whatever the calendar. A number is a basis of that many days on calendar days.
-    A fixture holds no table of closing days, so TABLE and TARGET+TABLE read an empty one."""
+    A fixture holds no table of closing days, so TABLE, TARGET+TABLE and WEEKENDS+TABLE read an empty one."""
     if date is None:
         return None
     when = dt.date.fromisoformat(date)
     if isinstance(basis, Basis):
         if when > valuation:
             return bc.years_between(valuation, when, basis.year_days, basis.calendar)
-        basis = basis.year_days
+        if basis.year_days == bc.YEAR_ACTUAL:
+            # Calendar days over 365 or 366, backwards, as CORE_Engine.ActualYearsTo (#885).
+            return bc.year_fraction(valuation, when, bc.CALENDAR_NONE)
+        basis = float(basis.year_days)
     return (when - valuation).days / basis
 
 

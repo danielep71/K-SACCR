@@ -355,7 +355,7 @@ def number(text: str) -> float | None:
 
 def expected_holiday_table(calendar: str) -> str:
     """The evidence's holiday_table for a portfolio, which has no table: unused by TARGET, else empty."""
-    return "unused" if calendar == bc.CALENDAR_TARGET else "empty"
+    return "empty" if calendar in bc.CALENDARS_WITH_TABLE else "unused"
 
 
 def check_run(run: dict[str, str], portfolio: dict[str, Any]) -> None:

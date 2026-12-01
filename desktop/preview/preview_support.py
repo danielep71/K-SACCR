@@ -9,7 +9,9 @@ folder, since the preview runs without a console.
 from __future__ import annotations
 
 import copy
+import csv
 import importlib
+import io
 import json
 import os
 import sys
@@ -39,15 +41,30 @@ FX_SOURCES = ("Closing price", "ECB reference rate")
 THEMES = ("Light", "Dark", "Follow Windows")
 AMOUNT_UNITS = ("Units", "Thousands", "Millions")
 OVERRIDABLE_FACTORS = ("factor", "correlation", "option_volatility")
-# The Bank holidays choices of Run Settings (#877): neutral names on the page, the workbook's codes of
-# Params Calendar (#721) in the saved settings. The named calendar is chosen beside the table of
-# closing days; TARGET is the only one for now.
-BANK_HOLIDAYS = {"TARGET": "CALENDAR", "TARGET+TABLE": "CALENDAR+TABLE", "TABLE": "TABLE"}
-CALENDARS = ("TARGET",)
+# The Bank holidays choices of Run Settings (#877, #884): which closing days count, under neutral names.
+# With the named calendar chosen beside the table of closing days they make the workbook's code of Params
+# Calendar (#721), which the saved settings hold: NONE, TABLE, TARGET, TARGET+TABLE, WEEKENDS or
+# WEEKENDS+TABLE (calendar_code, split_calendar_code).
+NO_HOLIDAYS = "NO HOLIDAYS"
+BANK_HOLIDAYS = (NO_HOLIDAYS, "TABLE", "CALENDAR", "CALENDAR+TABLE")
+# The Bank holidays choices that read the table of closing days, and those that read the named calendar.
+READS_TABLE = frozenset({"TABLE", "CALENDAR+TABLE"})
+READS_CALENDAR = frozenset({"CALENDAR", "CALENDAR+TABLE"})
+# The named calendars: TARGET, the EUR payment system's, and WEEKENDS, which closes on Saturday and Sunday
+# only (#884).
+WEEKENDS = "WEEKENDS"
+CALENDARS = ("TARGET", WEEKENDS)
 CALENDAR_YEARS = 50
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 # The Python reference of the workbook's TARGET rule (#721), which the preview reads, not repeats.
 CALENDAR_MODULE = Path("tools") / "business_calendar.py"
+# The CSV file of the table of closing days (#882), in the repository's convention (docs/csv/CSV_CONTRACT.md):
+# `;` between fields, UTF-8 (written with a byte-order mark, so that Excel opens it), one header line.
+CLOSING_DAYS_HEADER = ("date", "description")
+CLOSING_DAYS_MAX_BYTES = 1_000_000
+CLOSING_DAYS_MAX_PROBLEMS = 10
+# Text that starts like a formula is refused, as the CSV contract does (CSV-FORMULA).
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 def demo_files(root: Path) -> list[Path]:
@@ -352,15 +369,56 @@ def _target_names(module: ModuleType, year: int) -> dict[date, str]:
             date(year, 12, 31): "New Year's Eve"}
 
 
+def calendar_code(bank_holidays: str, calendar: str) -> str:
+    """The workbook's code of Params Calendar for a Bank holidays choice and a named calendar (#884):
+    NO HOLIDAYS is NONE and TABLE is TABLE, whatever the calendar; CALENDAR is the calendar's name and
+    CALENDAR+TABLE its name with +TABLE."""
+    if bank_holidays not in BANK_HOLIDAYS or calendar not in CALENDARS:
+        raise ValueError(f"unknown bank holidays {bank_holidays!r} or calendar {calendar!r}")
+    if bank_holidays == NO_HOLIDAYS:
+        return "NONE"
+    if bank_holidays == "TABLE":
+        return "TABLE"
+    return calendar + ("+TABLE" if bank_holidays == "CALENDAR+TABLE" else "")
+
+
+def split_calendar_code(code: str) -> tuple[str, str]:
+    """The Bank holidays choice and the named calendar of a code of Params Calendar (#884); TARGET is the
+    calendar of a code that names none (NONE, TABLE)."""
+    if code == "NONE":
+        return NO_HOLIDAYS, CALENDARS[0]
+    if code == "TABLE":
+        return "TABLE", CALENDARS[0]
+    calendar, plus, table = code.partition("+")
+    if calendar not in CALENDARS or (plus and table != "TABLE"):
+        raise ValueError(f"unknown calendar code {code!r}")
+    return ("CALENDAR+TABLE" if plus else "CALENDAR"), calendar
+
+
+def calendar_span(start: str, years: int = CALENDAR_YEARS) -> tuple[date, date]:
+    """The first and last day of the Calendar panel: the reporting date and the same day years later."""
+    first = date.fromisoformat(start)
+    return first, first.replace(year=first.year + years, day=min(first.day, 28) if first.month == 2 else first.day)
+
+
+def weekend_days(start: str, years: int = CALENDAR_YEARS) -> int:
+    """The Saturdays and Sundays from the reporting date to the same day years later (#884)."""
+    first, last = calendar_span(start, years)
+    module = business_calendar()
+    return (last - first).days + 1 - (module.weekdays_through(last) - module.weekdays_through(first - timedelta(1)))
+
+
 def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YEARS) -> list[dict[str, Any]]:
     """The closing days of a named calendar from the reporting date start (yyyy-mm-dd) to the same day
     years later (#877): date, name, weekday and whether it falls on a weekend, by the rule of
-    tools/business_calendar.py. Years before the calendar opened give no day."""
+    tools/business_calendar.py. Years before the calendar opened give no day. WEEKENDS has no holiday to
+    list: its days are every Saturday and Sunday (weekend_days, #884)."""
     if calendar not in CALENDARS:
         raise ValueError(f"unknown calendar {calendar!r}")
+    if calendar == WEEKENDS:
+        return []
     module = business_calendar()
-    first = date.fromisoformat(start)
-    last = first.replace(year=first.year + years, day=min(first.day, 28) if first.month == 2 else first.day)
+    first, last = calendar_span(start, years)
     days: list[dict[str, Any]] = []
     for year in range(first.year, last.year + 1):
         try:
@@ -376,13 +434,44 @@ def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YE
 
 
 def calendar_closes(day: str, calendar: str = "TARGET") -> bool:
-    """Whether the named calendar closes a day (yyyy-mm-dd); False for a date it does not cover."""
+    """Whether the named calendar closes a day (yyyy-mm-dd); False for a date it does not cover. WEEKENDS
+    closes every Saturday and Sunday (#884)."""
     module = business_calendar()
     try:
         moment = date.fromisoformat(day)
+        if calendar == WEEKENDS:
+            return moment.weekday() >= 5
         return moment in module.target_holidays(moment.year)
     except (ValueError, module.CalendarError):
         return False
+
+
+def fx_pair(reporting: str, code: str) -> str:
+    """The pair label of a row of the FX table (#887): the reporting currency over the row's code, as
+    column F of Params shows it (EUR/USD); blank for a row with no code."""
+    code = code.strip().upper()
+    return f"{reporting}/{code}" if code else ""
+
+
+def year_convention_note(choice: str, description: str) -> str:
+    """The note under Days of the year (#885): with ACTUAL it names the convention, ACT/ACT ISDA, as the note
+    beside YearConvention on Params does; otherwise the template's description."""
+    if choice.strip().upper() == "ACTUAL":
+        return ("ACT/ACT ISDA convention: each calendar year by its own days, counted on the bank holidays "
+                "(365 or 366 with NO HOLIDAYS or an empty TABLE)")
+    return description
+
+
+def fx_code(pair: str) -> str:
+    """The currency code of a pair typed on the FX Rates page (#887): the part after the slash (EUR/USD gives
+    USD), or the whole text when there is none, in upper case; blank for a blank pair."""
+    return pair.rsplit("/", 1)[-1].strip().upper()
+
+
+def fx_rate_header(source: str) -> str:
+    """The name of the rate column of the FX Rates page (#887, owner 2026-12-01): Fixing for the ECB reference
+    rates, Closing for closing prices."""
+    return "Fixing" if source == "ECB reference rate" else "Closing"
 
 
 def merge_closing_days(table: list[dict[str, str]], extra: list[dict[str, Any]]) -> list[dict[str, str]]:
@@ -391,3 +480,88 @@ def merge_closing_days(table: list[dict[str, str]], extra: list[dict[str, Any]])
     merged = {day["date"]: day["description"] for day in extra}
     merged.update({day["date"]: day["description"] for day in table})
     return [{"date": key, "description": merged[key]} for key in sorted(merged)]
+
+
+def closing_days_csv(days: list[dict[str, str]]) -> bytes:
+    """The table of closing days as a CSV file (#882): a byte-order mark, the header, one line per day in
+    date order.
+
+    Raises ValueError when the days are not valid (see ``clean_closing_days``) or a description starts like
+    a formula, so that the file always imports back.
+    """
+    # The description as the import reads it, spaces around it removed (Codex on #883): the check and the
+    # file see the same text, so a file written here always imports back.
+    clean = [{"date": day["date"], "description": day["description"].strip()} for day in clean_closing_days(days)]
+    formulas = [day["date"] for day in clean if day["description"].startswith(FORMULA_START)]
+    if formulas:
+        raise ValueError("the description of " + ", ".join(formulas) + " starts like a formula "
+                         "(=, +, -, @): change it before exporting")
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(CLOSING_DAYS_HEADER)
+    writer.writerows([day["date"], day["description"]] for day in clean)
+    return ("\ufeff" + buffer.getvalue()).encode("utf-8")
+
+
+def _closing_day_problem(row: list[str], line: int, seen: dict[str, int]) -> str | None:
+    """Why a line of a closing-days CSV file is refused (#882), or None when it is a closing day."""
+    if len(row) != len(CLOSING_DAYS_HEADER):
+        return f"line {line}: 2 fields expected, {len(row)} found"
+    day, description = row[0].strip(), row[1].strip()
+    if not _iso(day):
+        return f"line {line}: {day!r} is not a yyyy-mm-dd date"
+    if day in seen:
+        return f"line {line}: {day} appears twice (first on line {seen[day]})"
+    if description.startswith(FORMULA_START):
+        return f"line {line}: the description starts like a formula"
+    return None
+
+
+def read_closing_days_csv(data: bytes) -> list[dict[str, str]]:
+    """The closing days of a CSV file (#882), sorted by date; the whole file or nothing.
+
+    Raises ValueError, with the line of each problem (the first ten), when the file is too large, not
+    UTF-8, holds a NUL character, has another header or delimiter, a line with another number of fields,
+    a date that is not ``yyyy-mm-dd``, a date twice, or text that starts like a formula. Empty lines are
+    ignored.
+    """
+    if len(data) > CLOSING_DAYS_MAX_BYTES:
+        raise ValueError(f"the file is larger than {CLOSING_DAYS_MAX_BYTES:,} bytes")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError("the file is not UTF-8 text") from None
+    if "\x00" in text:
+        raise ValueError("the file contains a NUL character")
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=";", strict=True)
+    problems: list[str] = []
+    header: list[str] | None = None
+    seen: dict[str, int] = {}
+    days: list[dict[str, str]] = []
+    try:
+        for row in reader:
+            line = reader.line_num
+            if not any(field.strip() for field in row):
+                continue
+            if header is None:
+                header = [field.strip().lower() for field in row]
+                if len(header) == 1 and ("," in header[0] or "\t" in header[0]):
+                    raise ValueError(f"line {line}: the fields are not separated by ';'")
+                if tuple(header) != CLOSING_DAYS_HEADER:
+                    raise ValueError(f"line {line}: the header is not 'date;description'")
+                continue
+            problem = _closing_day_problem(row, line, seen)
+            if problem:
+                problems.append(problem)
+            else:
+                seen[row[0].strip()] = line
+                days.append({"date": row[0].strip(), "description": row[1].strip()})
+    except csv.Error as error:
+        raise ValueError(f"line {reader.line_num}: {error}") from None
+    if header is None:
+        raise ValueError("the file is empty: no 'date;description' header")
+    if problems:
+        more = len(problems) - CLOSING_DAYS_MAX_PROBLEMS
+        shown = problems[:CLOSING_DAYS_MAX_PROBLEMS] + ([f"... and {more} more"] if more > 0 else [])
+        raise ValueError("\n".join(shown))
+    return sorted(days, key=lambda entry: entry["date"])

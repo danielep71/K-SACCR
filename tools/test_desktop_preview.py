@@ -9,7 +9,9 @@ launcher.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -170,12 +172,185 @@ class CalendarTests(unittest.TestCase):
                           "2027-05-01"])
         self.assertEqual(merged[1]["description"], "Our Christmas")
 
-    def test_bank_holidays_show_neutral_names_for_the_workbooks_codes(self) -> None:
+    def test_bank_holidays_and_the_calendar_make_each_code_of_the_workbook(self) -> None:
+        # Four neutral choices and two named calendars give the six codes of Params Calendar (#884).
         params = json.loads((ROOT / support.PARAMS_FILE).read_text(encoding="utf-8"))
         calendar = next(item for item in params["run_settings"] if item["code"] == "Calendar")
-        self.assertEqual(set(support.BANK_HOLIDAYS), set(calendar["choices"]))
-        self.assertEqual(support.BANK_HOLIDAYS["TARGET+TABLE"], "CALENDAR+TABLE")
-        self.assertNotIn("TARGET", "".join(support.BANK_HOLIDAYS.values()))
+        made = {support.calendar_code(chosen, name) for chosen in support.BANK_HOLIDAYS for name in support.CALENDARS}
+        self.assertEqual(made, set(calendar["choices"]))
+        self.assertEqual(made, {"NONE", "TABLE", "TARGET", "TARGET+TABLE", "WEEKENDS", "WEEKENDS+TABLE"})
+        for code in made:
+            self.assertEqual(support.calendar_code(*support.split_calendar_code(code)), code)
+        self.assertEqual(support.split_calendar_code("WEEKENDS+TABLE"), ("CALENDAR+TABLE", "WEEKENDS"))
+        self.assertEqual(support.split_calendar_code("NONE"), ("NO HOLIDAYS", "TARGET"))
+        self.assertNotIn("TARGET", "".join(support.BANK_HOLIDAYS))
+        for bad in ("NATIONAL", "WEEKENDS+X", "TARGET+"):
+            with self.subTest(code=bad), self.assertRaises(ValueError):
+                support.split_calendar_code(bad)
+
+    def test_weekends_closes_saturday_and_sunday_and_lists_no_holiday(self) -> None:
+        self.assertEqual(support.calendar_days("2026-09-30", support.WEEKENDS), [])
+        self.assertTrue(support.calendar_closes("2026-10-03", support.WEEKENDS))
+        self.assertFalse(support.calendar_closes("2026-12-25", support.WEEKENDS))
+        self.assertEqual(support.weekend_days("2026-09-30", years=1), 104)  # 2026-09-30 to 2027-09-30
+        first, last = support.calendar_span("2026-09-30")
+        self.assertEqual(support.weekend_days("2026-09-30"),
+                         sum(1 for n in range((last - first).days + 1) if (first.toordinal() + n) % 7 in (0, 6)))
+
+
+class ClosingDaysCsvTests(unittest.TestCase):
+    """Export and import of the table of closing days (#882), in the repository's CSV convention."""
+
+    DAYS = [{"date": "2026-12-25", "description": 'Christmas; "Day"'}, {"date": "2026-01-01", "description": ""}]
+
+    def read(self, text: str) -> list[dict[str, str]]:
+        days: list[dict[str, str]] = support.read_closing_days_csv(text.encode("utf-8"))
+        return days
+
+    def refused(self, data: str | bytes) -> str:
+        with self.assertRaises(ValueError) as caught:
+            support.read_closing_days_csv(data.encode("utf-8") if isinstance(data, str) else data)
+        return str(caught.exception)
+
+    def test_an_exported_file_imports_back_to_the_same_days(self) -> None:
+        data = support.closing_days_csv(self.DAYS)
+        self.assertTrue(data.startswith(b"\xef\xbb\xbfdate;description\r\n2026-01-01;\r\n"))
+        self.assertEqual(support.read_closing_days_csv(data), sorted(self.DAYS, key=lambda day: day["date"]))
+
+    def test_a_file_without_a_byte_order_mark_with_empty_lines_and_a_title_case_header_is_read(self) -> None:
+        self.assertEqual(self.read("Date;Description\n\n2027-03-26; Good Friday \n2026-12-25;Christmas\n"),
+                         [{"date": "2026-12-25", "description": "Christmas"},
+                          {"date": "2027-03-26", "description": "Good Friday"}])
+        self.assertEqual(self.read("date;description\n"), [])
+
+    def test_every_bad_line_is_named_and_nothing_is_imported(self) -> None:
+        message = self.refused("date;description\n2026-1-1;x\n2026-12-25;a\n2026-12-25;b;c\n2026-12-25;b\n"
+                               "2026-12-26;=1+1\n")
+        self.assertEqual(message.splitlines(), [
+            "line 2: '2026-1-1' is not a yyyy-mm-dd date", "line 4: 2 fields expected, 3 found",
+            "line 5: 2026-12-25 appears twice (first on line 3)", "line 6: the description starts like a formula"])
+
+    def test_a_file_that_cannot_be_read_as_closing_days_is_refused(self) -> None:
+        self.assertIn("empty", self.refused(""))
+        self.assertIn("not separated by ';'", self.refused("date,description\n2026-12-25,x\n"))
+        self.assertIn("header", self.refused("day;name\n2026-12-25;x\n"))
+        self.assertIn("UTF-8", self.refused(b"date;description\n2026-12-25;\xe8\n"))
+        self.assertIn("NUL", self.refused("date;description\n2026-12-25;a\x00\n"))
+        self.assertIn("line 2", self.refused('date;description\n2026-12-25;"open\n'))
+        self.assertIn("larger", self.refused(b"x" * (support.CLOSING_DAYS_MAX_BYTES + 1)))
+
+    def test_only_the_first_ten_problems_are_listed(self) -> None:
+        lines = "".join(f"2026-13-{day:02d};x\n" for day in range(1, 16))
+        message = self.refused("date;description\n" + lines)
+        self.assertEqual(len(message.splitlines()), support.CLOSING_DAYS_MAX_PROBLEMS + 1)
+        self.assertTrue(message.endswith("... and 5 more"))
+
+    def test_a_description_that_starts_like_a_formula_is_not_exported(self) -> None:
+        with self.assertRaises(ValueError) as caught:
+            support.closing_days_csv([{"date": "2026-12-25", "description": "@Christmas"}])
+        self.assertIn("2026-12-25", str(caught.exception))
+
+    def test_export_reads_a_description_as_the_import_does(self) -> None:
+        # Spaces before a formula character do not hide it (Codex on #883), and are not written.
+        for hidden in (" =1+1", "\t@SUM(A1)", "  -1"):
+            with self.subTest(description=hidden), self.assertRaises(ValueError):
+                support.closing_days_csv([{"date": "2026-12-25", "description": hidden}])
+        days = [{"date": "2026-12-25", "description": "  Christmas  "}]
+        data = support.closing_days_csv(days)
+        self.assertIn(b"2026-12-25;Christmas\r\n", data)
+        self.assertEqual(support.read_closing_days_csv(data), [{"date": "2026-12-25", "description": "Christmas"}])
+
+
+@unittest.skipUnless(importlib.util.find_spec("PySide6"), "PySide6 is not installed (CI does not install it)")
+class ClosingDaysTableTests(unittest.TestCase):
+    """The table of closing days of the running preview (#882), on Qt's offscreen platform."""
+
+    PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+app = QApplication([])
+QMessageBox.question = staticmethod(lambda *args, **kwargs: QMessageBox.Yes)
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("CALENDAR+TABLE"))
+saved = []
+window.store = lambda section, value: saved.append(len(value))
+next(button for button in window.findChildren(QPushButton) if button.text() == "Copy to table").click()
+app.processEvents()
+print(window.closing_model.rowCount(), window.closing_view.verticalHeader().count(), len(window.calendar_days),
+      saved)
+"""
+
+    def test_copy_to_table_shows_the_copied_days_and_saves_them_once(self) -> None:
+        result = subprocess.run([sys.executable, "-c", self.PROBE, str(PREVIEW)], capture_output=True, text=True,
+                                timeout=120, check=False, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows, shown, calendar, saved = result.stdout.strip().splitlines()[-1].split(" ", 3)
+        self.assertGreater(int(calendar), 0)
+        self.assertEqual(int(shown), int(rows))
+        self.assertGreaterEqual(int(rows), int(calendar))
+        self.assertEqual(saved, f"[{rows}]")
+
+    WEEKENDS_PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication, QPushButton
+app = QApplication([])
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+copy = next(button for button in window.findChildren(QPushButton) if button.text() == "Copy to table")
+saved = []
+window.store_item = lambda section, key, value: saved.append(value)
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("CALENDAR+TABLE"))
+window.calendar_choice.setCurrentText("WEEKENDS")
+print(saved[-1], copy.isEnabled(), window.calendar_view.isHidden())
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("NO HOLIDAYS"))
+window.calendar_choice.setCurrentText("TARGET")
+print(saved[-1], copy.isEnabled(), window.calendar_choice.isEnabled())
+"""
+
+    FX_PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication, QComboBox, QTableView
+app = QApplication([])
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+window.show_page(gui.SECTIONS.index("FX Rates"))
+page = window.stack.currentWidget()
+view = next(v for v in page.findChildren(QTableView) if v.model().columnCount() == 3)
+model = view.model()
+source = next(c for c in page.findChildren(QComboBox) if c.findText("ECB reference rate") >= 0)
+saved = []
+window.store = lambda section, value: saved.append(value)
+headers = [model.headerData(c, gui.Qt.Horizontal) for c in range(3)]
+source.setCurrentText("ECB reference rate")
+fixing = model.headerData(2, gui.Qt.Horizontal)
+model.item(1, 0).setText("chf")
+print(headers, fixing, model.item(0, 0).text(), model.item(1, 0).text(), saved[-1]["rates"][1]["code"])
+"""
+
+    def test_the_fx_page_shows_the_pair_and_names_the_rate_after_its_source(self) -> None:
+        # Currency Pair, Description and Closing or Fixing (owner, 2026-12-01); a typed code shows as its pair.
+        result = subprocess.run([sys.executable, "-c", self.FX_PROBE, str(PREVIEW)], capture_output=True,
+                                text=True, timeout=120, check=False,
+                                env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-1],
+                         "['Currency Pair', 'Description', 'Closing'] Fixing EUR/EUR EUR/CHF CHF")
+
+    def test_bank_holidays_and_the_calendar_save_the_workbooks_code(self) -> None:
+        # WEEKENDS shows no rows and copies nothing; NO HOLIDAYS greys the calendar (#884).
+        result = subprocess.run([sys.executable, "-c", self.WEEKENDS_PROBE, str(PREVIEW)], capture_output=True,
+                                text=True, timeout=120, check=False,
+                                env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-2:],
+                         ["WEEKENDS+TABLE False True", "NONE False False"])
 
 
 class SettingsFileTests(unittest.TestCase):
@@ -260,8 +435,32 @@ class SettingsFileTests(unittest.TestCase):
         })
         self.assertEqual(len(notes), 12)  # IR has no correlation in the template: that one is ignored too
 
+    def test_the_fx_table_is_the_currency_list_with_a_pair_label(self) -> None:
+        # The default FX table is the euro and the 29 ECB currencies, in the list's order (#887).
+        listed = (ROOT / "docs" / "csv" / "currencies.csv").read_text(encoding="utf-8").splitlines()[1:]
+        self.assertEqual([(row["code"], row["description"]) for row in self.TEMPLATE["fx_table"]],
+                         [tuple(line.split(";")) for line in listed])
+        self.assertTrue(all(float(row["units_per_reporting_ccy"]) > 0 for row in self.TEMPLATE["fx_table"]))
+        self.assertEqual(support.fx_pair("EUR", "usd "), "EUR/USD")
+        self.assertEqual(support.fx_pair("USD", "EUR"), "USD/EUR")
+        self.assertEqual(support.fx_pair("EUR", " "), "")
+        # The page shows the pair alone: the code is what follows the slash, or the whole text (owner, 2026-12-01).
+        for typed, code in (("EUR/USD", "USD"), ("eur/usd ", "USD"), ("try", "TRY"), ("", ""), ("EUR/", "")):
+            self.assertEqual(support.fx_code(typed), code, typed)
+        self.assertEqual(support.fx_rate_header("ECB reference rate"), "Fixing")
+        self.assertEqual(support.fx_rate_header("Closing price"), "Closing")
+
+    def test_actual_days_of_the_year_name_the_act_act_isda_convention(self) -> None:
+        # ACTUAL is a choice of Days of the year, and its note names the convention (#885).
+        year = next(item for item in self.TEMPLATE["run_settings"] if item["code"] == "YearConvention")
+        self.assertEqual(year["choices"][-1], "ACTUAL")
+        self.assertTrue(support.year_convention_note("ACTUAL", "x").startswith("ACT/ACT ISDA convention"))
+        self.assertEqual(support.year_convention_note("365", "Days of the year"), "Days of the year")
+        settings, notes = self.load({"version": 1, "run_settings": {"YearConvention": "ACTUAL"}})
+        self.assertEqual((settings["run_settings"], notes), ({"YearConvention": "ACTUAL"}, []))
+
     def test_a_reporting_currency_must_be_in_the_currency_list(self) -> None:
-        # The list of the Lists sheet (#875), not the FX table: TWD is in the table, CZK only in the list.
+        # The list of the Lists sheet (#875), not the saved FX rates: TWD is in the saved rates, not in the list.
         for code in ("XXX", "TWD"):
             settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": code},
                                          "fx": {"rates": [{"code": code, "units_per_reporting_ccy": "1"}]}})

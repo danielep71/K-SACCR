@@ -90,9 +90,9 @@ ENUMS = {
     "nature": {"standard", "basis", "volatility"},
     "clearing_role": {"none", "clearing_member", "client", "ccp"},
     "settlement_type": {"ordinary", "settled_to_market"},
-    # Calendar: the calendars of CORE_Engine.ReadConvention. A fixture has no
-    # holiday table, so TABLE and TARGET+TABLE count as calendar days and TARGET.
-    "calendar": {"TARGET", "TARGET+TABLE", "TABLE"},
+    # Calendar: the calendars of CORE_Engine.ReadConvention (#721, #884). A fixture has no
+    # holiday table, so TABLE counts as NONE, TARGET+TABLE as TARGET and WEEKENDS+TABLE as WEEKENDS.
+    "calendar": {"NONE", "TABLE", "TARGET", "TARGET+TABLE", "WEEKENDS", "WEEKENDS+TABLE"},
 }
 
 NETTING_SET_QUANTITIES = {
@@ -161,8 +161,8 @@ def check_value(where: str, kind: str, value: object) -> list[str]:
         "remargin_business_days": lambda v: is_whole_number(v) and 0 <= v <= 10000,
         # MPOR override: a whole number above 0; null, not 0, means none.
         "mpor_business_days": lambda v: is_whole_number(v) and v >= 1,
-        # YearConvention: the days of the conventional year (CORE_Engine.ReadConvention).
-        "year_basis": lambda v: is_number(v) and v in (366, 365, 364, 360, 252, 250),
+        # YearConvention: the days of the conventional year, or ACTUAL (CORE_Engine.ReadConvention, #885).
+        "year_basis": lambda v: v == "ACTUAL" or (is_number(v) and v in (366, 365, 364, 360, 252, 250)),
         "date": valid_date,
     }
     if kind in ENUMS:

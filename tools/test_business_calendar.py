@@ -222,16 +222,90 @@ class ConventionTests(unittest.TestCase):
         self.assertEqual(bc.years_between(start, end, 252.0, bc.CALENDAR_TARGET),
                          Calendar.target().business_days(start, end) / 252)
 
+    def test_none_counts_every_day_and_ignores_the_table(self) -> None:
+        # NONE, no holidays (#884): every calendar day, whatever the table holds.
+        start, end = dt.date(2026, 6, 30), dt.date(2028, 5, 15)
+        table = [dt.date(2026, 8, 17), dt.date(2027, 7, 3)]
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_NONE, table), (end - start).days)
+        self.assertEqual(bc.counted_days(end, start, bc.CALENDAR_NONE, table), -(end - start).days)
+        self.assertEqual(bc.years_between(start, end, 365.0, bc.CALENDAR_NONE, table), (end - start).days / 365)
+
+    def test_the_weekend_calendars_count_weekdays_less_the_table(self) -> None:
+        # WEEKENDS closes on Saturday and Sunday only; WEEKENDS+TABLE on the table's weekdays too (#884).
+        start, end = dt.date(2026, 9, 30), dt.date(2026, 10, 31)  # 22 weekdays in October 2026
+        saturday, monday = dt.date(2026, 10, 3), dt.date(2026, 10, 5)
+        table = [monday, saturday, monday]
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS), 22)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS, table), 22)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS_TABLE, table), 21)
+        self.assertEqual(bc.counted_days(end, start, bc.CALENDAR_WEEKENDS_TABLE, table), -21)
+        # Christmas 2026 is a Friday: TARGET closes it, WEEKENDS does not.
+        start, end = dt.date(2026, 12, 24), dt.date(2026, 12, 28)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS), 2)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_TARGET), 1)
+
+    def test_weekends_has_no_first_year(self) -> None:
+        start, end = dt.date(1990, 1, 1), dt.date(1990, 1, 8)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS), 5)
+        with self.assertRaises(CalendarError):
+            bc.counted_days(start, end, bc.CALENDAR_TARGET)
+
+    def test_the_calendars_that_read_the_table(self) -> None:
+        self.assertEqual(bc.CALENDARS_WITH_TABLE, {"TABLE", "TARGET+TABLE", "WEEKENDS+TABLE"})
+        self.assertEqual(len(bc.CALENDARS), 6)
+        self.assertTrue(bc.CALENDARS_WITH_TABLE <= set(bc.CALENDARS))
+
     def test_a_business_day_year_is_longer_than_a_calendar_year_on_long_maturities(self) -> None:
         start = dt.date(2026, 6, 30)
         end = dt.date(2036, 6, 30)
         self.assertGreater(bc.years_between(start, end, 250.0, bc.CALENDAR_TARGET), bc.years_between(start, end))
+
+    def test_actual_on_calendar_days_is_act_act_isda(self) -> None:
+        # The ISDA example (1 November 2003 to 1 May 2004): 61/365 + 121/366 (#885).
+        D = dt.date
+        self.assertAlmostEqual(bc.year_fraction(D(2003, 11, 1), D(2004, 5, 1), bc.CALENDAR_NONE), 61 / 365 + 121 / 366,
+                               places=15)
+        self.assertAlmostEqual(bc.year_fraction(D(2003, 11, 1), D(2004, 5, 1), bc.CALENDAR_NONE), 0.497724380567,
+                               places=12)
+        # A leap year and two partial years: 93/365 + 2027 + 90/366.
+        self.assertAlmostEqual(bc.years_between(D(2026, 9, 30), D(2028, 3, 31), bc.YEAR_ACTUAL, bc.CALENDAR_NONE),
+                               93 / 365 + 1 + 90 / 366, places=15)
+        self.assertEqual(bc.year_fraction(D(2026, 9, 30), D(2029, 9, 30), bc.CALENDAR_NONE), 3.0)
+        self.assertAlmostEqual(bc.year_fraction(D(2028, 1, 1), D(2028, 7, 1), bc.CALENDAR_NONE), 182 / 366, places=15)
+        self.assertEqual(bc.year_fraction(D(2026, 12, 31), D(2027, 1, 1), bc.CALENDAR_NONE), 1 / 365)
+        # An empty TABLE is NONE; backwards is negative.
+        self.assertEqual(bc.year_fraction(D(2026, 9, 30), D(2031, 2, 14), bc.CALENDAR_TABLE),
+                         bc.year_fraction(D(2026, 9, 30), D(2031, 2, 14), bc.CALENDAR_NONE))
+        self.assertEqual(bc.year_fraction(D(2031, 2, 14), D(2026, 9, 30), bc.CALENDAR_NONE),
+                         -bc.year_fraction(D(2026, 9, 30), D(2031, 2, 14), bc.CALENDAR_NONE))
+
+    def test_actual_divides_each_year_by_the_days_its_calendar_counts(self) -> None:
+        D = dt.date
+        start, end = D(2026, 9, 30), D(2028, 6, 30)
+        for calendar, table in ((bc.CALENDAR_TARGET, ()), (bc.CALENDAR_WEEKENDS, ()),
+                                (bc.CALENDAR_WEEKENDS_TABLE, (D(2026, 10, 5), D(2028, 5, 2))),
+                                (bc.CALENDAR_TABLE, (D(2026, 10, 3), D(2028, 1, 1)))):
+            with self.subTest(calendar=calendar):
+                def days(a: dt.date, b: dt.date) -> int:
+                    return bc.counted_days(a, b, calendar, table)  # noqa: B023
+                expected = (days(start, D(2027, 1, 1)) / days(D(2026, 1, 1), D(2027, 1, 1)) + 1
+                            + days(D(2028, 1, 1), end) / days(D(2028, 1, 1), D(2029, 1, 1)))
+                self.assertAlmostEqual(bc.year_fraction(start, end, calendar, table), expected, places=15)
+        # A whole calendar year counts 1 on every calendar; TARGET in its first year too.
+        for calendar in bc.CALENDARS:
+            with self.subTest(calendar=calendar):
+                self.assertAlmostEqual(bc.year_fraction(D(2027, 1, 1), D(2028, 1, 1), calendar), 1.0, places=15)
+        self.assertGreater(bc.year_days_counted(1999, bc.CALENDAR_TARGET), 250)
+        self.assertEqual(bc.year_days_counted(2028, bc.CALENDAR_NONE), 366)
+        self.assertEqual(bc.year_days_counted(2027, bc.CALENDAR_TABLE, [D(2027, 5, 1), D(2028, 1, 1)]), 363)
 
     def test_unknown_convention_or_calendar_is_refused(self) -> None:
         with self.assertRaises(CalendarError):
             bc.years_between(dt.date(2026, 1, 1), dt.date(2026, 2, 1), 361.0)
         with self.assertRaises(CalendarError):
             bc.years_between(dt.date(2026, 1, 1), dt.date(2026, 2, 1), 365.0, "NATIONAL")
+        with self.assertRaises(CalendarError):
+            bc.years_between(dt.date(2026, 1, 1), dt.date(2026, 2, 1), "ACT/ACT")
 
 
 if __name__ == "__main__":

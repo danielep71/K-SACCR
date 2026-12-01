@@ -27,7 +27,7 @@
     {
       "entry_point": "TEST_MainState.RunMainStateTests",
       "cases": 50,
-      "checks": {"32-bit": 738, "64-bit": 738}
+      "checks": {"32-bit": 748, "64-bit": 748}
     },
     {
       "entry_point": "TEST_Cases.RunCaseTests",
@@ -36,8 +36,8 @@
     },
     {
       "entry_point": "TEST_InputValidation.RunInputValidationTests",
-      "cases": 202,
-      "checks": {"32-bit": 374, "64-bit": 374}
+      "cases": 208,
+      "checks": {"32-bit": 381, "64-bit": 381}
     },
     {
       "entry_point": "TEST_Aggregation.RunAggregationTests",

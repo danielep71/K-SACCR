@@ -80,6 +80,15 @@ class TranslateTests(unittest.TestCase):
     def test_the_basis_comes_from_the_fixture_parameters(self) -> None:
         self.assertEqual(xc.time_basis({}), xc.Basis(365.0, "TABLE"))
         self.assertEqual(xc.time_basis({"YearConvention": 360}), xc.Basis(360.0, "TABLE"))
+        # ACTUAL, ACT/ACT ISDA (#885): forward on the calendar, backwards on calendar days.
+        actual = xc.time_basis({"YearConvention": "ACTUAL", "Calendar": "WEEKENDS"})
+        self.assertEqual(actual, xc.Basis("ACTUAL", "WEEKENDS"))
+        valuation = dt.date(2026, 9, 30)
+        self.assertEqual(xc.years("2028-03-31", valuation, actual),
+                         bc.year_fraction(valuation, dt.date(2028, 3, 31), "WEEKENDS"))
+        backward = xc.years("2025-09-30", valuation, actual)
+        assert backward is not None
+        self.assertAlmostEqual(backward, -(93 / 365 + 272 / 365), places=15)
         self.assertEqual(xc.time_basis({"YearConvention": 250, "Calendar": "TARGET"}), xc.Basis(250.0, "TARGET"))
         self.assertEqual(xc.time_basis({"DaycountConvention": "ACTUAL", "YearConvention": 364}),
                          xc.Basis(364.0, "TABLE"))

@@ -126,6 +126,47 @@ Use only the categories needed by a release.
   for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
   grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Day count: the denominator `ACTUAL`, the ACT/ACT ISDA convention** (#885). `YearConvention`
+  on Params gains `ACTUAL`. The days counted in each calendar year are divided by the days the
+  calendar counts in that whole year, and the results are summed. The years are split on 1 January
+  as ISDA does, and a year wholly inside the period counts 1. With `NONE` or an empty `TABLE` this
+  is ACT/ACT ISDA exactly: 1 November 2003 to 1 May 2004 gives 61/365 + 121/366 = 0.497724380567.
+  With a business-day calendar each year has its own business days (`WEEKENDS` about 261, `TARGET`
+  about 256), so the numerator and the denominator are always counted the same way. A date before
+  the reporting date is measured in calendar days over 365 or 366. The note beside the cell reads
+  "ACT/ACT ISDA convention" when `ACTUAL` is chosen, and the desktop preview shows the same note
+  under Days of the year. The Python reference (`year_fraction`), the cross-check and the test-case
+  check follow. The calendar note of Params now names `NONE` and `WEEKENDS` too (#884).
+- **Default FX table: the euro and the 29 ECB currencies, with a pair label** (#887). The FX table
+  of Params now holds the same currencies as the currency list of #875: EUR first, then AUD to ZAR,
+  at the ECB fixings of the template's reporting date, 2026-09-30, that the owner gave. The 10
+  currencies that are new to the table are CZK, HUF, IDR, ILS, ISK, MYR, PHP, RON, THB and TRY.
+  TWD is removed: the ECB does not publish it, so Download ECB rates could not fill it. A locked
+  column F shows the pair of each row, `ReportingCcy/code` (`EUR/USD`), as a label only: the engine
+  and Download prices do not read it. The desktop preview shows each row as its Currency Pair, with
+  a wider description and the rate column named Closing or Fixing after the source of the rates,
+  and a rate now keeps its 15 significant digits on the page; six digits had saved IDR 20315.34 as
+  20315.3 after an edit. The pseudo-real example keeps the rates its figures were built on. The
+  prompt of the closing days now names the three calendars that read the table (#884).
+- **Day count: the calendars `NONE` and `WEEKENDS`** (#884). Params `Calendar` gains three
+  codes. `NONE` counts every calendar day and ignores the table of closing days even when it holds
+  days, so Actual/365 is an explicit choice. `WEEKENDS` counts Monday to Friday with no holiday,
+  and `WEEKENDS+TABLE` closes the table's days too, so the table holds only the bank's own
+  holidays. The existing codes `TABLE`, `TARGET` and `TARGET+TABLE` keep their meaning, and
+  `WEEKENDS` has no first year (the 1999 limit is TARGET's). The evidence's `holiday_table` is
+  `unused` for every calendar that does not read the table. The Python reference
+  (`tools/business_calendar.py`) and the cross-check follow. On the desktop preview, Bank holidays
+  gains **NO HOLIDAYS** and the Calendar panel offers **TARGET** and **WEEKENDS**. Together they
+  make the saved code. WEEKENDS shows the number of weekend days instead of rows, and a panel that
+  does not count says so.
+- **Desktop preview: the table of closing days refreshes after Copy to table, and reads and writes
+  CSV files** (#882). After **Copy to table** the table showed its old rows until the page was
+  rebuilt; it now shows the copied days at once, and saves them once. **Export CSV** writes the
+  table as `date;description` in UTF-8 with a byte-order mark, which Excel opens; **Import CSV**
+  reads such a file and replaces the table or adds to it, a day already there keeping its
+  description. A file with a bad line (a date that is not `yyyy-mm-dd`, a date twice, another
+  number of fields, text that starts like a formula) is refused whole, with the line of each
+  problem. No workbook change.
 - **Two fixes from the review of the integration into main** (#879): the C 34.03 reference
   (`tools/corep.py`, #666) now reads the engine's hedging-set keys (`IR|EUR|STD`, `FX|EUR/USD|STD`,
   `CO|ENERGY|STD`) and an FX pair in either order, so a currency's legs and add-ons fall in the
