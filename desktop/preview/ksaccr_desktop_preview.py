@@ -609,7 +609,9 @@ class MainWindow(QMainWindow):
     def weekend_field(self, value):
         """The weekend mask of Run Settings (#892): a checkbox per day, Monday to Sunday, checked for a day of
         the weekend, saved as the workbook's number (Monday 1 to Sunday 64; 96 = Saturday and Sunday). The last
-        open day cannot be checked: a weekend of every day would leave no business day."""
+        open day cannot be checked: a weekend of every day would leave no business day. The last day of the
+        weekend cannot be unchecked either: 0 means the default, 96, so no box would show what is saved
+        (Codex on #893)."""
         try:
             mask = int(float(value)) or preview_support.WEEKEND_DEFAULT
         except (TypeError, ValueError):
@@ -632,14 +634,15 @@ class MainWindow(QMainWindow):
         return box
 
     def weekend_lock(self):
-        """Keep one open day: when six days are checked, the seventh cannot be."""
+        """Keep one open day and one day of the weekend: with six days checked the seventh cannot be checked,
+        and with one day checked it cannot be unchecked."""
         checked = sum(check.isChecked() for check in self.weekend_boxes)
         for check in self.weekend_boxes:
-            check.setEnabled(check.isChecked() or checked < 6)
+            check.setEnabled(checked > 1 if check.isChecked() else checked < 6)
 
     def weekend_changed(self):
         self.weekend_mask = sum(bit for check, bit in zip(self.weekend_boxes, preview_support.WEEKEND_BITS)
-                                if check.isChecked()) or preview_support.WEEKEND_DEFAULT
+                                if check.isChecked())
         self.weekend_lock()
         self.store_item("run_settings", "WeekendMask", str(self.weekend_mask))
         if hasattr(self, "refresh_calendar"):

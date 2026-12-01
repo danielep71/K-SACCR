@@ -385,20 +385,25 @@ print(saved[-1], window.calendar_days[0]["weekday"])
 for box in boxes[:4]:
     box.setChecked(True)
 print(boxes[6].isEnabled(), window.weekend_mask)
+for box in boxes[:4]:
+    box.setChecked(False)
+boxes[5].setChecked(False)
+print(boxes[4].isChecked(), boxes[4].isEnabled(), window.weekend_mask)
 window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("TABLE"))
 print(window.weekend_box.isEnabled())
 """
 
     def test_the_weekend_checkboxes_save_the_mask_and_keep_an_open_day(self) -> None:
         # Saturday and Sunday by default; Friday and Saturday save 48 and list Fridays; the seventh day cannot
-        # be checked; with TABLE the weekend does not count (#892).
+        # be checked, nor the last day of the weekend unchecked (Codex on #893); with TABLE the weekend does not
+        # count (#892).
         result = subprocess.run([sys.executable, "-c", self.WEEKEND_PROBE, str(PREVIEW)], capture_output=True,
                                 text=True, timeout=120, check=False,
                                 env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip().splitlines()[-4:],
+        self.assertEqual(result.stdout.strip().splitlines()[-5:],
                          ["[False, False, False, False, False, True, True]", "('WeekendMask', '48') Fri",
-                          "False 63", "False"])
+                          "False 63", "True False 16", "False"])
 
 
 class SettingsFileTests(unittest.TestCase):
