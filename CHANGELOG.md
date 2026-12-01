@@ -126,6 +126,14 @@ Use only the categories needed by a release.
   for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
   grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Desktop preview: the table of closing days refreshes after Copy to table, and reads and writes
+  CSV files** (#882). After **Copy to table** the table showed its old rows until the page was
+  rebuilt; it now shows the copied days at once, and saves them once. **Export CSV** writes the
+  table as `date;description` in UTF-8 with a byte-order mark, which Excel opens; **Import CSV**
+  reads such a file and replaces the table or adds to it, a day already there keeping its
+  description. A file with a bad line (a date that is not `yyyy-mm-dd`, a date twice, another
+  number of fields, text that starts like a formula) is refused whole, with the line of each
+  problem. No workbook change.
 - **Two fixes from the review of the integration into main** (#879): the C 34.03 reference
   (`tools/corep.py`, #666) now reads the engine's hedging-set keys (`IR|EUR|STD`, `FX|EUR/USD|STD`,
   `CO|ENERGY|STD`) and an FX pair in either order, so a currency's legs and add-ons fall in the
