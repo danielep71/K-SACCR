@@ -49,6 +49,10 @@ Attribute VB_Name = "M_Main"
 '   ImportCsv_Silent: the same for a given file. ClearBankNettingSets and
 '   ClearBankTrades: clear the bank figures of a bank sheet after a
 '   confirmation (#815); ClearBank_Silent: the same without one.
+'   ImportCounterpartiesCsv, ClearCounterparties and
+'   ExportCounterpartiesCsvTemplate: the same three commands for the
+'   Counterparties sheet, loaded as a bank sheet is (#831);
+'   ImportBankCsv_Silent and ClearBank_Silent take its kind too.
 '   StagingEdited: the
 '   change handler of the staging sheets. StagingFormulaCell: the first
 '   formula in a staging block, for staging validation and commit.
@@ -196,6 +200,20 @@ Attribute VB_Name = "M_Main"
     'Title of every message box: the project name.
         Private Const MSG_TITLE     As String = "K-SACCR"
 
+    'The desktop preview (#861): the script and its launcher, relative to the
+    'checkout; the environment variable and the hidden workbook name that
+    'give the checkout; the folder picker of Office
+    '(msoFileDialogFolderPicker).
+        Private Const DESKTOP_SCRIPT        As String = "desktop\preview\ksaccr_desktop_preview.py"    'In the checkout
+        Private Const DESKTOP_LAUNCHER      As String = "desktop\preview\Start-Desktop-Preview.cmd"    'In the checkout
+        Private Const DESKTOP_HOME_VARIABLE As String = "KSACCR_HOME"                                   'Environment variable
+        Private Const DESKTOP_CHECKOUT_NAME As String = "ksDesktopCheckout"                             'Hidden workbook name
+        Private Const DESKTOP_FOLDER_PICKER As Long = 4                                                 'msoFileDialogFolderPicker
+    'The cell of the hidden Lists sheet that holds the launcher's path while
+    'Excel copies it to the clipboard, outside the country table.
+        Private Const DESKTOP_CLIP_SHEET    As String = "Lists"                                         'Hidden sheet
+        Private Const DESKTOP_CLIP_CELL     As String = "G1"                                            'Outside the table
+
     'A CSV check's message. A message box shows 1,024 characters at most,
     'so the message is kept shorter and lists fewer findings when it must.
         Private Const CSV_MESSAGE_FINDINGS  As Long = 10      'Findings listed at most
@@ -229,6 +247,9 @@ Attribute VB_Name = "M_Main"
     'Reconciliations of bank figures (#45).
         Private Const RECON_NS      As Long = 1    'BankNettingSets against Results
         Private Const RECON_TR      As Long = 2    'BankTrades against TradeCalc
+    'The Counterparties sheet (#831), loaded and cleared as a bank sheet is;
+    'never a reconciliation, so the loops from RECON_NS to RECON_TR skip it.
+        Private Const LOAD_CP       As Long = 3    'Counterparties, the counterparty input
 
     'The formatted run report (#259): the kinds of the columns of each table
     'and the measures of a reconciliation that are not amounts, as
@@ -921,43 +942,60 @@ Public Function ResultsStatusText( _
     ByVal StoredInputs As Variant, _
     ByVal NettingSetRows As Range, _
     ByVal TradeRows As Range, _
-    ByVal ParamRows As Range) _
+    ByVal ParamRows As Range, _
+    Optional ByVal CounterpartyRows As Range = Nothing) _
     As String
 '
 '==============================================================================
 '                              ResultsStatusText
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Worksheet function for the status cell in Results C5 (#36):
-'     =ResultsStatusText(SACCR_RunInputs, NettingSets!$C:$T, Trades!$C:$AC,
-'                        Params!$1:$1048576)
+'   Worksheet function for the status cell in Results C5 (#36), and the
+'   Dashboard's:
+'     =ResultsStatusText(SACCR_RunInputs, NettingSets!$C:$U, Trades!$C:$AC,
+'                        Params!$1:$1048576, Counterparties!$C:$K)
+'
+' WHY THIS EXISTS
 '   Its arguments are what Excel watches: a run changes the hidden name
 '   SACCR_RunInputs and an edit changes an input range, and either makes
-'   Excel recalculate the cell. Params is watched whole, because its tables
-'   are located through workbook names and can move (#152). A formula
-'   never clears Excel's undo history, as a macro writing to the sheet
-'   would.
+'   Excel recalculate the cell. Params is watched whole, because its
+'   tables are located through workbook names and can move (#152). A
+'   formula never clears Excel's undo history, as a macro writing to the
+'   sheet would.
 '
 ' INPUTS
-'   StoredInputs: the value of SACCR_RunInputs.
-'   NettingSetRows, TradeRows, ParamRows: the input ranges, only so that
-'   Excel recalculates; the fingerprint is computed from the sheets as the
-'   engine reads them.
+'   StoredInputs
+'     The value of SACCR_RunInputs
+'
+'   NettingSetRows, TradeRows, ParamRows, CounterpartyRows
+'     The input ranges, only so that Excel recalculates; the fingerprint is
+'     computed from the sheets as the engine reads them. CounterpartyRows
+'     (#831) is optional, so that a formula written before it still works
 '
 ' RETURNS
 '   "Inputs unchanged since the last run (inputs XXXXXXXX); outputs are
 '   checked when evidence is exported", "OUT OF DATE - inputs changed
 '   since the last run; press Run SA-CCR." or "No results: press Run
-'   SA-CCR." The cell checks the inputs only: an edited output cell is
-'   reported by ResultsStatus() and refused by the evidence export (#315).
+'   SA-CCR."
+'
+' BEHAVIOR
+'   - Compares the stored fingerprint with CORE_Engine.InputFingerprint
+'   - Checks the inputs only: an edited output cell is reported by
+'     ResultsStatus() and refused by the evidence export (#315)
 '
 ' ERROR POLICY
 '   Returns "Status unavailable: " and the reason instead of raising, for
 '   example when a Params workbook name is missing (#152): a worksheet
 '   function must not interrupt Excel.
 '
+' DEPENDENCIES
+'   CORE_Engine.InputFingerprint, SafeStr (CORE_Util)
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-22
+'   2026-11-28
 '==============================================================================
 '
 
@@ -1001,7 +1039,8 @@ Public Function ReconciliationStatusText( _
     ByVal BankRows As Range, _
     ByVal NettingSetRows As Range, _
     ByVal TradeRows As Range, _
-    ByVal ParamRows As Range) _
+    ByVal ParamRows As Range, _
+    Optional ByVal CounterpartyRows As Range = Nothing) _
     As String
 '
 '==============================================================================
@@ -1010,24 +1049,43 @@ Public Function ReconciliationStatusText( _
 ' PURPOSE
 '   Worksheet function for the status cell in Reconciliation C5 (#45):
 '     =ReconciliationStatusText(SACCR_ReconInputs, SACCR_RunInputs,
-'        BankNettingSets!$1:$1048576, NettingSets!$C:$T, Trades!$C:$AC,
-'        Params!$1:$1048576)
+'        BankNettingSets!$1:$1048576, NettingSets!$C:$U, Trades!$C:$AC,
+'        Params!$1:$1048576, Counterparties!$C:$K)
+'
+' WHY THIS EXISTS
 '   As ResultsStatusText: a run changes the hidden names and an edit
 '   changes a watched range, and either makes Excel recalculate the cell.
 '   BankNettingSets is watched whole, because its settings and table are
 '   located through workbook names.
 '
 ' INPUTS
-'   StoredRecon: the value of SACCR_ReconInputs; StoredRun: the value of
-'   SACCR_RunInputs.
-'   BankRows, NettingSetRows, TradeRows, ParamRows: the watched ranges,
-'   only so that Excel recalculates.
+'   StoredRecon
+'     The value of SACCR_ReconInputs
+'
+'   StoredRun
+'     The value of SACCR_RunInputs
+'
+'   BankRows, NettingSetRows, TradeRows, ParamRows, CounterpartyRows
+'     The watched ranges, only so that Excel recalculates; CounterpartyRows
+'     (#831) is optional
 '
 ' RETURNS
 '   As ReconStatus.
 '
+' BEHAVIOR
+'   - Delegates to ReconStatus for the netting-set reconciliation
+'
+' ERROR POLICY
+'   As ReconStatus: a status that cannot be computed is returned as text
+'
+' DEPENDENCIES
+'   ReconStatus
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-22
+'   2026-11-28
 '==============================================================================
 '
         ReconciliationStatusText = ReconStatus(RECON_NS, StoredRecon, StoredRun)
@@ -1041,7 +1099,8 @@ Public Function TradeReconciliationStatusText( _
     ByVal BankRows As Range, _
     ByVal NettingSetRows As Range, _
     ByVal TradeRows As Range, _
-    ByVal ParamRows As Range) _
+    ByVal ParamRows As Range, _
+    Optional ByVal CounterpartyRows As Range = Nothing) _
     As String
 '
 '==============================================================================
@@ -1051,18 +1110,36 @@ Public Function TradeReconciliationStatusText( _
 '   Worksheet function for the status cell in TradeReconciliation C5
 '   (#45), as ReconciliationStatusText:
 '     =TradeReconciliationStatusText(SACCR_TradeReconInputs,
-'        SACCR_RunInputs, BankTrades!$1:$1048576, NettingSets!$C:$T,
-'        Trades!$C:$AC, Params!$1:$1048576)
+'        SACCR_RunInputs, BankTrades!$1:$1048576, NettingSets!$C:$U,
+'        Trades!$C:$AC, Params!$1:$1048576, Counterparties!$C:$K)
+'
+' WHY THIS EXISTS
+'   As ReconciliationStatusText, for the trade reconciliation.
 '
 ' INPUTS
-'   StoredRecon: the value of SACCR_TradeReconInputs; the others as
-'   ReconciliationStatusText, with BankTrades as BankRows.
+'   StoredRecon
+'     The value of SACCR_TradeReconInputs
+'
+'   StoredRun, the ranges
+'     As ReconciliationStatusText, with BankTrades as BankRows
 '
 ' RETURNS
 '   As ReconStatus.
 '
+' BEHAVIOR
+'   - Delegates to ReconStatus for the trade reconciliation
+'
+' ERROR POLICY
+'   As ReconStatus: a status that cannot be computed is returned as text
+'
+' DEPENDENCIES
+'   ReconStatus
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-22
+'   2026-11-28
 '==============================================================================
 '
         TradeReconciliationStatusText = ReconStatus(RECON_TR, StoredRecon, StoredRun)
@@ -1888,10 +1965,18 @@ Private Function BankSheetOf( _
 '
 '==============================================================================
 ' PURPOSE
-'   The bank sheet of a reconciliation.
+'   The bank sheet of a reconciliation, or Counterparties for LOAD_CP
+'   (#831).
 '==============================================================================
 '
-        BankSheetOf = IIf(ReconKind = RECON_NS, SH_BANK_NS, SH_BANK_TR)
+        Select Case ReconKind
+            Case RECON_NS
+                BankSheetOf = SH_BANK_NS
+            Case LOAD_CP
+                BankSheetOf = SH_CPTY
+            Case Else
+                BankSheetOf = SH_BANK_TR
+        End Select
 
 End Function
 
@@ -1916,10 +2001,18 @@ Private Function HeaderNameOf( _
 '
 '==============================================================================
 ' PURPOSE
-'   The workbook name of the first header cell of a bank table.
+'   The workbook name of the first header cell of a bank table, or of the
+'   Counterparties table for LOAD_CP (#831).
 '==============================================================================
 '
-        HeaderNameOf = IIf(ReconKind = RECON_NS, NM_BN_HEADER, NM_BT_HEADER)
+        Select Case ReconKind
+            Case RECON_NS
+                HeaderNameOf = NM_BN_HEADER
+            Case LOAD_CP
+                HeaderNameOf = NM_CP_HEADER
+            Case Else
+                HeaderNameOf = NM_BT_HEADER
+        End Select
 
 End Function
 
@@ -1950,10 +2043,18 @@ Private Function BankColsOf( _
 '
 '==============================================================================
 ' PURPOSE
-'   The number of columns of a bank table; the last is its comment.
+'   The number of columns of a bank table, or of the Counterparties table
+'   for LOAD_CP (#831); the last is its comment.
 '==============================================================================
 '
-        BankColsOf = IIf(ReconKind = RECON_NS, BN_NCOLS, BT_NCOLS)
+        Select Case ReconKind
+            Case RECON_NS
+                BankColsOf = BN_NCOLS
+            Case LOAD_CP
+                BankColsOf = CP_NCOLS
+            Case Else
+                BankColsOf = BT_NCOLS
+        End Select
 
 End Function
 
@@ -2060,10 +2161,18 @@ Private Function BankHeadersOf( _
 '
 '==============================================================================
 ' PURPOSE
-'   The expected headers of a bank table.
+'   The expected headers of a bank table, or of the Counterparties table
+'   for LOAD_CP (#831).
 '==============================================================================
 '
-        BankHeadersOf = IIf(ReconKind = RECON_NS, BN_HEADERS, BT_HEADERS)
+        Select Case ReconKind
+            Case RECON_NS
+                BankHeadersOf = BN_HEADERS
+            Case LOAD_CP
+                BankHeadersOf = CP_HEADERS
+            Case Else
+                BankHeadersOf = BT_HEADERS
+        End Select
 
 End Function
 
@@ -6482,6 +6591,53 @@ Public Sub ExportTradesCsvTemplate()
 End Sub
 
 
+Public Sub ExportCounterpartiesCsvTemplate()
+
+'
+'------------------------------------------------------------------------------
+'                 WRITE THE BLANK COUNTERPARTIES CSV TEMPLATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Writes the blank Counterparties CSV template of the input contract
+'   (#831) to a file chosen by the user: its header line only
+'
+' WHY THIS EXISTS
+'   A user who prepares a Counterparties file starts from the exact header
+'   the import reads
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - As ExportCsvTemplate, for Counterparties
+'
+' ERROR POLICY
+'   As ExportCsvTemplate: reported, never raised
+'
+' DEPENDENCIES
+'   ExportCsvTemplate
+'
+' NOTES
+'   The Counterparties template entry of the Templates menu of the
+'   K-SACCR Ribbon tab, the Export CSV template button of Counterparties,
+'   or the Macros dialog
+'
+' UPDATED
+'   2026-11-28
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' EXPORT
+'------------------------------------------------------------------------------
+    'Ask for the file and write the header line
+        ExportCsvTemplate "Counterparties"
+
+End Sub
+
+
 Public Sub ExportBankNettingSetsCsvTemplate()
 '
 '==============================================================================
@@ -6632,7 +6788,7 @@ Private Function CsvTemplateText( _
 '   docs/csv/templates; "" for an unknown kind.
 '
 ' UPDATED
-'   2026-10-23
+'   2026-11-28
 '==============================================================================
 '
         Select Case Kind
@@ -6640,6 +6796,8 @@ Private Function CsvTemplateText( _
                 CsvTemplateText = CSV_NS_HEADER & vbLf
             Case "Trades"
                 CsvTemplateText = CSV_TR_HEADER & vbLf
+            Case "Counterparties"
+                CsvTemplateText = CSV_CP_HEADER & vbLf
             Case "BankNettingSets"
                 CsvTemplateText = CSV_BN_HEADER & vbLf
             Case "BankTrades"
@@ -6661,7 +6819,7 @@ Private Function CsvTemplateFile( _
 '   kind.
 '
 ' UPDATED
-'   2026-10-23
+'   2026-11-28
 '==============================================================================
 '
         Select Case Kind
@@ -6669,6 +6827,8 @@ Private Function CsvTemplateFile( _
                 CsvTemplateFile = CSV_NS_FILE
             Case "Trades"
                 CsvTemplateFile = CSV_TR_FILE
+            Case "Counterparties"
+                CsvTemplateFile = CSV_CP_FILE
             Case "BankNettingSets"
                 CsvTemplateFile = CSV_BN_FILE
             Case "BankTrades"
@@ -7216,6 +7376,56 @@ Public Sub ImportTradesCsv()
 End Sub
 
 
+Public Sub ImportCounterpartiesCsv()
+
+'
+'------------------------------------------------------------------------------
+'                LOAD A COUNTERPARTIES CSV FILE ONTO ITS SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Loads a Counterparties CSV file chosen by the user onto Counterparties
+'   (#831): its records replace the rows of the sheet when the whole file
+'   follows the CSV contract, and nothing changes otherwise
+'
+' WHY THIS EXISTS
+'   The counterparty input of a real portfolio is too long to type; the
+'   file has no staging sheet, as a bank file has none
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - As ImportBankCsv, for Counterparties
+'   - Refreshes the K-SACCR tab afterwards
+'
+' ERROR POLICY
+'   As ImportBankCsv: reported, never raised
+'
+' DEPENDENCIES
+'   ImportBankCsv, RibbonStateChanged
+'
+' NOTES
+'   The Counterparties file entry of the Import CSV menu of the K-SACCR
+'   Ribbon tab, the Import CSV button of Counterparties, or the Macros
+'   dialog
+'
+' UPDATED
+'   2026-11-28
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' IMPORT
+'------------------------------------------------------------------------------
+    'Ask for the file, load it and refresh the tab
+        ImportBankCsv "Counterparties"
+        RibbonStateChanged
+
+End Sub
+
+
 Public Sub ImportBankNettingSetsCsv()
 '
 '==============================================================================
@@ -7280,8 +7490,8 @@ Public Function ImportBankCsv_Silent( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The bank-figure load for automation and tests (#718): read FilePath as a
-'   file of Kind ("BankNettingSets" or "BankTrades") and write its records
-'   onto the bank sheet without asking. A sheet that already holds bank
+'   file of Kind ("BankNettingSets", "BankTrades" or "Counterparties",
+'   #831) and write its records onto its sheet without asking. A sheet that already holds bank
 '   figures is replaced only when ReplaceExisting is True.
 '
 ' RETURNS
@@ -7301,7 +7511,7 @@ Public Function ImportBankCsv_Silent( _
 '   is written is raised after the sheet has been put back as it was.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-11-28
 '==============================================================================
 '
 
@@ -7331,12 +7541,572 @@ Public Function ImportBankCsv_Silent( _
         If Not ReplaceExisting Then
             If BankRowsEntered(ReconKind) Then
                 ImportBankCsv_Silent = "RESULT=REFUSED; reason=" & BankSheetOf(ReconKind) & _
-                                       " holds bank figures; file=" & FilePath
+                                       " holds " & LoadedWhat(ReconKind) & "; file=" & FilePath
                 Exit Function
             End If
         End If
         LoadBank ReconKind, Result, Values
         ImportBankCsv_Silent = "RESULT=LOADED; records=" & Result.RecordCount & "; file=" & FilePath
+
+End Function
+
+
+Public Sub ClearCounterparties()
+
+'
+'------------------------------------------------------------------------------
+'                       CLEAR THE ROWS OF COUNTERPARTIES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Clears every row of Counterparties, after a confirmation (#831)
+'
+' WHY THIS EXISTS
+'   The counterparties of another portfolio would be read with the
+'   current netting sets, and a protected sheet gave no clear way to
+'   remove them
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - As ClearBankCommand, for Counterparties
+'
+' ERROR POLICY
+'   As ClearBankCommand: reported, never raised
+'
+' DEPENDENCIES
+'   ClearBankCommand
+'
+' NOTES
+'   The Clear counterparties button of Counterparties, the Import CSV
+'   menu of the K-SACCR Ribbon tab, or the Macros dialog
+'
+' UPDATED
+'   2026-11-28
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CLEAR
+'------------------------------------------------------------------------------
+    'Ask, clear and say so
+        ClearBankCommand "Counterparties"
+
+End Sub
+
+
+Public Sub OpenDesktopPreview()
+'
+'------------------------------------------------------------------------------
+'                    SAY HOW TO START THE DESKTOP PREVIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Finds the repository checkout that holds the Python desktop preview and
+'   tells the user how to start it: the launcher to double-click in File
+'   Explorer, or the command to run in a terminal (#861)
+'
+' WHY THIS EXISTS
+'   The preview of the v2.0.0 desktop application (#694) is reached from
+'   the workbook. Managed endpoints block Office macros that start a
+'   program, so the workbook starts none: the launcher of the checkout,
+'   run by the user, starts the preview (owner, 2026-11-30)
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Refuses while an operation runs, and in silent mode, where a folder
+'     picker and messages cannot be shown
+'   - Finds the checkout (DesktopCheckout); stops when the user cancels
+'   - Says so when the checkout has no launcher, an older checkout
+'   - Otherwise copies the launcher's full path to the clipboard, from a
+'     cell of the hidden Lists sheet, and says so in a message box, with
+'     where to paste it: File Explorer's address bar or Run (owner,
+'     2026-11-30)
+'
+' ERROR POLICY
+'   An error is reported in a message box, never raised: the macro runs
+'   from the Ribbon. Nothing is written to the sheets
+'
+' DEPENDENCIES
+'   DesktopCheckout, FileExists, Notify, ProtectSheet; the Lists sheet
+'
+' NOTES
+'   The workbook starts no process, creates no COM object and calls no
+'   Windows API here: Excel's own Copy of a cell puts the path on the
+'   clipboard, which Esc or an edit in Excel empties. The launcher checks the
+'   Python environment, PySide6 and the demo data and says what is
+'   missing; SECURITY.md describes it
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.OpenDesktopPreview"
+
+    Dim Checkout            As String    'Folder of the repository checkout
+    Dim Launcher            As String    'The launcher's full path
+    Dim Holder              As Range     'The cell that Excel copies
+    Dim ErrorNumber         As Long      'Error number captured in the handler
+    Dim ErrorDescription    As String    'Error text captured in the handler
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Report any error in a message box
+        On Error GoTo ErrorHandler
+    'Refuse while an operation runs, and in silent mode
+        If mRunning Then
+            Notify "An SA-CCR operation is already running.", vbExclamation
+            Exit Sub
+        End If
+        If gSilent Then
+            Notify "The desktop preview is started by the user, which silent mode does not ask.", vbExclamation
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' FIND THE CHECKOUT AND ITS LAUNCHER
+'------------------------------------------------------------------------------
+    'The checkout, or nothing when the user cancels the folder picker
+        Checkout = DesktopCheckout()
+        If VBA.Len(Checkout) = 0 Then
+            Exit Sub
+        End If
+    'An older checkout has the preview but not its launcher
+        Launcher = Checkout & "\" & DESKTOP_LAUNCHER
+        If Not FileExists(Launcher) Then
+            MsgBox "The checkout has the desktop preview but not its launcher:" & vbLf & Launcher & vbLf & vbLf & _
+                "Update the checkout (git pull), then press Desktop preview again.", _
+                vbExclamation, MSG_TITLE & " - Desktop preview"
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' SAY HOW TO START IT
+'------------------------------------------------------------------------------
+    'Copy the launcher's path to the clipboard as Excel copies a cell: a cell
+    'of the hidden Lists sheet holds it as text, and Copy puts it there
+        Set Holder = ThisWorkbook.Worksheets(DESKTOP_CLIP_SHEET).Range(DESKTOP_CLIP_CELL)
+        ProtectSheet Holder.Worksheet
+        Holder.NumberFormat = "@"
+        Holder.Value2 = Launcher
+        Holder.Copy
+    'Say that the path is on the clipboard and where to paste it
+        MsgBox "The path of the launcher is on the clipboard:" & vbLf & vbLf & Launcher & vbLf & vbLf & _
+            "Paste it in the File Explorer address bar (or in Run, Windows+R) and press Enter: the " & _
+            "launcher checks Python and PySide6 and opens the preview." & vbLf & vbLf & _
+            "Paste it before you work in Excel again: Esc or an edit there empties the clipboard. " & _
+            "Excel does not start programs itself.", vbInformation, MSG_TITLE & " - Desktop preview"
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Nothing to release
+        Exit Sub
+
+ErrorHandler:
+    'Capture the error number
+        ErrorNumber = Err.Number
+    'Capture the error description
+        ErrorDescription = Err.Description
+    'Report it, as a Ribbon macro must not stop with an error
+        MsgBox "The desktop preview could not be found (" & PROC_NAME & ", error " & ErrorNumber & _
+            "): " & ErrorDescription, vbExclamation, MSG_TITLE
+
+End Sub
+
+
+Private Function DesktopCheckout() As String
+'
+'------------------------------------------------------------------------------
+'                     FIND THE CHECKOUT OF THE REPOSITORY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the folder of the repository checkout that holds the desktop
+'   preview, or "" when the user cancels the folder picker (#861)
+'
+' WHY THIS EXISTS
+'   A built workbook can be saved anywhere; the preview lives in the
+'   checkout, which the workbook has to find
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   The checkout's folder, without a trailing backslash; "" when none was
+'   found and the user cancelled
+'
+' BEHAVIOR
+'   The first folder that holds DESKTOP_SCRIPT among:
+'     - the environment variable KSACCR_HOME
+'     - the folder stored in the hidden workbook name ksDesktopCheckout
+'     - the workbook's folder and every folder above it
+'     - a folder the user picks, after a message that says which folder to
+'       choose and why (Cancel stops), which is then stored in the
+'       workbook name, after a message when it is not a checkout
+'
+' ERROR POLICY
+'   Raises to the caller
+'
+' DEPENDENCIES
+'   IsDesktopCheckout, CheckoutAbove, the workbook names of ThisWorkbook,
+'   Application.FileDialog
+'
+' NOTES
+'   Storing the choice marks the workbook as changed, so that it is saved
+'   with it
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Folder      As String    'A candidate folder
+    Dim Picker      As Object    'The folder picker
+    Dim Stored      As Name      'The stored folder's name
+
+'------------------------------------------------------------------------------
+' TRY THE KNOWN PLACES
+'------------------------------------------------------------------------------
+    'The environment variable
+        Folder = TrimSlash(VBA.Environ$(DESKTOP_HOME_VARIABLE))
+        If IsDesktopCheckout(Folder) Then
+            DesktopCheckout = Folder
+            Exit Function
+        End If
+    'The folder stored by an earlier choice
+        On Error Resume Next
+        Set Stored = ThisWorkbook.Names(DESKTOP_CHECKOUT_NAME)
+        On Error GoTo 0
+        If Not Stored Is Nothing Then
+            Folder = TrimSlash(VBA.Replace(VBA.Mid$(Stored.RefersTo, 3, VBA.Len(Stored.RefersTo) - 3), _
+                """""", """"))
+            If IsDesktopCheckout(Folder) Then
+                DesktopCheckout = Folder
+                Exit Function
+            End If
+        End If
+    'The workbook's folder and the folders above it
+        Folder = CheckoutAbove(ThisWorkbook.Path)
+        If VBA.Len(Folder) > 0 Then
+            DesktopCheckout = Folder
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' ASK THE USER
+'------------------------------------------------------------------------------
+    'Say first which folder to choose and why, since the picker alone does not
+    'tell a user who has never seen it (owner, 2026-11-30); Cancel stops here
+        If MsgBox("The desktop preview is not part of the workbook: it is a Python program in the " & _
+            "K-SACCR repository, the folder you cloned from GitHub or unpacked from the source " & _
+            "archive (for example C:\Dev\K-SACCR). It holds the folders desktop, docs, src and " & _
+            "tests." & vbLf & vbLf & _
+            "Choose that folder in the next window. The workbook remembers it, so you are asked " & _
+            "only once; the environment variable " & DESKTOP_HOME_VARIABLE & " can give it instead." & _
+            vbLf & vbLf & "Without the repository, the desktop preview cannot run: press Cancel.", _
+            vbOKCancel + vbInformation, MSG_TITLE & " - Desktop preview") <> vbOK Then
+            Exit Function
+        End If
+    'A folder the user picks, until it is a checkout or the user cancels
+        Set Picker = Application.FileDialog(DESKTOP_FOLDER_PICKER)
+        Picker.Title = "Choose the K-SACCR repository folder (it holds the desktop folder)"
+        Picker.AllowMultiSelect = False
+        Do
+            If Picker.Show <> -1 Then
+                Exit Do
+            End If
+            Folder = TrimSlash(Picker.SelectedItems(1))
+            If IsDesktopCheckout(Folder) Then
+                ThisWorkbook.Names.Add Name:=DESKTOP_CHECKOUT_NAME, _
+                    RefersTo:="=""" & VBA.Replace(Folder, """", """""") & """", Visible:=False
+                DesktopCheckout = Folder
+                Exit Do
+            End If
+            MsgBox "This folder holds no " & DESKTOP_SCRIPT & ":" & vbLf & Folder & vbLf & vbLf & _
+                "Choose the folder of the K-SACCR repository checkout, the one with the desktop and " & _
+                "tests folders.", vbExclamation, MSG_TITLE & " - Desktop preview"
+        Loop
+        Set Picker = Nothing
+
+End Function
+
+
+Private Function CheckoutAbove( _
+    ByVal StartFolder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                   FIND A CHECKOUT IN A FOLDER OR ABOVE IT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the first of StartFolder and the folders above it that holds
+'   the desktop preview, or "" (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Folder      As String    'The folder tried
+    Dim Separator   As Long      'Position of its last backslash
+
+'------------------------------------------------------------------------------
+' WALK UP
+'------------------------------------------------------------------------------
+    'Each folder up to the root of the drive or share
+        Folder = TrimSlash(StartFolder)
+        Do While VBA.Len(Folder) > 0
+            If IsDesktopCheckout(Folder) Then
+                CheckoutAbove = Folder
+                Exit Function
+            End If
+            Separator = VBA.InStrRev(Folder, "\", -1, vbBinaryCompare)
+            If Separator <= 1 Then
+                Exit Do
+            End If
+            Folder = VBA.Left$(Folder, Separator - 1)
+        Loop
+
+End Function
+
+
+Private Function IsDesktopCheckout( _
+    ByVal Folder As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                     TELL WHETHER A FOLDER IS A CHECKOUT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when Folder is an absolute path that holds the desktop preview's
+'   script (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+    'An absolute path, a drive or a share, with the script in it
+        If VBA.Len(Folder) < 3 Then
+            Exit Function
+        End If
+        If VBA.Mid$(Folder, 2, 1) <> ":" And VBA.Left$(Folder, 2) <> "\\" Then
+            Exit Function
+        End If
+        IsDesktopCheckout = FileExists(Folder & "\" & DESKTOP_SCRIPT)
+
+End Function
+
+
+Private Function TrimSlash( _
+    ByVal Folder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                     REMOVE A TRAILING BACKSLASH OF A FOLDER
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns Folder without spaces around it and without a trailing
+'   backslash, so that a file name can be joined with one (#861)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' TRIM
+'------------------------------------------------------------------------------
+    'Spaces, then every trailing backslash
+        TrimSlash = VBA.Trim$(Folder)
+        Do While VBA.Right$(TrimSlash, 1) = "\"
+            TrimSlash = VBA.Left$(TrimSlash, VBA.Len(TrimSlash) - 1)
+        Loop
+
+End Function
+
+
+Public Sub ShowSheetHelp()
+
+'
+'------------------------------------------------------------------------------
+'                         SHOW THE HELP OF THE SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows, in a message box, what the active sheet is for, how to fill or
+'   read it and its rules (#863)
+'
+' WHY THIS EXISTS
+'   The explanations above a table took the room of its rows; the Help
+'   button of a sheet keeps them one click away instead
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Reads the help text of the active sheet, found by its code name, from
+'     SheetHelpText
+'   - Shows it with the sheet's name in the title, or says that the sheet
+'     has no help yet
+'
+' ERROR POLICY
+'   An error is reported in a message box, never raised: the macro runs
+'   from a button
+'
+' DEPENDENCIES
+'   SheetHelpText
+'
+' NOTES
+'   The Help button of a sheet; one macro for every sheet, which a sheet
+'   joins by a Case of SheetHelpText. A message box shows about 1,000
+'   characters, which tools/test_sheet_help.py checks
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME As String = "M_Main.ShowSheetHelp"
+
+    Dim Sheet               As Object    'The active sheet
+    Dim HelpText            As String    'Its help
+    Dim ErrorNumber         As Long      'Error number captured in the handler
+    Dim ErrorDescription    As String    'Error text captured in the handler
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Report any error in a message box
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' SHOW THE HELP
+'------------------------------------------------------------------------------
+    'The help of the active sheet, by its code name
+        Set Sheet = ActiveSheet
+        HelpText = SheetHelpText(Sheet.CodeName)
+        If VBA.Len(HelpText) = 0 Then
+            HelpText = "There is no help for this sheet yet."
+        End If
+    'Show it with the sheet's name
+        MsgBox HelpText, vbInformation, MSG_TITLE & " - " & Sheet.Name
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the sheet
+        Set Sheet = Nothing
+        Exit Sub
+
+ErrorHandler:
+    'Capture the error number
+        ErrorNumber = Err.Number
+    'Capture the error description
+        ErrorDescription = Err.Description
+    'Release the sheet
+        Set Sheet = Nothing
+    'Report it, as a button's macro must not stop with an error
+        MsgBox "The help could not be shown (" & PROC_NAME & ", error " & ErrorNumber & "): " & _
+            ErrorDescription, vbExclamation, MSG_TITLE
+
+End Sub
+
+
+Private Function SheetHelpText( _
+    ByVal CodeName As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                        GIVE THE HELP TEXT OF A SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Returns the help of the sheet with this code name, or an empty text
+'   for a sheet without one (#863)
+'
+' WHY THIS EXISTS
+'   The help of every sheet in one place, which ShowSheetHelp reads and a
+'   test checks
+'
+' INPUTS
+'   CodeName
+'     The code name of the sheet, such as shCounterparties
+'
+' RETURNS
+'   The help, paragraphs separated by line feeds; an empty text for a
+'   sheet without one
+'
+' BEHAVIOR
+'   - Builds the text of the sheet's Case, paragraph by paragraph
+'
+' ERROR POLICY
+'   None: nothing it does can raise
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   One Case per sheet; each text stays under 1,000 characters, which
+'   tools/test_sheet_help.py checks with the Help buttons of the template
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Text    As String    'The help being built
+
+'------------------------------------------------------------------------------
+' BUILD THE TEXT
+'------------------------------------------------------------------------------
+    'The text of the sheet, paragraph by paragraph
+        Select Case CodeName
+            Case "shCounterparties"
+                Text = "One row per counterparty. A netting set names its counterparty in the " & _
+                    "Counterparty ID column of NettingSets; a netting set without one is not linked. " & _
+                    "No SA-CCR rule reads this sheet: it is for the reports."
+                Text = Text & vbLf & vbLf & "Import CSV loads a Counterparties file, which replaces " & _
+                    "the rows after a confirmation; Export CSV template writes a blank file; Clear " & _
+                    "counterparties empties the table. Rows can also be typed."
+                Text = Text & vbLf & vbLf & "- Counterparty ID: required, unique, at most 64 characters."
+                Text = Text & vbLf & "- Report category: BANK, NBFI, CORPORATE, CCP or CLEARING_BROKER; " & _
+                    "blank is not classified, never inferred from the name."
+                Text = Text & vbLf & "- Internal EAD limit: blank is no limit; 0 is a limit of zero."
+                Text = Text & vbLf & "- LEI: 20 capital letters or digits; Run SA-CCR checks its " & _
+                    "check digits. Without one, give the national code."
+                Text = Text & vbLf & "- Country: an ISO 3166-1 alpha-2 code from the list."
+                Text = Text & vbLf & vbLf & "Run SA-CCR and Validate inputs report every invalid field " & _
+                    "on Checks, and a netting set naming an unknown ID; none of them changes an EAD."
+            Case Else
+                Text = vbNullString
+        End Select
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The text, empty when the sheet has none
+        SheetHelpText = Text
 
 End Function
 
@@ -7452,7 +8222,7 @@ Public Function ClearBank_Silent( _
 '
 ' INPUTS
 '   Kind
-'     BankNettingSets or BankTrades
+'     BankNettingSets, BankTrades or Counterparties (#831)
 '
 ' RETURNS
 '   "RESULT=CLEARED; sheet=<name>; rows=<n>"
@@ -7471,7 +8241,7 @@ Public Function ClearBank_Silent( _
 '   None
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-28
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -7507,7 +8277,7 @@ Private Sub ClearBankCommand( _
 '
 ' INPUTS
 '   Kind
-'     BankNettingSets or BankTrades
+'     BankNettingSets, BankTrades or Counterparties (#831)
 '
 ' RETURNS
 '   Nothing
@@ -7521,20 +8291,22 @@ Private Sub ClearBankCommand( _
 '     question, clears nothing (automation calls ClearBank_Silent)
 '   - The amount scale and the tolerances are not changed; the next Run
 '     SA-CCR reconciles nothing on this sheet
+'   - On Counterparties the messages speak of counterparties, which no
+'     reconciliation reads (#831)
 '
 ' ERROR POLICY
 '   Reports an error in a message, or in the Immediate window in silent
 '   mode; never raises
 '
 ' DEPENDENCIES
-'   BankReconKind, BankSheetOf, BankEntryRows, ClearBankFigures,
-'   RibbonStateChanged, CountText, Notify
+'   BankReconKind, BankSheetOf, LoadedWhat, BankEntryRows,
+'   ClearBankFigures, RibbonStateChanged, CountText, Notify
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-28
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -7563,20 +8335,27 @@ Private Sub ClearBankCommand( _
         End If
     'A sheet without an entry, figure or comment, is left as it is
         If BankEntryRows(ReconKind) = 0 Then
-            Notify SheetName & " holds no bank figures or comments: nothing to clear.", vbInformation
+            Notify SheetName & " holds no " & LoadedWhat(ReconKind) & " or comments: nothing to clear.", vbInformation
             Exit Sub
         End If
     'Silent mode cannot ask
         If gSilent Then
-            Notify "Nothing was cleared." & vbLf & vbLf & "Clear bank figures asks first, which silent mode does " & _
-                   "not show. Automation calls ClearBank_Silent.", vbExclamation
+            Notify "Nothing was cleared." & vbLf & vbLf & "Clearing " & SheetName & " asks first, which silent mode " & _
+                   "does not show. Automation calls ClearBank_Silent.", vbExclamation
             Exit Sub
         End If
     'No is the default
-        If MsgBox("Clear every bank figure and comment of " & SheetName & "?" & vbLf & vbLf & _
-                  "The amount scale and the tolerances stay. The next Run SA-CCR reconciles nothing on " & _
-                  SheetName & " until figures are entered or imported again.", _
-                  vbYesNo + vbExclamation + vbDefaultButton2, MSG_TITLE) <> vbYes Then
+        If ReconKind = LOAD_CP Then
+            If MsgBox("Clear every row of " & SheetName & "?" & vbLf & vbLf & _
+                      "The netting sets keep their Counterparty ID, which then names no counterparty until the " & _
+                      "rows are entered or imported again.", _
+                      vbYesNo + vbExclamation + vbDefaultButton2, MSG_TITLE) <> vbYes Then
+                Exit Sub
+            End If
+        ElseIf MsgBox("Clear every bank figure and comment of " & SheetName & "?" & vbLf & vbLf & _
+                      "The amount scale and the tolerances stay. The next Run SA-CCR reconciles nothing on " & _
+                      SheetName & " until figures are entered or imported again.", _
+                      vbYesNo + vbExclamation + vbDefaultButton2, MSG_TITLE) <> vbYes Then
             Exit Sub
         End If
 
@@ -7586,8 +8365,12 @@ Private Sub ClearBankCommand( _
     'Clear, then say how many rows were cleared
         ClearedRows = ClearBankFigures(ReconKind)
         RibbonStateChanged
-        Notify SheetName & ": " & CountText(ClearedRows, "row") & " of bank figures cleared." & vbLf & vbLf & _
-               "Press Run SA-CCR to refresh the reconciliation.", vbInformation
+        If ReconKind = LOAD_CP Then
+            Notify SheetName & ": " & CountText(ClearedRows, "row") & " cleared.", vbInformation
+        Else
+            Notify SheetName & ": " & CountText(ClearedRows, "row") & " of bank figures cleared." & vbLf & vbLf & _
+                   "Press Run SA-CCR to refresh the reconciliation.", vbInformation
+        End If
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -7599,7 +8382,7 @@ Private Sub ClearBankCommand( _
 '------------------------------------------------------------------------------
 ErrorHandler:
     'Say what failed
-        Notify "Clear bank figures: " & Err.Description, vbCritical
+        Notify "Clear " & Kind & ": " & Err.Description, vbCritical
 
 End Sub
 
@@ -8185,10 +8968,10 @@ Private Sub ImportBankCsv( _
 '                     IMPORT A BANK CSV FILE INTO ITS SHEET
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The interactive load of a bank file (#718): asks for the file, reads
-'   it, says what is wrong with it when it does not follow the contract,
-'   asks before replacing figures that are on the sheet, and writes the
-'   records
+'   The interactive load of a bank file (#718), or of a Counterparties
+'   file (#831): asks for the file, reads it, says what is wrong with it
+'   when it does not follow the contract, asks before replacing the rows
+'   that are on the sheet, and writes the records
 '
 ' WHY THIS EXISTS
 '   The bank figures are compared with the run's (docs/IMPORT.md); the
@@ -8198,7 +8981,7 @@ Private Sub ImportBankCsv( _
 '
 ' INPUTS
 '   Kind
-'     BankNettingSets or BankTrades
+'     BankNettingSets, BankTrades or Counterparties
 '
 ' RETURNS
 '   Nothing
@@ -8217,7 +9000,7 @@ Private Sub ImportBankCsv( _
 '   Reported to the user, never raised
 '
 ' DEPENDENCIES
-'   BankReconKind, BankSheetOf, ReadCsvFile (CORE_CsvReader),
+'   BankReconKind, BankSheetOf, LoadedWhat, ReadCsvFile (CORE_CsvReader),
 '   CsvCheckMessage, CutText, BankRowsEntered, LoadBank, ProgressStart,
 '   ProgressShow, ProgressEnd, ProgressSink, Notify
 '
@@ -8226,7 +9009,7 @@ Private Sub ImportBankCsv( _
 '   back first (ProgressEnd)
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-28
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -8292,7 +9075,7 @@ Private Sub ImportBankCsv( _
         If BankRowsEntered(ReconKind) Then
             If Not gSilent Then
                 ProgressEnd
-                If MsgBox(SheetName & " holds bank figures." & vbLf & vbLf & "Replace them with the " & _
+                If MsgBox(SheetName & " holds " & LoadedWhat(ReconKind) & "." & vbLf & vbLf & "Replace them with the " & _
                           Result.RecordCount & " records of " & CutText(CStr(ChosenFile), CSV_MESSAGE_PATH, True) & "?", _
                           vbYesNo + vbExclamation + vbDefaultButton2, MSG_TITLE) <> vbYes Then
                     Exit Sub
@@ -8309,10 +9092,15 @@ Private Sub ImportBankCsv( _
         LoadBank ReconKind, Result, Values
         ProgressShow 10, 10, "done"
         ThisWorkbook.Worksheets(SheetName).Activate
-        Notify CsvCheckMessage(CStr(ChosenFile), Result, Findings, _
-                               "Loaded into " & SheetName & ": " & Result.RecordCount & " records." & vbLf & _
-                               "The amount scale and the tolerances of the sheet are unchanged; press Run SA-CCR to reconcile."), _
-               vbInformation
+        If ReconKind = LOAD_CP Then
+            Notify CsvCheckMessage(CStr(ChosenFile), Result, Findings, _
+                                   "Loaded into " & SheetName & ": " & Result.RecordCount & " records."), vbInformation
+        Else
+            Notify CsvCheckMessage(CStr(ChosenFile), Result, Findings, _
+                                   "Loaded into " & SheetName & ": " & Result.RecordCount & " records." & vbLf & _
+                                   "The amount scale and the tolerances of the sheet are unchanged; press Run SA-CCR to reconcile."), _
+                   vbInformation
+        End If
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8339,13 +9127,15 @@ Private Function BankReconKind( _
 '                               BankReconKind
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The reconciliation (RECON_NS or RECON_TR) of the bank file Kind.
+'   The reconciliation (RECON_NS or RECON_TR) of the bank file Kind, or
+'   LOAD_CP for a Counterparties file, loaded as a bank file is (#831).
 '
 ' ERROR POLICY
-'   Raises ERR_CSV_READ for a kind that is not a bank file.
+'   Raises ERR_CSV_READ for a kind that is not a bank or Counterparties
+'   file.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-11-28
 '==============================================================================
 '
         Select Case Kind
@@ -8353,9 +9143,48 @@ Private Function BankReconKind( _
                 BankReconKind = RECON_NS
             Case "BankTrades"
                 BankReconKind = RECON_TR
+            Case "Counterparties"
+                BankReconKind = LOAD_CP
             Case Else
                 Err.Raise ERR_CSV_READ, "M_Main.BankReconKind", "unknown bank CSV kind '" & Kind & "'"
         End Select
+
+End Function
+
+
+Private Function LoadKindOf( _
+    ByVal ReconKind As Long) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The CSV kind of a sheet loaded as a bank sheet is: BankNettingSets,
+'   BankTrades or Counterparties (#831).
+'==============================================================================
+'
+        Select Case ReconKind
+            Case RECON_NS
+                LoadKindOf = "BankNettingSets"
+            Case LOAD_CP
+                LoadKindOf = "Counterparties"
+            Case Else
+                LoadKindOf = "BankTrades"
+        End Select
+
+End Function
+
+
+Private Function LoadedWhat( _
+    ByVal ReconKind As Long) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   What the rows of a loaded sheet are, for the messages: "counterparties"
+'   on Counterparties (#831), "bank figures" on a bank sheet.
+'==============================================================================
+'
+        LoadedWhat = IIf(ReconKind = LOAD_CP, "counterparties", "bank figures")
 
 End Function
 
@@ -8370,10 +9199,11 @@ Private Sub LoadBank( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Write the records of an accepted bank file onto the bank sheet (#718),
-'   from the first row below the header: the identifiers, the regime and
-'   the comment as text, the figures as numbers, a blank figure as an empty
-'   cell. The figures and comments of the sheet are cleared first. The
-'   amount scale and the tolerances, above the table, are not touched.
+'   or of a Counterparties file onto Counterparties (#831), from the first
+'   row below the header: the identifiers, the codes and the comment as
+'   text, the figures as numbers, a blank figure as an empty cell. The rows
+'   of the sheet are cleared first. The amount scale and the tolerances of
+'   a bank sheet, above the table, are not touched.
 '
 ' ERROR POLICY
 '   Raises ERR_RUN_ACTIVE while an operation runs, ERR_STAGING_WRITE for a
@@ -8383,7 +9213,7 @@ Private Sub LoadBank( _
 '   its description.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-11-28
 '==============================================================================
 '
 
@@ -8420,7 +9250,7 @@ Private Sub LoadBank( _
         If mRunning Then
             Err.Raise ERR_RUN_ACTIVE, "M_Main.LoadBank", "An SA-CCR operation is already running."
         End If
-        Kind = IIf(ReconKind = RECON_NS, "BankNettingSets", "BankTrades")
+        Kind = LoadKindOf(ReconKind)
         HeaderRow = BankHeaderRow(ReconKind)
         If HeaderRow = 0 Then
             Err.Raise ERR_STAGING_WRITE, "M_Main.LoadBank", _

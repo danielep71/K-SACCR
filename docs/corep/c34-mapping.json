@@ -1,0 +1,7195 @@
+{
+ "schema": "k-saccr-corep-c34-mapping",
+ "version": 1,
+ "description": "How K-SACCR fills each reportable cell of the COREP C 34 sheets of #666: FILLED from a run's CRR results (with its measure and scope), NOT_YET (simplified SA-CCR, #850; original exposure method, #851) or NOT_FILLED with the reason. See docs/corep/C34.md; tools/corep.py computes every FILLED cell and checks this file against c34-layout.json.",
+ "regime": "CRR",
+ "scopes": {
+  "sa_ccr": "Netting sets of the run under the CRR regime with status VALID (derivatives under full SA-CCR).",
+  "sa_ccr_excluding_ccp": "As sa_ccr, without the netting sets whose clearing role is CCP (z-axis 0002: all CCR exposures excluding exposures to CCPs).",
+  "sa_ccr_by_counterparty": "As sa_ccr, grouped by the Counterparty ID of the netting sets; the twenty largest by exposure value."
+ },
+ "enumerations": {
+  "source": {
+   "description": "Members of the DPM 4.2 sub-categories (hierarchies) that the annotated layout names for each enumerated cell of C 34.06, from the SubCategoryItem and Item sheets of the EBA DPM glossary (DPM data dictionary page, reporting framework 4.2). The file is not in the repository.",
+   "file": "Glossary - full export.xlsx",
+   "url": "https://www.eba.europa.eu/sites/default/files/2026-01/a62c718b-bbab-4def-b700-9268a818567e/Glossary%20-%20full%20export.xlsx",
+   "sha256": "7ca476c37e8b599ce4df616b1d92fab5beac5691c3671798a9824ad1054cd766",
+   "retrieved": "2026-11-28"
+  },
+  "C_34.06/0030": {
+   "type": "[Is LEI Code/National Code of Counterparty Credit Risk]",
+   "domain": "qCO",
+   "hierarchy": "new_CO1",
+   "members": {
+    "LEI": "eba_qCO:qx2000",
+    "NATIONAL": "eba_qCO:qx2001"
+   },
+   "note": "qx2000 Legal Entity Identifier (LEI) when the counterparty has an LEI; qx2001 National code otherwise."
+  },
+  "C_34.06/0040": {
+   "type": "[Sector or type of entity serving as counterparty]",
+   "domain": "qES",
+   "hierarchy": "new_ES0",
+   "members": {
+    "CB": "eba_qSR:qx2012",
+    "GG": "eba_qSR:qx2001",
+    "CI": "eba_qSR:qx2023",
+    "OFC": "eba_qSR:qx2042",
+    "NFC": "eba_qSR:qx2040",
+    "HH": "eba_qSR:qx2043"
+   },
+   "note": "The six FINREP sectors of the netting sets (#674). OFC is qx2042 Financial corporations other than credit institutions; the hierarchy's members qTE:qx2024 Investment firms and qES:qx2009 Financial corporations other than credit institutions and investment firms are not used, since K-SACCR does not tell investment firms apart."
+  },
+  "C_34.06/0050": {
+   "type": "[Type of central clearing counterparty in the transaction]",
+   "domain": "qTE",
+   "hierarchy": "qTE_5",
+   "members": {
+    "QCCP": "eba_qTE:qx2057",
+    "NON_QCCP": "eba_qTE:qx2058",
+    "NO_CCP": "eba_qTE:qx2059"
+   },
+   "note": "From the clearing role and the QCCP flag of the counterparty's netting sets: qx2057 QCCP, qx2058 NON-QCCP, qx2059 No CCP."
+  },
+  "C_34.06/0060": {
+   "type": "[Jurisdiction of incorporation]",
+   "domain": "GA",
+   "hierarchy": "GA4_1",
+   "members": "eba_GA:<country>",
+   "note": "The country of the counterparty (#831), an ISO 3166-1 alpha-2 code, is the member code of the GA domain (eba_GA:IT for Italy)."
+  }
+ },
+ "cells": [
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0010",
+   "datapoint": "5486773",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0020",
+   "datapoint": "457074",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0030",
+   "datapoint": "456519",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0040",
+   "datapoint": "457537",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0050",
+   "datapoint": "457683",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0100",
+   "datapoint": "457454",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0110",
+   "datapoint": "457003",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0150",
+   "datapoint": "456115",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0160",
+   "datapoint": "456087",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0170",
+   "datapoint": "456165",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0180",
+   "datapoint": "443145",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0190",
+   "datapoint": "442113",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0200",
+   "datapoint": "457913",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0210",
+   "datapoint": "445945",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0220",
+   "datapoint": "442250",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0010",
+   "column": "0240",
+   "datapoint": "3295204",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0020",
+   "datapoint": "457075",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0030",
+   "datapoint": "456520",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0040",
+   "datapoint": "457538",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0050",
+   "datapoint": "457684",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0060",
+   "datapoint": "457785",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0070",
+   "datapoint": "457783",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0080",
+   "datapoint": "457793",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0090",
+   "datapoint": "457791",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0100",
+   "datapoint": "457455",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0110",
+   "datapoint": "457004",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0150",
+   "datapoint": "456116",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0160",
+   "datapoint": "456088",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0170",
+   "datapoint": "456166",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0180",
+   "datapoint": "443146",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0190",
+   "datapoint": "442114",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0200",
+   "datapoint": "457914",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0210",
+   "datapoint": "445946",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0220",
+   "datapoint": "442251",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0240",
+   "datapoint": "3295206",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0020",
+   "column": "0250",
+   "datapoint": "5489361",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0020",
+   "datapoint": "457076",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0030",
+   "datapoint": "456521",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0040",
+   "datapoint": "457539",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0050",
+   "datapoint": "457685",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0060",
+   "datapoint": "457786",
+   "status": "FILLED",
+   "measure": "vm_received",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0070",
+   "datapoint": "457784",
+   "status": "FILLED",
+   "measure": "vm_posted",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0080",
+   "datapoint": "457794",
+   "status": "FILLED",
+   "measure": "nica_received",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0090",
+   "datapoint": "457792",
+   "status": "FILLED",
+   "measure": "nica_posted",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0100",
+   "datapoint": "457456",
+   "status": "FILLED",
+   "measure": "rc",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0110",
+   "datapoint": "457005",
+   "status": "FILLED",
+   "measure": "pfe",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0150",
+   "datapoint": "456117",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0160",
+   "datapoint": "456089",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0170",
+   "datapoint": "456167",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr"
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0180",
+   "datapoint": "443147",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0190",
+   "datapoint": "442115",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0200",
+   "datapoint": "457915",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0210",
+   "datapoint": "445947",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0220",
+   "datapoint": "442252",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0001)",
+   "row": "0030",
+   "column": "0240",
+   "datapoint": "3295208",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0020",
+   "datapoint": "457088",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0030",
+   "datapoint": "456533",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0040",
+   "datapoint": "457551",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0050",
+   "datapoint": "457697",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0100",
+   "datapoint": "457457",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0110",
+   "datapoint": "457006",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0150",
+   "datapoint": "456126",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0160",
+   "datapoint": "456101",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0170",
+   "datapoint": "456179",
+   "status": "NOT_YET",
+   "issue": 851,
+   "reason": "Original exposure method, filled after #111."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0180",
+   "datapoint": "443156",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0190",
+   "datapoint": "442124",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0200",
+   "datapoint": "457927",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0210",
+   "datapoint": "445956",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0220",
+   "datapoint": "442261",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0230",
+   "datapoint": "5487303",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0240",
+   "datapoint": "3295024",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0010",
+   "column": "0250",
+   "datapoint": "5489404",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0020",
+   "datapoint": "457089",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0030",
+   "datapoint": "456534",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0040",
+   "datapoint": "457552",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0050",
+   "datapoint": "457698",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0060",
+   "datapoint": "457789",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0070",
+   "datapoint": "457787",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0080",
+   "datapoint": "457797",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0090",
+   "datapoint": "457795",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0100",
+   "datapoint": "457458",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0110",
+   "datapoint": "457007",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0150",
+   "datapoint": "456127",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0160",
+   "datapoint": "456102",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0170",
+   "datapoint": "456180",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0180",
+   "datapoint": "443157",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0190",
+   "datapoint": "442125",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0200",
+   "datapoint": "457928",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0210",
+   "datapoint": "445957",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0220",
+   "datapoint": "442262",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0230",
+   "datapoint": "5487287",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0240",
+   "datapoint": "3295205",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0020",
+   "column": "0250",
+   "datapoint": "5489362",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0020",
+   "datapoint": "457090",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0030",
+   "datapoint": "456535",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0040",
+   "datapoint": "457553",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0050",
+   "datapoint": "457699",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0060",
+   "datapoint": "457790",
+   "status": "FILLED",
+   "measure": "vm_received",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0070",
+   "datapoint": "457788",
+   "status": "FILLED",
+   "measure": "vm_posted",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0080",
+   "datapoint": "457798",
+   "status": "FILLED",
+   "measure": "nica_received",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0090",
+   "datapoint": "457796",
+   "status": "FILLED",
+   "measure": "nica_posted",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0100",
+   "datapoint": "457459",
+   "status": "FILLED",
+   "measure": "rc",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0110",
+   "datapoint": "457008",
+   "status": "FILLED",
+   "measure": "pfe",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0150",
+   "datapoint": "456128",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0160",
+   "datapoint": "456103",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0170",
+   "datapoint": "456181",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr_excluding_ccp"
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0180",
+   "datapoint": "443158",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0190",
+   "datapoint": "442126",
+   "status": "NOT_FILLED",
+   "reason": "The split between positions under the credit-risk standardised approach and under the IRB approach is not held by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0200",
+   "datapoint": "457929",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0210",
+   "datapoint": "445958",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0220",
+   "datapoint": "442263",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0230",
+   "datapoint": "5487321",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.a(0002)",
+   "row": "0030",
+   "column": "0240",
+   "datapoint": "3295207",
+   "status": "NOT_FILLED",
+   "reason": "The output floor needs standardised risk-weighted amounts, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0020",
+   "datapoint": "457078",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0030",
+   "datapoint": "456523",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0040",
+   "datapoint": "457541",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0050",
+   "datapoint": "457687",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0120",
+   "datapoint": "457812",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0130",
+   "datapoint": "457832",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0140",
+   "datapoint": "457839",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0150",
+   "datapoint": "456119",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0160",
+   "datapoint": "456091",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0170",
+   "datapoint": "456169",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0180",
+   "datapoint": "443149",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0190",
+   "datapoint": "442117",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0200",
+   "datapoint": "457917",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0210",
+   "datapoint": "445949",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0220",
+   "datapoint": "442254",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0230",
+   "datapoint": "3293049",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0240",
+   "datapoint": "3295026",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0040",
+   "column": "0250",
+   "datapoint": "3295590",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0020",
+   "datapoint": "457081",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0030",
+   "datapoint": "456526",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0040",
+   "datapoint": "457544",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0050",
+   "datapoint": "457690",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0120",
+   "datapoint": "457814",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0130",
+   "datapoint": "457834",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0150",
+   "datapoint": "456122",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0160",
+   "datapoint": "456094",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0170",
+   "datapoint": "456172",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0180",
+   "datapoint": "443152",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0190",
+   "datapoint": "442120",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0200",
+   "datapoint": "457920",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0210",
+   "datapoint": "445952",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0220",
+   "datapoint": "442257",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0230",
+   "datapoint": "3292680",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0240",
+   "datapoint": "3295210",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0050",
+   "column": "0250",
+   "datapoint": "3295592",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0020",
+   "datapoint": "457077",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0030",
+   "datapoint": "456522",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0040",
+   "datapoint": "457540",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0050",
+   "datapoint": "457686",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0120",
+   "datapoint": "457811",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0130",
+   "datapoint": "457831",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0150",
+   "datapoint": "456118",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0160",
+   "datapoint": "456090",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0170",
+   "datapoint": "456168",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0180",
+   "datapoint": "443148",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0190",
+   "datapoint": "442116",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0200",
+   "datapoint": "457916",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0210",
+   "datapoint": "445948",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0220",
+   "datapoint": "442253",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0230",
+   "datapoint": "3292678",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0240",
+   "datapoint": "3295027",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0060",
+   "column": "0250",
+   "datapoint": "3295588",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0020",
+   "datapoint": "457080",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0030",
+   "datapoint": "456525",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0040",
+   "datapoint": "457543",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0050",
+   "datapoint": "457689",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0120",
+   "datapoint": "457813",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0130",
+   "datapoint": "457833",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0150",
+   "datapoint": "456121",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0160",
+   "datapoint": "456093",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0170",
+   "datapoint": "456171",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0180",
+   "datapoint": "443151",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0190",
+   "datapoint": "442119",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0200",
+   "datapoint": "457919",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0210",
+   "datapoint": "445951",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0220",
+   "datapoint": "442256",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0230",
+   "datapoint": "3292676",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0240",
+   "datapoint": "3295029",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0070",
+   "column": "0250",
+   "datapoint": "3295587",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0020",
+   "datapoint": "457072",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0030",
+   "datapoint": "456517",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0040",
+   "datapoint": "457535",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0050",
+   "datapoint": "457681",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0150",
+   "datapoint": "456113",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0160",
+   "datapoint": "456085",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0170",
+   "datapoint": "456163",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0180",
+   "datapoint": "443143",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0190",
+   "datapoint": "442111",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0200",
+   "datapoint": "457911",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0210",
+   "datapoint": "445943",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0220",
+   "datapoint": "442248",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0080",
+   "column": "0240",
+   "datapoint": "3295154",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0020",
+   "datapoint": "457071",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0030",
+   "datapoint": "456516",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0040",
+   "datapoint": "457534",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0050",
+   "datapoint": "457680",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0150",
+   "datapoint": "456112",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0160",
+   "datapoint": "456084",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0170",
+   "datapoint": "456162",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0180",
+   "datapoint": "443142",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0190",
+   "datapoint": "442110",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0200",
+   "datapoint": "457910",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0210",
+   "datapoint": "445942",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0220",
+   "datapoint": "442247",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0090",
+   "column": "0240",
+   "datapoint": "3295156",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0020",
+   "datapoint": "457073",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0030",
+   "datapoint": "456518",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0040",
+   "datapoint": "457536",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0050",
+   "datapoint": "457682",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0150",
+   "datapoint": "456114",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0160",
+   "datapoint": "456086",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0170",
+   "datapoint": "456164",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0180",
+   "datapoint": "443144",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0190",
+   "datapoint": "442112",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0200",
+   "datapoint": "457912",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0210",
+   "datapoint": "445944",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0220",
+   "datapoint": "442249",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0100",
+   "column": "0240",
+   "datapoint": "3295153",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0010",
+   "datapoint": "456639",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0020",
+   "datapoint": "457079",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0030",
+   "datapoint": "456524",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0040",
+   "datapoint": "457542",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0050",
+   "datapoint": "457688",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0150",
+   "datapoint": "456120",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0160",
+   "datapoint": "456092",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0170",
+   "datapoint": "456170",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0180",
+   "datapoint": "443150",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0190",
+   "datapoint": "442118",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0200",
+   "datapoint": "457918",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0210",
+   "datapoint": "445950",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0220",
+   "datapoint": "442255",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0230",
+   "datapoint": "3292674",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0240",
+   "datapoint": "3295031",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0110",
+   "column": "0250",
+   "datapoint": "3295830",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0020",
+   "datapoint": "457082",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0030",
+   "datapoint": "456527",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0040",
+   "datapoint": "457545",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0050",
+   "datapoint": "457691",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0160",
+   "datapoint": "456095",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0170",
+   "datapoint": "456173",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0200",
+   "datapoint": "457921",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0230",
+   "datapoint": "3293051",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0120",
+   "column": "0240",
+   "datapoint": "3295034",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0020",
+   "datapoint": "457083",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0030",
+   "datapoint": "456528",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0040",
+   "datapoint": "457546",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0050",
+   "datapoint": "457692",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0160",
+   "datapoint": "456096",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0170",
+   "datapoint": "456174",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0200",
+   "datapoint": "457922",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0230",
+   "datapoint": "3292671",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0240",
+   "datapoint": "3295212",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0130",
+   "column": "0250",
+   "datapoint": "3295584",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0020",
+   "datapoint": "457084",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0030",
+   "datapoint": "456529",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0040",
+   "datapoint": "457547",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0050",
+   "datapoint": "457693",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0160",
+   "datapoint": "456097",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0170",
+   "datapoint": "456175",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0200",
+   "datapoint": "457923",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0230",
+   "datapoint": "3292658",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0240",
+   "datapoint": "3295183",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0001)",
+   "row": "0140",
+   "column": "0250",
+   "datapoint": "3295679",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0020",
+   "datapoint": "457092",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0030",
+   "datapoint": "456537",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0040",
+   "datapoint": "457555",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0050",
+   "datapoint": "457701",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0120",
+   "datapoint": "457816",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0130",
+   "datapoint": "457836",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0140",
+   "datapoint": "457840",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0150",
+   "datapoint": "456130",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0160",
+   "datapoint": "456105",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0170",
+   "datapoint": "456183",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0180",
+   "datapoint": "443160",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0190",
+   "datapoint": "442128",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0200",
+   "datapoint": "457931",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0210",
+   "datapoint": "445960",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0220",
+   "datapoint": "442265",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0230",
+   "datapoint": "3292679",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0240",
+   "datapoint": "3295025",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0040",
+   "column": "0250",
+   "datapoint": "3295591",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0020",
+   "datapoint": "457095",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0030",
+   "datapoint": "456540",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0040",
+   "datapoint": "457558",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0050",
+   "datapoint": "457704",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0120",
+   "datapoint": "457818",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0130",
+   "datapoint": "457838",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0150",
+   "datapoint": "456133",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0160",
+   "datapoint": "456108",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0170",
+   "datapoint": "456188",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0180",
+   "datapoint": "443163",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0190",
+   "datapoint": "442131",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0200",
+   "datapoint": "457936",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0210",
+   "datapoint": "445963",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0220",
+   "datapoint": "442268",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0230",
+   "datapoint": "3293048",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0240",
+   "datapoint": "3295209",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0050",
+   "column": "0250",
+   "datapoint": "3295593",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0020",
+   "datapoint": "457091",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0030",
+   "datapoint": "456536",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0040",
+   "datapoint": "457554",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0050",
+   "datapoint": "457700",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0120",
+   "datapoint": "457815",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0130",
+   "datapoint": "457835",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0150",
+   "datapoint": "456129",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0160",
+   "datapoint": "456104",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0170",
+   "datapoint": "456182",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0180",
+   "datapoint": "443159",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0190",
+   "datapoint": "442127",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0200",
+   "datapoint": "457930",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0210",
+   "datapoint": "445959",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0220",
+   "datapoint": "442264",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0230",
+   "datapoint": "3293050",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0240",
+   "datapoint": "3295211",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0060",
+   "column": "0250",
+   "datapoint": "3295589",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0020",
+   "datapoint": "457094",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0030",
+   "datapoint": "456539",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0040",
+   "datapoint": "457557",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0050",
+   "datapoint": "457703",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0120",
+   "datapoint": "457817",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0130",
+   "datapoint": "457837",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0150",
+   "datapoint": "456132",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0160",
+   "datapoint": "456107",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0170",
+   "datapoint": "456187",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0180",
+   "datapoint": "443162",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0190",
+   "datapoint": "442130",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0200",
+   "datapoint": "457935",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0210",
+   "datapoint": "445962",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0220",
+   "datapoint": "442267",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0230",
+   "datapoint": "3292677",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0240",
+   "datapoint": "3295028",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0070",
+   "column": "0250",
+   "datapoint": "3295829",
+   "status": "NOT_FILLED",
+   "reason": "The internal model method is not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0020",
+   "datapoint": "457086",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0030",
+   "datapoint": "456531",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0040",
+   "datapoint": "457549",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0050",
+   "datapoint": "457695",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0150",
+   "datapoint": "456124",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0160",
+   "datapoint": "456099",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0170",
+   "datapoint": "456177",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0180",
+   "datapoint": "443154",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0190",
+   "datapoint": "442122",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0200",
+   "datapoint": "457925",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0210",
+   "datapoint": "445954",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0220",
+   "datapoint": "442259",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0080",
+   "column": "0240",
+   "datapoint": "3295155",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0020",
+   "datapoint": "457085",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0030",
+   "datapoint": "456530",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0040",
+   "datapoint": "457548",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0050",
+   "datapoint": "457694",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0150",
+   "datapoint": "456123",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0160",
+   "datapoint": "456098",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0170",
+   "datapoint": "456176",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0180",
+   "datapoint": "443153",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0190",
+   "datapoint": "442121",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0200",
+   "datapoint": "457924",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0210",
+   "datapoint": "445953",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0220",
+   "datapoint": "442258",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0090",
+   "column": "0240",
+   "datapoint": "3295157",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0020",
+   "datapoint": "457087",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0030",
+   "datapoint": "456532",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0040",
+   "datapoint": "457550",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0050",
+   "datapoint": "457696",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0150",
+   "datapoint": "456125",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0160",
+   "datapoint": "456100",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0170",
+   "datapoint": "456178",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0180",
+   "datapoint": "443155",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0190",
+   "datapoint": "442123",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0200",
+   "datapoint": "457926",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0210",
+   "datapoint": "445955",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0220",
+   "datapoint": "442260",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0100",
+   "column": "0240",
+   "datapoint": "3294960",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0010",
+   "datapoint": "456640",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0020",
+   "datapoint": "457093",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0030",
+   "datapoint": "456538",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0040",
+   "datapoint": "457556",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0050",
+   "datapoint": "457702",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0150",
+   "datapoint": "456131",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0160",
+   "datapoint": "456106",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0170",
+   "datapoint": "456184",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0180",
+   "datapoint": "443161",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0190",
+   "datapoint": "442129",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0200",
+   "datapoint": "457932",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0210",
+   "datapoint": "445961",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0220",
+   "datapoint": "442266",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0230",
+   "datapoint": "3292675",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0240",
+   "datapoint": "3295030",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0110",
+   "column": "0250",
+   "datapoint": "3295586",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0020",
+   "datapoint": "457096",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0030",
+   "datapoint": "456541",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0040",
+   "datapoint": "457559",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0050",
+   "datapoint": "457705",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0160",
+   "datapoint": "456109",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0170",
+   "datapoint": "456189",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0200",
+   "datapoint": "457937",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0230",
+   "datapoint": "3292672",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0120",
+   "column": "0240",
+   "datapoint": "3295033",
+   "status": "NOT_FILLED",
+   "reason": "Specific wrong-way risk is not identified by K-SACCR."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0020",
+   "datapoint": "457097",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0030",
+   "datapoint": "456542",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0040",
+   "datapoint": "457560",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0050",
+   "datapoint": "457706",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0160",
+   "datapoint": "456110",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0170",
+   "datapoint": "456190",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0200",
+   "datapoint": "457938",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0230",
+   "datapoint": "3292673",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0240",
+   "datapoint": "3295032",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0130",
+   "column": "0250",
+   "datapoint": "3295585",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0020",
+   "datapoint": "457098",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0030",
+   "datapoint": "456543",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0040",
+   "datapoint": "457561",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0050",
+   "datapoint": "457707",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0160",
+   "datapoint": "456111",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0170",
+   "datapoint": "456191",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0200",
+   "datapoint": "457939",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0210",
+   "datapoint": "5488486",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0230",
+   "datapoint": "3292657",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0240",
+   "datapoint": "3294916",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.02.b(0002)",
+   "row": "0140",
+   "column": "0250",
+   "datapoint": "3295890",
+   "status": "NOT_FILLED",
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0010",
+   "column": "0030",
+   "datapoint": "457167",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0010"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0010",
+   "column": "0040",
+   "datapoint": "456625",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0010"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0010",
+   "column": "0050",
+   "datapoint": "457630",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0010"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0010",
+   "column": "0060",
+   "datapoint": "457776",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0010"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0010",
+   "column": "0070",
+   "datapoint": "457888",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0010"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0020",
+   "column": "0030",
+   "datapoint": "457159",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0020"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0020",
+   "column": "0040",
+   "datapoint": "456617",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0020"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0020",
+   "column": "0050",
+   "datapoint": "457622",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0020"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0020",
+   "column": "0060",
+   "datapoint": "457768",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0020"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0030",
+   "column": "0030",
+   "datapoint": "457160",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0030"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0030",
+   "column": "0040",
+   "datapoint": "456618",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0030"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0030",
+   "column": "0050",
+   "datapoint": "457623",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0030"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0030",
+   "column": "0060",
+   "datapoint": "457769",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0030"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0040",
+   "column": "0030",
+   "datapoint": "457161",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0040"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0040",
+   "column": "0040",
+   "datapoint": "456619",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0040"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0040",
+   "column": "0050",
+   "datapoint": "457624",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0040"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0040",
+   "column": "0060",
+   "datapoint": "457770",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0040"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0050",
+   "column": "0030",
+   "datapoint": "457169",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0050"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0050",
+   "column": "0040",
+   "datapoint": "456627",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0050"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0050",
+   "column": "0050",
+   "datapoint": "457632",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0050"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0050",
+   "column": "0060",
+   "datapoint": "457778",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0050"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0050",
+   "column": "0070",
+   "datapoint": "457890",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0050"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0060",
+   "column": "0030",
+   "datapoint": "457162",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0060"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0060",
+   "column": "0040",
+   "datapoint": "456620",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0060"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0060",
+   "column": "0050",
+   "datapoint": "457625",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0060"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0060",
+   "column": "0060",
+   "datapoint": "457771",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0060"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0070",
+   "column": "0010",
+   "datapoint": "456955",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0070"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0070",
+   "column": "0030",
+   "datapoint": "457101",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0070"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0070",
+   "column": "0040",
+   "datapoint": "456546",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0070"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0070",
+   "column": "0050",
+   "datapoint": "457564",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0070"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0070",
+   "column": "0060",
+   "datapoint": "457710",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0070"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0070",
+   "column": "0070",
+   "datapoint": "457853",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0070"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0080",
+   "column": "0010",
+   "datapoint": "456959",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0080"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0080",
+   "column": "0030",
+   "datapoint": "457105",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0080"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0080",
+   "column": "0040",
+   "datapoint": "456550",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0080"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0080",
+   "column": "0050",
+   "datapoint": "457568",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0080"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0080",
+   "column": "0060",
+   "datapoint": "457714",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0080"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0080",
+   "column": "0070",
+   "datapoint": "457857",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0080"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0090",
+   "column": "0010",
+   "datapoint": "456963",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0090"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0090",
+   "column": "0030",
+   "datapoint": "457109",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0090"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0090",
+   "column": "0040",
+   "datapoint": "456554",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0090"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0090",
+   "column": "0050",
+   "datapoint": "457572",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0090"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0090",
+   "column": "0060",
+   "datapoint": "457718",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0090"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0090",
+   "column": "0070",
+   "datapoint": "457861",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0090"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0100",
+   "column": "0010",
+   "datapoint": "456967",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0100"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0100",
+   "column": "0030",
+   "datapoint": "457113",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0100"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0100",
+   "column": "0040",
+   "datapoint": "456558",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0100"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0100",
+   "column": "0050",
+   "datapoint": "457576",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0100"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0100",
+   "column": "0060",
+   "datapoint": "457722",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0100"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0100",
+   "column": "0070",
+   "datapoint": "457865",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0100"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0110",
+   "column": "0010",
+   "datapoint": "456971",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0110"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0110",
+   "column": "0030",
+   "datapoint": "457117",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0110"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0110",
+   "column": "0040",
+   "datapoint": "456562",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0110"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0110",
+   "column": "0050",
+   "datapoint": "457580",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0110"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0110",
+   "column": "0060",
+   "datapoint": "457726",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0110"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0110",
+   "column": "0070",
+   "datapoint": "457869",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0110"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0120",
+   "column": "0030",
+   "datapoint": "457172",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0120"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0120",
+   "column": "0040",
+   "datapoint": "456630",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0120"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0120",
+   "column": "0050",
+   "datapoint": "457635",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0120"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0120",
+   "column": "0060",
+   "datapoint": "457781",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0120"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0120",
+   "column": "0070",
+   "datapoint": "457893",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0120"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0130",
+   "column": "0030",
+   "datapoint": "457163",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0130"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0130",
+   "column": "0040",
+   "datapoint": "456621",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0130"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0130",
+   "column": "0050",
+   "datapoint": "457626",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0130"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0130",
+   "column": "0060",
+   "datapoint": "457772",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0130"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0140",
+   "column": "0010",
+   "datapoint": "456956",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0140"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0140",
+   "column": "0020",
+   "datapoint": "457842",
+   "status": "FILLED",
+   "measure": "second_currency",
+   "scope": "sa_ccr",
+   "category": "0140"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0140",
+   "column": "0030",
+   "datapoint": "457102",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0140"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0140",
+   "column": "0040",
+   "datapoint": "456547",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0140"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0140",
+   "column": "0050",
+   "datapoint": "457565",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0140"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0140",
+   "column": "0060",
+   "datapoint": "457711",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0140"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0140",
+   "column": "0070",
+   "datapoint": "457854",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0140"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0150",
+   "column": "0010",
+   "datapoint": "456960",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0150"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0150",
+   "column": "0020",
+   "datapoint": "457844",
+   "status": "FILLED",
+   "measure": "second_currency",
+   "scope": "sa_ccr",
+   "category": "0150"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0150",
+   "column": "0030",
+   "datapoint": "457106",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0150"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0150",
+   "column": "0040",
+   "datapoint": "456551",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0150"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0150",
+   "column": "0050",
+   "datapoint": "457569",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0150"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0150",
+   "column": "0060",
+   "datapoint": "457715",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0150"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0150",
+   "column": "0070",
+   "datapoint": "457858",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0150"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0160",
+   "column": "0010",
+   "datapoint": "456964",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0160"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0160",
+   "column": "0020",
+   "datapoint": "457846",
+   "status": "FILLED",
+   "measure": "second_currency",
+   "scope": "sa_ccr",
+   "category": "0160"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0160",
+   "column": "0030",
+   "datapoint": "457110",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0160"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0160",
+   "column": "0040",
+   "datapoint": "456555",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0160"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0160",
+   "column": "0050",
+   "datapoint": "457573",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0160"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0160",
+   "column": "0060",
+   "datapoint": "457719",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0160"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0160",
+   "column": "0070",
+   "datapoint": "457862",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0160"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0170",
+   "column": "0010",
+   "datapoint": "456968",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0170"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0170",
+   "column": "0020",
+   "datapoint": "457848",
+   "status": "FILLED",
+   "measure": "second_currency",
+   "scope": "sa_ccr",
+   "category": "0170"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0170",
+   "column": "0030",
+   "datapoint": "457114",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0170"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0170",
+   "column": "0040",
+   "datapoint": "456559",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0170"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0170",
+   "column": "0050",
+   "datapoint": "457577",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0170"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0170",
+   "column": "0060",
+   "datapoint": "457723",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0170"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0170",
+   "column": "0070",
+   "datapoint": "457866",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0170"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0180",
+   "column": "0010",
+   "datapoint": "456972",
+   "status": "FILLED",
+   "measure": "currency",
+   "scope": "sa_ccr",
+   "category": "0180"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0180",
+   "column": "0020",
+   "datapoint": "457850",
+   "status": "FILLED",
+   "measure": "second_currency",
+   "scope": "sa_ccr",
+   "category": "0180"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0180",
+   "column": "0030",
+   "datapoint": "457118",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0180"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0180",
+   "column": "0040",
+   "datapoint": "456563",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0180"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0180",
+   "column": "0050",
+   "datapoint": "457581",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0180"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0180",
+   "column": "0060",
+   "datapoint": "457727",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0180"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0180",
+   "column": "0070",
+   "datapoint": "457870",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0180"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0190",
+   "column": "0030",
+   "datapoint": "457168",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0190"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0190",
+   "column": "0040",
+   "datapoint": "456626",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0190"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0190",
+   "column": "0050",
+   "datapoint": "457631",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0190"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0190",
+   "column": "0060",
+   "datapoint": "457777",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0190"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0190",
+   "column": "0070",
+   "datapoint": "457889",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0190"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0200",
+   "column": "0030",
+   "datapoint": "457164",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0200"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0200",
+   "column": "0040",
+   "datapoint": "456622",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0200"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0200",
+   "column": "0050",
+   "datapoint": "457627",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0200"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0200",
+   "column": "0060",
+   "datapoint": "457773",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0200"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0210",
+   "column": "0030",
+   "datapoint": "457121",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0210"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0210",
+   "column": "0040",
+   "datapoint": "456579",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0210"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0210",
+   "column": "0050",
+   "datapoint": "457584",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0210"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0210",
+   "column": "0060",
+   "datapoint": "457730",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0210"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0220",
+   "column": "0030",
+   "datapoint": "457125",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0220"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0220",
+   "column": "0040",
+   "datapoint": "456583",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0220"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0220",
+   "column": "0050",
+   "datapoint": "457588",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0220"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0220",
+   "column": "0060",
+   "datapoint": "457734",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0220"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0230",
+   "column": "0030",
+   "datapoint": "457171",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0230"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0230",
+   "column": "0040",
+   "datapoint": "456629",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0230"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0230",
+   "column": "0050",
+   "datapoint": "457634",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0230"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0230",
+   "column": "0060",
+   "datapoint": "457780",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0230"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0230",
+   "column": "0070",
+   "datapoint": "457892",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0230"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0240",
+   "column": "0030",
+   "datapoint": "457165",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0240"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0240",
+   "column": "0040",
+   "datapoint": "456623",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0240"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0240",
+   "column": "0050",
+   "datapoint": "457628",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0240"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0240",
+   "column": "0060",
+   "datapoint": "457774",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0240"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0250",
+   "column": "0030",
+   "datapoint": "457122",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0250"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0250",
+   "column": "0040",
+   "datapoint": "456580",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0250"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0250",
+   "column": "0050",
+   "datapoint": "457585",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0250"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0250",
+   "column": "0060",
+   "datapoint": "457731",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0250"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0260",
+   "column": "0030",
+   "datapoint": "457126",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0260"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0260",
+   "column": "0040",
+   "datapoint": "456584",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0260"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0260",
+   "column": "0050",
+   "datapoint": "457589",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0260"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0260",
+   "column": "0060",
+   "datapoint": "457735",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0260"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0270",
+   "column": "0030",
+   "datapoint": "457170",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0270"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0270",
+   "column": "0040",
+   "datapoint": "456628",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0270"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0270",
+   "column": "0050",
+   "datapoint": "457633",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0270"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0270",
+   "column": "0060",
+   "datapoint": "457779",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0270"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0270",
+   "column": "0070",
+   "datapoint": "457891",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0270"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0280",
+   "column": "0030",
+   "datapoint": "457166",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0280"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0280",
+   "column": "0040",
+   "datapoint": "456624",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0280"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0280",
+   "column": "0050",
+   "datapoint": "457629",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0280"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0280",
+   "column": "0060",
+   "datapoint": "457775",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0280"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0290",
+   "column": "0030",
+   "datapoint": "457128",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0290"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0290",
+   "column": "0040",
+   "datapoint": "456586",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0290"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0290",
+   "column": "0050",
+   "datapoint": "457591",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0290"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0290",
+   "column": "0060",
+   "datapoint": "457737",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0290"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0290",
+   "column": "0070",
+   "datapoint": "457872",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0290"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0300",
+   "column": "0030",
+   "datapoint": "457130",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0300"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0300",
+   "column": "0040",
+   "datapoint": "456588",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0300"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0300",
+   "column": "0050",
+   "datapoint": "457593",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0300"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0300",
+   "column": "0060",
+   "datapoint": "457739",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0300"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0300",
+   "column": "0070",
+   "datapoint": "457874",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0300"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0310",
+   "column": "0030",
+   "datapoint": "457132",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0310"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0310",
+   "column": "0040",
+   "datapoint": "456590",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0310"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0310",
+   "column": "0050",
+   "datapoint": "457595",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0310"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0310",
+   "column": "0060",
+   "datapoint": "457741",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0310"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0310",
+   "column": "0070",
+   "datapoint": "457876",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0310"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0320",
+   "column": "0030",
+   "datapoint": "457134",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0320"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0320",
+   "column": "0040",
+   "datapoint": "456592",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0320"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0320",
+   "column": "0050",
+   "datapoint": "457597",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0320"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0320",
+   "column": "0060",
+   "datapoint": "457743",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0320"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0320",
+   "column": "0070",
+   "datapoint": "457878",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0320"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0330",
+   "column": "0030",
+   "datapoint": "457136",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0330"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0330",
+   "column": "0040",
+   "datapoint": "456594",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0330"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0330",
+   "column": "0050",
+   "datapoint": "457599",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0330"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0330",
+   "column": "0060",
+   "datapoint": "457745",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0330"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0330",
+   "column": "0070",
+   "datapoint": "457880",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0330"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0340",
+   "column": "0030",
+   "datapoint": "457173",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr",
+   "category": "0340"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0340",
+   "column": "0040",
+   "datapoint": "456631",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr",
+   "category": "0340"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0340",
+   "column": "0050",
+   "datapoint": "457636",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr",
+   "category": "0340"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0340",
+   "column": "0060",
+   "datapoint": "457782",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr",
+   "category": "0340"
+  },
+  {
+   "sheet": "C_34.03(0001)",
+   "row": "0340",
+   "column": "0070",
+   "datapoint": "457894",
+   "status": "FILLED",
+   "measure": "add_on",
+   "scope": "sa_ccr",
+   "category": "0340"
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0010",
+   "column": "0030",
+   "datapoint": "457152",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0010",
+   "column": "0040",
+   "datapoint": "456610",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0010",
+   "column": "0050",
+   "datapoint": "457615",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0010",
+   "column": "0060",
+   "datapoint": "457761",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0010",
+   "column": "0070",
+   "datapoint": "457881",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0020",
+   "column": "0030",
+   "datapoint": "457144",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0020",
+   "column": "0040",
+   "datapoint": "456602",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0020",
+   "column": "0050",
+   "datapoint": "457607",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0020",
+   "column": "0060",
+   "datapoint": "457753",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0030",
+   "column": "0030",
+   "datapoint": "457145",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0030",
+   "column": "0040",
+   "datapoint": "456603",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0030",
+   "column": "0050",
+   "datapoint": "457608",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0030",
+   "column": "0060",
+   "datapoint": "457754",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0040",
+   "column": "0030",
+   "datapoint": "457146",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0040",
+   "column": "0040",
+   "datapoint": "456604",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0040",
+   "column": "0050",
+   "datapoint": "457609",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0040",
+   "column": "0060",
+   "datapoint": "457755",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0050",
+   "column": "0030",
+   "datapoint": "457154",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0050",
+   "column": "0040",
+   "datapoint": "456612",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0050",
+   "column": "0050",
+   "datapoint": "457617",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0050",
+   "column": "0060",
+   "datapoint": "457763",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0050",
+   "column": "0070",
+   "datapoint": "457883",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0060",
+   "column": "0030",
+   "datapoint": "457147",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0060",
+   "column": "0040",
+   "datapoint": "456605",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0060",
+   "column": "0050",
+   "datapoint": "457610",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0060",
+   "column": "0060",
+   "datapoint": "457756",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0070",
+   "column": "0010",
+   "datapoint": "456953",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0070",
+   "column": "0030",
+   "datapoint": "457099",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0070",
+   "column": "0040",
+   "datapoint": "456544",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0070",
+   "column": "0050",
+   "datapoint": "457562",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0070",
+   "column": "0060",
+   "datapoint": "457708",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0070",
+   "column": "0070",
+   "datapoint": "457851",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0080",
+   "column": "0010",
+   "datapoint": "456957",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0080",
+   "column": "0030",
+   "datapoint": "457103",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0080",
+   "column": "0040",
+   "datapoint": "456548",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0080",
+   "column": "0050",
+   "datapoint": "457566",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0080",
+   "column": "0060",
+   "datapoint": "457712",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0080",
+   "column": "0070",
+   "datapoint": "457855",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0090",
+   "column": "0010",
+   "datapoint": "456961",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0090",
+   "column": "0030",
+   "datapoint": "457107",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0090",
+   "column": "0040",
+   "datapoint": "456552",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0090",
+   "column": "0050",
+   "datapoint": "457570",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0090",
+   "column": "0060",
+   "datapoint": "457716",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0090",
+   "column": "0070",
+   "datapoint": "457859",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0100",
+   "column": "0010",
+   "datapoint": "456965",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0100",
+   "column": "0030",
+   "datapoint": "457111",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0100",
+   "column": "0040",
+   "datapoint": "456556",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0100",
+   "column": "0050",
+   "datapoint": "457574",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0100",
+   "column": "0060",
+   "datapoint": "457720",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0100",
+   "column": "0070",
+   "datapoint": "457863",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0110",
+   "column": "0010",
+   "datapoint": "456969",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0110",
+   "column": "0030",
+   "datapoint": "457115",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0110",
+   "column": "0040",
+   "datapoint": "456560",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0110",
+   "column": "0050",
+   "datapoint": "457578",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0110",
+   "column": "0060",
+   "datapoint": "457724",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0110",
+   "column": "0070",
+   "datapoint": "457867",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0120",
+   "column": "0030",
+   "datapoint": "457157",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0120",
+   "column": "0040",
+   "datapoint": "456615",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0120",
+   "column": "0050",
+   "datapoint": "457620",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0120",
+   "column": "0060",
+   "datapoint": "457766",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0120",
+   "column": "0070",
+   "datapoint": "457886",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0130",
+   "column": "0030",
+   "datapoint": "457148",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0130",
+   "column": "0040",
+   "datapoint": "456606",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0130",
+   "column": "0050",
+   "datapoint": "457611",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0130",
+   "column": "0060",
+   "datapoint": "457757",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0140",
+   "column": "0010",
+   "datapoint": "456954",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0140",
+   "column": "0020",
+   "datapoint": "457841",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0140",
+   "column": "0030",
+   "datapoint": "457100",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0140",
+   "column": "0040",
+   "datapoint": "456545",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0140",
+   "column": "0050",
+   "datapoint": "457563",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0140",
+   "column": "0060",
+   "datapoint": "457709",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0140",
+   "column": "0070",
+   "datapoint": "457852",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0150",
+   "column": "0010",
+   "datapoint": "456958",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0150",
+   "column": "0020",
+   "datapoint": "457843",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0150",
+   "column": "0030",
+   "datapoint": "457104",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0150",
+   "column": "0040",
+   "datapoint": "456549",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0150",
+   "column": "0050",
+   "datapoint": "457567",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0150",
+   "column": "0060",
+   "datapoint": "457713",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0150",
+   "column": "0070",
+   "datapoint": "457856",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0160",
+   "column": "0010",
+   "datapoint": "456962",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0160",
+   "column": "0020",
+   "datapoint": "457845",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0160",
+   "column": "0030",
+   "datapoint": "457108",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0160",
+   "column": "0040",
+   "datapoint": "456553",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0160",
+   "column": "0050",
+   "datapoint": "457571",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0160",
+   "column": "0060",
+   "datapoint": "457717",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0160",
+   "column": "0070",
+   "datapoint": "457860",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0170",
+   "column": "0010",
+   "datapoint": "456966",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0170",
+   "column": "0020",
+   "datapoint": "457847",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0170",
+   "column": "0030",
+   "datapoint": "457112",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0170",
+   "column": "0040",
+   "datapoint": "456557",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0170",
+   "column": "0050",
+   "datapoint": "457575",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0170",
+   "column": "0060",
+   "datapoint": "457721",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0170",
+   "column": "0070",
+   "datapoint": "457864",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0180",
+   "column": "0010",
+   "datapoint": "456970",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0180",
+   "column": "0020",
+   "datapoint": "457849",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0180",
+   "column": "0030",
+   "datapoint": "457116",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0180",
+   "column": "0040",
+   "datapoint": "456561",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0180",
+   "column": "0050",
+   "datapoint": "457579",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0180",
+   "column": "0060",
+   "datapoint": "457725",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0180",
+   "column": "0070",
+   "datapoint": "457868",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0190",
+   "column": "0030",
+   "datapoint": "457153",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0190",
+   "column": "0040",
+   "datapoint": "456611",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0190",
+   "column": "0050",
+   "datapoint": "457616",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0190",
+   "column": "0060",
+   "datapoint": "457762",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0190",
+   "column": "0070",
+   "datapoint": "457882",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0200",
+   "column": "0030",
+   "datapoint": "457149",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0200",
+   "column": "0040",
+   "datapoint": "456607",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0200",
+   "column": "0050",
+   "datapoint": "457612",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0200",
+   "column": "0060",
+   "datapoint": "457758",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0210",
+   "column": "0030",
+   "datapoint": "457119",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0210",
+   "column": "0040",
+   "datapoint": "456577",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0210",
+   "column": "0050",
+   "datapoint": "457582",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0210",
+   "column": "0060",
+   "datapoint": "457728",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0220",
+   "column": "0030",
+   "datapoint": "457123",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0220",
+   "column": "0040",
+   "datapoint": "456581",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0220",
+   "column": "0050",
+   "datapoint": "457586",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0220",
+   "column": "0060",
+   "datapoint": "457732",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0230",
+   "column": "0030",
+   "datapoint": "457156",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0230",
+   "column": "0040",
+   "datapoint": "456614",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0230",
+   "column": "0050",
+   "datapoint": "457619",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0230",
+   "column": "0060",
+   "datapoint": "457765",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0230",
+   "column": "0070",
+   "datapoint": "457885",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0240",
+   "column": "0030",
+   "datapoint": "457150",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0240",
+   "column": "0040",
+   "datapoint": "456608",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0240",
+   "column": "0050",
+   "datapoint": "457613",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0240",
+   "column": "0060",
+   "datapoint": "457759",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0250",
+   "column": "0030",
+   "datapoint": "457120",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0250",
+   "column": "0040",
+   "datapoint": "456578",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0250",
+   "column": "0050",
+   "datapoint": "457583",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0250",
+   "column": "0060",
+   "datapoint": "457729",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0260",
+   "column": "0030",
+   "datapoint": "457124",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0260",
+   "column": "0040",
+   "datapoint": "456582",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0260",
+   "column": "0050",
+   "datapoint": "457587",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0260",
+   "column": "0060",
+   "datapoint": "457733",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0270",
+   "column": "0030",
+   "datapoint": "457155",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0270",
+   "column": "0040",
+   "datapoint": "456613",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0270",
+   "column": "0050",
+   "datapoint": "457618",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0270",
+   "column": "0060",
+   "datapoint": "457764",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0270",
+   "column": "0070",
+   "datapoint": "457884",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0280",
+   "column": "0030",
+   "datapoint": "457151",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0280",
+   "column": "0040",
+   "datapoint": "456609",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0280",
+   "column": "0050",
+   "datapoint": "457614",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0280",
+   "column": "0060",
+   "datapoint": "457760",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0290",
+   "column": "0030",
+   "datapoint": "457127",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0290",
+   "column": "0040",
+   "datapoint": "456585",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0290",
+   "column": "0050",
+   "datapoint": "457590",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0290",
+   "column": "0060",
+   "datapoint": "457736",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0290",
+   "column": "0070",
+   "datapoint": "457871",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0300",
+   "column": "0030",
+   "datapoint": "457129",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0300",
+   "column": "0040",
+   "datapoint": "456587",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0300",
+   "column": "0050",
+   "datapoint": "457592",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0300",
+   "column": "0060",
+   "datapoint": "457738",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0300",
+   "column": "0070",
+   "datapoint": "457873",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0310",
+   "column": "0030",
+   "datapoint": "457131",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0310",
+   "column": "0040",
+   "datapoint": "456589",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0310",
+   "column": "0050",
+   "datapoint": "457594",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0310",
+   "column": "0060",
+   "datapoint": "457740",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0310",
+   "column": "0070",
+   "datapoint": "457875",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0320",
+   "column": "0030",
+   "datapoint": "457133",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0320",
+   "column": "0040",
+   "datapoint": "456591",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0320",
+   "column": "0050",
+   "datapoint": "457596",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0320",
+   "column": "0060",
+   "datapoint": "457742",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0320",
+   "column": "0070",
+   "datapoint": "457877",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0330",
+   "column": "0030",
+   "datapoint": "457135",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0330",
+   "column": "0040",
+   "datapoint": "456593",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0330",
+   "column": "0050",
+   "datapoint": "457598",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0330",
+   "column": "0060",
+   "datapoint": "457744",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0330",
+   "column": "0070",
+   "datapoint": "457879",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0340",
+   "column": "0030",
+   "datapoint": "457158",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0340",
+   "column": "0040",
+   "datapoint": "456616",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0340",
+   "column": "0050",
+   "datapoint": "457621",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0340",
+   "column": "0060",
+   "datapoint": "457767",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.03(0002)",
+   "row": "0340",
+   "column": "0070",
+   "datapoint": "457887",
+   "status": "NOT_YET",
+   "issue": 850,
+   "reason": "Simplified SA-CCR, filled after #107."
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0010",
+   "datapoint": "5486557",
+   "status": "FILLED",
+   "measure": "name",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0020",
+   "datapoint": "3531160",
+   "status": "FILLED",
+   "measure": "code",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0030",
+   "datapoint": "3531118",
+   "status": "FILLED",
+   "measure": "code_type",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0035",
+   "datapoint": "5486587",
+   "status": "FILLED",
+   "measure": "national_code",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0040",
+   "datapoint": "5486634",
+   "status": "FILLED",
+   "measure": "sector",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0050",
+   "datapoint": "5490053",
+   "status": "FILLED",
+   "measure": "ccp_type",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0060",
+   "datapoint": "5485643",
+   "status": "FILLED",
+   "measure": "residency",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0070",
+   "datapoint": "5486835",
+   "status": "FILLED",
+   "measure": "transactions",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0080",
+   "datapoint": "5487953",
+   "status": "FILLED",
+   "measure": "notional",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0090",
+   "datapoint": "5486541",
+   "status": "FILLED",
+   "measure": "cmv_positive",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0100",
+   "datapoint": "5486544",
+   "status": "FILLED",
+   "measure": "cmv_negative",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0110",
+   "datapoint": "5487417",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0120",
+   "datapoint": "5487362",
+   "status": "FILLED",
+   "measure": "ead",
+   "scope": "sa_ccr_by_counterparty"
+  },
+  {
+   "sheet": "C_34.06",
+   "row": "open",
+   "column": "0130",
+   "datapoint": "5488503",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0010",
+   "column": "0020",
+   "datapoint": "457955",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0020",
+   "column": "0010",
+   "datapoint": "456204",
+   "status": "NOT_FILLED",
+   "reason": "The row adds instruments K-SACCR does not compute (SFTs). A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0020",
+   "column": "0020",
+   "datapoint": "457951",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0030",
+   "column": "0010",
+   "datapoint": "456199",
+   "status": "NOT_FILLED",
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0030",
+   "column": "0020",
+   "datapoint": "457947",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0040",
+   "column": "0010",
+   "datapoint": "456201",
+   "status": "NOT_FILLED",
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0040",
+   "column": "0020",
+   "datapoint": "457949",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0050",
+   "column": "0010",
+   "datapoint": "456200",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0050",
+   "column": "0020",
+   "datapoint": "457948",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0060",
+   "column": "0010",
+   "datapoint": "456205",
+   "status": "NOT_FILLED",
+   "reason": "Contractual cross-product netting is not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0060",
+   "column": "0020",
+   "datapoint": "457952",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0070",
+   "column": "0010",
+   "datapoint": "456202",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0080",
+   "column": "0010",
+   "datapoint": "456203",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0080",
+   "column": "0020",
+   "datapoint": "457950",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0090",
+   "column": "0010",
+   "datapoint": "456206",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0090",
+   "column": "0020",
+   "datapoint": "457953",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0100",
+   "column": "0010",
+   "datapoint": "456207",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0100",
+   "column": "0020",
+   "datapoint": "457954",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0110",
+   "column": "0020",
+   "datapoint": "457946",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0120",
+   "column": "0010",
+   "datapoint": "456195",
+   "status": "NOT_FILLED",
+   "reason": "The row adds instruments K-SACCR does not compute (SFTs). A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0120",
+   "column": "0020",
+   "datapoint": "457942",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0130",
+   "column": "0010",
+   "datapoint": "456185",
+   "status": "NOT_FILLED",
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0130",
+   "column": "0020",
+   "datapoint": "457933",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0140",
+   "column": "0010",
+   "datapoint": "456192",
+   "status": "NOT_FILLED",
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0140",
+   "column": "0020",
+   "datapoint": "457940",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0150",
+   "column": "0010",
+   "datapoint": "456186",
+   "status": "NOT_FILLED",
+   "reason": "Securities financing transactions are not computed by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0150",
+   "column": "0020",
+   "datapoint": "457934",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0160",
+   "column": "0010",
+   "datapoint": "456196",
+   "status": "NOT_FILLED",
+   "reason": "Contractual cross-product netting is not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0160",
+   "column": "0020",
+   "datapoint": "457943",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0170",
+   "column": "0010",
+   "datapoint": "456193",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0180",
+   "column": "0010",
+   "datapoint": "456194",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0180",
+   "column": "0020",
+   "datapoint": "457941",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0190",
+   "column": "0010",
+   "datapoint": "456197",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0190",
+   "column": "0020",
+   "datapoint": "457944",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0200",
+   "column": "0010",
+   "datapoint": "456198",
+   "status": "NOT_FILLED",
+   "reason": "Initial margin and default-fund contributions are not modelled by K-SACCR."
+  },
+  {
+   "sheet": "C_34.10",
+   "row": "0200",
+   "column": "0020",
+   "datapoint": "457945",
+   "status": "NOT_FILLED",
+   "reason": "Risk-weighted exposure amounts need risk weights, which K-SACCR does not compute."
+  }
+ ]
+}

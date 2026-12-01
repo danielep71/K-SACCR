@@ -283,7 +283,7 @@ Public Sub RibbonAction( _
 '   formatted run report
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-28
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -316,6 +316,10 @@ Public Sub RibbonAction( _
                 M_Main.ImportNettingSetsCsv
             Case "ImportTradesCsv"
                 M_Main.ImportTradesCsv
+            Case "ImportCounterpartiesCsv"
+                M_Main.ImportCounterpartiesCsv
+            Case "ClearCounterparties"
+                M_Main.ClearCounterparties
             Case "ImportBankNettingSetsCsv"
                 M_Main.ImportBankNettingSetsCsv
             Case "ImportBankTradesCsv"
@@ -332,6 +336,8 @@ Public Sub RibbonAction( _
                 M_Main.ExportNettingSetsCsvTemplate
             Case "ExportTradesCsvTemplate"
                 M_Main.ExportTradesCsvTemplate
+            Case "ExportCounterpartiesCsvTemplate"
+                M_Main.ExportCounterpartiesCsvTemplate
             Case "ExportBankNettingSetsCsvTemplate"
                 M_Main.ExportBankNettingSetsCsvTemplate
             Case "ExportBankTradesCsvTemplate"
@@ -344,6 +350,8 @@ Public Sub RibbonAction( _
                 M_Main.ExportReport
             Case "RestoreRegulatoryParameters"
                 M_Main.RestoreRegulatoryParameters
+            Case "OpenDesktopPreview"
+                M_Main.OpenDesktopPreview
             Case vbNullString
                 VBA.MsgBox "The Ribbon control " & Control.Id & " runs no command.", vbExclamation, MSG_TITLE
             Case Else
@@ -610,10 +618,11 @@ Public Function RibbonMacro( _
 '   None
 '
 ' NOTES
-'   ksExportReport runs ExportReport, the formatted run report (#259)
+'   ksExportReport runs ExportReport, the formatted run report (#259);
+'   ksOpenDesktopPreview runs OpenDesktopPreview (#861)
 '
 ' UPDATED
-'   2026-11-27
+'   2026-11-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -633,6 +642,10 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ImportNettingSetsCsv"
             Case "ksImportTrades"
                 RibbonMacro = "ImportTradesCsv"
+            Case "ksImportCounterparties"
+                RibbonMacro = "ImportCounterpartiesCsv"
+            Case "ksClearCounterparties"
+                RibbonMacro = "ClearCounterparties"
             Case "ksImportBankNettingSets"
                 RibbonMacro = "ImportBankNettingSetsCsv"
             Case "ksImportBankTrades"
@@ -649,6 +662,8 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ExportNettingSetsCsvTemplate"
             Case "ksTemplateTrades"
                 RibbonMacro = "ExportTradesCsvTemplate"
+            Case "ksTemplateCounterparties"
+                RibbonMacro = "ExportCounterpartiesCsvTemplate"
             Case "ksTemplateBankNettingSets"
                 RibbonMacro = "ExportBankNettingSetsCsvTemplate"
             Case "ksTemplateBankTrades"
@@ -661,6 +676,8 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ExportReport"
             Case "ksRestoreParameters"
                 RibbonMacro = "RestoreRegulatoryParameters"
+            Case "ksOpenDesktopPreview"
+                RibbonMacro = "OpenDesktopPreview"
             Case Else
                 RibbonMacro = vbNullString
         End Select
@@ -681,7 +698,7 @@ Public Function RibbonSheet( _
 '   tools/test_ribbon_contract.py checks this map against the contract.
 '
 ' UPDATED
-'   2026-11-05
+'   2026-11-28
 '==============================================================================
 '
         Select Case ControlId
@@ -695,6 +712,8 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shParams"
             Case "ksGoNettingSets"
                 RibbonSheet = "shNettingSets"
+            Case "ksGoCounterparties"
+                RibbonSheet = "shCounterparties"
             Case "ksGoTrades"
                 RibbonSheet = "shTrades"
             Case "ksGoImportNettingSets"
@@ -723,6 +742,22 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shTradeReconciliation"
             Case "ksGoReconSummary"
                 RibbonSheet = "shReconSummary"
+            Case "ksGoCorepExposuresAll"
+                RibbonSheet = "shC3402aAll"
+            Case "ksGoCorepExposuresNoCCP"
+                RibbonSheet = "shC3402aNoCCP"
+            Case "ksGoCorepMethodsAll"
+                RibbonSheet = "shC3402bAll"
+            Case "ksGoCorepMethodsNoCCP"
+                RibbonSheet = "shC3402bNoCCP"
+            Case "ksGoCorepRiskSACCR"
+                RibbonSheet = "shC3403SACCR"
+            Case "ksGoCorepRiskSimplified"
+                RibbonSheet = "shC3403Simple"
+            Case "ksGoCorepTopTwenty"
+                RibbonSheet = "shC3406"
+            Case "ksGoCorepCCPs"
+                RibbonSheet = "shC3410"
             Case "ksGoTestCatalogue"
                 RibbonSheet = "shTestCatalogue"
             Case "ksGoFormulaTest"

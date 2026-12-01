@@ -55,6 +55,8 @@ def main() -> int:
                      [sys.executable, "tools/ribbon_template.py", "--root", str(root)]))
     commands.append(("navigation-bar",
                      [sys.executable, "tools/navigation_bar.py", "--root", str(root)]))
+    commands.append(("preview-params",
+                     [sys.executable, "tools/preview_params.py", "--root", str(root), "--check"]))
     results = []
     for name, command in commands:
         try:

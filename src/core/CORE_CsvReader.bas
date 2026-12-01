@@ -3,7 +3,8 @@ Attribute VB_Name = "CORE_CsvReader"
 ' MODULE: CORE_CsvReader
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Read a Trades or NettingSets CSV file under the CSV input contract
+'   Read a CSV file of the CSV input contract (Trades, NettingSets,
+'   Counterparties or a bank file) under the contract
 '   (docs/csv/CSV_CONTRACT.md, #206) without Excel converting anything
 '   (#207): decode its bytes as UTF-8, split it into records, check the
 '   header, every field and the rules between fields, and report every
@@ -57,7 +58,7 @@ Attribute VB_Name = "CORE_CsvReader"
 '   IsDate and Excel's own CSV import are never used.
 '
 ' UPDATED
-'   2026-11-09
+'   2026-11-28
 '
 ' AUTHOR
 '   Daniele Penza
@@ -2709,13 +2710,13 @@ Private Function FieldProblem( _
 '   at the start (all types but numbers), the length (identifiers and
 '   text, in characters), "|" and "#" (identifiers), control characters
 '   (line breaks are allowed in text), then the type's own form, allowed
-'   values and range.
+'   values and range; an LEI's check digits after its form (#831).
 '
 ' RETURNS
 '   True with Code and Message for the first problem; False when none.
 '
 ' UPDATED
-'   2026-10-23
+'   2026-11-28
 '==============================================================================
 '
 
@@ -2772,6 +2773,19 @@ Private Function FieldProblem( _
                 If Not IsCurrencyCode(Value) Then
                     Code = CSV_TYPE
                     Message = "not a 3-letter code"
+                End If
+            Case "country"
+                If Not IsCountryCode(Value) Then
+                    Code = CSV_TYPE
+                    Message = "not an assigned ISO 3166-1 alpha-2 code"
+                End If
+            Case "lei"
+                If Not IsLeiForm(Value) Then
+                    Code = CSV_TYPE
+                    Message = "not 18 upper-case letters or digits and 2 check digits"
+                ElseIf Not LeiChecksumOk(Value) Then
+                    Code = CSV_TYPE
+                    Message = "the LEI check digits do not pass ISO 7064 MOD 97-10"
                 End If
             Case "integer", "number"
                 NumberProblem Value, Column, Code, Message
@@ -3330,6 +3344,218 @@ Private Function IsCurrencyCode( _
             End If
         Next i
         IsCurrencyCode = True
+
+End Function
+
+
+Private Function IsCountryCode( _
+    ByRef Value As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   Whether Value is two ASCII capital letters (#831) and one of the
+'   assigned ISO 3166-1 alpha-2 codes of CSV_COUNTRY_CODES (#863).
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim CodeUnit    As Long    'A UTF-16 code unit
+    Dim i           As Long    'Character counter
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+        If Len(Value) <> 2 Then
+            Exit Function
+        End If
+        For i = 1 To 2
+            CodeUnit = AscW(Mid$(Value, i, 1)) And &HFFFF&
+            If CodeUnit < 65 Or CodeUnit > 90 Then
+                Exit Function
+            End If
+        Next i
+    'One of the assigned codes, each listed between two bars
+        IsCountryCode = VBA.InStr(1, CSV_COUNTRY_CODES, "|" & Value & "|", vbBinaryCompare) > 0
+
+End Function
+
+
+Private Function IsLeiForm( _
+    ByRef Value As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   Whether Value has the form of an LEI (ISO 17442, #831): 18 ASCII
+'   capital letters or digits, then 2 digits.
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim CodeUnit    As Long    'A UTF-16 code unit
+    Dim i           As Long    'Character counter
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+        If Len(Value) <> 20 Then
+            Exit Function
+        End If
+        For i = 1 To 20
+            CodeUnit = AscW(Mid$(Value, i, 1)) And &HFFFF&
+            If CodeUnit >= 48 And CodeUnit <= 57 Then
+                'A digit is allowed everywhere
+            ElseIf CodeUnit < 65 Or CodeUnit > 90 Or i > 18 Then
+                Exit Function
+            End If
+        Next i
+        IsLeiForm = True
+
+End Function
+
+
+Private Function LeiChecksumOk( _
+    ByRef Value As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   Whether an LEI of the right form passes ISO 7064 MOD 97-10 (#831):
+'   each letter becomes its number from 10 (A) to 35 (Z), and the whole
+'   number, check digits included, leaves 1 when divided by 97. The
+'   remainder is carried digit by digit, so no number grows beyond a Long,
+'   as tools/csv_contract.py computes it.
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim CodeUnit    As Long      'A UTF-16 code unit
+    Dim Digits      As String    'The digits of one character
+    Dim Remainder   As Long      'Remainder so far
+    Dim i           As Long      'Character counter
+    Dim j           As Long      'Digit counter
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+        For i = 1 To Len(Value)
+            CodeUnit = AscW(Mid$(Value, i, 1)) And &HFFFF&
+            If CodeUnit >= 65 Then
+                Digits = CStr(CodeUnit - 55)
+            Else
+                Digits = CStr(CodeUnit - 48)
+            End If
+            For j = 1 To Len(Digits)
+                Remainder = (Remainder * 10 + (AscW(Mid$(Digits, j, 1)) - 48)) Mod 97
+            Next j
+        Next i
+        LeiChecksumOk = (Remainder = 1)
+
+End Function
+
+
+Public Function IsValidLei( _
+    ByVal Value As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                         TELL WHETHER A TEXT IS AN LEI
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tells whether Value is an LEI (ISO 17442) as the CSV contract checks
+'   one (#831): 18 capital letters or digits, then 2 check digits that
+'   pass ISO 7064 MOD 97-10
+'
+' WHY THIS EXISTS
+'   The run checks the LEIs on the Counterparties sheet with the rule the
+'   CSV reader applies to a file, so that a typed and a loaded LEI are
+'   judged alike
+'
+' INPUTS
+'   Value
+'     The text to check, as entered; leading or trailing spaces fail
+'
+' RETURNS
+'   True for a well-formed LEI whose check digits pass; False otherwise
+'
+' BEHAVIOR
+'   - Checks the form (IsLeiForm), then the check digits (LeiChecksumOk)
+'
+' ERROR POLICY
+'   None: nothing it does can raise
+'
+' DEPENDENCIES
+'   IsLeiForm, LeiChecksumOk
+'
+' NOTES
+'   Whether the LEI is assigned to an entity is not checked
+'
+' UPDATED
+'   2026-11-28
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+    'The form first: the check digits are computed over a valid form only
+        If IsLeiForm(Value) Then
+            IsValidLei = LeiChecksumOk(Value)
+        End If
+
+End Function
+
+
+Public Function IsValidCountry( _
+    ByVal Value As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                      TELL WHETHER A TEXT IS A COUNTRY CODE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tells whether Value is an assigned ISO 3166-1 alpha-2 country code,
+'   as the CSV contract checks one (#831, #863)
+'
+' WHY THIS EXISTS
+'   The run checks the countries on the Counterparties sheet with the rule
+'   the CSV reader applies to a file
+'
+' INPUTS
+'   Value
+'     The text to check, as entered
+'
+' RETURNS
+'   True for two ASCII capital letters that CSV_COUNTRY_CODES lists;
+'   False otherwise
+'
+' BEHAVIOR
+'   - Checks the form and the list of assigned codes (IsCountryCode)
+'
+' ERROR POLICY
+'   None: nothing it does can raise
+'
+' DEPENDENCIES
+'   IsCountryCode
+'
+' NOTES
+'   The list is docs/csv/iso3166-1.csv, which the Lists sheet holds too
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+    'Two capital letters
+        IsValidCountry = IsCountryCode(Value)
 
 End Function
 

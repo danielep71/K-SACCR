@@ -9,11 +9,12 @@
       "unlocked_cells": ["AsOfDate", "ReportingCcy", "Regime", "YearConvention", "Calendar", "FX_Source", "FX_Table+200", "Holiday_Table+100"],
       "notes": "AsOfDate, ReportingCcy, Regime, the day-count convention (the days of the conventional year) and the Calendar, the source of the rates Download prices writes (FX_Source), the FX table, with rows below it for added currencies, and the table of closing days at its right are configuration. Every other value is a reference regulatory parameter, changed only after a maintenance unlock; a run on changed values stays WHAT-IF, except DaycountConvention and IRBucketOffset, conventions that do not change the run class (YearConvention and Calendar do not either)."
     },
-    "NettingSets": {"role": "Input", "unlocked_columns": {"columns": "C:T", "first_row": "NettingSets_Header"}, "allow": ["sorting", "inserting_rows"]},
+    "NettingSets": {"role": "Input", "unlocked_columns": {"columns": "C:U", "first_row": "NettingSets_Header"}, "allow": ["sorting", "inserting_rows"]},
+    "Counterparties": {"role": "Input", "unlocked_columns": {"columns": "C:K", "first_row": "Counterparties_Header"}, "allow": ["sorting", "inserting_rows"], "notes": "The counterparty input (#831), loaded from a CSV file or typed; the notes above the table stay locked."},
     "Trades": {"role": "Input", "unlocked_columns": {"columns": "C:AD", "first_row": "Trades_Header"}, "allow": ["sorting", "filtering", "inserting_rows"]},
     "Import_NettingSets": {
       "role": "Staging",
-      "unlocked_columns": {"columns": "D:U", "first_row": "ImportNettingSets_Header"},
+      "unlocked_columns": {"columns": "D:V", "first_row": "ImportNettingSets_Header"},
       "allow": ["inserting_rows"],
       "notes": "The staged values; the CSV line column and the metadata stay locked."
     },
@@ -44,8 +45,17 @@
     },
     "TradeReconciliation": {"role": "Working", "notes": "Never protected (#720), as Reconciliation."},
     "ReconSummary": {"role": "Output", "notes": "Formulas only: the sums and counts per measure of the two reconciliation sheets, which follow their filters."},
+    "C_34.02.a(0001)": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
+    "C_34.02.a(0002)": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
+    "C_34.02.b(0001)": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
+    "C_34.02.b(0002)": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
+    "C_34.03(0001)": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
+    "C_34.03(0002)": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
+    "C_34.06": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
+    "C_34.10": {"role": "Output", "notes": "A COREP C 34 template (#666), written by a run from part C of #666; empty until then."},
     "TestCatalogue": {"role": "Test", "unlocked_cells": ["L7:L34"]},
     "FormulaTest": {"role": "Test", "unlocked_cells": ["E4", "H4", "E7:E28", "F7:F28", "G9:G28", "H13:J21", "K15", "G33:H81", "K33:L81"]},
-    "Basel_vs_CRR": {"role": "Reference", "allow": ["filtering"]}
+    "Basel_vs_CRR": {"role": "Reference", "allow": ["filtering"]},
+    "Lists": {"role": "Reference", "notes": "Hidden: the ISO 3166-1 country codes of the Country drop-down of Counterparties (#863), generated from docs/csv/iso3166-1.csv, and the currencies of the reporting-currency drop-down of Params (#875), from docs/csv/currencies.csv; every cell is locked."}
   }
 }

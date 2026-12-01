@@ -49,6 +49,7 @@ docs/               contracts, architecture, governance, evidence record
     screenshots/    pictures of a quick Excel run, named after its commit
   excel-runs/       dated records of quick Excel runs (pull-request checks)
   release-audits/   dated reports of the maintenance audit before a release
+  corep/            COREP C 34 layouts, the mapping of their cells and its specification (#666)
   csv/              CSV input contract, its specification and blank templates
   workbook/         Ribbon contract and protection matrix of the workbook template
   methodology/      regulatory basis, support matrix, traceability, test-case format

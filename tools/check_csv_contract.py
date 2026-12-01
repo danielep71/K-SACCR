@@ -5,6 +5,7 @@ templates, the VBA constants of the template export and the CSV fixtures,
 without running Excel."""
 from __future__ import annotations
 
+import csv
 import json
 import re
 import sys
@@ -37,17 +38,20 @@ EXPECTED = "tests/csv/expected.json"
 CASES = "tests/csv/cases.json"
 PORTFOLIO = "tests/csv/portfolio.json"
 STAGED = "tests/csv/staged.json"
-ENGINE_HEADERS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS",
+ENGINE_HEADERS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS", "Counterparties": "CP_HEADERS",
                   "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS"}
-ENGINE_WIDTH = {"NettingSets": "NS_NCOLS", "Trades": "TR_NCOLS", "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS"}
+ENGINE_WIDTH = {"NettingSets": "NS_NCOLS", "Trades": "TR_NCOLS", "Counterparties": "CP_NCOLS",
+                "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS"}
 EXPORT_CONSTANTS = {"NettingSets": ("CSV_NS_FILE", "CSV_NS_HEADER"), "Trades": ("CSV_TR_FILE", "CSV_TR_HEADER"),
+                    "Counterparties": ("CSV_CP_FILE", "CSV_CP_HEADER"),
                     "BankNettingSets": ("CSV_BN_FILE", "CSV_BN_HEADER"), "BankTrades": ("CSV_BT_FILE", "CSV_BT_HEADER")}
-KEY_COLUMN = {"NettingSets": "NettingSetID", "Trades": "TradeID", "BankNettingSets": "NettingSetID", "BankTrades": "TradeID"}
+KEY_COLUMN = {"NettingSets": "NettingSetID", "Trades": "TradeID", "Counterparties": "CounterpartyID",
+              "BankNettingSets": "NettingSetID", "BankTrades": "TradeID"}
 # Staging sheet and its header anchor per file (#208); the header row starts with the CSV line column.
 STAGING = {"NettingSets": ("Import_NettingSets", "ImportNettingSets_Header"),
            "Trades": ("Import_Trades", "ImportTrades_Header")}
 STAGING_KEY = "CSV line"
-TYPES = {"id", "text", "code", "flag", "currency", "integer", "number", "date"}
+TYPES = {"id", "text", "code", "flag", "currency", "lei", "country", "integer", "number", "date"}
 NAME = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
@@ -246,6 +250,78 @@ def check_workbook(root: Path, contract: dict[str, Any]) -> list[str]:
     return findings
 
 
+def check_country_list(root: Path, contract: dict[str, Any]) -> list[str]:
+    """The hidden Lists sheet holds the country list of the contract, row for row, and the Country column of
+    Counterparties offers its alpha-2 codes (#863); the generated CSV_COUNTRY_CODES is checked by the
+    generated-csv-modules gate, which regenerates it from the same file."""
+    path = root / "docs" / "csv" / contract["types"]["country"]["codes"]
+    with path.open(encoding="utf-8", newline="") as handle:
+        expected = [[row["alpha_2"], row["alpha_3"], row["name"]] for row in csv.DictReader(handle, delimiter=";")]
+    workbook = Workbook(root / TEMPLATE)
+    sheet = workbook.sheet("Lists")
+    number, first, header = workbook.header_row(sheet, "Alpha-2")
+    found = [workbook.row_texts(sheet, number + 1 + index, first, first + 2) for index in range(len(expected) + 1)]
+    findings: list[str] = []
+    if header[:3] != ["Alpha-2", "Alpha-3", "Name"]:  # the currency table of #875 follows on the right
+        findings.append(f"Lists: header {header} is not Alpha-2, Alpha-3, Name")
+    if found[:-1] != expected or any(found[-1]):
+        findings.append(f"Lists: the country list differs from {path.relative_to(root).as_posix()}")
+    country = workbook.defined_name("Lists_Country")
+    if country != f"Lists!$C${number + 1}:$C${number + len(expected)}":
+        findings.append(f"Lists_Country is {country}, not the alpha-2 codes of the Lists sheet")
+    validation = re.search(r'<dataValidation [^>]*type="list"[^>]*sqref="J\d+:J\d+"[^>]*>\s*<formula1>([^<]*)</formula1>',
+                           workbook.package.read(workbook_part(workbook, "Counterparties")).decode("utf-8"))
+    if validation is None or validation.group(1) != "Lists_Country":
+        findings.append("Counterparties: the Country column has no drop-down of Lists_Country")
+    return findings
+
+
+CURRENCIES = Path("docs/csv/currencies.csv")
+
+
+def check_currency_list(root: Path) -> list[str]:
+    """The hidden Lists sheet holds the currency list of docs/csv/currencies.csv, row for row, the euro first
+    and the others by code, and the reporting currency of Params offers it as its drop-down (#875)."""
+    with (root / CURRENCIES).open(encoding="utf-8", newline="") as handle:
+        expected = [[row["code"], row["name"]] for row in csv.DictReader(handle, delimiter=";")]
+    findings: list[str] = []
+    codes = [code for code, _ in expected]
+    if not codes or codes[0] != "EUR" or codes[1:] != sorted(codes[1:]) or len(set(codes)) != len(codes):
+        findings.append(f"{CURRENCIES.as_posix()}: not EUR first and the other codes once each, in order")
+    if any(re.fullmatch(r"[A-Z]{3}", code) is None or not name for code, name in expected):
+        findings.append(f"{CURRENCIES.as_posix()}: a code is not three capital letters or a name is blank")
+    workbook = Workbook(root / TEMPLATE)
+    sheet = workbook.sheet("Lists")
+    number, first, header = workbook.header_row(sheet, "Code")
+    found = [workbook.row_texts(sheet, number + 1 + index, first, first + 1) for index in range(len(expected) + 1)]
+    if header[:2] != ["Code", "Currency"] or any(header[2:]):
+        findings.append(f"Lists: currency header {header} is not Code, Currency")
+    if found[:-1] != expected or any(found[-1]):
+        findings.append(f"Lists: the currency list differs from {CURRENCIES.as_posix()}")
+    letters = column_letters(first)
+    currency = workbook.defined_name("Lists_Currency")
+    if currency != f"Lists!${letters}${number + 1}:${letters}${number + len(expected)}":
+        findings.append(f"Lists_Currency is {currency}, not the codes of the currency list of the Lists sheet")
+    validation = re.search(r'<dataValidation [^>]*type="list"[^>]*sqref="([A-Z]+\d+)"[^>]*>\s*<formula1>Lists_Currency'
+                           r'</formula1>', workbook.package.read(workbook_part(workbook, "Params")).decode("utf-8"))
+    if validation is None or f"Params!${validation.group(1)[0]}${validation.group(1)[1:]}" != \
+            workbook.defined_name("ReportingCcy"):
+        findings.append("Params: the reporting currency has no drop-down of Lists_Currency")
+    return findings
+
+
+def workbook_part(workbook: Workbook, name: str) -> str:
+    """The part of the named sheet."""
+    book = ET.fromstring(workbook.package.read("xl/workbook.xml"))
+    rels = ET.fromstring(workbook.package.read("xl/_rels/workbook.xml.rels"))
+    sheets = book.find("m:sheets", NS)
+    for sheet in sheets if sheets is not None else []:
+        if sheet.get("name") == name:
+            target = next(r.get("Target") for r in rels if r.get("Id") == sheet.get(f"{{{NS['r']}}}id"))
+            return "xl/" + str(target).lstrip("/").removeprefix("xl/")
+    raise ValueError(f"{TEMPLATE}: sheet {name} not found")
+
+
 def template_context(workbook: Workbook) -> dict[str, Any]:
     """The Params context of the template, as check_context takes it: the reporting date, the reporting
     currency, the regime, the currencies of the FX table and each supervisory-factor key with its regime,
@@ -395,6 +471,8 @@ def run_check(root: Path) -> dict[str, Any]:
     contract = load_contract(root)
     findings = check_shape(contract)
     findings += check_workbook(root, contract)
+    findings += check_country_list(root, contract)
+    findings += check_currency_list(root)
     findings += template_findings(root, contract)
     findings += specification_findings(root, contract)
     findings += example_findings(contract, template_context(Workbook(root / TEMPLATE)))

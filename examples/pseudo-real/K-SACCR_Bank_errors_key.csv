@@ -1,0 +1,75 @@
+level;id;error;trade_id;what_the_bank_did
+netting set;NS-00006;MTM-VALUATION;T-003422;the MtM of one trade comes from another valuation
+netting set;NS-00007;MTM-SIGN;T-003871;the MtM of one trade has the wrong sign
+netting set;NS-00009;MTM-VALUATION;T-009315;the MtM of one trade comes from another valuation
+netting set;NS-00024;ROUNDED;;the figures are rounded to thousands
+netting set;NS-00028;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00047;MTM-VALUATION;T-002690;the MtM of one trade comes from another valuation
+netting set;NS-00050;MTM-VALUATION;T-005509;the MtM of one trade comes from another valuation
+netting set;NS-00052;MTM-VALUATION;T-002887;the MtM of one trade comes from another valuation
+netting set;NS-00075;MATURITY-TYPO;T-006706;the maturity of one short trade is a year later than booked
+netting set;NS-00107;MTM-VALUATION;T-003825;the MtM of one trade comes from another valuation
+netting set;NS-00108;MTM-VALUATION;T-006210;the MtM of one trade comes from another valuation
+netting set;NS-00110;ROUNDED;;the figures are rounded to thousands
+netting set;NS-00114;MTM-VALUATION;T-001515;the MtM of one trade comes from another valuation
+netting set;NS-00115;MTM-VALUATION;T-001321;the MtM of one trade comes from another valuation
+netting set;NS-00120;MTM-VALUATION;T-001123;the MtM of one trade comes from another valuation
+netting set;NS-00142;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00154;MTM-VALUATION;T-000526;the MtM of one trade comes from another valuation
+netting set;NS-00155;MTM-VALUATION;T-003587;the MtM of one trade comes from another valuation
+netting set;NS-00159;MTM-VALUATION;T-009316;the MtM of one trade comes from another valuation
+netting set;NS-00169;MTM-VALUATION;T-008135;the MtM of one trade comes from another valuation
+netting set;NS-00173;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00187;MTM-VALUATION;T-001982;the MtM of one trade comes from another valuation
+netting set;NS-00188;MTM-VALUATION;T-002813;the MtM of one trade comes from another valuation
+netting set;NS-00191;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00193;MATURITY-TYPO;T-006014;the maturity of one short trade is a year later than booked
+netting set;NS-00200;REGIME;;the figures are reported under BCBS for a CRR netting set
+netting set;NS-00215;MTM-VALUATION;T-006607;the MtM of one trade comes from another valuation
+netting set;NS-00228;MTM-VALUATION;T-003714;the MtM of one trade comes from another valuation
+netting set;NS-00231;ROUNDED;;the figures are rounded to thousands
+netting set;NS-00248;MTM-VALUATION;E-006530-54;the MtM of one trade comes from another valuation
+netting set;NS-00262;MTM-VALUATION;T-009314;the MtM of one trade comes from another valuation
+netting set;NS-00263;REGIME;;the figures are reported under BCBS for a CRR netting set
+netting set;NS-00289;MISSING-ADDON-CLASS;;the add-on of one asset class is missing
+netting set;NS-00317;MTM-VALUATION;T-008283;the MtM of one trade comes from another valuation
+netting set;NS-00321;STALE-COLLATERAL;;the variation margin is that of the previous day
+netting set;NS-00334;MTM-VALUATION;E-000151-1;the MtM of one trade comes from another valuation
+netting set;NS-00345;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00349;LATE-TRADE;E-002199-1;one trade, booked after the bank's cut-off, is missing
+netting set;NS-00353;THOUSANDS;;the amounts are in thousands while the sheet's scale is 1
+netting set;NS-00356;ROUNDED;;the figures are rounded to thousands
+netting set;NS-00361;ROUNDED;;the figures are rounded to thousands
+netting set;NS-00382;ROUNDED;;the figures are rounded to thousands
+netting set;NS-00412;REGIME;;the figures are reported under BCBS for a CRR netting set
+netting set;NS-00419;STALE-COLLATERAL;;the variation margin is that of the previous day
+netting set;NS-00435;MTM-VALUATION;E-001739-1;the MtM of one trade comes from another valuation
+netting set;NS-00442;ROUNDED;;the figures are rounded to thousands
+netting set;NS-00457;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00494;THOUSANDS;;the amounts are in thousands while the sheet's scale is 1
+netting set;NS-00499;MTM-SIGN;E-002470-7;the MtM of one trade has the wrong sign
+netting set;NS-00511;FX-NOT-CONVERTED;T-002173;a trade in another currency is not converted into EUR
+netting set;NS-00518;MTM-SIGN;T-007666;the MtM of one trade has the wrong sign
+netting set;NS-00527;MTM-VALUATION;E-008952-1;the MtM of one trade comes from another valuation
+netting set;NS-00563;LATE-TRADE;T-005232;one trade, booked after the bank's cut-off, is missing
+netting set;NS-00564;STALE-COLLATERAL;;the variation margin is that of the previous day
+netting set;NS-00574;MTM-VALUATION;T-008259;the MtM of one trade comes from another valuation
+netting set;NS-00580;FX-NOT-CONVERTED;T-001150;a trade in another currency is not converted into EUR
+netting set;NS-00589;MISSING-ADDON-CLASS;;the add-on of one asset class is missing
+netting set;NS-00595;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00601;MTM-SIGN;E-000712-1;the MtM of one trade has the wrong sign
+netting set;NS-00608;MISSING-IN-BANK;;the netting set is missing from the bank's file
+netting set;NS-00616;MISSING-ADDON-CLASS;;the add-on of one asset class is missing
+netting set;NS-00635;STALE-COLLATERAL;;the variation margin is that of the previous day
+netting set;NS-00640;MATURITY-TYPO;E-001579-8;the maturity of one short trade is a year later than booked
+netting set;NS-00647;FX-NOT-CONVERTED;T-007062;a trade in another currency is not converted into EUR
+netting set;NS-00663;LATE-TRADE;T-001834;one trade, booked after the bank's cut-off, is missing
+netting set;NS-00674;LATE-TRADE;T-003139;one trade, booked after the bank's cut-off, is missing
+netting set;NS-00686;MTM-SIGN;T-004761;the MtM of one trade has the wrong sign
+netting set;NS-00710;LATE-TRADE;E-004091-14;one trade, booked after the bank's cut-off, is missing
+netting set;NS-00711;ROUNDED;;the figures are rounded to thousands
+netting set;NS-BANK-ONLY-1;ONLY-IN-BANK;;a netting set closed in the portfolio is still in the bank's file
+netting set;NS-BANK-ONLY-2;ONLY-IN-BANK;;a netting set closed in the portfolio is still in the bank's file
+trade;T-BANK-ONLY-1;ONLY-IN-BANK;;a matured trade leg is still in the bank's file
+trade;T-BANK-ONLY-2;ONLY-IN-BANK;;a matured trade leg is still in the bank's file
+trade;T-BANK-ONLY-3;ONLY-IN-BANK;;a matured trade leg is still in the bank's file

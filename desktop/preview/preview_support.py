@@ -1,0 +1,393 @@
+"""Start-up support of the desktop preview, with no dependency on PySide6 (#861).
+
+The launcher Start-Desktop-Preview.cmd runs the preview's script with
+``--check`` before it starts the preview: the check imports PySide6 and
+looks for the demo data, and its exit code tells the launcher what is
+missing. An error while the preview starts is written to a log in the temporary
+folder, since the preview runs without a console.
+"""
+from __future__ import annotations
+
+import copy
+import importlib
+import json
+import os
+import sys
+import tempfile
+import traceback
+from collections.abc import Callable
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from types import ModuleType
+from typing import Any
+
+# The exit codes of --check; Start-Desktop-Preview.cmd maps each to its message.
+EXIT_OK = 0
+EXIT_NO_PYSIDE6 = 2
+EXIT_NO_DATA = 3
+EXAMPLES = range(1, 6)
+LOG_NAME = "K-SACCR_desktop_preview.log"
+# The parameters of the workbook template, which tools/preview_params.py writes (#871).
+PARAMS_FILE = Path("desktop") / "preview" / "demo_params.json"
+# The user's own settings of the Settings pages, kept between starts in the user's application-data
+# folder (on Windows %APPDATA%\\K-SACCR), outside the checkout (#871). The template's value applies to
+# anything not saved.
+SETTINGS_NAME = "preview_settings.json"
+SETTINGS_VERSION = 1
+SETTINGS_SECTIONS = ("run_settings", "parameters", "supervisory_factors", "fx", "closing_days", "application")
+FX_SOURCES = ("Closing price", "ECB reference rate")
+THEMES = ("Light", "Dark", "Follow Windows")
+AMOUNT_UNITS = ("Units", "Thousands", "Millions")
+OVERRIDABLE_FACTORS = ("factor", "correlation", "option_volatility")
+# The Bank holidays choices of Run Settings (#877): neutral names on the page, the workbook's codes of
+# Params Calendar (#721) in the saved settings. The named calendar is chosen beside the table of
+# closing days; TARGET is the only one for now.
+BANK_HOLIDAYS = {"TARGET": "CALENDAR", "TARGET+TABLE": "CALENDAR+TABLE", "TABLE": "TABLE"}
+CALENDARS = ("TARGET",)
+CALENDAR_YEARS = 50
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+# The Python reference of the workbook's TARGET rule (#721), which the preview reads, not repeats.
+CALENDAR_MODULE = Path("tools") / "business_calendar.py"
+
+
+def demo_files(root: Path) -> list[Path]:
+    """The files the preview shows: the five CRE99 examples and the template's parameters (#871)."""
+    files: list[Path] = []
+    for n in EXAMPLES:
+        files.append(root / "tests" / "fixtures" / f"cre99-example-{n}.json")
+        files.append(root / "tests" / "expected" / f"cre99-example-{n}.bcbs.json")
+    files.append(root / PARAMS_FILE)
+    files.append(root / CALENDAR_MODULE)
+    return files
+
+
+def check(root: Path, importer: Callable[[str], ModuleType] = importlib.import_module) -> tuple[int, str]:
+    """The exit code of --check and a line that says why: PySide6 first, then the demo data."""
+    try:
+        importer("PySide6.QtWidgets")
+    except ImportError as error:
+        return EXIT_NO_PYSIDE6, f"PySide6 cannot be imported: {error}"
+    missing = [str(path) for path in demo_files(root) if not path.is_file()]
+    if missing:
+        return EXIT_NO_DATA, "demo data missing: " + ", ".join(missing)
+    return EXIT_OK, "ready"
+
+
+def log_path() -> Path:
+    return Path(tempfile.gettempdir()) / LOG_NAME
+
+
+def log_error(context: str, error: BaseException) -> Path:
+    """Append an error and its traceback to the log in the temporary folder, and return its path."""
+    path = log_path()
+    stamp = datetime.now().isoformat(timespec="seconds")
+    lines = traceback.format_exception(type(error), error, error.__traceback__)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(f"{stamp} {context} (process {os.getpid()})\n{''.join(lines)}\n")
+    return path
+
+
+def duplicate_closing_day(dates: list[str], row: int, new: str) -> str | None:
+    """The message that refuses ``new`` as the date of ``row`` when another row holds it, else None.
+
+    ``dates`` are the ISO dates of the closing-days table, one per row; ``row`` is
+    -1 for a day being added. Two rows never hold the same date (owner, #871).
+    """
+    if any(day == new for index, day in enumerate(dates) if index != row):
+        return f"{new} is already a closing day: each date can appear once."
+    return None
+
+
+def next_closing_day(dates: list[str], start: str) -> str:
+    """The date of a new closing day: the first weekday not in the table, from the day after the last
+    date of the table, or from ``start`` (the reporting date) when the table is empty."""
+    taken = set(dates)
+    day = date.fromisoformat(max(dates)) + timedelta(days=1) if dates else date.fromisoformat(start)
+    while day.isoformat() in taken or day.weekday() >= 5:
+        day += timedelta(days=1)
+    return day.isoformat()
+
+
+def clean_closing_days(days: object) -> list[dict[str, str]]:
+    """The closing days sorted by date, each ``{"date": "yyyy-mm-dd", "description": text}``.
+
+    Raises ValueError when the list is not a list of such entries, a date is not a valid ISO
+    date, or two entries share a date.
+    """
+    if not isinstance(days, list):
+        raise ValueError("the closing days are not a list")
+    clean: dict[str, str] = {}
+    for entry in days:
+        if not isinstance(entry, dict) or not isinstance(entry.get("date"), str):
+            raise ValueError(f"not a closing day: {entry!r}")
+        text = entry["date"]
+        try:
+            if date.fromisoformat(text).isoformat() != text:
+                raise ValueError
+        except ValueError:
+            raise ValueError(f"not a yyyy-mm-dd date: {text!r}") from None
+        if text in clean:
+            raise ValueError(f"{text} appears twice")
+        description = entry.get("description", "")
+        clean[text] = description if isinstance(description, str) else str(description)
+    return [{"date": day, "description": clean[day]} for day in sorted(clean)]
+
+
+def _number(text: object) -> bool:
+    try:
+        float(str(text).strip())
+    except ValueError:
+        return False
+    return str(text).strip() != ""
+
+
+def _iso(text: object) -> bool:
+    try:
+        return isinstance(text, str) and date.fromisoformat(text).isoformat() == text
+    except ValueError:
+        return False
+
+
+def _fx_rates(rates: object, notes: list[str]) -> list[dict[str, str]] | None:
+    if not isinstance(rates, list):
+        notes.append("fx.rates is not a list")
+        return None
+    clean: list[dict[str, str]] = []
+    for entry in rates:
+        code = entry.get("code") if isinstance(entry, dict) else None
+        units = entry.get("units_per_reporting_ccy", "") if isinstance(entry, dict) else None
+        if (not isinstance(code, str) or not code.strip() or code in {row["code"] for row in clean}
+                or not (units in ("", None) or _number(units))):
+            notes.append(f"FX rate {entry!r} ignored")
+            continue
+        assert isinstance(entry, dict)
+        clean.append({"code": code.strip(), "description": str(entry.get("description", "")),
+                      "units_per_reporting_ccy": "" if units is None else str(units)})
+    return clean
+
+
+def clean_settings(data: object, template: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """The valid part of a user's settings, and a note for each entry ignored.
+
+    ``template`` is the workbook template's parameters (demo_params.json): it names the run
+    settings and their allowed values, the regulatory parameters and the supervisory factors a
+    saved value may override. Anything unknown or invalid is left out, so the template's value
+    applies to it; nothing here raises.
+    """
+    notes: list[str] = []
+    if not isinstance(data, dict):
+        return {}, ["the file is not a JSON object"]
+    if data.get("version") != SETTINGS_VERSION:
+        return {}, [f"version {data.get('version')!r} is not {SETTINGS_VERSION}"]
+    clean: dict[str, Any] = {}
+    for section in data:
+        if section not in SETTINGS_SECTIONS and section != "version":
+            notes.append(f"unknown entry {section!r} ignored")
+
+    fx = data.get("fx")
+    if fx is not None:
+        if not isinstance(fx, dict):
+            notes.append("fx is not an object")
+        else:
+            value: dict[str, Any] = {}
+            for key, item in fx.items():
+                if key == "source" and item in FX_SOURCES:
+                    value[key] = item
+                elif key == "price_date" and _iso(item):
+                    value[key] = item
+                elif key == "rates":
+                    rates = _fx_rates(item, notes)
+                    if rates is not None:
+                        value[key] = rates
+                else:
+                    notes.append(f"fx.{key} = {item!r} ignored")
+            if value:
+                clean["fx"] = value
+
+    run = data.get("run_settings")
+    if run is not None:
+        known = {item["code"]: item for item in template["run_settings"]}
+        currencies = {row["code"] for row in template.get("currencies", [])}
+        value = {}
+        for code, item in (run.items() if isinstance(run, dict) else []):
+            spec = known.get(code)
+            if spec is None or not isinstance(item, str):
+                ok = False
+            elif code == "AsOfDate":
+                ok = _iso(item)
+            elif code == "ReportingCcy":
+                ok = item in currencies  # the currency list of the Lists sheet (#875), not the FX table
+            else:
+                ok = item in spec.get("choices", [item])
+            if ok:
+                value[code] = item
+            else:
+                notes.append(f"run setting {code} = {item!r} ignored")
+        if not isinstance(run, dict):
+            notes.append("run_settings is not an object")
+        if value:
+            clean["run_settings"] = value
+
+    parameters = data.get("parameters")
+    if parameters is not None:
+        regulatory = {item["code"]: item["value"] for item in template["parameters"]}
+        value = {}
+        for code, item in (parameters.items() if isinstance(parameters, dict) else []):
+            if code in regulatory and (_number(item) if not isinstance(regulatory[code], bool)
+                                       else str(item).upper() in ("TRUE", "FALSE")):
+                value[code] = str(item).strip()
+            else:
+                notes.append(f"parameter {code} = {item!r} ignored")
+        if not isinstance(parameters, dict):
+            notes.append("parameters is not an object")
+        if value:
+            clean["parameters"] = value
+
+    factors = data.get("supervisory_factors")
+    if factors is not None:
+        keys = {entry["key"]: entry for entry in template["sf_table"]}
+        value = {}
+        for key, fields in (factors.items() if isinstance(factors, dict) else []):
+            for name, item in (fields.items() if isinstance(fields, dict) else [(None, fields)]):
+                if (key in keys and name in OVERRIDABLE_FACTORS and keys[key][name] is not None
+                        and _number(item)):
+                    value.setdefault(key, {})[name] = str(item).strip()
+                else:
+                    notes.append(f"supervisory factor {key} {name} = {item!r} ignored")
+        if not isinstance(factors, dict):
+            notes.append("supervisory_factors is not an object")
+        if value:
+            clean["supervisory_factors"] = value
+
+    if "closing_days" in data:
+        try:
+            clean["closing_days"] = clean_closing_days(data["closing_days"])
+        except ValueError as error:
+            notes.append(f"closing days ignored ({error})")
+
+    application = data.get("application")
+    if application is not None:
+        allowed = {"theme": THEMES, "units": AMOUNT_UNITS}
+        value = {}
+        for key, item in (application.items() if isinstance(application, dict) else []):
+            if (key in allowed and item in allowed[key]) or (key == "data_folder" and isinstance(item, str)
+                                                             and item.strip()):
+                value[key] = item
+            else:
+                notes.append(f"application.{key} = {item!r} ignored")
+        if not isinstance(application, dict):
+            notes.append("application is not an object")
+        if value:
+            clean["application"] = value
+    return clean, notes
+
+
+def load_settings(path: Path, template: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """The user's saved settings in ``path`` and the notes on what was ignored; never raises.
+
+    A missing file gives no settings and no note: every value is the template's.
+    """
+    if not path.exists():
+        return {}, []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        return {}, [f"the file could not be read ({error})"]
+    return clean_settings(data, template)
+
+
+def save_settings(path: Path, settings: dict[str, Any]) -> None:
+    """Write the user's settings to ``path`` (version, then the sections), replacing the file at once.
+
+    The closing days are checked first (ValueError when two share a date or one is not a date).
+    """
+    data: dict[str, Any] = {"version": SETTINGS_VERSION}
+    for section in SETTINGS_SECTIONS:
+        if section in settings:
+            data[section] = settings[section]
+    if "closing_days" in data:
+        data["closing_days"] = clean_closing_days(data["closing_days"])
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(temporary, path)
+
+
+def apply_settings(template: dict[str, Any], settings: dict[str, Any]) -> dict[str, Any]:
+    """The template's parameters with the user's run settings, FX and closing days in place.
+
+    The regulatory parameters and supervisory factors stay the template's: a saved override is
+    shown over them, so that the page can tell the run WHAT-IF.
+    """
+    merged = copy.deepcopy(template)
+    for item in merged["run_settings"]:
+        if item["code"] in settings.get("run_settings", {}):
+            item["value"] = settings["run_settings"][item["code"]]
+    fx = settings.get("fx", {})
+    if "source" in fx:
+        merged["fx_source"] = fx["source"]
+    if "price_date" in fx:
+        merged["fx_price_date"] = fx["price_date"]
+    if "rates" in fx:
+        merged["fx_table"] = copy.deepcopy(fx["rates"])
+    if "closing_days" in settings:
+        merged["holidays"] = copy.deepcopy(settings["closing_days"])
+    return merged
+
+
+def business_calendar(root: Path | None = None) -> ModuleType:
+    """The Python reference of the TARGET calendar, tools/business_calendar.py of the checkout (#721)."""
+    folder = str((root or Path(__file__).resolve().parents[2]) / CALENDAR_MODULE.parent)
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    return importlib.import_module("business_calendar")
+
+
+def _target_names(module: ModuleType, year: int) -> dict[date, str]:
+    """The name of each TARGET closing day of a year."""
+    easter = module.easter_sunday(year)
+    return {date(year, 1, 1): "New Year's Day", easter - timedelta(days=2): "Good Friday",
+            easter + timedelta(days=1): "Easter Monday", date(year, 5, 1): "Labour Day",
+            date(year, 12, 25): "Christmas Day", date(year, 12, 26): "26 December",
+            date(year, 12, 31): "New Year's Eve"}
+
+
+def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YEARS) -> list[dict[str, Any]]:
+    """The closing days of a named calendar from the reporting date start (yyyy-mm-dd) to the same day
+    years later (#877): date, name, weekday and whether it falls on a weekend, by the rule of
+    tools/business_calendar.py. Years before the calendar opened give no day."""
+    if calendar not in CALENDARS:
+        raise ValueError(f"unknown calendar {calendar!r}")
+    module = business_calendar()
+    first = date.fromisoformat(start)
+    last = first.replace(year=first.year + years, day=min(first.day, 28) if first.month == 2 else first.day)
+    days: list[dict[str, Any]] = []
+    for year in range(first.year, last.year + 1):
+        try:
+            closed = module.target_holidays(year)
+        except module.CalendarError:
+            continue
+        names = _target_names(module, year)
+        for day in sorted(closed):
+            if first <= day <= last:
+                days.append({"date": day.isoformat(), "description": names.get(day, "Closing day"),
+                             "weekday": WEEKDAYS[day.weekday()], "weekend": day.weekday() >= 5})
+    return days
+
+
+def calendar_closes(day: str, calendar: str = "TARGET") -> bool:
+    """Whether the named calendar closes a day (yyyy-mm-dd); False for a date it does not cover."""
+    module = business_calendar()
+    try:
+        moment = date.fromisoformat(day)
+        return moment in module.target_holidays(moment.year)
+    except (ValueError, module.CalendarError):
+        return False
+
+
+def merge_closing_days(table: list[dict[str, str]], extra: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The table of closing days with the extra days added (#877): sorted, each date once, a date already
+    in the table keeping its own description."""
+    merged = {day["date"]: day["description"] for day in extra}
+    merged.update({day["date"]: day["description"] for day in table})
+    return [{"date": key, "description": merged[key]} for key in sorted(merged)]

@@ -52,6 +52,11 @@ Attribute VB_Name = "TEST_Report"
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const SHEET_ORDER As String = "Run|Dashboard|Totals|Results|Checks*"
 
+'------------------------------------------------------------------------------
+' MODULE STATE
+'------------------------------------------------------------------------------
+        Private mStep             As String                   'The step a case is in, named by an unexpected error
+
 
 Public Sub RunReportTests()
 '
@@ -62,7 +67,7 @@ Public Sub RunReportTests()
 '   Run every case and report through TEST_CaseRunner.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-11-28
 '==============================================================================
 '
         If Not TEST_CaseRunner.BeginSuite("TEST_Report", CASES, CHECKS) Then Exit Sub
@@ -93,7 +98,8 @@ Public Sub RunReportTests()
 
 Failed:
         M_Main.gTestFault = ""
-        TEST_CaseRunner.EndSuite "unexpected error " & Err.Number & ": " & Err.Description
+        TEST_CaseRunner.EndSuite "unexpected error " & Err.Number & " at " & mStep & " (" & Err.Source & "): " & _
+                                 Err.Description
 
 End Sub
 
@@ -353,18 +359,22 @@ Private Sub CheckPdfReport()
 '   checked by the owner (REPORT.md). 4 checks.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-11-28
 '==============================================================================
 '
     Dim Result     As String    'Result line
     Dim FilePath   As String    'The report
     Dim Charts     As Long      'Charts of the Dashboard
 
+        mStep = "pdf: run"
         Result = M_Main.RunSACCR_Silent()
+        mStep = "pdf: calculate"
         Application.Calculate
         FilePath = ReportPath("pdf")
         Charts = GetSheet(SH_DASHBOARD).ChartObjects.Count
+        mStep = "pdf: export"
         Result = M_Main.ExportReport_Silent(FilePath)
+        mStep = "pdf: checks"
         Debug.Print "TEST_Report PDF: " & Result
         TEST_CaseRunner.ExpectTrue "exported", Left$(Result, 9) = "RESULT=OK" And _
             InStr(1, Result, "format=PDF", vbBinaryCompare) > 0, Result, CLASS_TAG

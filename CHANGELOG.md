@@ -95,11 +95,168 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Added
+
+- Desktop preview: a Settings group in its navigation splits the workbook's Params sheet in three
+  pages, as the owner designed it (#871): **Run Settings** (reporting date, reporting currency,
+  default regime, day count, calendar and its closing days), **Supervisory Parameters** (the
+  regulatory parameters and the supervisory-factor table with their references, read-only until
+  **Edit**, with a WHAT-IF banner when a value leaves the regulatory set) and **FX Rates** (the FX
+  table, its source and price date); the earlier Settings page becomes **Application**. The values
+  are the template's, from `desktop/preview/demo_params.json`, which `tools/preview_params.py`
+  extracts and `tools/check.py` keeps up to date. The settings are saved per user, outside the
+  repository (`%APPDATA%\K-SACCR\preview_settings.json`), at every change and loaded at the next
+  start; the template's values apply to anything not saved, and an invalid entry is ignored with a
+  note. Closing days are picked with a calendar, kept sorted and never duplicated, with **Remove all**
+  and **Reset to template**; **Reset all settings to template** is on the Application page. The
+  navigation groups fold, and the pages fit 125 and 150% scaling. No workbook change.
+- **A default currency list for the reporting currency** (#875): the euro, then the 29
+  currencies of the ECB reference rates by code, written once in `docs/csv/currencies.csv` and
+  held, with their English names, on the hidden `Lists` sheet (`Lists_Currency`). The reporting
+  currency of Params is now a drop-down of the list instead of any three letters, and the Run
+  Settings page of the desktop preview offers the same list as `EUR - Euro`; a saved reporting
+  currency outside the list is ignored with a note. The FX table keeps its own rows, and a run still
+  adds the reporting currency at 1 when the table lacks it. The `check_csv_contract` gate keeps the
+  file, the sheet, the name, the drop-down and `demo_params.json` equal.
+- **Desktop preview: Bank holidays and a read-only calendar beside the table of closing days**
+  (#877). On Run Settings the workbook's Calendar setting is shown as **Bank holidays**, with the
+  neutral names `CALENDAR`, `CALENDAR+TABLE` and `TABLE` (the workbook's codes are saved, so
+  saved settings stay valid). The closing days become two panels: the **Table of closing days**,
+  as before, and the **Calendar**: TARGET for now, with its closing days from the reporting date
+  for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
+  grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
+  `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Two fixes from the review of the integration into main** (#879): the C 34.03 reference
+  (`tools/corep.py`, #666) now reads the engine's hedging-set keys (`IR|EUR|STD`, `FX|EUR/USD|STD`,
+  `CO|ENERGY|STD`) and an FX pair in either order, so a currency's legs and add-ons fall in the
+  same row; and **Reset to template** on the preview's closing days restores the template's days,
+  not the saved ones, after a restart.
+- Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
+  K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
+  the workbook, the folders above the workbook, or a folder picker) and helps start the
+  PySide6 mock-up of the v2.0.0 desktop application, `desktop/preview/ksaccr_desktop_preview.py`
+  (from the design branch of #694): the launcher `desktop\preview\Start-Desktop-Preview.cmd` to
+  open: its full path is copied to the clipboard, as Excel copies a cell, and a message says to
+  paste it in the File Explorer address bar or in Run (Windows+R). The group is the last of the tab. The workbook starts no program,
+  since managed endpoints block Office macros that do (owner, 2026-11-30). The launcher runs the
+  script's new `--check` with the checkout's `.venv` (exit 0 ready, 2 PySide6 missing, 3 demo data
+  missing), says what to install when something is missing, and otherwise starts the preview with
+  `pythonw.exe`, without a console; start-up errors of the preview go to
+  `%TEMP%\K-SACCR_desktop_preview.log`. `SECURITY.md` describes the launcher and its trust boundary,
+  and now also the ECB request of **Download prices**. `tools/test_desktop_preview.py` tests the
+  check without PySide6, the launcher and that no VBA starts a process.
+- Rework the Counterparties sheet (#863, first of two parts). It follows Params in the tabs, the
+  navigation bar, Home and **Go to**; its frozen rows have the height of Params, NettingSets and
+  Trades, with the table header on row 4 and its rows from row 5, and the explanations that took rows
+  4 to 6 are in the message of a new **Help** button, which runs `ShowSheetHelp`, the macro every
+  sheet's Help button will run. The LEI column accepts only 20 capital letters or digits, and the
+  Country column offers a drop-down of the ISO 3166-1 alpha-2 codes, held on a new hidden, protected
+  `Lists` sheet. A country must now be an assigned code: `ZZ`, well formed but not assigned, is a
+  `CSV-TYPE` finding of a Counterparties file and a `CP-COUNTRY` ERROR of a run. The list is
+  `docs/csv/iso3166-1.csv` (249 codes, from `pycountry` 26.2.16), which the gate keeps equal to the
+  `Lists` sheet and to the generated `CSV_COUNTRY_CODES`. The quick-check scripts and the tests leave
+  the hidden sheet out of the navigation bar, the Home links and the sheet review.
+- Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
+  netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
+  (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets
+  and trades left out, synthetic credit, commodity, equity, other-risk, CCP and clearing-member
+  supplements), with the bank's netting-set and trade-level figures for the reconciliation, which
+  carry typical errors on purpose, a key of those errors, the FX table the figures assume, and
+  counterparty limits that give every status of the limits of #837. `tools/example_portfolio.py`
+  builds the files from a bank's Trades and NettingSets files and sets the limits from a run; the
+  real files, any mapping and the seed are never in the repository. A run of the files in Excel 365
+  64-bit (owner, 2026-11-30) imported them without a finding and calculated every netting set
+  `VALID` with no error or warning; the reconciliation shows exactly the errors of the key. The files
+  are examples, not validation evidence. `tools/test_example_portfolio.py` checks the script and
+  that the committed files are valid and consistent.
+- Make the examples of the import specification consistent with the demonstration: the example
+  NettingSets file names `CP-ALPHA`, a counterparty the template holds, and the example
+  Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
+  warning (#847).
+
+- Add the eight COREP C 34 sheets to the template (#666, second of three parts):
+  `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`,
+  `C_34.03(0002)`, `C_34.06` and `C_34.10`, after ReconSummary, each laid out as the EBA template with
+  its row and column codes and labels. A cell a run will fill is white; a cell waiting for the
+  simplified SA-CCR or the original exposure method reads `Not yet: #850` or `Not yet: #851` on
+  orange; a cell K-SACCR does not fill is grey with the reason in a note; a cell without a datapoint
+  is hatched. The sheets are empty until part C writes them; each has a workbook name over its
+  value cells, the status cell of Results, a link on Home and README, a **Reporting** section in
+  **Go to** and the navigation bar, and a protected Output role. `tools/test_corep_sheets.py` checks
+  every sheet against `docs/corep/c34-layout.json` and `c34-mapping.json`. The owner confirmed the
+  decisions of `docs/corep/C34.md` on 2026-11-28: C 34.06 now writes the EBA DPM member codes of its
+  enumerated cells (type of code `eba_qCO:qx2000`/`qx2001`, the six sectors `eba_qSR:...`, the CCP type
+  `eba_qTE:qx2057`/`qx2058`/`qx2059`, the residency `eba_GA:` and the country), taken with their
+  hierarchies from the EBA DPM glossary and checked by `tools/corep.py`; the exchange-traded flag
+  and the CCR-scope statement that would fill more of C 34.02.b and C 34.10 are #858. No VBA or
+  calculation change.
+- Specify the COREP C 34 sheets that K-SACCR fills (#666, first of three parts).
+  `docs/corep/c34-layout.json` records, from the EBA reporting framework 4.2 annotated table layouts
+  (named with their SHA-256), the rows, columns and datapoint IDs of C 34.02.a and C 34.02.b (both
+  z-axes), C 34.03 (SA-CCR and simplified SA-CCR), C 34.06 and C 34.10. `docs/corep/c34-mapping.json`
+  classifies each of their 816 reportable cells: 212 FILLED from the run's CRR results, 218 NOT_YET
+  (simplified SA-CCR, #850; original exposure method, #851) and 386 NOT_FILLED with the reason
+  (risk-weighted amounts, IMM, SFTs, the SA/IRB split, the output floor, initial margin and default
+  funds). `docs/corep/C34.md` defines each filled cell and lists the decisions to confirm;
+  `tools/corep.py` checks the two files and computes the filled cells, with its tests. No workbook,
+  VBA or calculation change.
+
+- Check the counterparty input in every run (#831, second part). **Run SA-CCR** and **Validate
+  inputs** check the Counterparties sheet with the rules of the CSV contract and write each finding
+  to Checks: `CP-ID`, `CP-ID-DUPLICATE`, `CP-NAME`, `CP-CATEGORY`, `CP-INTRAGROUP`, `CP-LIMIT`,
+  `CP-LEI` (form and MOD 97-10 check digits) and `CP-COUNTRY` are ERROR lines, and a netting set
+  whose Counterparty ID is not on the sheet is a WARNING, `NS-COUNTERPARTY-UNKNOWN`. None of them
+  withholds an EAD or changes the run class, and an empty sheet gives no line. The Counterparties
+  sheet is now an input sheet of the run: its layout is checked as NettingSets' and Trades', and
+  its rows enter the input fingerprint and the status cells of Results, the Dashboard and both
+  reconciliations, so an edit there shows the results as out of date; the demonstration
+  portfolio's fingerprint changes again. The README sheet describes the sheet in step 3 and in
+  the sheet list. `TEST_InputValidation` checks every code, the empty sheet, a valid sheet, the
+  unchanged EAD and run class, Excel error values, a row with a comment only, and Validate inputs
+  (202 cases, 373 checks). An error value is invalid in every field, never blank, and a row with a
+  comment only is not a counterparty and gives no line (Codex on #855). The released 1.3.0
+  user manual is not changed.
+- Describe the counterparties in a **Counterparties** sheet and link each netting set to one (#831,
+  first part), as the owner decided on 2026-11-28. The sheet, after NettingSets, holds the
+  counterparty ID and name (required), the report category (BANK, NBFI, CORPORATE, CCP or
+  CLEARING_BROKER; blank means not classified), the intragroup flag, an internal EAD limit (0 or
+  more; blank means no limit, 0 is a limit of zero), the LEI (ISO 17442, its check digits tested
+  with ISO 7064 MOD 97-10), the national code of a counterparty without an LEI (COREP C 34.06 reports
+  the type of code, LEI or national code; owner, 2026-11-28), the country (ISO 3166-1 alpha-2) and a
+  comment. It is loaded directly
+  from `K-SACCR_Counterparties_v1.csv` as the bank sheets are: **Import CSV**, **Export CSV
+  template** and **Clear counterparties** on the sheet and in the Ribbon (`ksImportCounterparties`,
+  `ksClearCounterparties`, `ksTemplateCounterparties`, `ksGoCounterparties`), and a file with any
+  finding is refused whole. NettingSets gains a last column, **Counterparty ID**, and its CSV file
+  version 3 the column `counterparty_id`; files of version 1 and 2 are still read, with the column
+  blank. The CSV contract is version 4, with the value types `lei` and `country`; the demonstration
+  portfolio links its netting sets to five counterparties. No calculation changes: the column is not
+  read by SA-CCR, and the checks of the link come in the second part of #831. `TEST_CsvReader`
+  has 159 cases and 435 checks; 573 cases and 2619 checks in all. The navigation bar lists
+  Counterparties under Inputs, so row 4 of the sheets that freeze four rows is 40.65 points high
+  instead of 30.
+
 ### Documentation
 
+- The README roadmap follows the plan of 2026-11-28: v1.3.0 was released three months early, so v1.3.5,
+  v1.3.6 and v1.4.0 are each released by 31 December 2026 and v1.5.0, v1.6.0 and v2.0.0 by 31 March
+  2027. The rows name what was added: the COREP C 34 sheets and the counterparty input in v1.3.5
+  (#666, #831), example portfolios from sanitized real data (#847), a single-trade calculator (#848,
+  #849) and the COREP cells of the simplified SA-CCR and of the original exposure method (#850, #851).
+  The audit report of v1.3.0 records that the owner handled the notifications and renamed the
+  milestone of the desktop application and the Python engine.
+- The milestone of the Python desktop application and the standalone Python engine is v2.0.0, renamed
+  from v1.7.0 by the owner on 2026-11-30: the README roadmap, the Ribbon's tip of Desktop preview,
+  RIBBON.md and the open issues say v2.0.0; released entries and the v1.3.0 audit keep the name they
+  had.
 - The website's download buttons, checksum link, status line, certification note and release link
   point to release 1.3.0, now published, and its validation list says which CRR rules are validated:
   those of the production reconciliation (#667) and of the R package `SACCR` (#100).
+
+### Maintenance
+
+- Set `release/1.3.5` as the active development branch and the target for
+  Dependabot, after release 1.3.0; `release/1.3.0` is retained and takes no new work.
 
 ## [1.3.0] - 2026-11-28
 

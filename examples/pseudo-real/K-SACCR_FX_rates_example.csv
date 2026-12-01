@@ -1,0 +1,22 @@
+currency_code;currency_description;units_per_reporting_currency
+EUR;Euro;1
+USD;US dollar;1.1328
+JPY;Japanese yen;178.29
+GBP;Pound sterling;0.8536
+CNY;Chinese yuan renminbi;7.5949
+AUD;Australian dollar;1.6302
+CAD;Canadian dollar;1.6117
+CHF;Swiss franc;0.9465
+HKD;Hong Kong dollar;8.8884
+SGD;Singapore dollar;1.4472
+SEK;Swedish krona;11.3371
+KRW;South Korean won;1536.82
+NOK;Norwegian krone;10.8838
+NZD;New Zealand dollar;2.0099
+INR;Indian rupee;108.726
+MXN;Mexican peso;20.4622
+TWD;New Taiwan dollar;36.0989
+ZAR;South African rand;18.5972
+BRL;Brazilian real;5.8611
+DKK;Danish krone;7.4741
+PLN;Polish zloty;4.3586

@@ -529,6 +529,7 @@ Public Function Calculate( _
         If Not LoadSFTable() Then GoTo Finish
         If Not LoadFXTable() Then GoTo Finish
         If Not LoadNettingSets() Then GoTo Finish
+        CheckCounterparties
         ClassifyRun
 
 '------------------------------------------------------------------------------
@@ -1167,14 +1168,39 @@ Private Function ValidateSchema() As Boolean
 '   reads every input by column number, so a column inserted, deleted or
 '   moved would silently shift values into the wrong fields.
 '
+' WHY THIS EXISTS
+'   A run on a shifted layout would read wrong values without an error;
+'   the Counterparties sheet is an input sheet too (#831): its rows are
+'   checked on every run, so its layout is checked as the others.
+'
+' INPUTS
+'   None
+'
 ' RETURNS
 '   True when the input sheets exist, every column the engine reads has its
 '   expected header, no parameter is listed twice with different values and
 '   no parameter name is broken. False otherwise, with an error logged for
 '   each problem found.
 '
+' BEHAVIOR
+'   - Checks that Params, NettingSets, Trades and Counterparties exist
+'   - Checks the input headers where their workbook names point
+'   - Checks the Params layout, then every parameter name and repeat
+'
+' ERROR POLICY
+'   Logs each problem; raises nothing of its own
+'
+' DEPENDENCIES
+'   SheetPresent, InputHeadersMatch, ParamsLayoutValid, ParameterCodes,
+'   SameValue, LogMsg; GetSheet, NamedCell, TableRange, UsedLastRow,
+'   ParamsCodeCol, ParamsValueCol (CORE_Util)
+'
+' NOTES
+'   A missing output sheet is reported elsewhere (ClearOutputSheets,
+'   WriteChecks)
+'
 ' UPDATED
-'   2026-10-21
+'   2026-11-28
 '==============================================================================
 '
 
@@ -1202,6 +1228,7 @@ Private Function ValidateSchema() As Boolean
         AllValid = SheetPresent(SH_PARAMS)
         AllValid = SheetPresent(SH_NS) And AllValid
         AllValid = SheetPresent(SH_TRADES) And AllValid
+        AllValid = SheetPresent(SH_CPTY) And AllValid
         If Not AllValid Then
             Exit Function
         End If
@@ -1215,6 +1242,7 @@ Private Function ValidateSchema() As Boolean
         Set ParamsSheet = GetSheet(SH_PARAMS)
         AllValid = InputHeadersMatch(SH_NS, NM_NS_HEADER, NS_HEADERS) And AllValid
         AllValid = InputHeadersMatch(SH_TRADES, NM_TR_HEADER, TR_HEADERS) And AllValid
+        AllValid = InputHeadersMatch(SH_CPTY, NM_CP_HEADER, CP_HEADERS) And AllValid
         LayoutValid = ParamsLayoutValid(ParamsSheet)
         AllValid = LayoutValid And AllValid
         If Not LayoutValid Then
@@ -4300,6 +4328,223 @@ End Function
 '------------------------------------------------------------------------------
 '
 
+Private Sub CheckCounterparties()
+'
+'------------------------------------------------------------------------------
+'                     CHECK THE COUNTERPARTY INPUT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Checks the rows of the Counterparties sheet and the Counterparty ID of
+'   every netting set (#831), and writes each finding to Checks
+'
+' WHY THIS EXISTS
+'   The counterparty input feeds the COREP sheets and the report views,
+'   not SA-CCR: a row typed by hand, or loaded, must be checked as the CSV
+'   contract checks a file, without the findings ever touching an EAD
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - An empty sheet is valid and gives no line: the input is optional
+'   - Each row with data outside the comment column is checked with the
+'     rules of the CSV contract: an ID (required, at most 64 characters,
+'     no | or #, unique compared case-insensitively), a name (required),
+'     the report category, the intragroup flag, the internal EAD limit (a
+'     number, not negative), the LEI (form and ISO 7064 MOD 97-10 check
+'     digits) and the country (an assigned ISO code); an Excel error value
+'     in any of them is invalid, never blank; every finding is an ERROR
+'     line
+'   - A row with a comment only is not a counterparty: it is skipped, as
+'     the input fingerprint, which leaves the comment out, skips it
+'   - A netting set whose Counterparty ID is not on the sheet, or is an
+'     error value, is a WARNING line; a blank Counterparty ID is not
+'     linked and gives none
+'
+' ERROR POLICY
+'   None of its own: a sheet or name that cannot be located has stopped
+'   the run in ValidateSchema
+'
+' DEPENDENCIES
+'   GetSheet, TableFirstRow, LastDataRowAny, TableRange, RowHasData, UTxt,
+'   SafeStr, IsBlankCell, IsNum, TryBool (CORE_Util); IsValidLei,
+'   IsValidCountry (CORE_CsvReader); LogMsg, DescribeValue, InCollection
+'
+' NOTES
+'   No finding changes a netting set's status or EAD, and the run class
+'   is unchanged: SA-CCR does not read the counterparty input. IsBlankCell
+'   reads an error value as blank, so each field is tested with IsError
+'   first (Codex on #855)
+'
+' UPDATED
+'   2026-11-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim CptySheet       As Worksheet     'Counterparties sheet
+    Dim NsSheet         As Worksheet     'NettingSets sheet
+    Dim Known           As Collection    'Counterparty IDs, upper case, as keys
+    Dim Block           As Variant       'A sheet's table, (row, column)
+    Dim TopRow          As Long          'First data row of a table
+    Dim LastRow         As Long          'Last row with data of a table
+    Dim RowNumber       As Long          'Sheet row of Block row i
+    Dim i               As Long          'Row within Block
+    Dim CptyId          As String        'Counterparty ID as entered
+    Dim CptyKey         As String        'The same, upper case
+    Dim NettingSetRef   As String        'Netting-set ID, upper case
+    Dim FlagValue       As Boolean       'Intragroup as read
+    Dim CodeText        As String        'A coded or checked field as text
+    Dim CategoryInvalid As Boolean       'The report category is not a code or blank
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'The IDs found, for the netting sets' references
+        Set Known = New Collection
+        Set CptySheet = GetSheet(SH_CPTY)
+
+'------------------------------------------------------------------------------
+' CHECK THE COUNTERPARTIES
+'------------------------------------------------------------------------------
+    'A row with data in the comment column only is not a counterparty
+        TopRow = TableFirstRow(SH_CPTY)
+        LastRow = LastDataRowAny(CptySheet, TopRow, CP_NCOLS, 0)
+        If LastRow >= TopRow Then
+            Block = TableRange(CptySheet, TopRow, 1, LastRow, CP_NCOLS).Value2
+            For i = 1 To LastRow - TopRow + 1
+                RowNumber = TopRow + i - 1
+                If Not RowHasData(Block, i, CP_COMMENT - 1, 0) Then GoTo NextCounterparty
+
+    'The ID: present, well formed and not seen before; a row without a
+    'usable ID takes no further check, as a repeated one
+                CptyId = Trim$(SafeStr(Block(i, CP_ID)))
+                CptyKey = UTxt(Block(i, CP_ID))
+                If Len(CptyId) = 0 Then
+                    LogMsg DIAG_CP_ID, "Counterparty ID", SEV_ERROR, SH_CPTY, "", _
+                           "Row has counterparty data but no ID - row not used.", RowNumber
+                    GoTo NextCounterparty
+                End If
+                If Len(CptyId) > 64 Or InStr(1, CptyId, "|", vbBinaryCompare) > 0 Or _
+                   InStr(1, CptyId, "#", vbBinaryCompare) > 0 Then
+                    LogMsg DIAG_CP_ID, "Counterparty ID", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Counterparty ID must have at most 64 characters and no | or # - row not used.", RowNumber
+                    GoTo NextCounterparty
+                End If
+                If InCollection(Known, CptyKey) Then
+                    LogMsg DIAG_CP_DUP_ID, "Counterparty ID", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Counterparty ID listed twice - row not used.", RowNumber
+                    GoTo NextCounterparty
+                End If
+                Known.Add CptyKey, CptyKey
+
+    'The name is required, and an error value is not a name
+                If IsError(Block(i, CP_NAME)) Then
+                    LogMsg DIAG_CP_NAME, "Counterparty name", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Counterparty name is an error value - enter the name.", RowNumber
+                ElseIf Len(Trim$(SafeStr(Block(i, CP_NAME)))) = 0 Then
+                    LogMsg DIAG_CP_NAME, "Counterparty name", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Counterparty name is required.", RowNumber
+                End If
+
+    'The report category, blank for not classified
+                If IsError(Block(i, CP_CATEGORY)) Then
+                    CategoryInvalid = True
+                ElseIf IsBlankCell(Block(i, CP_CATEGORY)) Then
+                    CategoryInvalid = False
+                Else
+                    CodeText = UTxt(Block(i, CP_CATEGORY))
+                    CategoryInvalid = (InStr(1, "|" & CP_CATEGORY_CODES & "|", "|" & CodeText & "|", _
+                                             vbBinaryCompare) = 0)
+                End If
+                If CategoryInvalid Then
+                    LogMsg DIAG_CP_CATEGORY, "Report category", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Report category must be one of " & Replace(CP_CATEGORY_CODES, "|", ", ") & _
+                           ", or blank (found " & DescribeValue(Block(i, CP_CATEGORY)) & ").", RowNumber
+                End If
+
+    'The intragroup flag, blank for not provided
+                If Not TryBool(Block(i, CP_INTRAGROUP), False, FlagValue) Then
+                    LogMsg DIAG_CP_INTRAGROUP, "Intragroup", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Intragroup must be Y or N, or blank (found " & _
+                           DescribeValue(Block(i, CP_INTRAGROUP)) & ").", RowNumber
+                End If
+
+    'The internal EAD limit: blank for no limit, 0 for a limit of zero
+                If IsError(Block(i, CP_LIMIT)) Or Not IsBlankCell(Block(i, CP_LIMIT)) Then
+                    If IsError(Block(i, CP_LIMIT)) Or Not IsNum(Block(i, CP_LIMIT)) Then
+                        LogMsg DIAG_CP_LIMIT, "Internal EAD limit", SEV_ERROR, SH_CPTY, CptyKey, _
+                               "Internal EAD limit must be a number (found " & _
+                               DescribeValue(Block(i, CP_LIMIT)) & ").", RowNumber
+                    ElseIf CDbl(Block(i, CP_LIMIT)) < 0# Then
+                        LogMsg DIAG_CP_LIMIT, "Internal EAD limit", SEV_ERROR, SH_CPTY, CptyKey, _
+                               "Internal EAD limit must not be negative (found " & _
+                               DescribeValue(Block(i, CP_LIMIT)) & _
+                               ") - leave it blank for no limit.", RowNumber
+                    End If
+                End If
+
+    'The LEI and the country, by their form
+                If IsError(Block(i, CP_LEI)) Or Not IsBlankCell(Block(i, CP_LEI)) Then
+                    CodeText = SafeStr(Block(i, CP_LEI))
+                    If IsError(Block(i, CP_LEI)) Or Not IsValidLei(CodeText) Then
+                        LogMsg DIAG_CP_LEI, "LEI", SEV_ERROR, SH_CPTY, CptyKey, _
+                               "LEI must be 18 capital letters or digits and 2 check digits that pass ISO 7064 " & _
+                               "MOD 97-10 (found " & DescribeValue(Block(i, CP_LEI)) & ").", RowNumber
+                    End If
+                End If
+                If IsError(Block(i, CP_COUNTRY)) Or Not IsBlankCell(Block(i, CP_COUNTRY)) Then
+                    CodeText = SafeStr(Block(i, CP_COUNTRY))
+                    If IsError(Block(i, CP_COUNTRY)) Or Not IsValidCountry(CodeText) Then
+                        LogMsg DIAG_CP_COUNTRY, "Country", SEV_ERROR, SH_CPTY, CptyKey, _
+                               "Country must be an assigned ISO 3166-1 alpha-2 code, as on the Lists sheet (found " & _
+                               DescribeValue(Block(i, CP_COUNTRY)) & ").", RowNumber
+                    End If
+                End If
+NextCounterparty:
+            Next i
+        End If
+
+'------------------------------------------------------------------------------
+' CHECK THE NETTING SETS' REFERENCES
+'------------------------------------------------------------------------------
+    'A netting set without a usable ID has been reported by LoadNettingSets
+        Set NsSheet = GetSheet(SH_NS)
+        TopRow = TableFirstRow(SH_NS)
+        LastRow = LastDataRowAny(NsSheet, TopRow, NS_NCOLS, 0)
+        If LastRow >= TopRow Then
+            Block = TableRange(NsSheet, TopRow, 1, LastRow, NS_NCOLS).Value2
+            For i = 1 To LastRow - TopRow + 1
+                NettingSetRef = UTxt(Block(i, NS_ID))
+                If Len(NettingSetRef) > 0 And _
+                   (IsError(Block(i, NS_CPTY_ID)) Or Not IsBlankCell(Block(i, NS_CPTY_ID))) Then
+                    CptyKey = UTxt(Block(i, NS_CPTY_ID))
+                    If IsError(Block(i, NS_CPTY_ID)) Or Not InCollection(Known, CptyKey) Then
+                        LogMsg DIAG_NS_CPTY_UNKNOWN, "Counterparty ID", SEV_WARN, SH_NS, _
+                               NettingSetRef, _
+                               "Counterparty ID " & DescribeValue(Block(i, NS_CPTY_ID)) & " is not on " & SH_CPTY & _
+                               " - the netting set is not linked to a counterparty; its EAD is unaffected.", _
+                               TopRow + i - 1
+                    End If
+                End If
+            Next i
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the references
+        Set Known = Nothing
+        Set CptySheet = Nothing
+        Set NsSheet = Nothing
+
+End Sub
+
+
 Private Function NsFlag( _
     ByVal RawValue As Variant, _
     ByVal DefaultValue As Boolean, _
@@ -6860,32 +7105,52 @@ Public Function InputFingerprint() As String
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Fingerprint everything a run reads: the workbook's date system, the
-'   NettingSets and Trades headers (HeaderText) and input rows (without
-'   the unread Comment column) and the Params inputs, located through the
-'   workbook names wherever the layout has moved them (ParamsText) (#36,
-'   #152). Each cell is written with its type (CellToken), so a number
-'   and the same digits as text, or two error values, differ (#197).
+'   NettingSets, Trades and Counterparties headers (HeaderText) and input
+'   rows (BlockText, without the unread Comment column) and the Params
+'   inputs, located through the workbook names wherever the layout has
+'   moved them (ParamsText) (#36, #152).
+'
+' WHY THIS EXISTS
+'   The status cells and the evidence export compare it with the
+'   fingerprint stored by the last run, so that an edit shows the results
+'   as out of date. The Counterparties sheet is part of it since #831:
+'   its checks are part of the run's Checks.
+'
+' INPUTS
+'   None
 '
 ' RETURNS
 '   An 8-digit hexadecimal fingerprint (CORE_Util.TextHash). Equal
 '   fingerprints mean the inputs are, all but certainly, unchanged.
-'   FP_FORMAT opens the text, so a fingerprint stored before the format
-'   changed reads as out of date rather than as current.
+'
+' BEHAVIOR
+'   - Writes each part as text, each cell with its type (CellToken), so a
+'     number and the same digits as text, or two error values, differ
+'     (#197)
+'   - FP_FORMAT opens the text, so a fingerprint stored before the format
+'     changed reads as out of date rather than as current
 '
 ' ERROR POLICY
 '   Raises ERR_PARAMS_LAYOUT when a Params name is missing, broken or not
 '   on Params: a fingerprint of fixed columns could miss an edit, so none
 '   is given.
 '
+' DEPENDENCIES
+'   HeaderText, BlockText, ParamsText; GetSheet, TableFirstRow, TextHash
+'   (CORE_Util)
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-17
+'   2026-11-28
 '==============================================================================
 '
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim Parts(1 To 6)   As String    'Text of each input block
+    Dim Parts(1 To 8)   As String    'Text of each input block
 
 '------------------------------------------------------------------------------
 ' FINGERPRINT
@@ -6898,6 +7163,8 @@ Public Function InputFingerprint() As String
         Parts(4) = HeaderText(SH_TRADES, TR_COMMENT - 1)
         Parts(5) = BlockText(GetSheet(SH_TRADES), TableFirstRow(SH_TRADES), TR_COMMENT - 1)
         Parts(6) = ParamsText()
+        Parts(7) = HeaderText(SH_CPTY, CP_COMMENT - 1)
+        Parts(8) = BlockText(GetSheet(SH_CPTY), TableFirstRow(SH_CPTY), CP_COMMENT - 1)
         InputFingerprint = TextHash(Join(Parts, Chr$(29)))
 
 End Function
@@ -6912,19 +7179,41 @@ Private Function HeaderText( _
 '                                  HeaderText
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Write the header row of the NettingSets or Trades block as one text,
-'   each header as HeadersMatch compares it: without spaces, tabs and line
-'   breaks (HeaderKey), in upper case. A header changed only in those ways
-'   passes the schema check, so it must not make the results out of date;
-'   any other change stops the run, so it must (#197). A header that is
-'   not text is written as CellToken writes it.
+'   Write the header row of an input block (NettingSets, Trades or
+'   Counterparties, #831) as one text, each header as HeadersMatch
+'   compares it: without spaces, tabs and line breaks (HeaderKey), in
+'   upper case.
+'
+' WHY THIS EXISTS
+'   A header changed only in those ways passes the schema check, so it
+'   must not make the results out of date; any other change stops the run,
+'   so it must (#197).
+'
+' INPUTS
+'   SheetName
+'     The input sheet
+'
+'   ColumnCount
+'     The table columns to write, from the first
 '
 ' RETURNS
 '   "" when the header row cannot be located; the run then stops on the
 '   same broken name.
 '
+' BEHAVIOR
+'   - A header that is not text is written as CellToken writes it
+'
+' ERROR POLICY
+'   None of its own
+'
+' DEPENDENCIES
+'   HeaderKey, CellToken; TableHeaderRow, GetSheet, TableCell (CORE_Util)
+'
+' NOTES
+'   None
+'
 ' UPDATED
-'   2026-10-17
+'   2026-11-28
 '==============================================================================
 '
 

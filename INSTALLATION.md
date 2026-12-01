@@ -176,7 +176,7 @@ Use a **Git clone**:
 ```sh
 git clone https://github.com/danielep71/K-SACCR.git
 cd K-SACCR
-git switch release/1.3.0
+git switch release/1.3.5
 ```
 
 The branch to switch to is the
@@ -235,7 +235,7 @@ The layout and file conventions are defined in
 2. Open `src/workbook/SACCR_Template.xlsx` from the checkout and save it with
    **File → Save As** as **Excel Macro-Enabled Workbook (`.xlsm`)** outside the
    checkout, or in an ignored location such as `test-results/`. The template
-   holds the 21 sheets, named ranges, formulas, the rounded shapes that act as the buttons of the sheets and
+   holds the 30 visible sheets and the hidden Lists sheet (#863), named ranges, formulas, the rounded shapes that act as the buttons of the sheets and
    the Ribbon part, and no VBA. Built
    workbooks are never committed.
 
@@ -758,7 +758,7 @@ screenshot, entered on the bank sheets, which the template ships empty
 (#815):
 
 ```text
-RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48696280.320911; total_ead_bcbs=40784020.3398879; inputs=4FE7BF7E; run_class=REGULATORY; reconciliation=DONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
+RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48696280.320911; total_ead_bcbs=40784020.3398879; inputs=6423AAF0; run_class=REGULATORY; reconciliation=DONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
 ```
 
 `RESULT=STOPPED` means the inputs could not be loaded; see Checks. `errors`
@@ -1176,6 +1176,15 @@ source, reapply modifications deliberately and retest them.
 | `tools/check.py` reports CRLF in Git | Renormalize with `git add --renormalize .` and commit the result separately. |
 
 Suspected security problems follow [`SECURITY.md`](SECURITY.md), not issues.
+
+## 🖥️ Desktop preview (optional)
+
+**Desktop preview** on the Ribbon (#861) shows how to start a Python mock-up
+of the planned desktop application: `desktop\preview\Start-Desktop-Preview.cmd`
+in the repository checkout, which needs a Python 3.10+ environment with PySide6
+in `.venv`. The workbook starts no program, and nothing else of it depends on
+the preview. Setup, how the workbook finds the checkout (`KSACCR_HOME`) and
+troubleshooting: [`desktop/preview/README.md`](desktop/preview/README.md).
 
 ## 🗑️ Removal
 

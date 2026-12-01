@@ -41,13 +41,20 @@
         <group id="ksGrpImport" label="CSV import">
           <menu id="ksImportMenu" label="Import CSV" size="large" image="ksiImportLarge" keytip="I"
                 screentip="Import CSV"
-                supertip="Load a NettingSets or Trades file onto its staging sheet as text: the input sheets do not change until Commit import. A bank file replaces the figures on BankNettingSets or BankTrades at once."
+                supertip="Load a NettingSets or Trades file onto its staging sheet as text: the input sheets do not change until Commit import. A Counterparties file or a bank file replaces the rows of its sheet at once."
                 getEnabled="RibbonGetEnabled">
             <button id="ksImportNettingSets" label="NettingSets file..." image="ksiNettingSetsSmall" keytip="N"
                     supertip="Load a NettingSets CSV file onto Import_NettingSets."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <button id="ksImportTrades" label="Trades file..." image="ksiTradesSmall" keytip="T"
                     supertip="Load a Trades CSV file onto Import_Trades."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <menuSeparator id="ksImportSepCounterparties" title="Counterparties"/>
+            <button id="ksImportCounterparties" label="Counterparties file..." image="ksiCounterpartiesSmall" keytip="P"
+                    supertip="Replace the rows of Counterparties with those of a CSV file that follows the contract; nothing changes if it does not."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksClearCounterparties" label="Clear Counterparties..." image="ksiClearSmall" keytip="E"
+                    supertip="Clear every row of Counterparties, after a confirmation."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <menuSeparator id="ksImportSepBank" title="Bank figures"/>
             <button id="ksImportBankNettingSets" label="BankNettingSets file..." image="ksiBankNettingSetsSmall" keytip="B"
@@ -78,6 +85,9 @@
             <button id="ksTemplateTrades" label="Trades template..." image="ksiTradesSmall" keytip="T"
                     supertip="Write the blank Trades CSV template, its header line alone."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksTemplateCounterparties" label="Counterparties template..." image="ksiCounterpartiesSmall" keytip="C"
+                    supertip="Write the blank Counterparties CSV template, its header line alone."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <button id="ksTemplateBankNettingSets" label="BankNettingSets template..." image="ksiBankNettingSetsSmall" keytip="B"
                     supertip="Write the blank BankNettingSets CSV template, its header line alone."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
@@ -85,7 +95,7 @@
                     supertip="Write the blank BankTrades CSV template, its header line alone."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <button id="ksImportSpecification" label="Import specification..." image="ksiSpecificationSmall" keytip="S"
-                    supertip="Save one HTML page describing the four CSV files, every column, rule and finding code, with an example of each file."
+                    supertip="Save one HTML page describing the five CSV files, every column, rule and finding code, with an example of each file."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
           </menu>
         </group>
@@ -131,6 +141,7 @@
               <button id="ksGoHome" label="Home" image="ksiHomeSmall" onAction="RibbonGoTo" supertip="The starting page: scope, workflow and links."/>
               <menuSeparator id="ksGoSepInputs" title="Inputs"/>
               <button id="ksGoParams" label="Params" image="ksiGearSmall" onAction="RibbonGoTo" supertip="Reporting date, currency, regime, reference parameters and FX rates."/>
+              <button id="ksGoCounterparties" label="Counterparties" image="ksiCounterpartiesSmall" onAction="RibbonGoTo" supertip="One row per counterparty."/>
               <button id="ksGoNettingSets" label="NettingSets" image="ksiNettingSetsSmall" onAction="RibbonGoTo" supertip="One row per netting set."/>
               <button id="ksGoTrades" label="Trades" image="ksiTradesSmall" onAction="RibbonGoTo" supertip="One row per trade leg."/>
               <menuSeparator id="ksGoSepStaging" title="Staging"/>
@@ -149,6 +160,15 @@
               <button id="ksGoBankTrades" label="BankTrades" image="ksiBankTradesSmall" onAction="RibbonGoTo" supertip="A bank's own figures per trade leg."/>
               <button id="ksGoTradeReconciliation" label="TradeReconciliation" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Bank figures against TradeCalc."/>
               <button id="ksGoReconSummary" label="ReconSummary" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Sums, counts and the largest difference per measure, from the rows the reconciliation filters leave."/>
+              <menuSeparator id="ksGoSepReporting" title="Reporting"/>
+              <button id="ksGoCorepExposuresAll" label="C_34.02.a(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, all CCR exposures (COREP C 34.02, part a)."/>
+              <button id="ksGoCorepExposuresNoCCP" label="C_34.02.a(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, excluding exposures to CCPs (COREP C 34.02, part a)."/>
+              <button id="ksGoCorepMethodsAll" label="C_34.02.b(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="IMM, SFT methods and totals, all CCR exposures (COREP C 34.02, part b)."/>
+              <button id="ksGoCorepMethodsNoCCP" label="C_34.02.b(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="IMM, SFT methods and totals, excluding exposures to CCPs (COREP C 34.02, part b)."/>
+              <button id="ksGoCorepRiskSACCR" label="C_34.03(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="SA-CCR exposures by risk category (COREP C 34.03)."/>
+              <button id="ksGoCorepRiskSimplified" label="C_34.03(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="Simplified SA-CCR exposures by risk category (COREP C 34.03)."/>
+              <button id="ksGoCorepTopTwenty" label="C_34.06" image="ksiReportSmall" onAction="RibbonGoTo" supertip="The twenty largest counterparties by exposure value (COREP C 34.06)."/>
+              <button id="ksGoCorepCCPs" label="C_34.10" image="ksiReportSmall" onAction="RibbonGoTo" supertip="Exposures to CCPs (COREP C 34.10)."/>
               <menuSeparator id="ksGoSepReference" title="Reference and tests"/>
               <button id="ksGoTestCatalogue" label="TestCatalogue" image="ksiStagingSmall" onAction="RibbonGoTo" supertip="The reference tests read from Results and TradeCalc."/>
               <button id="ksGoFormulaTest" label="FormulaTest" image="ksiStagingSmall" onAction="RibbonGoTo" supertip="The worksheet functions against Excel's own formulas."/>
@@ -161,6 +181,13 @@
                         supertip="Show or hide the bar of sheet links on the left of every sheet, for this session. The workbook is always saved with the bar shown."
                         getPressed="RibbonGetPressed" onAction="RibbonToggle"
                         getEnabled="RibbonGetEnabled"/>
+        </group>
+
+        <group id="ksGrpDesktop" label="Desktop">
+          <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
+                  screentip="Start the desktop preview"
+                  supertip="Copy the path of the Python desktop preview's launcher (#861) to the clipboard, to paste in File Explorer: a mock-up of the v2.0.0 application on the five CRE99 examples. Excel starts no program."
+                  onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 
       </tab>

@@ -875,6 +875,51 @@
       "constant": "STAGING_PARAMS_CODE",
       "description": "Existing CSV contract diagnostic; meaning unchanged.",
       "status": "active"
+    },
+    "CP-ID": {
+      "constant": "DIAG_CP_ID",
+      "description": "A Counterparties row has data but no counterparty ID, or an ID longer than 64 characters or holding | or #; the row is not used by any check (#831).",
+      "status": "active"
+    },
+    "CP-ID-DUPLICATE": {
+      "constant": "DIAG_CP_DUP_ID",
+      "description": "A counterparty ID repeats an earlier row of Counterparties, compared case-insensitively; the later row is not used (#831).",
+      "status": "active"
+    },
+    "CP-NAME": {
+      "constant": "DIAG_CP_NAME",
+      "description": "A counterparty has no name; the name is required (#831).",
+      "status": "active"
+    },
+    "CP-CATEGORY": {
+      "constant": "DIAG_CP_CATEGORY",
+      "description": "A report category outside BANK, NBFI, CORPORATE, CCP and CLEARING_BROKER; blank means not classified (#831).",
+      "status": "active"
+    },
+    "CP-INTRAGROUP": {
+      "constant": "DIAG_CP_INTRAGROUP",
+      "description": "Intragroup is not Y or N; blank means not provided (#831).",
+      "status": "active"
+    },
+    "CP-LIMIT": {
+      "constant": "DIAG_CP_LIMIT",
+      "description": "An internal EAD limit that is not a number, or is negative; blank means no limit and 0 a limit of zero (#831).",
+      "status": "active"
+    },
+    "CP-LEI": {
+      "constant": "DIAG_CP_LEI",
+      "description": "An LEI that is not 18 capital letters or digits and 2 digits, or whose ISO 7064 MOD 97-10 check digits fail (#831).",
+      "status": "active"
+    },
+    "CP-COUNTRY": {
+      "constant": "DIAG_CP_COUNTRY",
+      "description": "A country that is not an assigned ISO 3166-1 alpha-2 code, as listed on the hidden Lists sheet (#831, #863).",
+      "status": "active"
+    },
+    "NS-COUNTERPARTY-UNKNOWN": {
+      "constant": "DIAG_NS_CPTY_UNKNOWN",
+      "description": "A netting set names a counterparty ID that is not on Counterparties; its EAD is unaffected (#831).",
+      "status": "active"
     }
   }
 }

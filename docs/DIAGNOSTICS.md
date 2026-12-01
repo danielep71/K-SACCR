@@ -61,6 +61,14 @@ Code/Field alongside its existing origin, cell-link and message contract.
 
 | Code | Status | Meaning / existing message context |
 | --- | --- | --- |
+| `CP-CATEGORY` | active | A report category outside BANK, NBFI, CORPORATE, CCP and CLEARING_BROKER (#831). |
+| `CP-COUNTRY` | active | A country that is not an assigned ISO 3166-1 alpha-2 code, as listed on the hidden Lists sheet (#831, #863). |
+| `CP-ID` | active | A Counterparties row with data but no ID, or an ID longer than 64 characters or holding \| or # (#831). |
+| `CP-ID-DUPLICATE` | active | A counterparty ID repeated on Counterparties, compared case-insensitively (#831). |
+| `CP-INTRAGROUP` | active | Intragroup is not Y or N (#831). |
+| `CP-LEI` | active | An LEI of the wrong form, or whose ISO 7064 MOD 97-10 check digits fail (#831). |
+| `CP-LIMIT` | active | An internal EAD limit that is not a number, or is negative (#831). |
+| `CP-NAME` | active | A counterparty without a name (#831). |
 | `CSV-ALLOWED` | active | Existing CSV contract diagnostic; meaning unchanged. |
 | `CSV-BLANK-RECORD` | active | Existing CSV contract diagnostic; meaning unchanged. |
 | `CSV-CONTEXT-CURRENCY` | active | Existing CSV contract diagnostic; meaning unchanged. |
@@ -123,6 +131,7 @@ Code/Field alongside its existing origin, cell-link and message contract.
 | `NS-CCP-UNMARGINED` | active | on an unmargined netting set: no MPOR |
 | `NS-CLEARING-UNMARGINED` | active | Client clearing role   on an unmargined |
 | `NS-CODE` | active | A coded netting-set field holds a value outside its list; the message names the field and the allowed codes. |
+| `NS-COUNTERPARTY-UNKNOWN` | active | A netting set names a counterparty ID that is not on Counterparties (WARNING); its EAD is unaffected (#831). |
 | `NS-DUP-ID` | active | Netting set ID listed twice - row ignored and EAD withheld. |
 | `NS-EMPTY` | active | No netting sets defined. |
 | `NS-FLAG` | active | must be Y or N (found  ). |

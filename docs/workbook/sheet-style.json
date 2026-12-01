@@ -69,6 +69,12 @@
     "Checks": [
       "Checks_Header"
     ],
+    "Counterparties": [
+      "Counterparties_Header"
+    ],
+    "Lists": [
+      "Lists_Header"
+    ],
     "BankNettingSets": [
       "BankNettingSets_Header"
     ],
@@ -84,6 +90,38 @@
     "ReconSummary": [
       7,
       21
+    ],
+    "C_34.02.a(0001)": [
+      9,
+      10
+    ],
+    "C_34.02.a(0002)": [
+      9,
+      10
+    ],
+    "C_34.02.b(0001)": [
+      9,
+      10
+    ],
+    "C_34.02.b(0002)": [
+      9,
+      10
+    ],
+    "C_34.03(0001)": [
+      9,
+      10
+    ],
+    "C_34.03(0002)": [
+      9,
+      10
+    ],
+    "C_34.06": [
+      9,
+      10
+    ],
+    "C_34.10": [
+      9,
+      10
     ],
     "TestCatalogue": [
       6
