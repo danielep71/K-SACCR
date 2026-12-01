@@ -1129,7 +1129,8 @@ class MainWindow(QMainWindow):
                 model.removeRows(0, model.rowCount())
 
         def reset_days():
-            template = preview_support.clean_closing_days(PARAMS["holidays"])
+            # The template's own days: PARAMS holds the saved ones once the user has changed them (Codex on #879).
+            template = preview_support.clean_closing_days(TEMPLATE["holidays"])
             if confirm(f"Replace the {model.rowCount()} closing days with the template's {len(template)}?"):
                 model.removeRows(0, model.rowCount())
                 for day in template:

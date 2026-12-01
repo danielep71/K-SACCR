@@ -151,6 +151,21 @@ class Figures(unittest.TestCase):
         self.assertEqual(v[(C3, "0080", "0010")], "USD")
         self.assertIsNone(v[(C3, "0090", "0010")])
 
+    def test_engine_hedging_set_keys_give_the_same_cells(self) -> None:
+        # HedgingSets holds the engine's keys (IR|EUR|STD, FX|EUR/USD|STD, CO|ENERGY|STD), and a leg may
+        # name its FX pair in either order: the cells are those of the bare keys (Codex on #879).
+        engine = portfolio()
+        engine.hedging_sets = [HedgingSet(h.netting_set, h.asset_class, f"{h.asset_class}|{h.key}|STD", h.add_on)
+                               for h in engine.hedging_sets]
+        engine.hedging_sets.append(HedgingSet("N1", "IR", "IR|EUR|BASIS", 0.0))
+        engine.legs[3].risk_factor = "USD/EUR"
+        expected = cp.compute(portfolio())
+        self.assertEqual(cp.compute(engine), expected)
+        self.assertEqual((expected[(C3, "0070", "0010")], expected[(C3, "0070", "0070")]), ("USD", 400.0))
+        self.assertEqual((expected[(C3, "0140", "0010")], expected[(C3, "0140", "0020")]), ("EUR", "USD"))
+        self.assertEqual(cp.bucket("FX", "FX|EUR/USD|STD"), cp.bucket("FX", "usdeur"))
+        self.assertEqual(cp.bucket("IR", "IR|EUR-INFL|STD"), "EUR")
+
     def test_c_34_06_ranks_by_exposure_value(self) -> None:
         rows = cp.counterparty_rows(portfolio())
         self.assertEqual([r["id"] for r in rows], ["CP-A", "CP-B", "CP-C"])

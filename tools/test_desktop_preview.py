@@ -126,6 +126,15 @@ class ClosingDayTests(unittest.TestCase):
         self.assertEqual(support.next_closing_day(["2026-10-02"], "2026-09-30"), "2026-10-05")
 
 
+class ResetTests(unittest.TestCase):
+    def test_reset_to_template_reads_the_template_not_the_saved_days(self) -> None:
+        # PARAMS carries the saved closing days after a restart; the reset must read TEMPLATE (Codex on #879).
+        text = SCRIPT.read_text(encoding="utf-8")
+        reset = text[text.index("def reset_days"):text.index("model.itemChanged.connect(changed)")]
+        self.assertIn('clean_closing_days(TEMPLATE["holidays"])', reset)
+        self.assertNotIn('PARAMS["holidays"]', reset)
+
+
 class CalendarTests(unittest.TestCase):
     """The Calendar panel of Run Settings (#877), on the Python reference of the TARGET rule."""
 
