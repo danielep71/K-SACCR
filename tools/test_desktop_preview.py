@@ -232,6 +232,16 @@ class ClosingDaysCsvTests(unittest.TestCase):
             support.closing_days_csv([{"date": "2026-12-25", "description": "@Christmas"}])
         self.assertIn("2026-12-25", str(caught.exception))
 
+    def test_export_reads_a_description_as_the_import_does(self) -> None:
+        # Spaces before a formula character do not hide it (Codex on #883), and are not written.
+        for hidden in (" =1+1", "\t@SUM(A1)", "  -1"):
+            with self.subTest(description=hidden), self.assertRaises(ValueError):
+                support.closing_days_csv([{"date": "2026-12-25", "description": hidden}])
+        days = [{"date": "2026-12-25", "description": "  Christmas  "}]
+        data = support.closing_days_csv(days)
+        self.assertIn(b"2026-12-25;Christmas\r\n", data)
+        self.assertEqual(support.read_closing_days_csv(data), [{"date": "2026-12-25", "description": "Christmas"}])
+
 
 @unittest.skipUnless(importlib.util.find_spec("PySide6"), "PySide6 is not installed (CI does not install it)")
 class ClosingDaysTableTests(unittest.TestCase):

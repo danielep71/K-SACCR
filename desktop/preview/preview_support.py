@@ -409,7 +409,9 @@ def closing_days_csv(days: list[dict[str, str]]) -> bytes:
     Raises ValueError when the days are not valid (see ``clean_closing_days``) or a description starts like
     a formula, so that the file always imports back.
     """
-    clean = clean_closing_days(days)
+    # The description as the import reads it, spaces around it removed (Codex on #883): the check and the
+    # file see the same text, so a file written here always imports back.
+    clean = [{"date": day["date"], "description": day["description"].strip()} for day in clean_closing_days(days)]
     formulas = [day["date"] for day in clean if day["description"].startswith(FORMULA_START)]
     if formulas:
         raise ValueError("the description of " + ", ".join(formulas) + " starts like a formula "
