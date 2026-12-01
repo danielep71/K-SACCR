@@ -7608,7 +7608,7 @@ Public Sub OpenDesktopPreview()
 '   Explorer, or the command to run in a terminal (#861)
 '
 ' WHY THIS EXISTS
-'   The preview of the v1.7.0 desktop application (#694) is reached from
+'   The preview of the v2.0.0 desktop application (#694) is reached from
 '   the workbook. Managed endpoints block Office macros that start a
 '   program, so the workbook starts none: the launcher of the checkout,
 '   run by the user, starts the preview (owner, 2026-11-30)

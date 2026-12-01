@@ -100,7 +100,7 @@ Use only the categories needed by a release.
 - Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
   K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
   the workbook, the folders above the workbook, or a folder picker) and helps start the
-  PySide6 mock-up of the v1.7.0 desktop application, `desktop/preview/ksaccr_desktop_preview.py`
+  PySide6 mock-up of the v2.0.0 desktop application, `desktop/preview/ksaccr_desktop_preview.py`
   (from the design branch of #694): the launcher `desktop\preview\Start-Desktop-Preview.cmd` to
   open: its full path is copied to the clipboard, as Excel copies a cell, and a message says to
   paste it in the File Explorer address bar or in Run (Windows+R). The group is the last of the tab. The workbook starts no program,
@@ -205,12 +205,16 @@ Use only the categories needed by a release.
 ### Documentation
 
 - The README roadmap follows the plan of 2026-11-28: v1.3.0 was released three months early, so v1.3.5,
-  v1.3.6 and v1.4.0 are each released by 31 December 2026 and v1.5.0, v1.6.0 and v1.7.0 by 31 March
+  v1.3.6 and v1.4.0 are each released by 31 December 2026 and v1.5.0, v1.6.0 and v2.0.0 by 31 March
   2027. The rows name what was added: the COREP C 34 sheets and the counterparty input in v1.3.5
   (#666, #831), example portfolios from sanitized real data (#847), a single-trade calculator (#848,
   #849) and the COREP cells of the simplified SA-CCR and of the original exposure method (#850, #851).
-  The audit report of v1.3.0 records that the owner handled the notifications and renamed the v1.7.0
-  milestone.
+  The audit report of v1.3.0 records that the owner handled the notifications and renamed the
+  milestone of the desktop application and the Python engine.
+- The milestone of the Python desktop application and the standalone Python engine is v2.0.0, renamed
+  from v1.7.0 by the owner on 2026-11-30: the README roadmap, the Ribbon's tip of Desktop preview,
+  RIBBON.md and the open issues say v2.0.0; released entries and the v1.3.0 audit keep the name they
+  had.
 - The website's download buttons, checksum link, status line, certification note and release link
   point to release 1.3.0, now published, and its validation list says which CRR rules are validated:
   those of the production reconciliation (#667) and of the R package `SACCR` (#100).

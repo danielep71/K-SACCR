@@ -58,7 +58,7 @@ the user. They never replace those gates.
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | Split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
-| Desktop | **Desktop preview**, the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v1.7.0 application, in the repository checkout, to paste in File Explorer (#861) |
+| Desktop | **Desktop preview**, the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
 `ActivateTab` for it (#726), and a failure never stops the load. An add-in that
@@ -133,7 +133,7 @@ set, the one every run is compared with:
   `RestoreRegulatoryParameters_Silent`, which returns a result line.
 
 **Desktop preview** (#861) helps start
-`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v1.7.0 desktop
+`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v2.0.0 desktop
 application on the five CRE99 examples; the preview reads no workbook data. The
 workbook starts no program: managed endpoints block Office macros that do
 (owner, 2026-11-30). The launcher of the checkout, run by the user, starts it
