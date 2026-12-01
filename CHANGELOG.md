@@ -126,6 +126,24 @@ Use only the categories needed by a release.
   for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
   grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Day count: a weekend mask** (#892). A new run setting, `WeekendMask` on Params below `Calendar`,
+  holds the days of the weekend of the business-day calendars (`TARGET`, `TARGET+TABLE`, `WEEKENDS`,
+  `WEEKENDS+TABLE`). It uses K-PRICING's convention: Monday 1, Tuesday 2, Wednesday 4, Thursday 8,
+  Friday 16, Saturday 32, Sunday 64, added up. The default 96 (Saturday and Sunday) leaves every
+  result as before, and 48 is a Friday and Saturday weekend.
+  - **Input.** The cell takes a whole number from 0 to 126; a note beside it names the closed days.
+  - **Reading.** The engine reads it with the new worksheet function `SACCR_WeekendMask`, which
+    accepts what K-PRICING's `Resolve_WeekendMask` accepts, day names included, with two exceptions.
+    It refuses 127, which would leave no business day, and a text of seven 0s and 1s such as
+    `"0000011"` (Excel's `NETWORKDAYS.INTL` form), which as a number would be another mask. Both are
+    refused with `PRM-WEEKEND`.
+  - **Counting.** `SACCR_BusinessDays` takes the mask as an optional argument, and the engine's fast
+    count (#771), the ACTUAL denominator and the evidence (`weekend_mask`) follow it. `TABLE` and
+    `NONE` count weekends by definition and are unchanged.
+  - **Desktop preview.** Run Settings shows the Weekend as seven checkboxes, Saturday and Sunday by
+    default, and keeps one day open. The Calendar panel lists WEEKENDS' closed days in the same form
+    as TARGET's holidays.
+  - **Python reference.** It counts with the mask, and the cross-check reads `WeekendMask`.
 - **Day count: the denominator `ACTUAL`, the ACT/ACT ISDA convention** (#885). `YearConvention`
   on Params gains `ACTUAL`. The days counted in each calendar year are divided by the days the
   calendar counts in that whole year, and the results are summed. The years are split on 1 January

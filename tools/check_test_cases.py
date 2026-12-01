@@ -80,6 +80,7 @@ TRADE_FIELDS: dict[str, tuple[str, bool]] = {
 PARAMETERS: dict[str, str] = {
     "YearConvention": "year_basis",
     "Calendar": "calendar",
+    "WeekendMask": "weekend_mask",
     "IRBucketOffset": "bool",
 }
 ENUMS = {
@@ -163,6 +164,8 @@ def check_value(where: str, kind: str, value: object) -> list[str]:
         "mpor_business_days": lambda v: is_whole_number(v) and v >= 1,
         # YearConvention: the days of the conventional year, or ACTUAL (CORE_Engine.ReadConvention, #885).
         "year_basis": lambda v: v == "ACTUAL" or (is_number(v) and v in (366, 365, 364, 360, 252, 250)),
+        # WeekendMask: a whole number from 1 to 126, Monday 1 to Sunday 64 (#892).
+        "weekend_mask": lambda v: is_whole_number(v) and 1 <= v <= 126,
         "date": valid_date,
     }
     if kind in ENUMS:

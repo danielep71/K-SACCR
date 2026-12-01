@@ -83,7 +83,7 @@
       "code": "Calendar",
       "description": "Calendar that decides which days are counted",
       "value": "TABLE",
-      "reference": "TABLE (default): every day counts except those of the table at the right of the FX table, so an empty table gives calendar days.",
+      "reference": "TABLE (default): every day but the table's, weekends included; NONE: every day; TARGET and WEEKENDS: business days, without the weekend mask's days; +TABLE: the table's days closed too. Business days normally go with 252 or 250.",
       "choices": [
         "NONE",
         "TABLE",
@@ -92,6 +92,12 @@
         "WEEKENDS",
         "WEEKENDS+TABLE"
       ]
+    },
+    {
+      "code": "WeekendMask",
+      "description": "Weekend: Mon 1, Tue 2, Wed 4, Thu 8, Fri 16, Sat 32, Sun 64",
+      "value": 96,
+      "reference": "Closed: Saturday, Sunday (96, the default). Used by TARGET and WEEKENDS."
     }
   ],
   "parameters": [

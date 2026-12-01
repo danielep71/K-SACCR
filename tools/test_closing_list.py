@@ -34,13 +34,16 @@ def date_of(number: int) -> dt.date:
     return EPOCH + dt.timedelta(days=number)
 
 
-def is_weekday(number: int) -> bool:
-    return (number - 2) % 7 <= 4
+def is_weekday(number: int, mask: int = 96) -> bool:
+    """Whether a serial number is an open day: its bit, 2 to the day of the week (0 for Monday), is not in the
+    weekend mask (#892)."""
+    return not mask >> ((number - 2) % 7) & 1
 
 
-def weekdays_through(number: int) -> int:
+def weekdays_through(number: int, mask: int = 96) -> int:
     offset = number - 2
-    return 5 * (offset // 7) + min(offset % 7 + 1, 5)
+    open_days = [day for day in range(7) if not mask >> day & 1]
+    return len(open_days) * (offset // 7) + sum(1 for day in open_days if day <= offset % 7)
 
 
 def target_days() -> list[int]:
@@ -59,18 +62,18 @@ def target_days() -> list[int]:
     return days
 
 
-def closing_list(table: list[float]) -> list[int]:
-    """The list LoadClosingDays builds: TARGET and the table's days in the window, weekdays, once."""
+def closing_list(table: list[float], mask: int = 96) -> list[int]:
+    """The list LoadClosingDays builds: TARGET and the table's days in the window, open days, once."""
     table_days = sorted(int(item) for item in table if WINDOW_FIRST <= item < WINDOW_LAST + 1)
     merged: list[int] = []
     for day in sorted(target_days() + table_days):
-        if is_weekday(day) and (not merged or merged[-1] != day):
+        if is_weekday(day, mask) and (not merged or merged[-1] != day):
             merged.append(day)
     return merged
 
 
-def list_count(closing: list[int], first: int, last: int) -> int:
-    return (weekdays_through(last) - weekdays_through(first)) \
+def list_count(closing: list[int], first: int, last: int, mask: int = 96) -> int:
+    return (weekdays_through(last, mask) - weekdays_through(first, mask)) \
         - (bisect.bisect_right(closing, last) - bisect.bisect_right(closing, first))
 
 
@@ -100,6 +103,18 @@ class ClosingListTests(unittest.TestCase):
     def test_every_day_on_target_and_a_table(self) -> None:
         self.check_every_day(bc.CALENDAR_BOTH, TABLE)
 
+    def test_a_weekend_mask_of_friday_and_saturday(self) -> None:
+        # The list and the count follow the weekend mask, as the Python reference does (#892).
+        rng = random.Random(892)
+        for mask in (48, 1, 64):
+            closing = closing_list(TABLE, mask)
+            reference_table = [date_of(int(item)) for item in TABLE]
+            for _ in range(2000):
+                first = rng.randrange(WINDOW_FIRST, WINDOW_LAST)
+                last = rng.randrange(first, min(first + 3 * 366, WINDOW_LAST) + 1)
+                expected = bc.counted_days(date_of(first), date_of(last), bc.CALENDAR_BOTH, reference_table, mask)
+                self.assertEqual(list_count(closing, first, last, mask), expected, (mask, first, last))
+
     def test_random_intervals_and_the_edges_of_the_window(self) -> None:
         rng = random.Random(771)
         pairs = [(WINDOW_FIRST, WINDOW_LAST), (WINDOW_FIRST, WINDOW_FIRST), (WINDOW_LAST - 1, WINDOW_LAST)]
@@ -127,7 +142,8 @@ class ClosingListTests(unittest.TestCase):
                      "TargetDays(TargetCount + 3) = CLng(DateSerial(Yr, 5, 1))",
                      "TargetDays(TargetCount) = CLng(DateSerial(Yr, 12, 26))",
                      "If Yr = 1999 Or Yr = 2001 Then",
-                     "If ((Closing - 2) Mod 7) <= 4 Then"):
+                     "If (Mask And (2 ^ ((Closing - 2) Mod 7))) = 0 Then",
+                     'Key = HolidayKey(Holidays) & "|" & Mask'):
             self.assertIn(line, body)
 
 

@@ -162,6 +162,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const PRM_DAYNUM       As String = "DaycountConvention"     'ACTUAL, the only numerator for the moment (#721)
         Public Const PRM_DAYCOUNT     As String = "YearConvention"         'Days of the conventional year, the denominator (#721)
         Public Const PRM_CALENDAR     As String = "Calendar"               'NONE, TABLE, TARGET, WEEKENDS, +TABLE (#721, #884)
+        Public Const PRM_WEEKEND      As String = "WeekendMask"            'Days of the weekend, Monday 1 to Sunday 64 (#892)
         Public Const NM_HOLIDAY_TABLE As String = "Holiday_Table"          'Closing days of the calendar, from its header (#721)
 
 '------------------------------------------------------------------------------
@@ -224,6 +225,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const DAYCOUNT_DEFAULT As Double = 365               'Days of the year by default
         Public Const DAYCOUNT_ACTUAL  As String = "ACTUAL"          'Each calendar year by its own counted days (#885)
         Public Const DAYCOUNT_LIST    As String = "366, 365, 364, 360, 252, 250 or ACTUAL"
+        Public Const WEEKEND_DEFAULT  As Long = 96                  'Saturday 32 and Sunday 64 (#892)
         Public Const CALENDAR_DEFAULT As String = "TABLE"           'Calendar days while the table is empty
         Public Const CALENDAR_TARGET  As String = "TARGET"          'The EUR TARGET rule
         Public Const CALENDAR_BOTH    As String = "TARGET+TABLE"    'The rule and the table of closing days
@@ -804,6 +806,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_PRM_DUP_SAME As String = "PRM-DUP-SAME"    'active
         Public Const DIAG_PRM_HOLIDAY As String = "PRM-HOLIDAY"    'active
         Public Const DIAG_PRM_IR_CORRELATION As String = "PRM-IR-CORRELATION"    'active
+        Public Const DIAG_PRM_WEEKEND As String = "PRM-WEEKEND"    'active
         Public Const DIAG_PRM_NAME As String = "PRM-NAME"    'active
         Public Const DIAG_PRM_NUMBER As String = "PRM-NUMBER"    'active
         Public Const DIAG_PRM_RANGE As String = "PRM-RANGE"    'active

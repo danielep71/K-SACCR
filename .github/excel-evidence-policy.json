@@ -22,12 +22,12 @@
     {
       "entry_point": "TEST_Formulas.RunFormulaTests",
       "cases": 12,
-      "checks": {"32-bit": 133, "64-bit": 135}
+      "checks": {"32-bit": 147, "64-bit": 149}
     },
     {
       "entry_point": "TEST_MainState.RunMainStateTests",
       "cases": 50,
-      "checks": {"32-bit": 748, "64-bit": 748}
+      "checks": {"32-bit": 751, "64-bit": 751}
     },
     {
       "entry_point": "TEST_Cases.RunCaseTests",
@@ -36,8 +36,8 @@
     },
     {
       "entry_point": "TEST_InputValidation.RunInputValidationTests",
-      "cases": 208,
-      "checks": {"32-bit": 381, "64-bit": 381}
+      "cases": 213,
+      "checks": {"32-bit": 386, "64-bit": 386}
     },
     {
       "entry_point": "TEST_Aggregation.RunAggregationTests",

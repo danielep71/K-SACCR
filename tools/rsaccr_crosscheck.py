@@ -68,27 +68,32 @@ class Basis:
 
     year_days: float | str = 365.0
     calendar: str = bc.CALENDAR_TABLE
+    weekend: int = bc.WEEKEND_DEFAULT
 
 
 def time_basis(parameters: dict[str, Any]) -> Basis:
     """The basis a fixture's parameters give; a parameter without a package counterpart is Unsupported."""
     for name, value in parameters.items():
-        if name not in ("DaycountConvention", "YearConvention", "Calendar"):
+        if name not in ("DaycountConvention", "YearConvention", "Calendar", "WeekendMask"):
             raise Unsupported(f"parameter {name}={value} has no package counterpart")
     numerator = parameters.get("DaycountConvention", "ACTUAL")
     year_days = parameters.get("YearConvention", 365)
     calendar = parameters.get("Calendar", bc.CALENDAR_TABLE)
+    try:
+        weekend = bc.weekend_mask(parameters.get("WeekendMask"))
+    except bc.CalendarError as error:
+        raise Unsupported(f"weekend mask: {error}") from None
     if numerator != "ACTUAL":
         raise Unsupported(f"day-count numerator {numerator!r} is not ACTUAL")
     if year_days == bc.YEAR_ACTUAL:
         if calendar not in bc.CALENDARS:
             raise Unsupported(f"calendar {calendar!r} is not one of {bc.CALENDARS}")
-        return Basis(bc.YEAR_ACTUAL, calendar)
+        return Basis(bc.YEAR_ACTUAL, calendar, weekend)
     if isinstance(year_days, bool) or year_days not in bc.YEAR_BASES:
         raise Unsupported(f"day-count convention {year_days!r} is not one of {bc.YEAR_BASES} or {bc.YEAR_ACTUAL}")
     if calendar not in bc.CALENDARS:
         raise Unsupported(f"calendar {calendar!r} is not one of {bc.CALENDARS}")
-    return Basis(float(year_days), calendar)
+    return Basis(float(year_days), calendar, weekend)
 
 
 def years(date: str | None, valuation: dt.date, basis: float | Basis) -> float | None:
@@ -101,7 +106,7 @@ def years(date: str | None, valuation: dt.date, basis: float | Basis) -> float |
     when = dt.date.fromisoformat(date)
     if isinstance(basis, Basis):
         if when > valuation:
-            return bc.years_between(valuation, when, basis.year_days, basis.calendar)
+            return bc.years_between(valuation, when, basis.year_days, basis.calendar, weekend=basis.weekend)
         if basis.year_days == bc.YEAR_ACTUAL:
             # Calendar days over 365 or 366, backwards, as CORE_Engine.ActualYearsTo (#885).
             return bc.year_fraction(valuation, when, bc.CALENDAR_NONE)

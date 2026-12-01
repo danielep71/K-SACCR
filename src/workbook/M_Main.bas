@@ -648,16 +648,17 @@ Public Function RunSACCR_Silent() As String
 '   operation=run, errors, warnings, trades_used, trades_read,
 '   economic_trades_used, economic_trades_read, incomplete,
 '   total_ead_crr, total_ead_bcbs, inputs, run_class, reconciliation,
-'   trade_reconciliation, year_convention, calendar, holiday_table,
-'   fx_source, codes and cleanup=PASS or FAIL, separated by "; ".
+'   trade_reconciliation, year_convention, calendar, weekend_mask,
+'   holiday_table, fx_source, codes and cleanup=PASS or FAIL, separated
+'   by "; ".
 '   codes lists distinct ERROR/WARNING codes in encounter order, comma-separated;
 '   it is empty when the current run has none.
 '   incomplete counts netting sets whose EAD was withheld; total_ead_crr
 '   and total_ead_bcbs are the totals of each regime's VALID netting sets,
 '   0 when it has none (#198); inputs is the fingerprint of the inputs
 '   the results were calculated from, empty when there are none.
-'   year_convention, calendar and holiday_table say how the dates became
-'   years (#721), fx_source where the FX rates came from (#745), as
+'   year_convention, calendar, weekend_mask and holiday_table say how the
+'   dates became years (#721, #892), fx_source where the FX rates came from (#745), as
 '   CORE_Engine.FxSourceText writes it.
 '   RESULT=STOPPED means the inputs could not be loaded; see Checks.
 '
@@ -5863,6 +5864,7 @@ Private Function EvidenceText() As String
     'the inputs are those of the run, so these are the run's.
         Report = Report & RunLine("year_convention", CORE_Engine.YearConventionText())
         Report = Report & RunLine("calendar", CORE_Engine.CalendarText())
+        Report = Report & RunLine("weekend_mask", CORE_Engine.WeekendMaskText())
         Report = Report & RunLine("holiday_table", CORE_Engine.HolidayTableText())
         Report = Report & RunLine("fx_source", CORE_Engine.FxSourceText())
     'The set the template ships, not a claim about this run: whether the run
@@ -17226,7 +17228,7 @@ Private Function ReportOutcome( _
 ' RETURNS
 '   The result line, for example "RESULT=OK; operation=run; ...;
 '   reconciliation=DONE; trade_reconciliation=NONE; year_convention=365;
-'   calendar=TABLE; holiday_table=empty; fx_source=Manual;
+'   calendar=TABLE; weekend_mask=96; holiday_table=empty; fx_source=Manual;
 '   codes=TR-MATURED; cleanup=PASS"; codes, the distinct diagnostic codes
 '   of the run, comes before cleanup for a run and a validation, not for a
 '   clear (#81).
@@ -17314,6 +17316,7 @@ Private Function ReportOutcome( _
                      "; trade_reconciliation=" & mTradeReconState & _
                      "; year_convention=" & CORE_Engine.YearConventionText() & _
                      "; calendar=" & CORE_Engine.CalendarText() & _
+                     "; weekend_mask=" & CORE_Engine.WeekendMaskText() & _
                      "; holiday_table=" & CORE_Engine.HolidayTableText() & _
                      "; fx_source=" & CORE_Engine.FxSourceText()
         End If

@@ -37,7 +37,8 @@ try:
     from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, QStandardPaths, Qt, QTimer
     from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut, QStandardItem,
                                QStandardItemModel)
-    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout, QCalendarWidget, QComboBox, QDateEdit,
+    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout, QCalendarWidget, QCheckBox, QComboBox,
+                                   QDateEdit,
                                    QFileDialog,
                                    QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
                                    QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
@@ -167,9 +168,10 @@ def same_param(text, value):
 
 RUN_LABELS = {"AsOfDate": "Reporting date", "ReportingCcy": "Reporting currency", "Regime": "Default regime",
               "DaycountConvention": "Day-count numerator", "YearConvention": "Days of the year",
-              "Calendar": "Bank holidays"}
+              "Calendar": "Bank holidays", "WeekendMask": "Weekend"}
 # The note under a run setting where the page says more than the template's description (#877).
-RUN_NOTES = {"Calendar": "Which closing days count: none, those of the table, of the calendar, or both (below)"}
+RUN_NOTES = {"Calendar": "Which closing days count: none, those of the table, of the calendar, or both (below)",
+             "WeekendMask": "The days of the weekend of the calendars TARGET and WEEKENDS"}
 
 
 def fmt_amount(value):
@@ -604,6 +606,48 @@ class MainWindow(QMainWindow):
         values[key] = value
         self.store(section, values)
 
+    def weekend_field(self, value):
+        """The weekend mask of Run Settings (#892): a checkbox per day, Monday to Sunday, checked for a day of
+        the weekend, saved as the workbook's number (Monday 1 to Sunday 64; 96 = Saturday and Sunday). The last
+        open day cannot be checked: a weekend of every day would leave no business day. The last day of the
+        weekend cannot be unchecked either: 0 means the default, 96, so no box would show what is saved
+        (Codex on #893)."""
+        try:
+            mask = int(float(value)) or preview_support.WEEKEND_DEFAULT
+        except (TypeError, ValueError):
+            mask = preview_support.WEEKEND_DEFAULT
+        box = QWidget()
+        row = QHBoxLayout(box)
+        row.setContentsMargins(0, 0, 0, 0)
+        self.weekend_boxes = []
+        for name, bit in zip(preview_support.DAY_NAMES, preview_support.WEEKEND_BITS):
+            check = QCheckBox(name[:3])
+            check.setChecked(bool(mask & bit))
+            check.setToolTip(f"{name}: {bit} in the weekend mask")
+            check.toggled.connect(lambda *_: self.weekend_changed())
+            self.weekend_boxes.append(check)
+            row.addWidget(check)
+        row.addStretch(1)
+        self.weekend_box = box
+        self.weekend_mask = mask
+        self.weekend_lock()
+        return box
+
+    def weekend_lock(self):
+        """Keep one open day and one day of the weekend: with six days checked the seventh cannot be checked,
+        and with one day checked it cannot be unchecked."""
+        checked = sum(check.isChecked() for check in self.weekend_boxes)
+        for check in self.weekend_boxes:
+            check.setEnabled(checked > 1 if check.isChecked() else checked < 6)
+
+    def weekend_changed(self):
+        self.weekend_mask = sum(bit for check, bit in zip(self.weekend_boxes, preview_support.WEEKEND_BITS)
+                                if check.isChecked())
+        self.weekend_lock()
+        self.store_item("run_settings", "WeekendMask", str(self.weekend_mask))
+        if hasattr(self, "refresh_calendar"):
+            self.refresh_calendar()
+
     def store_calendar(self):
         """Save the workbook's code of Params Calendar that Bank holidays and the named calendar make (#884)."""
         self.store_item("run_settings", "Calendar", preview_support.calendar_code(
@@ -1019,6 +1063,8 @@ class MainWindow(QMainWindow):
                 field.setCurrentIndex(max(field.findData(chosen), 0))
                 field.currentIndexChanged.connect(lambda *_: self.store_calendar())
                 self.bank_holidays = field
+            elif code == "WeekendMask":
+                field = self.weekend_field(value)
             else:
                 field = QComboBox()
                 field.addItems(item.get("choices", [fmt_param(value)]))
@@ -1027,7 +1073,8 @@ class MainWindow(QMainWindow):
             if code == "AsOfDate":
                 field.dateChanged.connect(lambda day, c=code: self.store_item(
                     "run_settings", c, day.toString("yyyy-MM-dd")))
-            field.setMaximumWidth(260)
+            if code != "WeekendMask":
+                field.setMaximumWidth(260)
             field.setToolTip(f"{code}: {item['reference'] or item['description']}")
             box = with_note(field, RUN_NOTES.get(code, item["description"])) if code != "YearConvention" else \
                 with_note(field, preview_support.year_convention_note(field.currentText(), item["description"]))
@@ -1118,12 +1165,13 @@ class MainWindow(QMainWindow):
             count = 0
             model.blockSignals(True)
             for row in range(model.rowCount()):
-                closed = both and preview_support.calendar_closes(model.item(row, 0).text(), calendar)
+                closed = both and preview_support.calendar_closes(model.item(row, 0).text(), calendar,
+                                                                  self.weekend_mask)
                 count += closed
                 for column in (0, 1):
                     item = model.item(row, column)
                     item.setBackground(QBrush(QColor("#FFF4E5")) if closed else QBrush())
-                    item.setToolTip(f"{calendar} closes this day too: it counts once." if closed else "")
+                    item.setToolTip(f"{calendar} or the weekend closes this day too: it counts once." if closed else "")
             model.blockSignals(False)
             view.viewport().update()
             marked.setText(f"{count} {'day' if count == 1 else 'days'} of the table also closed by the calendar "
@@ -1278,8 +1326,8 @@ class MainWindow(QMainWindow):
         self.calendar_choice.addItems(list(preview_support.CALENDARS))
         self.calendar_choice.setCurrentText(getattr(self, "initial_calendar", preview_support.CALENDARS[0]))
         self.calendar_choice.setToolTip("The named calendar of Bank holidays CALENDAR and CALENDAR+TABLE: "
-                                        "TARGET, the EUR payment system's calendar (weekends and its holidays), "
-                                        "or WEEKENDS (Saturday and Sunday only).")
+                                        "TARGET, the EUR payment system's holidays, or WEEKENDS, no holiday; both "
+                                        "close on the days of the Weekend above.")
         bar.addWidget(self.calendar_choice)
         bar.addStretch(1)
         copy = QPushButton("Copy to table")
@@ -1305,7 +1353,7 @@ class MainWindow(QMainWindow):
         def fill():
             start = self.run_date.date().toString("yyyy-MM-dd")
             calendar = self.calendar_choice.currentText()
-            self.calendar_days = preview_support.calendar_days(start, calendar)
+            self.calendar_days = preview_support.calendar_days(start, calendar, weekend=self.weekend_mask)
             model.removeRows(0, model.rowCount())
             grey = QBrush(QColor("#9AA6B6"))
             for day in self.calendar_days:
@@ -1316,22 +1364,22 @@ class MainWindow(QMainWindow):
                         item.setForeground(grey)
                 model.appendRow(items)
             years = preview_support.CALENDAR_YEARS
+            names = preview_support.weekend_names(self.weekend_mask)
+            last = self.calendar_days[-1]["date"] if self.calendar_days else start
             if calendar == preview_support.WEEKENDS:
-                # No holiday to list: a note, not five thousand weekend rows (#884).
-                last = preview_support.calendar_span(start)[1].isoformat()
-                summary.setText(f"Every Saturday and Sunday: {preview_support.weekend_days(start):,} days from "
-                                f"{start} to {last} ({years} years). No holiday: with Bank holidays "
-                                "CALENDAR+TABLE, enter the bank's own in the table.")
-                rule.setText("WEEKENDS closes on Saturday and Sunday only, in every year, with no first year.")
+                # The days of the weekend, listed as TARGET's holidays are (owner, 2026-12-01).
+                summary.setText(f"{len(self.calendar_days):,} closing days from {start} to {last} ({years} years): "
+                                f"every {names.replace(', ', ' and ')}.")
+                rule.setText(f"WEEKENDS closes on the days of the Weekend above ({names}) and no holiday, in "
+                             "every year, with no first year. With Bank holidays CALENDAR+TABLE, enter the bank's "
+                             "own holidays in the table.")
             else:
                 weekend = sum(day["weekend"] for day in self.calendar_days)
-                last = self.calendar_days[-1]["date"] if self.calendar_days else start
                 summary.setText(f"{len(self.calendar_days)} closing days from {start} to {last} "
-                                f"({years} years), {weekend} of them on a weekend.")
+                                f"({years} years), {weekend} of them on a weekend day ({names}).")
                 rule.setText("The TARGET rule holds from 1999 (1 January, Good Friday, Easter Monday, 1 May, 25 "
-                             "and 26 December); later years assume it does not change. A holiday on a weekend "
-                             "is grey: weekends are never counted, so it changes no count.")
-            view.setVisible(calendar != preview_support.WEEKENDS)
+                             "and 26 December); later years assume it does not change. A holiday on a day of the "
+                             "weekend is grey: weekends are never counted, so it changes no count.")
             used()
 
         def used():
@@ -1343,7 +1391,12 @@ class MainWindow(QMainWindow):
             unused.setVisible(not active)
             for widget in (self.calendar_choice, view, summary, rule):
                 widget.setEnabled(active)
-            copy.setEnabled(active and bool(self.calendar_days))
+            copy.setEnabled(active and bool(self.calendar_days) and
+                            self.calendar_choice.currentText() != preview_support.WEEKENDS)
+            # The weekend counts only on a calendar of business days (#892).
+            self.weekend_box.setEnabled(active)
+            if active:
+                self.weekend_lock()
             view.setStyleSheet("" if active else "QTableView { color: #9AA6B6; }")
             mark_table()
 
@@ -1357,6 +1410,7 @@ class MainWindow(QMainWindow):
         copy.clicked.connect(copy_to_table)
         self.calendar_days = []
         self.calendar_view = view
+        self.refresh_calendar = fill
         fill()
         return frame
 

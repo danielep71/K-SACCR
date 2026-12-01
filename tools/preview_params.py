@@ -35,7 +35,8 @@ MAIN = layout.MAIN
 EPOCH = date(1899, 12, 30)
 
 # The settings a user chooses for a run (the yellow cells of Params), in the order of the page.
-RUN_SETTINGS = ("AsOfDate", "ReportingCcy", "Regime", "DaycountConvention", "YearConvention", "Calendar")
+RUN_SETTINGS = ("AsOfDate", "ReportingCcy", "Regime", "DaycountConvention", "YearConvention", "Calendar",
+                "WeekendMask")
 # The regulatory parameters (the grey cells of Params), in the order of the sheet.
 PARAMETERS = ("Alpha", "MultiplierFloor", "BusinessDaysPerYear", "MinMaturityBD", "SDFloorBD",
               "MPORFloorBilateral", "MPORFloorCleared", "MPORFloorLarge", "BasisFactor", "VolatilityFactor",
