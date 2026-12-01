@@ -68,14 +68,15 @@
       "code": "YearConvention",
       "description": "Days of the conventional year (denominator) for S, E, M and T",
       "value": 365,
-      "reference": "Denominator of the day count: 366, 365 (default), 364, 360, 252 or 250. Years = ACTUAL days / this value. Business days are normally used only with 252 or 250.",
+      "reference": "Denominator of the day count: 366, 365 (default), 364, 360, 252, 250 or ACTUAL. Years = ACTUAL days / this value. Business days are normally used only with 252 or 250.",
       "choices": [
         "366",
         "365",
         "364",
         "360",
         "252",
-        "250"
+        "250",
+        "ACTUAL"
       ]
     },
     {

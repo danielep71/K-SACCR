@@ -161,8 +161,8 @@ def check_value(where: str, kind: str, value: object) -> list[str]:
         "remargin_business_days": lambda v: is_whole_number(v) and 0 <= v <= 10000,
         # MPOR override: a whole number above 0; null, not 0, means none.
         "mpor_business_days": lambda v: is_whole_number(v) and v >= 1,
-        # YearConvention: the days of the conventional year (CORE_Engine.ReadConvention).
-        "year_basis": lambda v: is_number(v) and v in (366, 365, 364, 360, 252, 250),
+        # YearConvention: the days of the conventional year, or ACTUAL (CORE_Engine.ReadConvention, #885).
+        "year_basis": lambda v: v == "ACTUAL" or (is_number(v) and v in (366, 365, 364, 360, 252, 250)),
         "date": valid_date,
     }
     if kind in ENUMS:

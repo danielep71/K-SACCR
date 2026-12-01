@@ -1029,7 +1029,14 @@ class MainWindow(QMainWindow):
                     "run_settings", c, day.toString("yyyy-MM-dd")))
             field.setMaximumWidth(260)
             field.setToolTip(f"{code}: {item['reference'] or item['description']}")
-            form.addRow(RUN_LABELS[code] + ":", with_note(field, RUN_NOTES.get(code, item["description"])))
+            box = with_note(field, RUN_NOTES.get(code, item["description"])) if code != "YearConvention" else \
+                with_note(field, preview_support.year_convention_note(field.currentText(), item["description"]))
+            if code == "YearConvention":
+                # ACTUAL says which convention it is beside the field, as F26 of Params does (#885).
+                note = box.findChild(QLabel)
+                field.currentTextChanged.connect(lambda text, n=note, d=item["description"]: n.setText(
+                    preview_support.year_convention_note(text, d)))
+            form.addRow(RUN_LABELS[code] + ":", box)
         inner.addLayout(form)
         layout.addWidget(frame)
 

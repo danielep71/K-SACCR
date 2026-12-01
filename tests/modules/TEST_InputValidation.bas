@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 207               'Cases in a complete run
-        Private Const CHECKS      As Long = 380               'Checks in a complete run
+        Private Const CASES       As Long = 208               'Cases in a complete run
+        Private Const CHECKS      As Long = 381               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -441,6 +441,12 @@ Public Sub RunInputValidationTests()
         AddSwap "T1"
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 361#
         ExpectStop DIAG_PRM_DAYCOUNT
+
+    'ACTUAL, the ACT/ACT ISDA convention, is a denominator too (#885).
+        StartCase "params-day-count-actual-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), "ACTUAL"
+        ExpectStatus "VALID"
 
         StartCase "params-day-count-numerator", "N"
         AddSwap "T1"

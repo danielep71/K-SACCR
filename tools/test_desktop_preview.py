@@ -450,6 +450,15 @@ class SettingsFileTests(unittest.TestCase):
         self.assertEqual(support.fx_rate_header("ECB reference rate"), "Fixing")
         self.assertEqual(support.fx_rate_header("Closing price"), "Closing")
 
+    def test_actual_days_of_the_year_name_the_act_act_isda_convention(self) -> None:
+        # ACTUAL is a choice of Days of the year, and its note names the convention (#885).
+        year = next(item for item in self.TEMPLATE["run_settings"] if item["code"] == "YearConvention")
+        self.assertEqual(year["choices"][-1], "ACTUAL")
+        self.assertTrue(support.year_convention_note("ACTUAL", "x").startswith("ACT/ACT ISDA convention"))
+        self.assertEqual(support.year_convention_note("365", "Days of the year"), "Days of the year")
+        settings, notes = self.load({"version": 1, "run_settings": {"YearConvention": "ACTUAL"}})
+        self.assertEqual((settings["run_settings"], notes), ({"YearConvention": "ACTUAL"}, []))
+
     def test_a_reporting_currency_must_be_in_the_currency_list(self) -> None:
         # The list of the Lists sheet (#875), not the saved FX rates: TWD is in the saved rates, not in the list.
         for code in ("XXX", "TWD"):
