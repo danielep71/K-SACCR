@@ -126,6 +126,11 @@ Use only the categories needed by a release.
   for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
   grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Two fixes from the review of the integration into main** (#879): the C 34.03 reference
+  (`tools/corep.py`, #666) now reads the engine's hedging-set keys (`IR|EUR|STD`, `FX|EUR/USD|STD`,
+  `CO|ENERGY|STD`) and an FX pair in either order, so a currency's legs and add-ons fall in the
+  same row; and **Reset to template** on the preview's closing days restores the template's days,
+  not the saved ones, after a restart.
 - Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
   K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
   the workbook, the folders above the workbook, or a folder picker) and helps start the

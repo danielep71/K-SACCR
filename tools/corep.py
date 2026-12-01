@@ -120,7 +120,10 @@ class Leg:
 
 @dataclass
 class HedgingSet:
-    """One row of HedgingSets: an IR currency, an FX pair or a commodity hedging set, and its add-on."""
+    """One row of HedgingSets: an IR currency, an FX pair or a commodity hedging set, and its add-on.
+
+    The key is the engine's hedging-set key, such as ``IR|EUR|STD``, ``FX|EUR/USD|BASIS`` or
+    ``CO|ENERGY|STD`` (CORE_Engine.TradeHedgingSet); a bare currency, pair or group is read as is."""
 
     netting_set: str
     asset_class: str
@@ -293,9 +296,27 @@ def ir_currency(risk_factor: str) -> str:
     return text[: -len("-INFL")] if text.endswith("-INFL") else text
 
 
+def hedging_factor(key: str) -> str:
+    """The currency, pair or commodity group of a hedging-set key: EUR of ``IR|EUR|STD``, a bare key as is."""
+    parts = key.split("|")
+    return parts[1] if len(parts) >= 3 else key
+
+
+def fx_pair(risk_factor: str) -> str:
+    """An FX pair as the engine keys it, its two currencies in alphabetical order (CORE_Engine.NormalizePair):
+    USD/EUR, EURUSD and EUR-USD are all EUR/USD; a text that is no pair is kept in upper case."""
+    letters = re.sub(r"[/\-. ]", "", risk_factor.upper())
+    if len(letters) != 6 or letters[:3] == letters[3:]:
+        return risk_factor.strip().upper()
+    first, second = sorted((letters[:3], letters[3:]))
+    return f"{first}/{second}"
+
+
 def bucket(asset_class: str, risk_factor: str) -> str:
-    """The key of a currency row (IR, inflation in its currency) or of a currency-pair row (FX) of C 34.03."""
-    return ir_currency(risk_factor) if asset_class == "IR" else risk_factor.strip().upper()
+    """The key of a currency row (IR, inflation in its currency) or of a currency-pair row (FX) of C 34.03,
+    from a leg's risk factor or a hedging-set key."""
+    factor = hedging_factor(risk_factor)
+    return ir_currency(factor) if asset_class == "IR" else fx_pair(factor)
 
 
 def signed(value: float, constraint: str) -> float:
@@ -399,7 +420,8 @@ def category_row(rc: RiskCategories, row: str) -> RowLegs:
     if row in COMMODITY_ROWS:
         group = COMMODITY_ROWS[row]
         chosen = [t for t in rc.legs if t.asset_class == "CO" and COMMODITY_GROUP.get(t.sub_class.upper()) == group]
-        return chosen, float(sum(h.add_on for h in rc.hedging if h.asset_class == "CO" and h.key.upper() == group)), "", ""
+        add_on = sum(h.add_on for h in rc.hedging if h.asset_class == "CO" and hedging_factor(h.key).upper() == group)
+        return chosen, float(add_on), "", ""
     raise ValueError(f"C_34.03 row {row} has no definition")
 
 
