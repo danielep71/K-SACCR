@@ -1,9 +1,11 @@
-"""K-SACCR desktop preview: a mock-up of the v1.7.0 desktop application (#694).
+"""K-SACCR desktop preview: a mock-up of the v2.0.0 desktop application (#694).
 
 Demo data only. The trades are the five CRE99 worked examples of
 tests/fixtures and the figures are the values CRE99 prints, from
-tests/expected; the counterparties are invented. Nothing is calculated, no
-workbook is opened and no file is written.
+tests/expected; the counterparties are invented. The Settings pages show the
+parameters of the workbook template, from desktop/preview/demo_params.json,
+which tools/preview_params.py writes (#871). Nothing is calculated, no
+workbook is opened and no file is written; edits stay in the window.
 
     python -m pip install PySide6
     python desktop/preview/ksaccr_desktop_preview.py
@@ -32,12 +34,15 @@ if __name__ == "__main__" and "--check" in sys.argv[1:]:
     sys.exit(CODE)
 
 try:
-    from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, Qt, QTimer
-    from PySide6.QtGui import QColor, QKeySequence, QPainter, QShortcut, QStandardItem, QStandardItemModel
-    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QComboBox, QDateEdit, QFormLayout, QFrame,
-                                   QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget, QMainWindow,
-                                   QMessageBox, QProgressBar, QPushButton, QStackedWidget, QStatusBar,
-                                   QTableView, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
+    from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, QStandardPaths, Qt, QTimer
+    from PySide6.QtGui import (QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut, QStandardItem,
+                               QStandardItemModel)
+    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCalendarWidget, QComboBox, QDateEdit,
+                                   QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
+                                   QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
+                                   QScrollArea, QSizePolicy, QStackedWidget,
+                                   QStatusBar, QStyledItemDelegate, QTableView, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
+                                   QWidget)
 except ImportError as missing:
     preview_support.log_error("PySide6 cannot be imported", missing)
     sys.exit(preview_support.EXIT_NO_PYSIDE6)
@@ -80,8 +85,17 @@ def load_demo():
     return data
 
 
+def load_params():
+    """The parameters of the workbook template: run settings, regulatory parameters, factors, FX (#871)."""
+    return json.loads((ROOT / preview_support.PARAMS_FILE).read_text(encoding="utf-8"))
+
+
 try:
     DATA = load_demo()
+    TEMPLATE = load_params()
+    # The template's parameters with the user's saved settings in place; MainWindow sets it (#871).
+    PARAMS = TEMPLATE
+    WINDOWS = []
 except Exception as error:  # noqa: BLE001 - reported to the user, then the preview stops
     startup_failed("The demo data could not be read", error)
     sys.exit(preview_support.EXIT_NO_DATA)
@@ -122,6 +136,37 @@ def ead_of(ns_id):
     return None
 
 
+def setting(code):
+    """A run setting of the template's Params sheet, by its code."""
+    return next(item for item in PARAMS["run_settings"] if item["code"] == code)
+
+
+def fmt_param(value):
+    """A parameter as the workbook shows it: TRUE/FALSE, a number without trailing zeros, or text."""
+    if isinstance(value, bool):
+        return "TRUE" if value else "FALSE"
+    if isinstance(value, float):
+        return f"{value:g}"
+    return "" if value is None else str(value)
+
+
+def same_param(text, value):
+    """Whether a value typed on a page is the template's value: numbers compared as numbers."""
+    if isinstance(value, bool):
+        return text.strip().upper() == fmt_param(value)
+    if isinstance(value, (int, float)):
+        try:
+            return float(text) == float(value)
+        except ValueError:
+            return False
+    return text.strip() == fmt_param(value)
+
+
+RUN_LABELS = {"AsOfDate": "Reporting date", "ReportingCcy": "Reporting currency", "Regime": "Default regime",
+              "DaycountConvention": "Day-count numerator", "YearConvention": "Days of the year",
+              "Calendar": "Calendar"}
+
+
 def fmt_amount(value):
     return f"{value:,.0f}"
 
@@ -158,16 +203,36 @@ QLabel#warn {{ background: #FFF4E5; color: #8A5300; border: 1px solid #F3D19E; b
 QTableView, QTreeWidget, QListWidget#log {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px;
     gridline-color: #EEF2F7; selection-background-color: #DCE9FF; selection-color: {TEXT}; }}
 QTableView::item {{ padding: 4px 10px; }}
+QTableView QLineEdit, QTableView QDateEdit {{ min-height: 0; border-radius: 0; padding: 0 4px; }}
+QCalendarWidget QTableView {{ border: none; border-radius: 0; gridline-color: transparent; }}
+QCalendarWidget QTableView::item {{ padding: 0; }}
+QCalendarWidget QWidget#qt_calendar_navigationbar {{ background: {NAVY}; }}
+QCalendarWidget QToolButton {{ color: white; background: transparent; border: none; padding: 4px 8px;
+    font-weight: 600; }}
+QCalendarWidget QToolButton:hover {{ background: #13345F; border-radius: 4px; }}
+QCalendarWidget QSpinBox {{ min-height: 0; padding: 0 4px; }}
+QScrollArea#pagescroll {{ background: {BG}; border: none; }}
 QHeaderView::section {{ background: #F0F3F8; border: none; border-bottom: 1px solid {BORDER};
     padding: 6px; font-weight: 600; color: {MUTED}; }}
 QPushButton {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px; padding: 7px 14px; }}
 QPushButton:hover {{ border-color: {BLUE}; }}
 QPushButton#primary {{ background: {BLUE}; color: white; border: none; font-weight: 600; }}
 QPushButton#primary:disabled {{ background: #9DB9E8; }}
-QLineEdit, QComboBox, QDateEdit {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px; padding: 5px 8px; }}
+QLineEdit, QComboBox, QDateEdit, QSpinBox {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px;
+    padding: 1px 8px; }}
 QProgressBar {{ background: #E6EBF2; border: none; border-radius: 4px; height: 8px; text-align: center; }}
 QProgressBar::chunk {{ background: {BLUE}; border-radius: 4px; }}
 QStatusBar {{ background: {CARD}; border-top: 1px solid {BORDER}; color: {MUTED}; }}
+QListWidget#nav::item:disabled {{ color: #6F87AA; font-size: 8.5pt; font-weight: 600; padding: 16px 18px 4px 18px; }}
+QLabel#note {{ color: {MUTED}; font-size: 8.5pt; }}
+QLabel#whatif {{ background: #FDECEC; color: #9B1C1C; border: 1px solid #F5B5B5; border-radius: 6px;
+    padding: 8px 10px; font-weight: 600; }}
+QLabel#regulatory {{ background: #E8F5EC; color: #1E6B3A; border-radius: 9px; padding: 2px 10px; font-size: 8.5pt; }}
+QPushButton:checked {{ background: #E7F0FF; border-color: {BLUE}; color: {BLUE}; font-weight: 600; }}
+QPushButton:disabled {{ color: #9AA6B6; }}
+QTabWidget::pane {{ border: none; }}
+QTabBar::tab {{ background: transparent; padding: 7px 14px; color: {MUTED}; border-bottom: 2px solid transparent; }}
+QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {BLUE}; font-weight: 600; }}
 """
 
 
@@ -198,6 +263,139 @@ def page(title, subtitle):
     return widget, layout
 
 
+def ui_font(bold=False):
+    """The font of the window, as the style sheet sets it, for sizes computed from text."""
+    font = QFont(["Segoe UI", "Carlito", "DejaVu Sans"], 10)
+    font.setBold(bold)
+    return font
+
+
+def input_style():
+    """The minimum height of the inputs, from the font they show, so that no scaling clips their text."""
+    height = QFontMetrics(ui_font()).height() + 12
+    return f"QLineEdit, QComboBox, QDateEdit, QSpinBox {{ min-height: {height}px; }}\n"
+
+
+def fit_column(view, column, samples, extra=0):
+    """Size a short first column (a date, a code, a key) to its longest text and header, and fix it there:
+    a narrow window then scrolls the table sideways instead of squeezing the column to "2...". ``extra``
+    is room for an editor's own parts, such as the arrow of a date editor."""
+    plain, bold = QFontMetrics(ui_font()), QFontMetrics(ui_font(bold=True))
+    width = max(max(plain.horizontalAdvance(str(text)) for text in samples),
+                bold.horizontalAdvance(view.model().headerData(column, Qt.Horizontal)))
+    header = view.horizontalHeader()
+    header.setSectionResizeMode(column, QHeaderView.Fixed)
+    header.resizeSection(column, width + 2 * 10 + 12 + extra)
+
+
+def date_column_extra():
+    """The room a date editor needs in a cell beyond its text: the drop-down arrow, its frame and padding."""
+    metrics = QFontMetrics(ui_font())
+    return metrics.height() + 24
+
+
+def style_calendar(calendar):
+    """A date picker that shows every day and day name in full: short names, no week numbers, room enough."""
+    calendar.setHorizontalHeaderFormat(QCalendarWidget.ShortDayNames)
+    calendar.setVerticalHeaderFormat(QCalendarWidget.NoVerticalHeader)
+    calendar.setGridVisible(False)
+    metrics = QFontMetrics(calendar.font())
+    cell = max(metrics.horizontalAdvance("Wed") + 14, metrics.height() + 12)
+    calendar.setMinimumSize(cell * 7 + 16, cell * 7 + metrics.height() + 24)
+    return calendar
+
+
+def date_edit(text):
+    """A date field in ISO form, with a calendar popup that shows every day in full."""
+    field = QDateEdit(QDate.fromString(text, "yyyy-MM-dd"))
+    field.setCalendarPopup(True)
+    field.setDisplayFormat("yyyy-MM-dd")
+    style_calendar(field.calendarWidget())
+    return field
+
+
+class DateDelegate(QStyledItemDelegate):
+    """The editor of a date cell (yyyy-MM-dd text): a date field with a calendar popup over the whole cell.
+
+    A day picked in the popup, or a date typed and confirmed with Enter or by leaving the cell, is
+    committed; ``accept(row, text)`` may refuse it (it then keeps the old value), and ``committed()``
+    runs after a commit, to sort the rows."""
+
+    def __init__(self, parent, accept, committed):
+        super().__init__(parent)
+        self.accept = accept
+        self.committed = committed
+
+    def createEditor(self, parent, option, index):
+        editor = date_edit(index.data() or QDate.currentDate().toString("yyyy-MM-dd"))
+        editor.setParent(parent)
+        editor.setFrame(False)
+        # A day picked in the popup is the user's choice: commit it and close, once the popup is gone.
+        editor.calendarWidget().clicked.connect(lambda _day, e=editor: QTimer.singleShot(0, lambda: self.finish(e)))
+        return editor
+
+    def finish(self, editor):
+        try:
+            self.commitData.emit(editor)
+            self.closeEditor.emit(editor, QStyledItemDelegate.NoHint)
+        except RuntimeError:  # the editor was already closed by Enter or a focus change
+            pass
+
+    def setEditorData(self, editor, index):
+        day = QDate.fromString(index.data() or "", "yyyy-MM-dd")
+        if day.isValid():
+            editor.setDate(day)
+
+    def setModelData(self, editor, model, index):
+        text = editor.date().toString("yyyy-MM-dd")
+        if text == index.data():
+            return
+        if not self.accept(index.row(), text):
+            return
+        model.setData(index, text)
+        QTimer.singleShot(0, self.committed)
+
+    def updateEditorGeometry(self, editor, option, index):
+        editor.setGeometry(option.rect)
+
+    def sizeHint(self, option, index):
+        hint = super().sizeHint(option, index)
+        hint.setHeight(max(hint.height(), QFontMetrics(ui_font()).height() + 14))
+        return hint
+
+
+def scrolled(widget):
+    """A page inside a scroll area, so that a small window scrolls it instead of squeezing its rows."""
+    area = QScrollArea()
+    area.setObjectName("pagescroll")
+    area.setWidgetResizable(True)
+    area.setFrameShape(QFrame.NoFrame)
+    area.setWidget(widget)
+    return area
+
+
+def with_note(field, note):
+    """A field with a short muted note under it, for a row of a form."""
+    box = QWidget()
+    inner = QVBoxLayout(box)
+    inner.setContentsMargins(0, 0, 0, 4)
+    inner.setSpacing(2)
+    inner.addWidget(field)
+    if note:
+        label = QLabel(note)
+        label.setObjectName("note")
+        label.setWordWrap(True)
+        label.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
+        inner.addWidget(label)
+    return box
+
+
+def heading(text):
+    label = QLabel(text)
+    label.setStyleSheet("font-weight: 600;")
+    return label
+
+
 def table(headers, rows, numeric=()):
     model = QStandardItemModel(0, len(headers))
     model.setHorizontalHeaderLabels(headers)
@@ -217,10 +415,29 @@ def table(headers, rows, numeric=()):
     view.setSelectionMode(QAbstractItemView.SingleSelection)
     view.setAlternatingRowColors(False)
     view.setShowGrid(False)
-    view.horizontalHeader().setStretchLastSection(True)
-    view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
-    view.horizontalHeader().setSectionResizeMode(len(headers) - 1, QHeaderView.Stretch)
+    view.setWordWrap(False)
+    view.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+    header = view.horizontalHeader()
+    header.setSectionResizeMode(QHeaderView.ResizeToContents)
+    header.setStretchLastSection(True)
+    view.setMinimumHeight(180)
     return view, model
+
+
+class NavList(QListWidget):
+    """The left navigation: a click on a group heading collapses or expands its pages."""
+
+    def __init__(self, on_heading):
+        super().__init__()
+        self.on_heading = on_heading
+        self.setCursor(Qt.PointingHandCursor)
+
+    def mousePressEvent(self, event):
+        item = self.itemAt(event.position().toPoint())
+        if item is not None and not item.flags() & Qt.ItemIsEnabled:
+            self.on_heading(self.row(item))
+            return
+        super().mousePressEvent(event)
 
 
 class BarChart(QWidget):
@@ -254,15 +471,31 @@ class BarChart(QWidget):
 # ---------------------------------------------------------------------------
 # Main window
 # ---------------------------------------------------------------------------
-SECTIONS = ["Dashboard", "Counterparties", "Trades", "Netting Sets", "Calculation", "Results",
-            "Reports", "Settings"]
+# The left navigation: pages, and a heading (no builder) over the pages of a group. Settings holds the
+# three parts of the workbook's Params sheet and the application's own settings (owner, 2026-11-30, #871).
+NAV = [("Dashboard", "dashboard"), ("Counterparties", "counterparties"), ("Trades", "trades"),
+       ("Netting Sets", "netting_sets"), ("Calculation", "calculation"), ("Results", "results"),
+       ("Reports", "reports"), ("Settings", None), ("Run Settings", "run_settings"),
+       ("Supervisory Parameters", "supervisory_parameters"), ("FX Rates", "fx_rates"),
+       ("Application", "application")]
+SECTIONS = [label for label, builder in NAV if builder]
 
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, settings_file):
         super().__init__()
+        global PARAMS
+        # The user's settings of the Settings pages, saved at every change (#871); the template's values
+        # apply to anything not saved, and an invalid entry is ignored with a note, never a crash.
+        self.settings_file = settings_file
+        self.settings, self.load_notes = preview_support.load_settings(settings_file, TEMPLATE)
+        PARAMS = preview_support.apply_settings(TEMPLATE, self.settings)
+        self.save_error = None
+        self.save_pending = False
+        self.note_labels = []
         self.setWindowTitle("K-SACCR Desktop - preview")
         self.resize(1280, 800)
+        self.setMinimumSize(900, 600)
         self.last_run = None
 
         root = QWidget()
@@ -280,19 +513,45 @@ class MainWindow(QMainWindow):
         brand.setObjectName("brand")
         brand_sub = QLabel("SA-CCR exposure desktop\npreview, demo data")
         brand_sub.setObjectName("brandsub")
-        self.nav = QListWidget()
+        self.nav = NavList(self.toggle_group)
         self.nav.setObjectName("nav")
-        self.nav.addItems(SECTIONS)
+        self.page_rows = {}
+        # Each group heading's row, its label and the rows of its pages; the collapsed headings (#871).
+        self.groups = {}
+        self.collapsed = set()
+        heading_row = None
+        for label, builder in NAV:
+            item = QListWidgetItem(("    " if heading_row is not None else "") + label)
+            if builder is None:
+                item.setFlags(Qt.NoItemFlags)
+                heading_row = self.nav.count()
+                self.groups[heading_row] = (label.upper(), [])
+            else:
+                self.page_rows[len(self.page_rows)] = self.nav.count()
+                if heading_row is not None:
+                    self.groups[heading_row][1].append(self.nav.count())
+            self.nav.addItem(item)
+        for row in self.groups:
+            self.mark_group(row)
         side_layout.addWidget(brand)
         side_layout.addWidget(brand_sub)
         side_layout.addWidget(self.nav, 1)
 
         self.stack = QStackedWidget()
-        for build in (self.dashboard, self.counterparties, self.trades, self.netting_sets,
-                      self.calculation, self.results, self.reports, self.settings):
-            self.stack.addWidget(build())
-        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
+        in_settings = False
+        for _label, builder in NAV:
+            if builder is None:
+                in_settings = True
+                continue
+            built = getattr(self, builder)()
+            self.stack.addWidget(scrolled(built) if in_settings else built)
+        row_pages = {row: index for index, row in self.page_rows.items()}
+        self.nav.currentRowChanged.connect(
+            lambda row: self.stack.setCurrentIndex(row_pages[row]) if row in row_pages else None)
+        self.nav.currentRowChanged.connect(lambda _row: [self.mark_group(heading) for heading in self.groups])
         self.nav.setCurrentRow(0)
+        self.apply_overrides()
+        self.show_notes()
 
         outer.addWidget(side)
         outer.addWidget(self.stack, 1)
@@ -302,8 +561,110 @@ class MainWindow(QMainWindow):
         status.showMessage("Demo mode  |  no workbook opened  |  engine: demo (published CRE99 values)  |  "
                            "regime: Basel  |  preview build, not a release")
         self.setStatusBar(status)
-        for i, name in enumerate(SECTIONS):
-            QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.nav.setCurrentRow(i))
+        for i in range(min(len(SECTIONS), 9)):
+            QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.show_page(i))
+
+    # -- the user's saved settings (#871) ------------------------------------------------------------
+    def store(self, section, value):
+        """Keep a page's values in the user's settings and save them, once the current event is over."""
+        if value is None:
+            self.settings.pop(section, None)
+        else:
+            self.settings[section] = value
+        if not self.save_pending:
+            self.save_pending = True
+            QTimer.singleShot(0, self.save_settings)
+
+    def store_item(self, section, key, value):
+        values = dict(self.settings.get(section, {}))
+        values[key] = value
+        self.store(section, values)
+
+    def save_settings(self):
+        self.save_pending = False
+        try:
+            preview_support.save_settings(self.settings_file, self.settings)
+        except (OSError, ValueError) as error:
+            self.save_error = f"The settings could not be saved to {self.settings_file}: {error}"
+        else:
+            self.save_error = None
+        self.show_notes()
+
+    def notes_label(self):
+        """A note, on a settings page, of the saved settings that were ignored or could not be saved."""
+        label = QLabel()
+        label.setObjectName("warn")
+        label.setWordWrap(True)
+        label.setVisible(False)
+        self.note_labels.append(label)
+        return label
+
+    def show_notes(self):
+        notes = []
+        if self.load_notes:
+            shown = "; ".join(self.load_notes[:4]) + ("; ..." if len(self.load_notes) > 4 else "")
+            notes.append(f"Some saved settings in {self.settings_file} were ignored and the template's values "
+                         f"apply to them: {shown}.")
+        if self.save_error:
+            notes.append(self.save_error)
+        for label in self.note_labels:
+            label.setText("\n".join(notes))
+            label.setVisible(bool(notes))
+
+    def apply_overrides(self):
+        """Show the saved values of the regulatory parameters and factors over the template's: a value off
+        the regulatory set makes the run WHAT-IF on the Dashboard and Calculation pages, from the start."""
+        saved = {section: json.loads(json.dumps(self.settings.get(section, {})))
+                 for section in ("parameters", "supervisory_factors")}
+        for (model, row, column), (section, key, name) in self.cell_keys.items():
+            value = saved[section].get(key)
+            if name is not None:
+                value = (value or {}).get(name)
+            if value is not None:
+                model.item(row, column).setText(value)
+
+    def reset_all_settings(self):
+        """Forget every saved setting and show the template's values: the window is built again."""
+        answer = QMessageBox.question(self, "Reset all settings", "Reset every setting of the Settings pages "
+                                      "to the template's values? Your saved settings are deleted.",
+                                      QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+        if answer != QMessageBox.Yes:
+            return
+        self.settings = {}
+        self.save_settings()
+        fresh = MainWindow(self.settings_file)
+        fresh.setGeometry(self.geometry())
+        fresh.show_page(SECTIONS.index("Application"))
+        fresh.show()
+        WINDOWS.append(fresh)
+        self.close()
+
+    def show_page(self, index):
+        """Show a page by its position in SECTIONS, selecting its row; a collapsed group opens for it."""
+        row = self.page_rows[index]
+        for heading, (_label, rows) in self.groups.items():
+            if row in rows and heading in self.collapsed:
+                self.toggle_group(heading)
+        self.nav.setCurrentRow(row)
+
+    def toggle_group(self, heading):
+        """Collapse or expand the pages under a group heading; the page shown stays shown."""
+        if heading in self.collapsed:
+            self.collapsed.discard(heading)
+        else:
+            self.collapsed.add(heading)
+        for row in self.groups[heading][1]:
+            self.nav.setRowHidden(row, heading in self.collapsed)
+        for row in self.groups:
+            self.mark_group(row)
+
+    def mark_group(self, heading):
+        """The heading's text: an arrow for its state, and a dot when it hides the page shown."""
+        label, rows = self.groups[heading]
+        collapsed = heading in self.collapsed
+        hides_current = collapsed and self.nav.currentRow() in rows
+        arrow = "\u25B8" if collapsed else "\u25BE"
+        self.nav.item(heading).setText(f"{arrow}  {label}" + ("  \u25CF" if hides_current else ""))
 
     # -- pages -----------------------------------------------------------------
     def dashboard(self):
@@ -342,7 +703,8 @@ class MainWindow(QMainWindow):
         form.addRow("Run:", self.dash_run)
         form.addRow("Engine:", QLabel("demo (published values)"))
         form.addRow("Regime:", QLabel("Basel (CRE52)"))
-        form.addRow("Parameter set:", QLabel("REGULATORY"))
+        self.dash_params = QLabel("REGULATORY")
+        form.addRow("Parameter set:", self.dash_params)
         form.addRow("Input snapshot:", QLabel("demo-cre99 (21 trades)"))
         inner.addLayout(form)
         inner.addStretch(1)
@@ -454,11 +816,10 @@ class MainWindow(QMainWindow):
                               "Python engine: planned (#450)"])
         regime = QComboBox()
         regime.addItems(["Basel (CRE52)", "CRR (Articles 274-280f)"])
-        date = QDateEdit(QDate(2026, 9, 30))
-        date.setCalendarPopup(True)
-        date.setDisplayFormat("yyyy-MM-dd")
+        date = date_edit(setting("AsOfDate")["value"])
         params = QComboBox()
         params.addItems(["REGULATORY"])
+        self.params_choice = params
         for field in (self.engine, regime, date, params):
             field.setMaximumWidth(460)
         form.addRow("Engine:", self.engine)
@@ -594,16 +955,320 @@ class MainWindow(QMainWindow):
         layout.addStretch(1)
         return widget
 
-    def settings(self):
-        widget, layout = page("Settings", "Local settings of this installation.")
+    def run_settings(self):
+        widget, layout = page("Run Settings", "What you choose for a run: the reporting date, the currency and "
+                              "the regime of the results, and how days are counted. The values of the "
+                              "template's Params sheet until you change them; your changes are saved for you.")
+        layout.addWidget(self.notes_label())
+        frame, inner = card()
+        inner.addWidget(heading("Run"))
+        form = QFormLayout()
+        form.setVerticalSpacing(6)
+        currencies = [row["code"] for row in PARAMS["fx_table"]]
+        for item in PARAMS["run_settings"]:
+            code, value = item["code"], item["value"]
+            if code == "AsOfDate":
+                field = date_edit(value)
+                self.run_date = field
+            else:
+                field = QComboBox()
+                field.addItems(currencies if code == "ReportingCcy" else item.get("choices", [fmt_param(value)]))
+                field.setCurrentText(fmt_param(value))
+                field.currentTextChanged.connect(lambda text, c=code: self.store_item("run_settings", c, text))
+            if code == "AsOfDate":
+                field.dateChanged.connect(lambda day, c=code: self.store_item(
+                    "run_settings", c, day.toString("yyyy-MM-dd")))
+            field.setMaximumWidth(260)
+            field.setToolTip(f"{code}: {item['reference'] or item['description']}")
+            form.addRow(RUN_LABELS[code] + ":", with_note(field, item["description"]))
+        inner.addLayout(form)
+        layout.addWidget(frame)
+
+        frame, inner = card()
+        inner.addWidget(heading("Closing days of the calendar"))
+        view, model = table(["Date", "Description"], [(day["date"], day["description"])
+                                                      for day in PARAMS["holidays"]])
+        for row in range(model.rowCount()):
+            for column in (0, 1):
+                model.item(row, column).setEditable(True)
+        view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
+                             | QAbstractItemView.AnyKeyPressed)
+        view.verticalHeader().setDefaultSectionSize(QFontMetrics(ui_font()).height() + 16)
+        fit_column(view, 0, ["2026-12-31"], extra=date_column_extra())
+
+        def dates():
+            return [model.item(row, 0).text() for row in range(model.rowCount())]
+
+        def days():
+            return [{"date": model.item(row, 0).text(), "description": model.item(row, 1).text()}
+                    for row in range(model.rowCount())]
+
+        def accept(row, text):
+            refused = preview_support.duplicate_closing_day(dates(), row, text)
+            if refused:
+                QTimer.singleShot(0, lambda: QMessageBox.information(self, "Closing days", refused))
+            return refused is None
+
+        def sort_days():
+            current = view.currentIndex()
+            day = model.item(current.row(), 0).text() if current.isValid() else None
+            model.sort(0)
+            if day in dates():
+                view.selectRow(dates().index(day))
+
+        view.setItemDelegateForColumn(0, DateDelegate(view, accept, sort_days))
+        empty = QLabel("No closing day: with the TABLE calendar every day counts; TARGET closes the days of "
+                       "the EUR TARGET calendar.")
+        empty.setObjectName("note")
+        empty.setWordWrap(True)
+        buttons = QHBoxLayout()
+        add = QPushButton("Add closing day")
+        remove = QPushButton("Remove")
+        remove_all = QPushButton("Remove all")
+        reset = QPushButton("Reset to template")
+        reset.setToolTip("Replace the closing days with those of the workbook template.")
+        for button in (add, remove, remove_all):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        buttons.addWidget(reset)
+
+        def refresh():
+            empty.setVisible(model.rowCount() == 0)
+            remove.setEnabled(model.rowCount() > 0)
+            remove_all.setEnabled(model.rowCount() > 0)
+
+        def changed(*_args):
+            refresh()
+            self.store("closing_days", days())
+
+        def add_day(edit=True):
+            day = preview_support.next_closing_day(dates(), self.run_date.date().toString("yyyy-MM-dd"))
+            if not accept(-1, day):
+                return
+            model.appendRow([QStandardItem(day), QStandardItem("New closing day")])
+            model.sort(0)
+            row = dates().index(day)
+            view.selectRow(row)
+            view.scrollTo(model.index(row, 0))
+            if edit:
+                view.edit(model.index(row, 1))
+
+        def remove_day():
+            rows = sorted({index.row() for index in view.selectionModel().selectedRows()}, reverse=True)
+            for row in rows:
+                model.removeRow(row)
+
+        def confirm(question):
+            return QMessageBox.question(self, "Closing days", question, QMessageBox.Yes | QMessageBox.No,
+                                        QMessageBox.No) == QMessageBox.Yes
+
+        def remove_every_day():
+            if confirm(f"Remove all {model.rowCount()} closing days? They are removed from the saved list too."):
+                model.removeRows(0, model.rowCount())
+
+        def reset_days():
+            template = preview_support.clean_closing_days(PARAMS["holidays"])
+            if confirm(f"Replace the {model.rowCount()} closing days with the template's {len(template)}?"):
+                model.removeRows(0, model.rowCount())
+                for day in template:
+                    model.appendRow([QStandardItem(day["date"]), QStandardItem(day["description"])])
+
+        model.itemChanged.connect(changed)
+        model.rowsInserted.connect(changed)
+        model.rowsRemoved.connect(changed)
+        add.clicked.connect(lambda: add_day())
+        remove.clicked.connect(remove_day)
+        remove_all.clicked.connect(remove_every_day)
+        reset.clicked.connect(reset_days)
+        refresh()
+        self.closing_view, self.closing_model, self.add_closing_day = view, model, add_day
+        inner.addLayout(buttons)
+        inner.addWidget(empty)
+        inner.addWidget(view, 1)
+        layout.addWidget(frame, 1)
+        return widget
+
+    def supervisory_parameters(self):
+        widget, layout = page("Supervisory Parameters", "The regulatory parameters of CRE52 and CRR and the "
+                              "supervisory-factor table, as the template holds them. Read-only: Edit makes "
+                              "them editable, and a value other than the regulatory one makes a run WHAT-IF, "
+                              "as in the workbook.")
+        bar = QHBoxLayout()
+        self.edit_toggle = QPushButton("Edit")
+        self.edit_toggle.setCheckable(True)
+        restore = QPushButton("Restore regulatory values")
+        self.param_state = QLabel("REGULATORY")
+        self.param_state.setObjectName("regulatory")
+        bar.addWidget(self.edit_toggle)
+        bar.addWidget(restore)
+        bar.addStretch(1)
+        bar.addWidget(QLabel("Parameter set:"))
+        bar.addWidget(self.param_state)
+        layout.addLayout(bar)
+        self.whatif = QLabel()
+        self.whatif.setObjectName("whatif")
+        self.whatif.setWordWrap(True)
+        self.whatif.setVisible(False)
+        layout.addWidget(self.whatif)
+
+        # The regulatory values of each editable cell: (model, row, column) -> (label, template value).
+        self.regulatory = {}
+        # The place of each of those cells in the user's settings: (section, code or key, factor or None).
+        self.cell_keys = {}
+        rows = [(p["code"], p["description"], fmt_param(p["value"]), p["reference"]) for p in PARAMS["parameters"]]
+        param_view, self.param_model = table(["Code", "Description", "Value", "Reference"], rows, numeric=(2,))
+        for row, item in enumerate(PARAMS["parameters"]):
+            self.regulatory[(self.param_model, row, 2)] = (item["code"], item["value"])
+            self.cell_keys[(self.param_model, row, 2)] = ("parameters", item["code"], None)
+        sf_columns = ("key", "asset_class", "category", "factor", "correlation", "option_volatility",
+                      "commodity_hedging_set", "regimes", "reference")
+        sf_rows = [tuple(fmt_param(entry[column]) for column in sf_columns) for entry in PARAMS["sf_table"]]
+        sf_view, self.sf_model = table(["Key", "Class", "Category", "Factor", "Correlation", "Option vol",
+                                        "Commodity set", "Regimes", "Reference"], sf_rows, numeric=(3, 4, 5))
+        for row, entry in enumerate(PARAMS["sf_table"]):
+            for column, name in ((3, "factor"), (4, "correlation"), (5, "option_volatility")):
+                if entry[name] is not None:
+                    self.regulatory[(self.sf_model, row, column)] = (f"{entry['key']} {name.replace('_', ' ')}",
+                                                                     entry[name])
+                    self.cell_keys[(self.sf_model, row, column)] = ("supervisory_factors", entry["key"], name)
+        fit_column(param_view, 0, [p["code"] for p in PARAMS["parameters"]])
+        fit_column(sf_view, 0, [entry["key"] for entry in PARAMS["sf_table"]])
+        for view in (param_view, sf_view):
+            view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
+                                 | QAbstractItemView.AnyKeyPressed)
+        tabs = QTabWidget()
+        tabs.addTab(param_view, f"Parameters ({len(rows)})")
+        tabs.addTab(sf_view, f"Supervisory factors ({len(sf_rows)})")
+        layout.addWidget(tabs, 1)
+
+        def set_editable(on):
+            for model, row, column in self.regulatory:
+                cell = model.item(row, column)
+                cell.setEditable(on)
+                cell.setBackground(QColor("#FFFBE6") if on else QColor(CARD))
+            self.edit_toggle.setText("Editing" if on else "Edit")
+
+        def restore_values():
+            for (model, row, column), (_label, value) in self.regulatory.items():
+                model.item(row, column).setText(fmt_param(value))
+
+        self.edit_toggle.toggled.connect(set_editable)
+        restore.clicked.connect(restore_values)
+        self.param_model.itemChanged.connect(self.parameters_changed)
+        self.sf_model.itemChanged.connect(self.parameters_changed)
+        return widget
+
+    def parameters_changed(self, _item=None):
+        """Mark the run WHAT-IF when a value differs from the regulatory set, as the workbook does."""
+        changed = []
+        for (model, row, column), (label, value) in self.regulatory.items():
+            text = model.item(row, column).text()
+            if not same_param(text, value):
+                changed.append(f"{label} {text or '(blank)'} (regulatory {fmt_param(value)})")
+        whatif = bool(changed)
+        shown = "; ".join(changed[:4]) + ("; ..." if len(changed) > 4 else "")
+        self.whatif.setText(f"WHAT-IF: {len(changed)} value(s) differ from the regulatory set: {shown}. A run "
+                            "with them is WHAT-IF, never REGULATORY; Restore regulatory values undoes them.")
+        self.whatif.setVisible(whatif)
+        state = "WHAT-IF" if whatif else "REGULATORY"
+        self.param_state.setText(state)
+        self.param_state.setObjectName("whatif" if whatif else "regulatory")
+        self.param_state.style().unpolish(self.param_state)
+        self.param_state.style().polish(self.param_state)
+        self.dash_params.setText(state)
+        self.params_choice.setItemText(0, state)
+        # The values off the regulatory set are the user's overrides: saved, and cleared by Restore.
+        overrides = {"parameters": {}, "supervisory_factors": {}}
+        for (model, row, column), (section, key, name) in self.cell_keys.items():
+            text = model.item(row, column).text().strip()
+            if not same_param(text, self.regulatory[(model, row, column)][1]):
+                if name is None:
+                    overrides[section][key] = text
+                else:
+                    overrides[section].setdefault(key, {})[name] = text
+        for section, values in overrides.items():
+            if values != self.settings.get(section, {}):
+                self.store(section, values or None)
+
+    def fx_rates(self):
+        reporting = setting("ReportingCcy")["value"]
+        widget, layout = page("FX Rates", f"Units of each currency per 1 {reporting}, quoted as the market "
+                              f"does (with {reporting} reporting, EUR/USD 1.13 is entered as 1.13). The "
+                              "reporting currency is 1. The values of the template until you change them; "
+                              "your changes are saved for you.")
+        layout.addWidget(self.notes_label())
+        frame, inner = card(QHBoxLayout)
+        form = QFormLayout()
+        source = QComboBox()
+        source.addItems(list(preview_support.FX_SOURCES))
+        source.setCurrentText(PARAMS["fx_source"] or "Closing price")
+        price_date = date_edit(PARAMS["fx_price_date"] or setting("AsOfDate")["value"])
+        for field in (source, price_date):
+            field.setMaximumWidth(220)
+        form.addRow("Source:", source)
+        form.addRow("Price date:", price_date)
+        inner.addLayout(form, 1)
+        download = QPushButton("Download ECB rates")
+        download.setEnabled(False)
+        download.setToolTip("The preview makes no network call. In the workbook, Download ECB rates on "
+                            "Params fetches the ECB reference rates (#745).")
+        inner.addWidget(download, 0, Qt.AlignTop)
+        layout.addWidget(frame)
+
+        rows = [(row["code"], row["description"], fmt_param(row["units_per_reporting_ccy"]))
+                for row in PARAMS["fx_table"]]
+        view, model = table(["Currency", "Description", f"Units per 1 {reporting}"], rows, numeric=(2,))
+        view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
+                             | QAbstractItemView.AnyKeyPressed)
+        fit_column(view, 0, [entry["code"] for entry in PARAMS["fx_table"]] + ["WWW"])
+        for row, entry in enumerate(PARAMS["fx_table"]):
+            if entry["code"] != reporting:
+                model.item(row, 2).setEditable(True)
+        buttons = QHBoxLayout()
+        add = QPushButton("Add currency")
+        add.clicked.connect(lambda: model.appendRow([QStandardItem(""), QStandardItem(""), QStandardItem("")]))
+        buttons.addWidget(add)
+        buttons.addStretch(1)
+        count = QLabel(f"{len(rows)} currencies")
+        count.setObjectName("note")
+        buttons.addWidget(count)
+        layout.addLayout(buttons)
+        layout.addWidget(view, 1)
+
+        def store_fx(*_args):
+            rows = [[model.item(row, column) for column in range(3)] for row in range(model.rowCount())]
+            rates = [{"code": code.text().strip(), "description": description.text(),
+                      "units_per_reporting_ccy": units.text().strip()}
+                     for code, description, units in rows if code is not None and code.text().strip()]
+            count.setText(f"{model.rowCount()} currencies")
+            self.store("fx", {"source": source.currentText(),
+                              "price_date": price_date.date().toString("yyyy-MM-dd"), "rates": rates})
+
+        # A new currency is saved once it has a code (an item change), not as an empty row.
+        source.currentTextChanged.connect(store_fx)
+        price_date.dateChanged.connect(store_fx)
+        model.itemChanged.connect(store_fx)
+        model.rowsRemoved.connect(store_fx)
+        return widget
+
+    def application(self):
+        widget, layout = page("Application", "Local settings of this installation: how the window looks, where "
+                              "its data is kept and which engine it runs.")
         frame, inner = card()
         form = QFormLayout()
+        saved = self.settings.get("application", {})
         theme = QComboBox()
-        theme.addItems(["Light", "Dark", "Follow Windows"])
+        theme.addItems(list(preview_support.THEMES))
+        theme.setCurrentText(saved.get("theme", "Light"))
         units = QComboBox()
-        units.addItems(["Units", "Thousands", "Millions"])
-        folder = QLineEdit(r"%USERPROFILE%\Documents\K-SACCR")
-        engine = QLineEdit("Excel/VBA engine: K-SACCR_1.7.0.xlsm (not installed in this preview)")
+        units.addItems(list(preview_support.AMOUNT_UNITS))
+        units.setCurrentText(saved.get("units", "Units"))
+        folder = QLineEdit(saved.get("data_folder", r"%USERPROFILE%\Documents\K-SACCR"))
+        theme.currentTextChanged.connect(lambda text: self.store_item("application", "theme", text))
+        units.currentTextChanged.connect(lambda text: self.store_item("application", "units", text))
+        folder.editingFinished.connect(
+            lambda: self.store_item("application", "data_folder", folder.text()) if folder.text().strip() else None)
+        engine = QLineEdit("Excel/VBA engine: K-SACCR_2.0.0.xlsm (not installed in this preview)")
         engine.setReadOnly(True)
         form.addRow("Theme:", theme)
         form.addRow("Amounts shown in:", units)
@@ -611,8 +1276,22 @@ class MainWindow(QMainWindow):
         form.addRow("Engine workbook:", engine)
         inner.addLayout(form)
         layout.addWidget(frame)
-        warn = QLabel("Preview: no data leaves this computer, nothing is saved, and the figures are the "
-                      "published CRE99 values, not a calculation.")
+        layout.insertWidget(2, self.notes_label())
+        frame, inner = card()
+        inner.addWidget(heading("Saved settings"))
+        where = QLabel(f"The values of the Settings pages are saved for this user, outside the repository, at "
+                       f"every change, and come back at the next start: {self.settings_file}. The template's "
+                       "values apply to anything not saved.")
+        where.setObjectName("note")
+        where.setWordWrap(True)
+        where.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        inner.addWidget(where)
+        reset = QPushButton("Reset all settings to template")
+        reset.clicked.connect(self.reset_all_settings)
+        inner.addWidget(reset, 0, Qt.AlignLeft)
+        layout.addWidget(frame)
+        warn = QLabel("Preview: no data leaves this computer, and the figures are the published CRE99 values, "
+                      "not a calculation.")
         warn.setObjectName("warn")
         warn.setWordWrap(True)
         layout.addWidget(warn)
@@ -622,11 +1301,27 @@ class MainWindow(QMainWindow):
 
 def main():
     parser = argparse.ArgumentParser(description="K-SACCR desktop preview (demo data only)")
-    parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per section and exit")
+    parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page and exit")
+    parser.add_argument("--size", metavar="WxH", help="window size for --screenshots, such as 1100x700")
+    parser.add_argument("--settings", metavar="FILE", help="the user's settings file (default: "
+                        f"{preview_support.SETTINGS_NAME} in the user's K-SACCR application-data folder)")
     args = parser.parse_args()
     app = QApplication(sys.argv)
-    app.setStyleSheet(STYLE)
-    window = MainWindow()
+    app.setApplicationName("K-SACCR")
+    app.setStyleSheet(STYLE + input_style())
+    if args.settings:
+        settings_file = Path(args.settings)
+    elif args.screenshots:
+        # The screenshots change settings: they use a fresh file of their own, never the user's.
+        settings_file = Path(args.screenshots) / preview_support.SETTINGS_NAME
+        settings_file.unlink(missing_ok=True)
+    else:
+        settings_file = Path(QStandardPaths.writableLocation(QStandardPaths.AppDataLocation)) / \
+            preview_support.SETTINGS_NAME
+    window = MainWindow(settings_file)
+    if args.size:
+        width, height = (int(part) for part in args.size.lower().split("x"))
+        window.resize(width, height)
     window.show()
     if args.screenshots:
         folder = Path(args.screenshots)
@@ -639,9 +1334,52 @@ def main():
                 time.sleep(0.05)
             app.processEvents()
             for i, name in enumerate(SECTIONS):
-                window.nav.setCurrentRow(i)
+                window.show_page(i)
                 app.processEvents()
                 window.grab().save(str(folder / f"{i + 1:02d}-{name.lower().replace(' ', '-')}.png"))
+            # The supervisory parameters in edit mode, with a value off the regulatory set (WHAT-IF).
+            window.show_page(SECTIONS.index("Supervisory Parameters"))
+            window.edit_toggle.setChecked(True)
+            window.param_model.item(0, 2).setText("1.5")
+            app.processEvents()
+            window.grab().save(str(folder / f"{len(SECTIONS) + 1:02d}-supervisory-parameters-what-if.png"))
+            # The Settings group collapsed while one of its pages is shown: the heading is marked.
+            settings_heading = next(iter(window.groups))
+            window.show_page(SECTIONS.index("Run Settings"))
+            window.toggle_group(settings_heading)
+            app.processEvents()
+            window.grab().save(str(folder / f"{len(SECTIONS) + 2:02d}-settings-collapsed.png"))
+            window.toggle_group(settings_heading)
+            # The date picker of the reporting date, as its popup shows it.
+            calendar = style_calendar(QCalendarWidget())
+            calendar.setSelectedDate(window.run_date.date())
+            calendar.resize(calendar.minimumSize())
+            calendar.show()
+            app.processEvents()
+            calendar.grab().save(str(folder / f"{len(SECTIONS) + 3:02d}-date-picker.png"))
+            calendar.close()
+            # The closing days with four rows added, and the date editor of one of them open and changed
+            # through the delegate, as a double-click and a day picked in the popup do.
+            window.show_page(SECTIONS.index("Run Settings"))
+            for _ in range(4):
+                window.add_closing_day(edit=False)
+            view, model = window.closing_view, window.closing_model
+            scroll = window.stack.currentWidget()
+            if isinstance(scroll, QScrollArea):
+                scroll.verticalScrollBar().setValue(scroll.verticalScrollBar().maximum())
+            index = model.index(1, 0)
+            view.setCurrentIndex(index)
+            view.edit(index)
+            app.processEvents()
+            editor = view.indexWidget(index) or view.findChild(QDateEdit)
+            editor.setDate(QDate.fromString(model.item(3, 0).text(), "yyyy-MM-dd").addDays(7))
+            app.processEvents()
+            window.grab().save(str(folder / f"{len(SECTIONS) + 4:02d}-closing-days-editor.png"))
+            view.itemDelegateForColumn(0).finish(editor)
+            app.processEvents()
+            app.processEvents()
+            window.grab().save(str(folder / f"{len(SECTIONS) + 5:02d}-closing-days-sorted.png"))
+            print("closing days:", [model.item(r, 0).text() for r in range(model.rowCount())])
             app.quit()
 
         QTimer.singleShot(300, shoot)

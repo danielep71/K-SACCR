@@ -1,16 +1,52 @@
 # Desktop preview
 
-A mock-up of the desktop application planned for v1.7.0 (#694 to #700), kept
+A mock-up of the desktop application planned for v2.0.0 (#694 to #700), kept
 as design input for the architecture decision of #694. It has no tests of its
 screens and is not maintained with the workbook; its start-up check and its
 launcher are tested (`tools/test_desktop_preview.py`).
 
 It shows the planned sections (Dashboard, Counterparties, Trades, Netting
-Sets, Calculation, Results, Reports and Settings) on demo data: the five CRE99
-worked examples of `tests/fixtures`, with the figures CRE99 prints from
-`tests/expected`. The counterparties are invented. Nothing is calculated, no
+Sets, Calculation, Results, Reports, and the Settings group) on demo data: the
+five CRE99 worked examples of `tests/fixtures`, with the figures CRE99 prints
+from `tests/expected`. The counterparties are invented. Nothing is calculated, no
 workbook is opened and no file is written but the log of start-up errors; the
 engine choice, the exports and the editing buttons are placeholders.
+
+## Settings
+
+The Settings group splits the workbook's Params sheet in three, as the owner
+designed it (2026-11-30, #871), and keeps the application's own settings apart:
+
+| Page | What it shows |
+| --- | --- |
+| Run Settings | The user's choices for a run, the yellow cells of Params: reporting date, reporting currency, default regime, day-count numerator, days of the year and calendar, each with the values the workbook allows, and the closing days of the calendar. A closing day's date is picked with a calendar (double-click, F2 or typing in the cell; a day picked in the popup, or Enter, confirms it); the days stay sorted, a date already in the table is refused with a message, and a new day takes the first free weekday after the last one (from the reporting date when the table is empty). **Remove all** and **Reset to template** ask first. |
+| Supervisory Parameters | The regulatory parameters of CRE52 and CRR (alpha, floors, MPOR, basis and volatility multipliers, IR correlations, lambda thresholds) and the supervisory-factor table, with their references. Read-only; **Edit** makes the values editable, and a value other than the regulatory one shows a WHAT-IF banner and marks the parameter set WHAT-IF on the Dashboard and Calculation pages, as a run of the workbook would. **Restore regulatory values** undoes it. |
+| FX Rates | The FX table, quoted as the market does (units per 1 unit of the reporting currency), its source and price date. **Download ECB rates** is disabled: the preview makes no network call. |
+| Application | Theme, amount units, data folder and engine workbook; where the settings are saved, and **Reset all settings to template**, which asks first. |
+
+The values start as those of the workbook template, from `demo_params.json`,
+which `tools/preview_params.py` extracts from `src/workbook/SACCR_Template.xlsx`
+(`--check`, part of `tools/check.py`, fails when the file is out of date).
+
+The settings are saved per user, outside the repository: every change on the four
+pages is written at once to `preview_settings.json` in the user's application-data
+folder (`%APPDATA%\K-SACCR` on Windows; `--settings FILE` names another file) and
+comes back at the next start. The file is JSON with `"version": 1` and one entry
+per page: `run_settings`, `parameters` and `supervisory_factors` (only the values
+that differ from the regulatory set, so a restart with one is WHAT-IF on the
+Dashboard and Calculation pages from the start; **Restore regulatory values**
+clears them), `fx` (source, price date and the table), `closing_days` (dates as
+yyyy-mm-dd, sorted, each once) and `application`. The template's value applies to
+anything not saved. An entry that is unknown or invalid, or a file that cannot be
+read, is ignored with a note on the settings pages, never a crash; the next change
+writes a clean file. The reading, checking and writing are in `preview_support.py`,
+without PySide6, and `tools/test_desktop_preview.py` tests them.
+
+A group heading in the navigation (such as SETTINGS) folds and unfolds its
+pages with a click; the arrow shows the state. When the page on screen belongs
+to a folded group, the page stays and the heading carries a dot. The state lasts
+for the session. Each settings page scrolls when the window is small, and the
+tables scroll sideways instead of squeezing their columns.
 
 ## Setup
 
@@ -39,7 +75,12 @@ waits for a key, and otherwise starts the preview with `pythonw.exe`, without a
 console, and closes.
 
 The script also runs directly: `--screenshots FOLDER` saves one PNG per
-section and exits; `--check` imports PySide6 and looks for the demo data,
+page, one of the Supervisory Parameters in WHAT-IF, one with the Settings
+group folded, one of the date picker and two of the closing days (four added, a
+date being changed in the cell, then sorted), and exits (`--size WxH` sets the
+window size for them; the settings they change go to a fresh
+`preview_settings.json` in FOLDER, never the user's); `--check`
+imports PySide6 and looks for the demo data and the parameters,
 prints what it found and exits with 0 when both are there, 2 when PySide6 is
 missing and 3 when the demo data is.
 
@@ -77,7 +118,7 @@ and restart Excel so that it reads it.
 | --- | --- |
 | The checkout has no Python environment | Run the two setup commands above in the checkout it names. |
 | PySide6 is missing | `.venv\Scripts\python.exe -m pip install PySide6` in the checkout. |
-| The demo data is missing | Restore the checkout's `tests` folder, for example `git checkout -- tests`. |
+| The demo data is missing | Restore the checkout's `tests` folder and `desktop\preview\demo_params.json`, for example `git checkout -- tests desktop`. |
 | The check ended with another code | Read the lines above it, or run `.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py --check` in the checkout. |
 
 An error while the preview starts is written to

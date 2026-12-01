@@ -9,6 +9,7 @@ launcher.
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -17,6 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIEW = ROOT / "desktop" / "preview"
@@ -99,6 +101,128 @@ class CheckTests(unittest.TestCase):
             text = Path(path).read_text(encoding="utf-8")
         self.assertEqual(Path(path).name, support.LOG_NAME)
         self.assertIn("RuntimeError: boom", text)
+
+
+class ClosingDayTests(unittest.TestCase):
+    def test_a_date_held_by_another_row_is_refused(self) -> None:
+        dates = ["2026-12-24", "2026-12-25"]
+        self.assertIsNotNone(support.duplicate_closing_day(dates, -1, "2026-12-25"))
+        self.assertIsNotNone(support.duplicate_closing_day(dates, 0, "2026-12-25"))
+
+    def test_a_row_keeps_its_own_date_and_takes_a_free_one(self) -> None:
+        dates = ["2026-12-24", "2026-12-25"]
+        self.assertIsNone(support.duplicate_closing_day(dates, 1, "2026-12-25"))
+        self.assertIsNone(support.duplicate_closing_day(dates, 1, "2026-12-31"))
+
+    def test_the_first_new_day_is_the_reporting_date_or_the_next_weekday(self) -> None:
+        self.assertEqual(support.next_closing_day([], "2026-09-30"), "2026-09-30")
+        self.assertEqual(support.next_closing_day([], "2026-10-03"), "2026-10-05")
+
+    def test_a_new_day_follows_the_last_one_and_is_never_taken(self) -> None:
+        dates = ["2026-09-30", "2026-10-01"]
+        new = support.next_closing_day(dates, "2026-09-30")
+        self.assertEqual(new, "2026-10-02")
+        self.assertIsNone(support.duplicate_closing_day(dates, -1, new))
+        self.assertEqual(support.next_closing_day(["2026-10-02"], "2026-09-30"), "2026-10-05")
+
+
+class SettingsFileTests(unittest.TestCase):
+    """The user's settings file of the Settings pages (#871): saved, loaded, merged, never trusted."""
+
+    TEMPLATE = json.loads((ROOT / support.PARAMS_FILE).read_text(encoding="utf-8"))
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.path = Path(folder.name) / "K-SACCR" / support.SETTINGS_NAME
+
+    def load(self, data: object) -> tuple[dict[str, Any], list[str]]:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(data) if not isinstance(data, str) else data, encoding="utf-8")
+        loaded: tuple[dict[str, Any], list[str]] = support.load_settings(self.path, self.TEMPLATE)
+        return loaded
+
+    def test_a_missing_file_gives_no_settings_and_no_note(self) -> None:
+        self.assertEqual(support.load_settings(self.path, self.TEMPLATE), ({}, []))
+
+    def test_every_page_comes_back_as_saved(self) -> None:
+        settings = {
+            "run_settings": {"AsOfDate": "2026-12-31", "ReportingCcy": "USD", "Regime": "BCBS",
+                             "YearConvention": "360", "Calendar": "TARGET"},
+            "parameters": {"Alpha": "1.5"},
+            "supervisory_factors": {"IR": {"factor": "0.006"}},
+            "fx": {"source": "ECB reference rate", "price_date": "2026-12-30",
+                   "rates": [{"code": "EUR", "description": "Euro", "units_per_reporting_ccy": "1"},
+                             {"code": "USD", "description": "US dollar", "units_per_reporting_ccy": "1.2"}]},
+            "closing_days": [{"date": "2026-12-24", "description": "Christmas Eve"}],
+            "application": {"theme": "Dark", "units": "Millions", "data_folder": r"D:\\K-SACCR"},
+        }
+        support.save_settings(self.path, settings)
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        self.assertEqual(data["version"], support.SETTINGS_VERSION)
+        self.assertEqual(support.load_settings(self.path, self.TEMPLATE), (settings, []))
+
+    def test_the_template_applies_to_anything_not_saved(self) -> None:
+        merged = support.apply_settings(self.TEMPLATE, {"run_settings": {"Regime": "BCBS"}})
+        values = {item["code"]: item["value"] for item in merged["run_settings"]}
+        self.assertEqual(values["Regime"], "BCBS")
+        self.assertEqual(values["AsOfDate"], "2026-09-30")
+        self.assertEqual(merged["fx_table"], self.TEMPLATE["fx_table"])
+        self.assertEqual(merged["holidays"], self.TEMPLATE["holidays"])
+        self.assertEqual(merged["parameters"], self.TEMPLATE["parameters"])
+        self.assertNotEqual(self.TEMPLATE["run_settings"][2]["value"], "BCBS")  # the template is not changed
+
+    def test_saved_closing_days_replace_the_template_and_come_back_sorted(self) -> None:
+        days = [{"date": "2026-12-31", "description": "Eve"}, {"date": "2026-12-24", "description": "Xmas"}]
+        support.save_settings(self.path, {"closing_days": days})
+        settings, _notes = support.load_settings(self.path, self.TEMPLATE)
+        self.assertEqual([day["date"] for day in settings["closing_days"]], ["2026-12-24", "2026-12-31"])
+        support.save_settings(self.path, {"closing_days": []})
+        settings, _notes = support.load_settings(self.path, self.TEMPLATE)
+        self.assertEqual(support.apply_settings(self.TEMPLATE, settings)["holidays"], [])
+
+    def test_an_unreadable_or_foreign_file_gives_the_template_and_a_note(self) -> None:
+        files: list[object] = ["{not json", [], {"version": 2, "parameters": {"Alpha": "1.5"}}, {"parameters": {}}]
+        for data in files:
+            with self.subTest(data=data):
+                settings, notes = self.load(data)
+                self.assertEqual(settings, {})
+                self.assertEqual(len(notes), 1)
+
+    def test_invalid_entries_are_ignored_one_by_one_with_a_note(self) -> None:
+        settings, notes = self.load({
+            "version": 1, "colour": "blue",
+            "run_settings": {"AsOfDate": "30/09/2026", "Regime": "XYZ", "Calendar": "TARGET", "Unknown": "1"},
+            "parameters": {"Alpha": "abc", "Nope": "1", "MultiplierFloor": "0.06"},
+            "supervisory_factors": {"IR": {"factor": "x", "correlation": "0.5", "option_volatility": "0.6"}},
+            "fx": {"source": "Bloomberg", "rates": [{"code": "USD", "units_per_reporting_ccy": "x"}]},
+            "closing_days": [{"date": "2026-12-24"}, {"date": "2026-12-24"}],
+            "application": {"theme": "Neon", "units": "Thousands"},
+        })
+        self.assertEqual(settings, {
+            "run_settings": {"Calendar": "TARGET"},
+            "parameters": {"MultiplierFloor": "0.06"},
+            "supervisory_factors": {"IR": {"option_volatility": "0.6"}},
+            "fx": {"rates": []},
+            "application": {"units": "Thousands"},
+        })
+        self.assertEqual(len(notes), 12)  # IR has no correlation in the template: that one is ignored too
+
+    def test_a_reporting_currency_must_be_in_the_fx_table(self) -> None:
+        settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": "XXX"}})
+        self.assertEqual((settings, len(notes)), ({}, 1))
+        settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": "XXX"},
+                                     "fx": {"rates": [{"code": "XXX", "units_per_reporting_ccy": "1"}]}})
+        self.assertEqual(settings["run_settings"], {"ReportingCcy": "XXX"})
+        self.assertEqual(notes, [])
+
+    def test_duplicate_or_invalid_closing_days_are_never_saved(self) -> None:
+        for days in ([{"date": "2026-12-24"}, {"date": "2026-12-24"}], [{"date": "24/12/2026"}],
+                     [{"date": "2026-2-3"}], "2026-12-24"):
+            with self.subTest(days=days):
+                with self.assertRaises(ValueError):
+                    support.save_settings(self.path, {"closing_days": days})
+        self.assertFalse(self.path.exists())
 
 
 class LauncherTests(unittest.TestCase):

@@ -97,6 +97,19 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Desktop preview: a Settings group in its navigation splits the workbook's Params sheet in three
+  pages, as the owner designed it (#871): **Run Settings** (reporting date, reporting currency,
+  default regime, day count, calendar and its closing days), **Supervisory Parameters** (the
+  regulatory parameters and the supervisory-factor table with their references, read-only until
+  **Edit**, with a WHAT-IF banner when a value leaves the regulatory set) and **FX Rates** (the FX
+  table, its source and price date); the earlier Settings page becomes **Application**. The values
+  are the template's, from `desktop/preview/demo_params.json`, which `tools/preview_params.py`
+  extracts and `tools/check.py` keeps up to date. The settings are saved per user, outside the
+  repository (`%APPDATA%\K-SACCR\preview_settings.json`), at every change and loaded at the next
+  start; the template's values apply to anything not saved, and an invalid entry is ignored with a
+  note. Closing days are picked with a calendar, kept sorted and never duplicated, with **Remove all**
+  and **Reset to template**; **Reset all settings to template** is on the Application page. The
+  navigation groups fold, and the pages fit 125 and 150% scaling. No workbook change.
 - Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
   K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
   the workbook, the folders above the workbook, or a folder picker) and helps start the
