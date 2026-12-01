@@ -1200,7 +1200,7 @@ Public Function SACCR_WeekendMask( _
 '------------------------------------------------------------------------------
     Dim Value    As Variant    'The argument, as a single value
     Dim Number   As Double     'Its number
-    Dim Text     As String     'Its text, upper case, separators made spaces
+    Dim MaskText As String     'Its text, upper case, separators made spaces
     Dim Parts    As Variant    'Day names
     Dim Result   As Long       'Bits of the day names
     Dim nRows    As Long       'Rows of an array argument
@@ -1240,13 +1240,13 @@ Public Function SACCR_WeekendMask( _
 ' READ A NUMBER
 '------------------------------------------------------------------------------
     'Excel's form of seven 0s and 1s is refused, not read as a number
-        Text = VBA.UCase$(VBA.Trim$(VBA.CStr(Value)))
-        If VarType(Value) = vbString And Text Like "[01][01][01][01][01][01][01]" Then
+        MaskText = VBA.UCase$(VBA.Trim$(VBA.CStr(Value)))
+        If VarType(Value) = vbString And MaskText Like "[01][01][01][01][01][01][01]" Then
             SACCR_WeekendMask = CVErr(xlErrValue)
             Exit Function
         End If
     'A whole number from 0 to 126, 0 being the default
-        If VBA.Len(Text) = 0 Then
+        If VBA.Len(MaskText) = 0 Then
             SACCR_WeekendMask = BD_DEFAULT_WEEKEND
             Exit Function
         End If
@@ -1267,9 +1267,9 @@ Public Function SACCR_WeekendMask( _
 '------------------------------------------------------------------------------
     'Every separator becomes a space
         For k = 1 To 9
-            Text = VBA.Replace$(Text, VBA.Choose(k, "+", ",", ";", "/", "\", "-", "_", ".", vbTab), " ")
+            MaskText = VBA.Replace$(MaskText, VBA.Choose(k, "+", ",", ";", "/", "\", "-", "_", ".", vbTab), " ")
         Next k
-        Parts = VBA.Split(VBA.Trim$(Text), " ")
+        Parts = VBA.Split(VBA.Trim$(MaskText), " ")
     'Each name adds its day's bit; an unknown name is refused
         For k = LBound(Parts) To UBound(Parts)
             Select Case Parts(k)
@@ -1518,18 +1518,18 @@ Private Function BDWeekdaysThrough( _
 '
 
     Dim Offset   As Long    'Days from the Monday that day 0 stands for
-    Dim Open     As Long    'Open days of a whole week
+    Dim OpenDays As Long    'Open days of a whole week
     Dim Part     As Long    'Open days of the week begun, up to the date
-    Dim Day      As Long    'Day of the week, 0 for Monday
+    Dim DayIndex As Long    'Day of the week, 0 for Monday
 
         Offset = Serial - 2
-        For Day = 0 To 6
-            If (Mask And (2 ^ Day)) = 0 Then
-                Open = Open + 1
-                If Day <= Offset Mod 7 Then Part = Part + 1
+        For DayIndex = 0 To 6
+            If (Mask And (2 ^ DayIndex)) = 0 Then
+                OpenDays = OpenDays + 1
+                If DayIndex <= Offset Mod 7 Then Part = Part + 1
             End If
-        Next Day
-        BDWeekdaysThrough = Open * (Offset \ 7) + Part
+        Next DayIndex
+        BDWeekdaysThrough = OpenDays * (Offset \ 7) + Part
 
 End Function
 

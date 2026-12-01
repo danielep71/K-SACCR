@@ -2656,22 +2656,22 @@ Private Function WeekdaysThrough( _
 ' DECLARE
 '------------------------------------------------------------------------------
     Dim Offset   As Long    'Days from the Monday that day 0 stands for
-    Dim Open     As Long    'Open days of a whole week
+    Dim OpenDays As Long    'Open days of a whole week
     Dim Part     As Long    'Open days of the week begun, up to the date
-    Dim Day      As Long    'Day of the week, 0 for Monday
+    Dim DayIndex As Long    'Day of the week, 0 for Monday
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
     'The open days of each whole week, and those of the week begun (#892)
         Offset = Serial - 2
-        For Day = 0 To 6
-            If (Mask And (2 ^ Day)) = 0 Then
-                Open = Open + 1
-                If Day <= Offset Mod 7 Then Part = Part + 1
+        For DayIndex = 0 To 6
+            If (Mask And (2 ^ DayIndex)) = 0 Then
+                OpenDays = OpenDays + 1
+                If DayIndex <= Offset Mod 7 Then Part = Part + 1
             End If
-        Next Day
-        WeekdaysThrough = Open * (Offset \ 7) + Part
+        Next DayIndex
+        WeekdaysThrough = OpenDays * (Offset \ 7) + Part
 
 End Function
 
