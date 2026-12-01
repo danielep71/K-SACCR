@@ -387,8 +387,9 @@ Attribute VB_Name = "CORE_Engine"
         Private pFloor        As Double     'Multiplier floor
         Private pBDYear       As Double     'Business days per year
         Private pYearBasis    As Double     'Days of the conventional year, the denominator of S, E, M and T (#721)
-        Private pCalendar     As String     'TARGET, TARGET+TABLE or TABLE
-        Private pUseTarget    As Boolean    'The calendar holds the TARGET rule: its business days are counted
+        Private pCalendar     As String     'NONE, TABLE, TARGET, TARGET+TABLE, WEEKENDS or WEEKENDS+TABLE
+        Private pWeekdays     As Boolean    'The calendar closes on weekends: its business days are counted (#884)
+        Private pUseTarget    As Boolean    'The calendar holds the TARGET rule
         Private pHolidays     As Variant    'Closing days of the table, sorted, each once, as serial numbers; Empty for none
         Private mYearEnds     As Collection 'Business days from the reporting date to 31 December of a year, by year
         Private mClosingDays  As Variant    'Closing weekdays of the window, sorted, each once: TARGET and the table (#771)
@@ -1864,7 +1865,9 @@ Private Sub ReadConvention()
 '   Read the day count of Params (#721): the numerator (ACTUAL, the only one
 '   for the moment), the days of the conventional year that divide it and the
 '   calendar that decides which days are counted, with its table of closing
-'   days when the calendar uses one. The defaults, a year of 365 days and the
+'   days when the calendar uses one. NONE counts every calendar day and
+'   ignores the table; WEEKENDS closes on Saturday and Sunday only, and
+'   WEEKENDS+TABLE on the table's days too (#884). The defaults, a year of 365 days and the
 '   calendar TABLE with an empty table, read every date as calendar days over
 '   365, so a workbook that does not choose otherwise is read exactly as
 '   before. A blank cell means the default.
@@ -1875,10 +1878,11 @@ Private Sub ReadConvention()
 '   not a date are logged as errors and set mParamError.
 '
 ' STATE OWNERSHIP
-'   Sets pYearBasis, pCalendar, pUseTarget, pHolidays and mYearEnds.
+'   Sets pYearBasis, pCalendar, pWeekdays, pUseTarget, pHolidays and
+'   mYearEnds.
 '
 ' UPDATED
-'   2026-11-21
+'   2026-12-01
 '==============================================================================
 '
 
@@ -1887,6 +1891,7 @@ Private Sub ReadConvention()
 
         pYearBasis = DAYCOUNT_DEFAULT
         pCalendar = CALENDAR_DEFAULT
+        pWeekdays = False
         pUseTarget = False
         pHolidays = Empty
         Set mYearEnds = New Collection
@@ -1925,32 +1930,109 @@ Private Sub ReadConvention()
         RawValue = GetParam(PRM_CALENDAR)
         If IsError(RawValue) Then
             mParamError = True
-            LogMsg DIAG_PRM_CALENDAR, PRM_CALENDAR, SEV_ERROR, SH_PARAMS, PRM_CALENDAR, "Calendar must be " & CALENDAR_TARGET & _
-                   ", " & CALENDAR_BOTH & " or " & CALENDAR_TABLE & " (found an error value)."
+            LogMsg DIAG_PRM_CALENDAR, PRM_CALENDAR, SEV_ERROR, SH_PARAMS, PRM_CALENDAR, "Calendar must be " & _
+                   CALENDAR_LIST & " (found an error value)."
         ElseIf Len(Trim$(SafeStr(RawValue))) > 0 Then
             pCalendar = UCase$(Trim$(SafeStr(RawValue)))
-            If pCalendar <> CALENDAR_TARGET And pCalendar <> CALENDAR_BOTH And pCalendar <> CALENDAR_TABLE Then
+            If Not IsCalendar(pCalendar) Then
                 mParamError = True
-                LogMsg DIAG_PRM_CALENDAR, PRM_CALENDAR, SEV_ERROR, SH_PARAMS, PRM_CALENDAR, "Calendar must be " & CALENDAR_TARGET & _
-                       ", " & CALENDAR_BOTH & " or " & CALENDAR_TABLE & " (found " & DescribeValue(RawValue) & ")."
+                LogMsg DIAG_PRM_CALENDAR, PRM_CALENDAR, SEV_ERROR, SH_PARAMS, PRM_CALENDAR, "Calendar must be " & _
+                       CALENDAR_LIST & " (found " & DescribeValue(RawValue) & ")."
             End If
         End If
 
         If mParamError Then
             Exit Sub
         End If
-        pUseTarget = (pCalendar <> CALENDAR_TABLE)
+        pUseTarget = (pCalendar = CALENDAR_TARGET Or pCalendar = CALENDAR_BOTH)
+        pWeekdays = pUseTarget Or pCalendar = CALENDAR_WEEKENDS Or pCalendar = CALENDAR_WEEKENDS_TABLE
         If pUseTarget And pAsOf < CDbl(DateSerial(1999, 1, 1)) Then
             mParamError = True
             LogMsg DIAG_PRM_CALENDAR, PRM_CALENDAR, SEV_ERROR, SH_PARAMS, PRM_CALENDAR, "The TARGET calendar starts on 1 January 1999 " & _
-                   "and the reporting date is earlier: use the calendar " & CALENDAR_TABLE & "."
+                   "and the reporting date is earlier: use the calendar " & CALENDAR_TABLE & ", " & CALENDAR_WEEKENDS & _
+                   " or " & CALENDAR_NONE & "."
             Exit Sub
         End If
-        If pCalendar <> CALENDAR_TARGET Then
+        If CalendarUsesTable(pCalendar) Then
             LoadHolidays
         End If
 
 End Sub
+
+
+Private Function IsCalendar( _
+    ByVal Code As String) _
+    As Boolean
+'
+'==============================================================================
+'                                 IsCalendar
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tell whether a code in upper case is one of the calendars that Calendar
+'   allows (#721, #884): NONE, TABLE, TARGET, TARGET+TABLE, WEEKENDS,
+'   WEEKENDS+TABLE.
+'
+' UPDATED
+'   2026-12-01
+'==============================================================================
+'
+        Select Case Code
+            Case CALENDAR_NONE, CALENDAR_TABLE, CALENDAR_TARGET, CALENDAR_BOTH, CALENDAR_WEEKENDS, _
+                 CALENDAR_WEEKENDS_TABLE
+                IsCalendar = True
+            Case Else
+                IsCalendar = False
+        End Select
+
+End Function
+
+Public Function CalendarUsesTable( _
+    ByVal Code As String) _
+    As Boolean
+'
+'==============================================================================
+'                              CalendarUsesTable
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tell whether a calendar, as a code in upper case, reads the table of
+'   closing days on Params (#884).
+'
+' WHY THIS EXISTS
+'   ReadConvention loads the table and HolidayTableText describes it for
+'   the evidence only when the calendar reads it: one rule for both.
+'
+' INPUTS
+'   Code
+'     The calendar, as CalendarText gives it
+'
+' RETURNS
+'   True for TABLE, TARGET+TABLE and WEEKENDS+TABLE; False for NONE, TARGET,
+'   WEEKENDS and any other code.
+'
+' BEHAVIOR
+'   Compares the code with the three calendars that read the table.
+'
+' ERROR POLICY
+'   None: an unknown code reads no table.
+'
+' DEPENDENCIES
+'   The CALENDAR_ constants of CORE_Config.
+'
+' NOTES
+'   NONE, TARGET and WEEKENDS ignore the table whatever it holds.
+'
+' UPDATED
+'   2026-12-01
+'==============================================================================
+'
+        Select Case Code
+            Case CALENDAR_TABLE, CALENDAR_BOTH, CALENDAR_WEEKENDS_TABLE
+                CalendarUsesTable = True
+            Case Else
+                CalendarUsesTable = False
+        End Select
+
+End Function
 
 
 Private Function IsYearBasis( _
@@ -2093,9 +2175,9 @@ Private Function YearsTo( _
 '   Years from the reporting date to a date (#721): the ACTUAL days after the
 '   reporting date, up to and including the date, over the days of the
 '   conventional year. The calendar decides which days are counted: with
-'   TARGET or TARGET+TABLE the business days (SACCR_BusinessDays); with TABLE
-'   every day except those of the table, so calendar days while the table is
-'   empty. A date that is not after the reporting date takes the calendar-day
+'   TARGET, TARGET+TABLE, WEEKENDS or WEEKENDS+TABLE the business days
+'   (SACCR_BusinessDays); with TABLE every day except those of the table, so
+'   calendar days while the table is empty; with NONE every day (#884). A date that is not after the reporting date takes the calendar-day
 '   measure whatever the calendar: it is zero or negative, and only the checks
 '   for a matured or expired trade and the floor of S read it.
 '
@@ -2108,7 +2190,7 @@ Private Function YearsTo( _
 
         If Target <= pAsOf Then
             Days = Target - pAsOf
-        ElseIf pUseTarget Then
+        ElseIf pWeekdays Then
             Days = BusinessDaysTo(Target)
         Else
             Days = (Target - pAsOf) - ClosedDaysTo(Target)
@@ -2189,10 +2271,12 @@ Private Function BusinessDaysTo( _
 ' NOTES
 '   ReadConvention starts every run with a new mYearEnds: a run has loaded
 '   the list once mClosingRun is its mYearEnds. The caller uses this count
-'   only on a calendar that holds the TARGET rule (pUseTarget)
+'   only on a calendar that closes on weekends (pWeekdays); without the
+'   TARGET rule (WEEKENDS, WEEKENDS+TABLE, #884) the count is one call of
+'   SACCR_BusinessDays, which then reads only the table
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -2201,6 +2285,17 @@ Private Function BusinessDaysTo( _
     Const PROC_NAME   As String = "CORE_Engine.BusinessDaysTo"
 
     Dim TargetYear   As Long    'Year of the date
+
+'------------------------------------------------------------------------------
+' COUNT WITHOUT THE TARGET RULE
+'------------------------------------------------------------------------------
+    'WEEKENDS and WEEKENDS+TABLE: the weekdays less the table's, in one call
+    'that reads only the table (#884)
+        If Not pUseTarget Then
+            BusinessDaysTo = FormulaNumber(SACCR_BusinessDays(pAsOf, Target, pHolidays, False), _
+                "SACCR_BusinessDays")
+            Exit Function
+        End If
 
 '------------------------------------------------------------------------------
 ' COUNT INSIDE THE WINDOW
@@ -7633,16 +7728,17 @@ Public Function HolidayTableText() As String
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The table of closing days as the run uses it (#721), for its summary
-'   and the evidence: "unused" when the calendar is TARGET alone, "empty"
-'   when the table has no date, otherwise the number of entries and the
-'   fingerprint of the table, e.g. "3 days, 1A2B3C4D", so that two runs
-'   on different tables are not taken for one convention.
+'   and the evidence: "unused" when the calendar reads no table (NONE,
+'   TARGET, WEEKENDS, #884), "empty" when the table has no date, otherwise
+'   the number of entries and the fingerprint of the table, e.g. "3 days,
+'   1A2B3C4D", so that two runs on different tables are not taken for one
+'   convention.
 '
 ' ERROR POLICY
 '   Never raises.
 '
 ' UPDATED
-'   2026-11-22
+'   2026-12-01
 '==============================================================================
 '
 
@@ -7659,7 +7755,7 @@ Public Function HolidayTableText() As String
 ' COUNT
 '------------------------------------------------------------------------------
         On Error GoTo Failed
-        If CalendarText() = CALENDAR_TARGET Then
+        If Not CalendarUsesTable(CalendarText()) Then
             HolidayTableText = "unused"
             Exit Function
         End If

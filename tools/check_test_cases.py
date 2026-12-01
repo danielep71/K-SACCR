@@ -90,9 +90,9 @@ ENUMS = {
     "nature": {"standard", "basis", "volatility"},
     "clearing_role": {"none", "clearing_member", "client", "ccp"},
     "settlement_type": {"ordinary", "settled_to_market"},
-    # Calendar: the calendars of CORE_Engine.ReadConvention. A fixture has no
-    # holiday table, so TABLE and TARGET+TABLE count as calendar days and TARGET.
-    "calendar": {"TARGET", "TARGET+TABLE", "TABLE"},
+    # Calendar: the calendars of CORE_Engine.ReadConvention (#721, #884). A fixture has no
+    # holiday table, so TABLE counts as NONE, TARGET+TABLE as TARGET and WEEKENDS+TABLE as WEEKENDS.
+    "calendar": {"NONE", "TABLE", "TARGET", "TARGET+TABLE", "WEEKENDS", "WEEKENDS+TABLE"},
 }
 
 NETTING_SET_QUANTITIES = {

@@ -161,7 +161,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const PRM_LAMCO        As String = "LambdaThresholdCO"      'CRR lambda threshold, CO
         Public Const PRM_DAYNUM       As String = "DaycountConvention"     'ACTUAL, the only numerator for the moment (#721)
         Public Const PRM_DAYCOUNT     As String = "YearConvention"         'Days of the conventional year, the denominator (#721)
-        Public Const PRM_CALENDAR     As String = "Calendar"               'TARGET, TARGET+TABLE or TABLE (#721)
+        Public Const PRM_CALENDAR     As String = "Calendar"               'NONE, TABLE, TARGET, WEEKENDS, +TABLE (#721, #884)
         Public Const NM_HOLIDAY_TABLE As String = "Holiday_Table"          'Closing days of the calendar, from its header (#721)
 
 '------------------------------------------------------------------------------
@@ -227,6 +227,10 @@ Attribute VB_Name = "CORE_Config"
         Public Const CALENDAR_TARGET  As String = "TARGET"          'The EUR TARGET rule
         Public Const CALENDAR_BOTH    As String = "TARGET+TABLE"    'The rule and the table of closing days
         Public Const CALENDAR_TABLE   As String = "TABLE"           'The table of closing days alone
+        Public Const CALENDAR_NONE    As String = "NONE"            'No closing day: every calendar day (#884)
+        Public Const CALENDAR_WEEKENDS As String = "WEEKENDS"       'Saturday and Sunday closed, no holiday (#884)
+        Public Const CALENDAR_WEEKENDS_TABLE As String = "WEEKENDS+TABLE"    'Weekends and the table of closing days (#884)
+        Public Const CALENDAR_LIST    As String = "NONE, TABLE, TARGET, TARGET+TABLE, WEEKENDS or WEEKENDS+TABLE"
         Public Const HOLIDAY_ROWS     As Long = 100                 'Rows of the table of closing days below its header
         Public Const REF_MINMAT       As Double = 10        'CRE52.48; CRR Art. 279c(1)(a)
         Public Const REF_SDFLOOR      As Double = 10        'CRE52.34; CRR Art. 279b(1)(a)

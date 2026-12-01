@@ -91,7 +91,7 @@ def years(date: str | None, valuation: dt.date, basis: float | Basis) -> float |
     """Years from the valuation date as the engine computes them: the ACTUAL days after the valuation date on
     the calendar over the days of the year; a date that is not after the valuation date takes the calendar-day
     measure whatever the calendar. A number is a basis of that many days on calendar days.
-    A fixture holds no table of closing days, so TABLE and TARGET+TABLE read an empty one."""
+    A fixture holds no table of closing days, so TABLE, TARGET+TABLE and WEEKENDS+TABLE read an empty one."""
     if date is None:
         return None
     when = dt.date.fromisoformat(date)

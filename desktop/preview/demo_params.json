@@ -84,9 +84,12 @@
       "value": "TABLE",
       "reference": "TABLE (default): every day counts except those of the table at the right of the FX table, so an empty table gives calendar days.",
       "choices": [
+        "NONE",
+        "TABLE",
         "TARGET",
         "TARGET+TABLE",
-        "TABLE"
+        "WEEKENDS",
+        "WEEKENDS+TABLE"
       ]
     }
   ],

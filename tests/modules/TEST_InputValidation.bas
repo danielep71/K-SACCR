@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 202               'Cases in a complete run
-        Private Const CHECKS      As Long = 374               'Checks in a complete run
+        Private Const CASES       As Long = 207               'Cases in a complete run
+        Private Const CHECKS      As Long = 380               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -510,6 +510,48 @@ Public Sub RunInputValidationTests()
         AddEquityCall "T1", "Long", "100", "30"
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 250#
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "TARGET+TABLE"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), 46296#
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 2, NamedTableCol(NM_HOLIDAY_TABLE), 46297#
+        TEST_CaseRunner.SetInputCell SH_TRADES, 1, TR_EXPIRY, DateSerial(2026, 10, 3)
+        ExpectStatus "INCOMPLETE: 1 of 1 trade(s) rejected"
+        TEST_CaseRunner.ExpectChecksCode "expired", SEV_ERROR, DIAG_TR_EXPIRED, "illustrative"
+
+    'NONE and WEEKENDS read no table (#884): an entry that is not a date
+    'does not stop the run; WEEKENDS+TABLE reads it and stops.
+        StartCase "params-none-ignores-the-table", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "NONE"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), "soon"
+        ExpectStatus "VALID"
+
+        StartCase "params-weekends-ignores-the-table", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 250#
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), "soon"
+        ExpectStatus "VALID"
+
+        StartCase "params-weekends-table-holiday-not-a-date", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS+TABLE"
+        TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), "soon"
+        ExpectStop DIAG_PRM_HOLIDAY
+
+    'WEEKENDS counts the weekend as TARGET does: Saturday 3 and Sunday 4
+    'October 2026 are both two business days after the reporting date.
+        StartCase "weekends-start-end-same-business-days", "N"
+        AddSwapTo "T1", "2026-10-04"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 250#
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 1, TR_START, DateSerial(2026, 10, 3)
+        ExpectStatus "VALID"
+
+    'With 1 and 2 October 2026 in the table, an option expiring on Saturday 3
+    'October has no business day left on WEEKENDS+TABLE either.
+        StartCase "weekends-table-option-no-business-day-left", "N"
+        AddEquityCall "T1", "Long", "100", "30"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 250#
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS+TABLE"
         TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 1, NamedTableCol(NM_HOLIDAY_TABLE), 46296#
         TEST_CaseRunner.PatchCell SH_PARAMS, NamedRow(NM_HOLIDAY_TABLE) + 2, NamedTableCol(NM_HOLIDAY_TABLE), 46297#
         TEST_CaseRunner.SetInputCell SH_TRADES, 1, TR_EXPIRY, DateSerial(2026, 10, 3)
