@@ -36,8 +36,8 @@
     },
     {
       "entry_point": "TEST_InputValidation.RunInputValidationTests",
-      "cases": 213,
-      "checks": {"32-bit": 386, "64-bit": 386}
+      "cases": 214,
+      "checks": {"32-bit": 387, "64-bit": 387}
     },
     {
       "entry_point": "TEST_Aggregation.RunAggregationTests",

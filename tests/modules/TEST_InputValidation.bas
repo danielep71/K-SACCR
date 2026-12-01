@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 213               'Cases in a complete run
-        Private Const CHECKS      As Long = 386               'Checks in a complete run
+        Private Const CASES       As Long = 214               'Cases in a complete run
+        Private Const CHECKS      As Long = 387               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -374,6 +374,12 @@ Public Sub RunInputValidationTests()
         StartCase "layout-broken-parameter-name", "N"
         AddSwap "T1"
         TEST_CaseRunner.PatchName PRM_ALPHA, "=#REF!"
+        ExpectStop DIAG_PRM_NAME
+
+    'A broken WeekendMask name stops the run, not read as the default 96 (#894)
+        StartCase "layout-broken-weekend-mask-name", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchName PRM_WEEKEND, "=#REF!"
         ExpectStop DIAG_PRM_NAME
 
     'Params is located through workbook names; a broken one stops the run.
