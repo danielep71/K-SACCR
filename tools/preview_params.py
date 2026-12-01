@@ -8,9 +8,11 @@ The desktop preview reads no workbook. Its Settings pages (Run Settings, Supervi
 Parameters, FX Rates) show the values of the template's Params sheet, which this tool
 extracts with the standard library only: the run settings (the user's choices), the
 regulatory parameters and the supervisory-factor table, the FX table with its source and
-price date, and the closing days of the calendar. Each cell is found from the workbook
-name the VBA code reads (AsOfDate, SF_Table, FX_Table, Holiday_Table, ...), never from a
-row number. The allowed values of a setting are those of the cell's data validation.
+price date, the closing days of the calendar, and the currency list of the hidden Lists
+sheet (#875). Each cell is found from the workbook name the VBA code reads (AsOfDate,
+SF_Table, FX_Table, Holiday_Table, Lists_Currency, ...), never from a row number. The
+allowed values of a setting are those of the cell's data validation, read through the
+workbook name of a list drawn from another sheet.
 """
 from __future__ import annotations
 
@@ -53,12 +55,32 @@ class Template:
         shared = ElementTree.fromstring(self.package.read("xl/sharedStrings.xml"))
         self.strings = ["".join(t.text or "" for t in item.iter(MAIN + "t")) for item in shared.findall(MAIN + "si")]
         self.sheet = ElementTree.fromstring(self.package.read(self.sheet_part("Params")))
-        self.cells: dict[tuple[int, int], Any] = {}
-        for cell in self.sheet.iter(MAIN + "c"):
+        self.cells = self.read_cells(self.sheet)
+        self.others: dict[str, dict[tuple[int, int], Any]] = {"Params": self.cells}
+
+    def read_cells(self, sheet: ElementTree.Element) -> dict[tuple[int, int], Any]:
+        """The typed values of a sheet, by row and column."""
+        cells: dict[tuple[int, int], Any] = {}
+        for cell in sheet.iter(MAIN + "c"):
             match = re.match(r"([A-Z]+)(\d+)$", cell.get("r", ""))
             if match:
-                key = (int(match.group(2)), layout.column_number(match.group(1)))
-                self.cells[key] = self.value(cell)
+                cells[(int(match.group(2)), layout.column_number(match.group(1)))] = self.value(cell)
+        return cells
+
+    def sheet_cells(self, name: str) -> dict[tuple[int, int], Any]:
+        """The typed values of another sheet of the template, read once."""
+        if name not in self.others:
+            self.others[name] = self.read_cells(ElementTree.fromstring(self.package.read(self.sheet_part(name))))
+        return self.others[name]
+
+    def named_column(self, name: str) -> list[Any]:
+        """The non-blank values of a one-column workbook name, on whatever sheet it is."""
+        match = re.match(r"'?([^'!]+)'?!\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$", self.names[name])
+        if match is None:
+            raise ValueError(f"{name} is not a range of one column: {self.names[name]}")
+        cells, column = self.sheet_cells(match.group(1)), layout.column_number(match.group(2))
+        values = [cells.get((row, column)) for row in range(int(match.group(3)), int(match.group(5)) + 1)]
+        return [value for value in values if value not in (None, "")]
 
     def sheet_part(self, name: str) -> str:
         book = ElementTree.fromstring(self.package.read("xl/workbook.xml"))
@@ -118,6 +140,8 @@ class Template:
             text = formula.text
             if text.startswith('"'):
                 values = text.strip('"').split(",")
+            elif text in self.names:
+                values = [str(value) for value in self.named_column(text)]
             else:
                 match = re.match(r"\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)$", text)
                 if match is None:
@@ -157,6 +181,16 @@ def entry(template: Template, code: str, choices: dict[str, list[str]]) -> dict[
     return item
 
 
+def currencies(template: Template) -> list[dict[str, str]]:
+    """The currency list of the Lists sheet (#875): each code of Lists_Currency with the name beside it."""
+    row, column = template.corner("Lists_Currency")
+    sheet = template.names["Lists_Currency"].split("!")[0].strip("'")
+    cells = template.sheet_cells(sheet)
+    codes = template.named_column("Lists_Currency")
+    return [{"code": text(code), "name": text(cells.get((row + offset, column + 1)))}
+            for offset, code in enumerate(codes)]
+
+
 def build(root: Path = ROOT) -> dict[str, Any]:
     """The preview's parameters, from the template."""
     template = Template(root / TEMPLATE)
@@ -174,6 +208,7 @@ def build(root: Path = ROOT) -> dict[str, Any]:
         "fx_price_date": iso(template.named("FX_PriceDate")),
         "fx_table": fx_table,
         "holidays": holidays,
+        "currencies": currencies(template),
     }
 
 

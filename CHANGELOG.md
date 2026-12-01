@@ -110,6 +110,14 @@ Use only the categories needed by a release.
   note. Closing days are picked with a calendar, kept sorted and never duplicated, with **Remove all**
   and **Reset to template**; **Reset all settings to template** is on the Application page. The
   navigation groups fold, and the pages fit 125 and 150% scaling. No workbook change.
+- **A default currency list for the reporting currency** (#875): the euro, then the 29
+  currencies of the ECB reference rates by code, written once in `docs/csv/currencies.csv` and
+  held, with their English names, on the hidden `Lists` sheet (`Lists_Currency`). The reporting
+  currency of Params is now a drop-down of the list instead of any three letters, and the Run
+  Settings page of the desktop preview offers the same list as `EUR - Euro`; a saved reporting
+  currency outside the list is ignored with a note. The FX table keeps its own rows, and a run still
+  adds the reporting currency at 1 when the table lacks it. The `check_csv_contract` gate keeps the
+  file, the sheet, the name, the drop-down and `demo_params.json` equal.
 - Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
   K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
   the workbook, the folders above the workbook, or a folder picker) and helps start the

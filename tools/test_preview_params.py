@@ -60,6 +60,17 @@ class PreviewParamsTests(unittest.TestCase):
         self.assertTrue(self.data["fx_source"])
         self.assertIsInstance(self.data["holidays"], list)
 
+    def test_the_reporting_currency_offers_the_currency_list(self) -> None:
+        # The list of the Lists sheet (#875): the euro first, then the others by code, with their names.
+        codes = [row["code"] for row in self.data["currencies"]]
+        self.assertEqual(len(codes), 30)
+        self.assertEqual(codes[0], "EUR")
+        self.assertEqual(codes[1:], sorted(codes[1:]))
+        self.assertTrue(all(row["name"] for row in self.data["currencies"]))
+        settings = {item["code"]: item for item in self.data["run_settings"]}
+        self.assertEqual(settings["ReportingCcy"]["choices"], codes)
+        self.assertIn(settings["ReportingCcy"]["value"], codes)
+
     def test_check_fails_on_a_stale_file_and_passes_on_the_right_one(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
