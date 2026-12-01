@@ -12,6 +12,7 @@ import copy
 import importlib
 import json
 import os
+import sys
 import tempfile
 import traceback
 from collections.abc import Callable
@@ -38,6 +39,15 @@ FX_SOURCES = ("Closing price", "ECB reference rate")
 THEMES = ("Light", "Dark", "Follow Windows")
 AMOUNT_UNITS = ("Units", "Thousands", "Millions")
 OVERRIDABLE_FACTORS = ("factor", "correlation", "option_volatility")
+# The Bank holidays choices of Run Settings (#877): neutral names on the page, the workbook's codes of
+# Params Calendar (#721) in the saved settings. The named calendar is chosen beside the table of
+# closing days; TARGET is the only one for now.
+BANK_HOLIDAYS = {"TARGET": "CALENDAR", "TARGET+TABLE": "CALENDAR+TABLE", "TABLE": "TABLE"}
+CALENDARS = ("TARGET",)
+CALENDAR_YEARS = 50
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+# The Python reference of the workbook's TARGET rule (#721), which the preview reads, not repeats.
+CALENDAR_MODULE = Path("tools") / "business_calendar.py"
 
 
 def demo_files(root: Path) -> list[Path]:
@@ -47,6 +57,7 @@ def demo_files(root: Path) -> list[Path]:
         files.append(root / "tests" / "fixtures" / f"cre99-example-{n}.json")
         files.append(root / "tests" / "expected" / f"cre99-example-{n}.bcbs.json")
     files.append(root / PARAMS_FILE)
+    files.append(root / CALENDAR_MODULE)
     return files
 
 
@@ -322,3 +333,61 @@ def apply_settings(template: dict[str, Any], settings: dict[str, Any]) -> dict[s
     if "closing_days" in settings:
         merged["holidays"] = copy.deepcopy(settings["closing_days"])
     return merged
+
+
+def business_calendar(root: Path | None = None) -> ModuleType:
+    """The Python reference of the TARGET calendar, tools/business_calendar.py of the checkout (#721)."""
+    folder = str((root or Path(__file__).resolve().parents[2]) / CALENDAR_MODULE.parent)
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    return importlib.import_module("business_calendar")
+
+
+def _target_names(module: ModuleType, year: int) -> dict[date, str]:
+    """The name of each TARGET closing day of a year."""
+    easter = module.easter_sunday(year)
+    return {date(year, 1, 1): "New Year's Day", easter - timedelta(days=2): "Good Friday",
+            easter + timedelta(days=1): "Easter Monday", date(year, 5, 1): "Labour Day",
+            date(year, 12, 25): "Christmas Day", date(year, 12, 26): "26 December",
+            date(year, 12, 31): "New Year's Eve"}
+
+
+def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YEARS) -> list[dict[str, Any]]:
+    """The closing days of a named calendar from the reporting date start (yyyy-mm-dd) to the same day
+    years later (#877): date, name, weekday and whether it falls on a weekend, by the rule of
+    tools/business_calendar.py. Years before the calendar opened give no day."""
+    if calendar not in CALENDARS:
+        raise ValueError(f"unknown calendar {calendar!r}")
+    module = business_calendar()
+    first = date.fromisoformat(start)
+    last = first.replace(year=first.year + years, day=min(first.day, 28) if first.month == 2 else first.day)
+    days: list[dict[str, Any]] = []
+    for year in range(first.year, last.year + 1):
+        try:
+            closed = module.target_holidays(year)
+        except module.CalendarError:
+            continue
+        names = _target_names(module, year)
+        for day in sorted(closed):
+            if first <= day <= last:
+                days.append({"date": day.isoformat(), "description": names.get(day, "Closing day"),
+                             "weekday": WEEKDAYS[day.weekday()], "weekend": day.weekday() >= 5})
+    return days
+
+
+def calendar_closes(day: str, calendar: str = "TARGET") -> bool:
+    """Whether the named calendar closes a day (yyyy-mm-dd); False for a date it does not cover."""
+    module = business_calendar()
+    try:
+        moment = date.fromisoformat(day)
+        return moment in module.target_holidays(moment.year)
+    except (ValueError, module.CalendarError):
+        return False
+
+
+def merge_closing_days(table: list[dict[str, str]], extra: list[dict[str, Any]]) -> list[dict[str, str]]:
+    """The table of closing days with the extra days added (#877): sorted, each date once, a date already
+    in the table keeping its own description."""
+    merged = {day["date"]: day["description"] for day in extra}
+    merged.update({day["date"]: day["description"] for day in table})
+    return [{"date": key, "description": merged[key]} for key in sorted(merged)]

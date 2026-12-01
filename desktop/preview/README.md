@@ -19,7 +19,7 @@ designed it (2026-11-30, #871), and keeps the application's own settings apart:
 
 | Page | What it shows |
 | --- | --- |
-| Run Settings | The user's choices for a run, the yellow cells of Params: reporting date, reporting currency, default regime, day-count numerator, days of the year and calendar, each with the values the workbook allows (the reporting currency from the currency list of the workbook, shown as `EUR - Euro`, #875), and the closing days of the calendar. A closing day's date is picked with a calendar (double-click, F2 or typing in the cell; a day picked in the popup, or Enter, confirms it); the days stay sorted, a date already in the table is refused with a message, and a new day takes the first free weekday after the last one (from the reporting date when the table is empty). **Remove all** and **Reset to template** ask first. |
+| Run Settings | The user's choices for a run, the yellow cells of Params: reporting date, reporting currency, default regime, day-count numerator, days of the year and **Bank holidays**, each with the values the workbook allows (the reporting currency from the currency list of the workbook, shown as `EUR - Euro`, #875). Bank holidays (the workbook's Calendar) shows `CALENDAR`, `CALENDAR+TABLE` and `TABLE` and saves the workbook's codes `TARGET`, `TARGET+TABLE` and `TABLE` (#877). Below, two panels side by side (one under the other in a narrow window): the **Table of closing days**, which the user edits, and the **Calendar**, read-only: a named calendar (TARGET only for now) and its closing days from the reporting date for 50 years, by the rule of `tools/business_calendar.py`, a holiday on a weekend in grey. With Bank holidays `TABLE` the Calendar panel is grey and says it is not used; with `CALENDAR+TABLE` a day of the table that the calendar closes too is marked, not refused. **Copy to table** adds the calendar's days to the table, after asking, each date once and a day already there keeping its description. In the table, a closing day's date is picked with a calendar (double-click, F2 or typing in the cell; a day picked in the popup, or Enter, confirms it); the days stay sorted, a date already in the table is refused with a message, and a new day takes the first free weekday after the last one (from the reporting date when the table is empty). **Remove all** and **Reset to template** ask first. |
 | Supervisory Parameters | The regulatory parameters of CRE52 and CRR (alpha, floors, MPOR, basis and volatility multipliers, IR correlations, lambda thresholds) and the supervisory-factor table, with their references. Read-only; **Edit** makes the values editable, and a value other than the regulatory one shows a WHAT-IF banner and marks the parameter set WHAT-IF on the Dashboard and Calculation pages, as a run of the workbook would. **Restore regulatory values** undoes it. |
 | FX Rates | The FX table, quoted as the market does (units per 1 unit of the reporting currency), its source and price date. **Download ECB rates** is disabled: the preview makes no network call. |
 | Application | Theme, amount units, data folder and engine workbook; where the settings are saved, and **Reset all settings to template**, which asks first. |
@@ -76,11 +76,13 @@ console, and closes.
 
 The script also runs directly: `--screenshots FOLDER` saves one PNG per
 page, one of the Supervisory Parameters in WHAT-IF, one with the Settings
-group folded, one of the date picker and two of the closing days (four added, a
-date being changed in the cell, then sorted), and exits (`--size WxH` sets the
+group folded, one of the date picker, two of the closing days (four added, a
+date being changed in the cell, then sorted) and one with Bank holidays
+`CALENDAR+TABLE` and a marked day, and exits (`--size WxH` sets the
 window size for them; the settings they change go to a fresh
 `preview_settings.json` in FOLDER, never the user's); `--check`
-imports PySide6 and looks for the demo data and the parameters,
+imports PySide6 and looks for the demo data, the parameters and the calendar
+rule (`tools/business_calendar.py`),
 prints what it found and exits with 0 when both are there, 2 when PySide6 is
 missing and 3 when the demo data is.
 
@@ -118,7 +120,7 @@ and restart Excel so that it reads it.
 | --- | --- |
 | The checkout has no Python environment | Run the two setup commands above in the checkout it names. |
 | PySide6 is missing | `.venv\Scripts\python.exe -m pip install PySide6` in the checkout. |
-| The demo data is missing | Restore the checkout's `tests` folder and `desktop\preview\demo_params.json`, for example `git checkout -- tests desktop`. |
+| The demo data is missing | Restore the checkout's `tests` folder, `desktop\preview\demo_params.json` and `tools\business_calendar.py`, for example `git checkout -- tests desktop tools`. |
 | The check ended with another code | Read the lines above it, or run `.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py --check` in the checkout. |
 
 An error while the preview starts is written to

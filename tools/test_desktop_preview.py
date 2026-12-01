@@ -126,6 +126,49 @@ class ClosingDayTests(unittest.TestCase):
         self.assertEqual(support.next_closing_day(["2026-10-02"], "2026-09-30"), "2026-10-05")
 
 
+class CalendarTests(unittest.TestCase):
+    """The Calendar panel of Run Settings (#877), on the Python reference of the TARGET rule."""
+
+    def test_fifty_years_of_target_closing_days_from_the_reporting_date(self) -> None:
+        days = support.calendar_days("2026-09-30")
+        self.assertEqual(len(days), 6 * 50)  # 2026-12-25 to 2076-05-01: six closing days a year
+        self.assertEqual((days[0]["date"], days[0]["description"], days[0]["weekday"]),
+                         ("2026-12-25", "Christmas Day", "Fri"))
+        self.assertEqual(days[-1]["date"], "2076-05-01")
+        self.assertEqual([day["date"] for day in days], sorted({day["date"] for day in days}))
+        self.assertTrue(all(day["weekend"] == (day["weekday"] in ("Sat", "Sun")) for day in days))
+
+    def test_the_days_are_those_of_the_python_reference(self) -> None:
+        import business_calendar as reference  # type: ignore[import-not-found,unused-ignore]
+        days = {day["date"] for day in support.calendar_days("2027-01-01", years=10)}
+        expected = {day.isoformat() for year in range(2027, 2037) for day in reference.target_holidays(year)}
+        self.assertEqual(days, expected | {"2037-01-01"})
+        good_friday = next(day for day in support.calendar_days("2027-01-01", years=1)
+                           if day["description"] == "Good Friday")
+        self.assertEqual(good_friday["date"], "2027-03-26")
+
+    def test_a_day_the_calendar_closes_is_found_and_an_uncovered_date_is_not(self) -> None:
+        self.assertTrue(support.calendar_closes("2026-12-25"))
+        self.assertFalse(support.calendar_closes("2026-12-24"))
+        self.assertFalse(support.calendar_closes("1990-01-01"))  # before TARGET opened
+        self.assertFalse(support.calendar_closes("not a date"))
+
+    def test_copy_to_table_keeps_each_date_once_with_the_tables_description(self) -> None:
+        table = [{"date": "2026-12-25", "description": "Our Christmas"}, {"date": "2026-10-02", "description": "X"}]
+        merged = support.merge_closing_days(table, support.calendar_days("2026-09-30", years=1))
+        self.assertEqual([day["date"] for day in merged],
+                         ["2026-10-02", "2026-12-25", "2026-12-26", "2027-01-01", "2027-03-26", "2027-03-29",
+                          "2027-05-01"])
+        self.assertEqual(merged[1]["description"], "Our Christmas")
+
+    def test_bank_holidays_show_neutral_names_for_the_workbooks_codes(self) -> None:
+        params = json.loads((ROOT / support.PARAMS_FILE).read_text(encoding="utf-8"))
+        calendar = next(item for item in params["run_settings"] if item["code"] == "Calendar")
+        self.assertEqual(set(support.BANK_HOLIDAYS), set(calendar["choices"]))
+        self.assertEqual(support.BANK_HOLIDAYS["TARGET+TABLE"], "CALENDAR+TABLE")
+        self.assertNotIn("TARGET", "".join(support.BANK_HOLIDAYS.values()))
+
+
 class SettingsFileTests(unittest.TestCase):
     """The user's settings file of the Settings pages (#871): saved, loaded, merged, never trusted."""
 
