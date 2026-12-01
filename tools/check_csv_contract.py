@@ -279,15 +279,6 @@ def check_country_list(root: Path, contract: dict[str, Any]) -> list[str]:
 CURRENCIES = Path("docs/csv/currencies.csv")
 
 
-def column_letters(number: int) -> str:
-    """The letters of a column number (1 is A)."""
-    letters = ""
-    while number:
-        number, rest = divmod(number - 1, 26)
-        letters = chr(65 + rest) + letters
-    return letters
-
-
 def check_currency_list(root: Path) -> list[str]:
     """The hidden Lists sheet holds the currency list of docs/csv/currencies.csv, row for row, the euro first
     and the others by code, and the reporting currency of Params offers it as its drop-down (#875)."""
