@@ -126,6 +126,16 @@ Use only the categories needed by a release.
   for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
   grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Default FX table: the euro and the 29 ECB currencies, with a pair label** (#887). The FX table
+  of Params now holds the same currencies as the currency list of #875: EUR first, then AUD to ZAR,
+  at the ECB fixings of the template's reporting date, 2026-09-30, that the owner gave. The 10
+  currencies that are new to the table are CZK, HUF, IDR, ILS, ISK, MYR, PHP, RON, THB and TRY.
+  TWD is removed: the ECB does not publish it, so Download ECB rates could not fill it. A locked
+  column F shows the pair of each row, `ReportingCcy/code` (`EUR/USD`), as a label only: the engine
+  and Download prices do not read it. The desktop preview shows the same table with a Pair column,
+  and a rate now keeps its 15 significant digits on the page; six digits had saved IDR 20315.34 as
+  20315.3 after an edit. The pseudo-real example keeps the rates its figures were built on. The
+  prompt of the closing days now names the three calendars that read the table (#884).
 - **Day count: the calendars `NONE` and `WEEKENDS`** (#884). Params `Calendar` gains three
   codes. `NONE` counts every calendar day and ignores the table of closing days even when it holds
   days, so Actual/365 is an explicit choice. `WEEKENDS` counts Monday to Friday with no holiday,

@@ -143,11 +143,13 @@ def setting(code):
 
 
 def fmt_param(value):
-    """A parameter as the workbook shows it: TRUE/FALSE, a number without trailing zeros, or text."""
+    """A parameter as the workbook shows it: TRUE/FALSE, a number without trailing zeros, or text. A number
+    keeps the 15 significant digits a cell holds: six (:g) showed IDR 20315.34 as 20315.3, and a change on
+    the page saved the shortened rate (#887)."""
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
     if isinstance(value, float):
-        return f"{value:g}"
+        return f"{value:.15g}"
     return "" if value is None else str(value)
 
 
@@ -1478,18 +1480,31 @@ class MainWindow(QMainWindow):
         inner.addWidget(download, 0, Qt.AlignTop)
         layout.addWidget(frame)
 
-        rows = [(row["code"], row["description"], fmt_param(row["units_per_reporting_ccy"]))
-                for row in PARAMS["fx_table"]]
-        view, model = table(["Currency", "Description", f"Units per 1 {reporting}"], rows, numeric=(2,))
+        # The pair beside the code (#887): a read-only label made from the reporting currency, as column F
+        # of the FX table on Params; the rate is the market quote of that pair.
+        rows = [(row["code"], preview_support.fx_pair(reporting, row["code"]), row["description"],
+                 fmt_param(row["units_per_reporting_ccy"])) for row in PARAMS["fx_table"]]
+        view, model = table(["Currency", "Pair", "Description", f"Units per 1 {reporting}"], rows, numeric=(3,))
         view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
                              | QAbstractItemView.AnyKeyPressed)
         fit_column(view, 0, [entry["code"] for entry in PARAMS["fx_table"]] + ["WWW"])
+        fit_column(view, 1, ["WWW/WWW"])
         for row, entry in enumerate(PARAMS["fx_table"]):
             if entry["code"] != reporting:
-                model.item(row, 2).setEditable(True)
+                model.item(row, 3).setEditable(True)
+
+        def add_currency():
+            pair = QStandardItem("")
+            pair.setEditable(False)
+            model.appendRow([QStandardItem(""), pair, QStandardItem(""), QStandardItem("")])
+
+        def pair_follows_code(item):
+            if item.column() == 0:
+                model.item(item.row(), 1).setText(preview_support.fx_pair(reporting, item.text()))
+
         buttons = QHBoxLayout()
         add = QPushButton("Add currency")
-        add.clicked.connect(lambda: model.appendRow([QStandardItem(""), QStandardItem(""), QStandardItem("")]))
+        add.clicked.connect(add_currency)
         buttons.addWidget(add)
         buttons.addStretch(1)
         count = QLabel(f"{len(rows)} currencies")
@@ -1499,7 +1514,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(view, 1)
 
         def store_fx(*_args):
-            rows = [[model.item(row, column) for column in range(3)] for row in range(model.rowCount())]
+            rows = [[model.item(row, column) for column in (0, 2, 3)] for row in range(model.rowCount())]
             rates = [{"code": code.text().strip(), "description": description.text(),
                       "units_per_reporting_ccy": units.text().strip()}
                      for code, description, units in rows if code is not None and code.text().strip()]
@@ -1510,6 +1525,7 @@ class MainWindow(QMainWindow):
         # A new currency is saved once it has a code (an item change), not as an empty row.
         source.currentTextChanged.connect(store_fx)
         price_date.dateChanged.connect(store_fx)
+        model.itemChanged.connect(pair_follows_code)
         model.itemChanged.connect(store_fx)
         model.rowsRemoved.connect(store_fx)
         return widget

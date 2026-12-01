@@ -49,7 +49,8 @@ class FxQuoteTests(unittest.TestCase):
         cells = [f"E{row}" for row in range(first, first + 4)]
         rates = {item.attrib["r"]: float(item.findtext(f"{MAIN}v") or "nan")
                  for item in sheet.iter(f"{MAIN}c") if item.attrib["r"] in cells}
-        self.assertEqual([rates.get(cell) for cell in cells], [1.0, 1.1328, 178.29, 0.8536])
+        # The ECB fixings of the reporting date, 2026-09-30, in units per EUR (#887): EUR, AUD, BRL, CAD.
+        self.assertEqual([rates.get(cell) for cell in cells], [1.0, 1.6297, 5.9077, 1.6105])
 
     def test_the_engine_divides_by_the_rate(self) -> None:
         engine = (ROOT / "src" / "core" / "CORE_Engine.bas").read_text(encoding="cp1252")

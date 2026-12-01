@@ -404,8 +404,18 @@ class SettingsFileTests(unittest.TestCase):
         })
         self.assertEqual(len(notes), 12)  # IR has no correlation in the template: that one is ignored too
 
+    def test_the_fx_table_is_the_currency_list_with_a_pair_label(self) -> None:
+        # The default FX table is the euro and the 29 ECB currencies, in the list's order (#887).
+        listed = (ROOT / "docs" / "csv" / "currencies.csv").read_text(encoding="utf-8").splitlines()[1:]
+        self.assertEqual([(row["code"], row["description"]) for row in self.TEMPLATE["fx_table"]],
+                         [tuple(line.split(";")) for line in listed])
+        self.assertTrue(all(float(row["units_per_reporting_ccy"]) > 0 for row in self.TEMPLATE["fx_table"]))
+        self.assertEqual(support.fx_pair("EUR", "usd "), "EUR/USD")
+        self.assertEqual(support.fx_pair("USD", "EUR"), "USD/EUR")
+        self.assertEqual(support.fx_pair("EUR", " "), "")
+
     def test_a_reporting_currency_must_be_in_the_currency_list(self) -> None:
-        # The list of the Lists sheet (#875), not the FX table: TWD is in the table, CZK only in the list.
+        # The list of the Lists sheet (#875), not the saved FX rates: TWD is in the saved rates, not in the list.
         for code in ("XXX", "TWD"):
             settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": code},
                                          "fx": {"rates": [{"code": code, "units_per_reporting_ccy": "1"}]}})

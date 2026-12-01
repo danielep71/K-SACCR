@@ -446,6 +446,13 @@ def calendar_closes(day: str, calendar: str = "TARGET") -> bool:
         return False
 
 
+def fx_pair(reporting: str, code: str) -> str:
+    """The pair label of a row of the FX table (#887): the reporting currency over the row's code, as
+    column F of Params shows it (EUR/USD); blank for a row with no code."""
+    code = code.strip().upper()
+    return f"{reporting}/{code}" if code else ""
+
+
 def merge_closing_days(table: list[dict[str, str]], extra: list[dict[str, Any]]) -> list[dict[str, str]]:
     """The table of closing days with the extra days added (#877): sorted, each date once, a date already
     in the table keeping its own description."""
