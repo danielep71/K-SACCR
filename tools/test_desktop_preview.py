@@ -312,6 +312,37 @@ window.calendar_choice.setCurrentText("TARGET")
 print(saved[-1], copy.isEnabled(), window.calendar_choice.isEnabled())
 """
 
+    FX_PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication, QComboBox, QTableView
+app = QApplication([])
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+window.show_page(gui.SECTIONS.index("FX Rates"))
+page = window.stack.currentWidget()
+view = next(v for v in page.findChildren(QTableView) if v.model().columnCount() == 3)
+model = view.model()
+source = next(c for c in page.findChildren(QComboBox) if c.findText("ECB reference rate") >= 0)
+saved = []
+window.store = lambda section, value: saved.append(value)
+headers = [model.headerData(c, gui.Qt.Horizontal) for c in range(3)]
+source.setCurrentText("ECB reference rate")
+fixing = model.headerData(2, gui.Qt.Horizontal)
+model.item(1, 0).setText("chf")
+print(headers, fixing, model.item(0, 0).text(), model.item(1, 0).text(), saved[-1]["rates"][1]["code"])
+"""
+
+    def test_the_fx_page_shows_the_pair_and_names_the_rate_after_its_source(self) -> None:
+        # Currency Pair, Description and Closing or Fixing (owner, 2026-12-01); a typed code shows as its pair.
+        result = subprocess.run([sys.executable, "-c", self.FX_PROBE, str(PREVIEW)], capture_output=True,
+                                text=True, timeout=120, check=False,
+                                env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-1],
+                         "['Currency Pair', 'Description', 'Closing'] Fixing EUR/EUR EUR/CHF CHF")
+
     def test_bank_holidays_and_the_calendar_save_the_workbooks_code(self) -> None:
         # WEEKENDS shows no rows and copies nothing; NO HOLIDAYS greys the calendar (#884).
         result = subprocess.run([sys.executable, "-c", self.WEEKENDS_PROBE, str(PREVIEW)], capture_output=True,
@@ -404,8 +435,23 @@ class SettingsFileTests(unittest.TestCase):
         })
         self.assertEqual(len(notes), 12)  # IR has no correlation in the template: that one is ignored too
 
+    def test_the_fx_table_is_the_currency_list_with_a_pair_label(self) -> None:
+        # The default FX table is the euro and the 29 ECB currencies, in the list's order (#887).
+        listed = (ROOT / "docs" / "csv" / "currencies.csv").read_text(encoding="utf-8").splitlines()[1:]
+        self.assertEqual([(row["code"], row["description"]) for row in self.TEMPLATE["fx_table"]],
+                         [tuple(line.split(";")) for line in listed])
+        self.assertTrue(all(float(row["units_per_reporting_ccy"]) > 0 for row in self.TEMPLATE["fx_table"]))
+        self.assertEqual(support.fx_pair("EUR", "usd "), "EUR/USD")
+        self.assertEqual(support.fx_pair("USD", "EUR"), "USD/EUR")
+        self.assertEqual(support.fx_pair("EUR", " "), "")
+        # The page shows the pair alone: the code is what follows the slash, or the whole text (owner, 2026-12-01).
+        for typed, code in (("EUR/USD", "USD"), ("eur/usd ", "USD"), ("try", "TRY"), ("", ""), ("EUR/", "")):
+            self.assertEqual(support.fx_code(typed), code, typed)
+        self.assertEqual(support.fx_rate_header("ECB reference rate"), "Fixing")
+        self.assertEqual(support.fx_rate_header("Closing price"), "Closing")
+
     def test_a_reporting_currency_must_be_in_the_currency_list(self) -> None:
-        # The list of the Lists sheet (#875), not the FX table: TWD is in the table, CZK only in the list.
+        # The list of the Lists sheet (#875), not the saved FX rates: TWD is in the saved rates, not in the list.
         for code in ("XXX", "TWD"):
             settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": code},
                                          "fx": {"rates": [{"code": code, "units_per_reporting_ccy": "1"}]}})

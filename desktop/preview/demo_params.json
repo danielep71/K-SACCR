@@ -492,104 +492,149 @@
       "units_per_reporting_ccy": 1
     },
     {
-      "code": "USD",
-      "description": "US dollar",
-      "units_per_reporting_ccy": 1.1328
-    },
-    {
-      "code": "JPY",
-      "description": "Japanese yen",
-      "units_per_reporting_ccy": 178.29
-    },
-    {
-      "code": "GBP",
-      "description": "Pound sterling",
-      "units_per_reporting_ccy": 0.8536
-    },
-    {
-      "code": "CNY",
-      "description": "Chinese yuan renminbi",
-      "units_per_reporting_ccy": 7.5949
-    },
-    {
       "code": "AUD",
       "description": "Australian dollar",
-      "units_per_reporting_ccy": 1.6302
-    },
-    {
-      "code": "CAD",
-      "description": "Canadian dollar",
-      "units_per_reporting_ccy": 1.6117
-    },
-    {
-      "code": "CHF",
-      "description": "Swiss franc",
-      "units_per_reporting_ccy": 0.9465
-    },
-    {
-      "code": "HKD",
-      "description": "Hong Kong dollar",
-      "units_per_reporting_ccy": 8.8884
-    },
-    {
-      "code": "SGD",
-      "description": "Singapore dollar",
-      "units_per_reporting_ccy": 1.4472
-    },
-    {
-      "code": "SEK",
-      "description": "Swedish krona",
-      "units_per_reporting_ccy": 11.3371
-    },
-    {
-      "code": "KRW",
-      "description": "South Korean won",
-      "units_per_reporting_ccy": 1536.82
-    },
-    {
-      "code": "NOK",
-      "description": "Norwegian krone",
-      "units_per_reporting_ccy": 10.8838
-    },
-    {
-      "code": "NZD",
-      "description": "New Zealand dollar",
-      "units_per_reporting_ccy": 2.0099
-    },
-    {
-      "code": "INR",
-      "description": "Indian rupee",
-      "units_per_reporting_ccy": 108.726
-    },
-    {
-      "code": "MXN",
-      "description": "Mexican peso",
-      "units_per_reporting_ccy": 20.4622
-    },
-    {
-      "code": "TWD",
-      "description": "New Taiwan dollar",
-      "units_per_reporting_ccy": 36.0989
-    },
-    {
-      "code": "ZAR",
-      "description": "South African rand",
-      "units_per_reporting_ccy": 18.5972
+      "units_per_reporting_ccy": 1.6297
     },
     {
       "code": "BRL",
       "description": "Brazilian real",
-      "units_per_reporting_ccy": 5.8611
+      "units_per_reporting_ccy": 5.9077
+    },
+    {
+      "code": "CAD",
+      "description": "Canadian dollar",
+      "units_per_reporting_ccy": 1.6105
+    },
+    {
+      "code": "CHF",
+      "description": "Swiss franc",
+      "units_per_reporting_ccy": 0.9478
+    },
+    {
+      "code": "CNY",
+      "description": "Chinese yuan renminbi",
+      "units_per_reporting_ccy": 7.613
+    },
+    {
+      "code": "CZK",
+      "description": "Czech koruna",
+      "units_per_reporting_ccy": 24.44
     },
     {
       "code": "DKK",
       "description": "Danish krone",
-      "units_per_reporting_ccy": 7.4741
+      "units_per_reporting_ccy": 7.4755
+    },
+    {
+      "code": "GBP",
+      "description": "Pound sterling",
+      "units_per_reporting_ccy": 0.85463
+    },
+    {
+      "code": "HKD",
+      "description": "Hong Kong dollar",
+      "units_per_reporting_ccy": 8.9095
+    },
+    {
+      "code": "HUF",
+      "description": "Hungarian forint",
+      "units_per_reporting_ccy": 366.2
+    },
+    {
+      "code": "IDR",
+      "description": "Indonesian rupiah",
+      "units_per_reporting_ccy": 20315.34
+    },
+    {
+      "code": "ILS",
+      "description": "Israeli shekel",
+      "units_per_reporting_ccy": 3.4901
+    },
+    {
+      "code": "INR",
+      "description": "Indian rupee",
+      "units_per_reporting_ccy": 108.8205
+    },
+    {
+      "code": "ISK",
+      "description": "Icelandic krona",
+      "units_per_reporting_ccy": 137
+    },
+    {
+      "code": "JPY",
+      "description": "Japanese yen",
+      "units_per_reporting_ccy": 178.27
+    },
+    {
+      "code": "KRW",
+      "description": "South Korean won",
+      "units_per_reporting_ccy": 1539.06
+    },
+    {
+      "code": "MXN",
+      "description": "Mexican peso",
+      "units_per_reporting_ccy": 20.5816
+    },
+    {
+      "code": "MYR",
+      "description": "Malaysian ringgit",
+      "units_per_reporting_ccy": 4.6306
+    },
+    {
+      "code": "NOK",
+      "description": "Norwegian krone",
+      "units_per_reporting_ccy": 10.9015
+    },
+    {
+      "code": "NZD",
+      "description": "New Zealand dollar",
+      "units_per_reporting_ccy": 2.0115
+    },
+    {
+      "code": "PHP",
+      "description": "Philippine peso",
+      "units_per_reporting_ccy": 71.204
     },
     {
       "code": "PLN",
       "description": "Polish zloty",
-      "units_per_reporting_ccy": 4.3586
+      "units_per_reporting_ccy": 4.369
+    },
+    {
+      "code": "RON",
+      "description": "Romanian leu",
+      "units_per_reporting_ccy": 5.2788
+    },
+    {
+      "code": "SEK",
+      "description": "Swedish krona",
+      "units_per_reporting_ccy": 11.331
+    },
+    {
+      "code": "SGD",
+      "description": "Singapore dollar",
+      "units_per_reporting_ccy": 1.4503
+    },
+    {
+      "code": "THB",
+      "description": "Thai baht",
+      "units_per_reporting_ccy": 38.113
+    },
+    {
+      "code": "TRY",
+      "description": "Turkish lira",
+      "units_per_reporting_ccy": 55.6596
+    },
+    {
+      "code": "USD",
+      "description": "US dollar",
+      "units_per_reporting_ccy": 1.1355
+    },
+    {
+      "code": "ZAR",
+      "description": "South African rand",
+      "units_per_reporting_ccy": 18.6123
     }
   ],
   "holidays": [],

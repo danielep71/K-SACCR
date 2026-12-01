@@ -23,7 +23,7 @@ price is changed, and synthetic trades fill what the portfolio lacked.
 | [`K-SACCR_BankNettingSets_example.csv`](K-SACCR_BankNettingSets_example.csv) | `BankNettingSets` (v1) | 722 | The bank's EAD, RC, PFE, add-ons and multiplier per netting set |
 | [`K-SACCR_BankTrades_example.csv`](K-SACCR_BankTrades_example.csv) | `BankTrades` (v1) | 4,799 | The bank's trade-level figures for about a quarter of the netting sets |
 | [`K-SACCR_Bank_errors_key.csv`](K-SACCR_Bank_errors_key.csv) | — | 74 | The key of the errors put in the bank's files: where each is and what the bank did |
-| [`K-SACCR_FX_rates_example.csv`](K-SACCR_FX_rates_example.csv) | Params, FX table (by hand) | 21 | The FX table the figures assume: units of each currency per EUR, as the template holds them |
+| [`K-SACCR_FX_rates_example.csv`](K-SACCR_FX_rates_example.csv) | Params, FX table (by hand) | 21 | The FX table the figures assume: units of each currency per EUR, the template's until #887 changed it to the ECB currencies; copy it onto Params before a run of the example |
 
 All files follow the [CSV contract](../../docs/csv/CSV_CONTRACT.md): UTF-8,
 `;` as delimiter, a point as decimal separator, dates as `yyyy-mm-dd`. The FX

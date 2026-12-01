@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 BASES = ["366", "365", "364", "360", "252", "250"]
-FX_ROWS = 21  # the reporting currency and twenty others
+FX_ROWS = 30  # the euro and the 29 currencies of the ECB reference rates (#887)
 FX_SPARE = 200  # rows of the FX table, its currencies and the rows below them for added currencies
 HOLIDAY_ROWS = 100
 
@@ -99,12 +99,18 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertEqual(self.text(f"C{self.row('SF_Table') - 1}"),
                          "Supervisory parameters (CRE52.72 / CRR Art. 279a, 280a-280f)")
 
-    def test_the_fx_table_has_no_pair_or_price_column_and_the_engine_does_not_read_prices(self) -> None:
+    def test_the_fx_table_has_only_a_pair_label_and_the_engine_does_not_read_prices(self) -> None:
         # Download prices builds the pair in code and keeps its price formulas in a hidden scratch column.
+        # Column F is the pair label of #887, a formula of the reporting currency and the code that nothing
+        # reads; column G stays empty, and no price is kept in the sheet.
         header = self.row("FX_Table")
         for row in (header, header + 1, header + 2, header + FX_ROWS, header + FX_ROWS + 1, header + FX_SPARE):
-            for column in "FG":
-                self.assertIsNone(self.sheet.find(f'.//{MAIN}c[@r="{column}{row}"]'), (column, row))
+            self.assertIsNone(self.sheet.find(f'.//{MAIN}c[@r="G{row}"]'), ("G", row))
+        for row in (header + 1, header + FX_ROWS, header + FX_SPARE):
+            cell = self.sheet.find(f'.//{MAIN}c[@r="F{row}"]')
+            self.assertIsNotNone(cell, row)
+            assert cell is not None
+            self.assertEqual(cell.findtext(MAIN + "f"), f'IF($C{row}="","",ReportingCcy&"/"&$C{row})')
         self.assertNotIn(f"$C${header + 1}&amp;", self.xml)
         engine = (ROOT / "src" / "core" / "CORE_Engine.bas").read_text(encoding="cp1252")
         self.assertNotIn("Refinitiv", engine)
@@ -138,12 +144,16 @@ class ParamsLayoutTests(unittest.TestCase):
         for removed in ("CopyClosingPrices", "ScanClosingPrices", "FX_COL_PRICE_PAIR"):
             self.assertNotIn(removed, main)
 
-    def test_the_fx_table_is_filled_with_twenty_currencies_against_the_euro(self) -> None:
+    def test_the_fx_table_is_filled_with_the_ecb_currencies_against_the_euro(self) -> None:
         first = self.row("FX_Table") + 1
         rows = range(first, first + FX_ROWS)
         codes = [self.text(f"C{row}") for row in rows]
         self.assertEqual(codes[0], "EUR")
         self.assertEqual(len(set(codes)), FX_ROWS)
+        # The euro first, then the ECB currencies in order of their code, as the currency list (#875, #887).
+        listed = (ROOT / "docs" / "csv" / "currencies.csv").read_text(encoding="utf-8").splitlines()[1:]
+        self.assertEqual(codes, [line.split(";")[0] for line in listed])
+        self.assertEqual([self.text(f"D{row}") for row in rows], [line.split(";")[1] for line in listed])
         self.assertTrue(all(re.fullmatch(r"[A-Z]{3}", code) for code in codes), codes)
         for row in rows:
             self.assertTrue(self.text(f"D{row}"), row)
@@ -304,15 +314,19 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertEqual(sorted(set(re.findall(r"Params!\$C\$\d+:\$C\$\d+", trades))),
                          [f"Params!$C${currencies}:$C${currencies + FX_ROWS - 1}"])
 
-    def test_the_fx_table_holds_the_euro_and_twenty_currencies(self) -> None:
-        # the reporting currency and 20 others, validated and checked for a repeated code
+    def test_the_fx_table_holds_the_euro_and_the_ecb_currencies(self) -> None:
+        # the reporting currency and the 29 ECB currencies, validated and checked for a repeated code
         first = self.row("FX_Table") + 1
         last = first + FX_ROWS - 1
         self.assertRegex(self.xml, rf'sqref="C{first}:C{last}"[^>]*><formula1>AND\(ISTEXT\(C{first}\),LEN\(C{first}\)=3,'
                                    rf'COUNTIF\(\$C\${first}:\$C\${last},C{first}\)=1\)')
         self.assertRegex(self.xml, rf'<dataValidation [^>]*sqref="E{first}:E{last}"')
         self.assertRegex(self.xml, rf'<conditionalFormatting sqref="C{first}:C{last}">')
-        self.assertNotIn('ReportingCcy&amp;"/"&amp;C', self.xml)  # no pair formula: the macro builds the pair
+        # The pair beside each row is a label only (#887): column F, locked, made from the reporting currency.
+        # Download prices still builds its pair itself (ClosingPair), not from the sheet.
+        for row in (first, last, first + FX_SPARE - 1):
+            self.assertIn(f'<f>IF($C{row}="","",ReportingCcy&amp;"/"&amp;$C{row})</f>', self.xml)
+        self.assertEqual(self.text(f"F{first - 1}"), "Pair")
 
 
 if __name__ == "__main__":
