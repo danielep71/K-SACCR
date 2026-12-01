@@ -453,6 +453,18 @@ def fx_pair(reporting: str, code: str) -> str:
     return f"{reporting}/{code}" if code else ""
 
 
+def fx_code(pair: str) -> str:
+    """The currency code of a pair typed on the FX Rates page (#887): the part after the slash (EUR/USD gives
+    USD), or the whole text when there is none, in upper case; blank for a blank pair."""
+    return pair.rsplit("/", 1)[-1].strip().upper()
+
+
+def fx_rate_header(source: str) -> str:
+    """The name of the rate column of the FX Rates page (#887, owner 2026-12-01): Fixing for the ECB reference
+    rates, Closing for closing prices."""
+    return "Fixing" if source == "ECB reference rate" else "Closing"
+
+
 def merge_closing_days(table: list[dict[str, str]], extra: list[dict[str, Any]]) -> list[dict[str, str]]:
     """The table of closing days with the extra days added (#877): sorted, each date once, a date already
     in the table keeping its own description."""

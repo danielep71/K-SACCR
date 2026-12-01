@@ -1480,27 +1480,42 @@ class MainWindow(QMainWindow):
         inner.addWidget(download, 0, Qt.AlignTop)
         layout.addWidget(frame)
 
-        # The pair beside the code (#887): a read-only label made from the reporting currency, as column F
-        # of the FX table on Params; the rate is the market quote of that pair.
-        rows = [(row["code"], preview_support.fx_pair(reporting, row["code"]), row["description"],
+        # Each row is its currency pair (#887, owner 2026-12-01): the reporting currency over the code, as
+        # column F of Params shows it, and the rate is the market quote of that pair. Typing EUR/XYZ or XYZ
+        # gives the code XYZ; the rate column is named after the source of the rates.
+        rows = [(preview_support.fx_pair(reporting, row["code"]), row["description"],
                  fmt_param(row["units_per_reporting_ccy"])) for row in PARAMS["fx_table"]]
-        view, model = table(["Currency", "Pair", "Description", f"Units per 1 {reporting}"], rows, numeric=(3,))
+        view, model = table(["Currency Pair", "Description", preview_support.fx_rate_header(source.currentText())],
+                            rows, numeric=(2,))
         view.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
                              | QAbstractItemView.AnyKeyPressed)
-        fit_column(view, 0, [entry["code"] for entry in PARAMS["fx_table"]] + ["WWW"])
-        fit_column(view, 1, ["WWW/WWW"])
+        fit_column(view, 0, ["Currency Pair", "WWW/WWW"])
+        header = view.horizontalHeader()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(1, QHeaderView.Stretch)
+        header.setSectionResizeMode(2, QHeaderView.Fixed)
+        view.setColumnWidth(2, QFontMetrics(ui_font()).horizontalAdvance("Units per 1 WWW") + 40)
+        model.horizontalHeaderItem(2).setToolTip(f"Units of the currency per 1 {reporting}")
         for row, entry in enumerate(PARAMS["fx_table"]):
+            model.item(row, 0).setEditable(entry["code"] != reporting)
             if entry["code"] != reporting:
-                model.item(row, 3).setEditable(True)
+                model.item(row, 2).setEditable(True)
 
         def add_currency():
-            pair = QStandardItem("")
-            pair.setEditable(False)
-            model.appendRow([QStandardItem(""), pair, QStandardItem(""), QStandardItem("")])
+            items = [QStandardItem(""), QStandardItem(""), QStandardItem("")]
+            for item in items:
+                item.setEditable(True)
+            model.appendRow(items)
 
         def pair_follows_code(item):
+            # The pair is shown in full whatever was typed: XYZ becomes EUR/XYZ.
             if item.column() == 0:
-                model.item(item.row(), 1).setText(preview_support.fx_pair(reporting, item.text()))
+                shown = preview_support.fx_pair(reporting, preview_support.fx_code(item.text()))
+                if item.text() != shown:
+                    item.setText(shown)
+
+        def rate_header(text):
+            model.horizontalHeaderItem(2).setText(preview_support.fx_rate_header(text))
 
         buttons = QHBoxLayout()
         add = QPushButton("Add currency")
@@ -1514,15 +1529,16 @@ class MainWindow(QMainWindow):
         layout.addWidget(view, 1)
 
         def store_fx(*_args):
-            rows = [[model.item(row, column) for column in (0, 2, 3)] for row in range(model.rowCount())]
-            rates = [{"code": code.text().strip(), "description": description.text(),
+            rows = [[model.item(row, column) for column in range(3)] for row in range(model.rowCount())]
+            rates = [{"code": preview_support.fx_code(pair.text()), "description": description.text(),
                       "units_per_reporting_ccy": units.text().strip()}
-                     for code, description, units in rows if code is not None and code.text().strip()]
+                     for pair, description, units in rows if pair is not None and preview_support.fx_code(pair.text())]
             count.setText(f"{model.rowCount()} currencies")
             self.store("fx", {"source": source.currentText(),
                               "price_date": price_date.date().toString("yyyy-MM-dd"), "rates": rates})
 
         # A new currency is saved once it has a code (an item change), not as an empty row.
+        source.currentTextChanged.connect(rate_header)
         source.currentTextChanged.connect(store_fx)
         price_date.dateChanged.connect(store_fx)
         model.itemChanged.connect(pair_follows_code)

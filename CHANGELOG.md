@@ -132,7 +132,8 @@ Use only the categories needed by a release.
   currencies that are new to the table are CZK, HUF, IDR, ILS, ISK, MYR, PHP, RON, THB and TRY.
   TWD is removed: the ECB does not publish it, so Download ECB rates could not fill it. A locked
   column F shows the pair of each row, `ReportingCcy/code` (`EUR/USD`), as a label only: the engine
-  and Download prices do not read it. The desktop preview shows the same table with a Pair column,
+  and Download prices do not read it. The desktop preview shows each row as its Currency Pair, with
+  a wider description and the rate column named Closing or Fixing after the source of the rates,
   and a rate now keeps its 15 significant digits on the page; six digits had saved IDR 20315.34 as
   20315.3 after an edit. The pseudo-real example keeps the rates its figures were built on. The
   prompt of the closing days now names the three calendars that read the table (#884).
