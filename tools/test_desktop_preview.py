@@ -172,12 +172,30 @@ class CalendarTests(unittest.TestCase):
                           "2027-05-01"])
         self.assertEqual(merged[1]["description"], "Our Christmas")
 
-    def test_bank_holidays_show_neutral_names_for_the_workbooks_codes(self) -> None:
+    def test_bank_holidays_and_the_calendar_make_each_code_of_the_workbook(self) -> None:
+        # Four neutral choices and two named calendars give the six codes of Params Calendar (#884).
         params = json.loads((ROOT / support.PARAMS_FILE).read_text(encoding="utf-8"))
         calendar = next(item for item in params["run_settings"] if item["code"] == "Calendar")
-        self.assertEqual(set(support.BANK_HOLIDAYS), set(calendar["choices"]))
-        self.assertEqual(support.BANK_HOLIDAYS["TARGET+TABLE"], "CALENDAR+TABLE")
-        self.assertNotIn("TARGET", "".join(support.BANK_HOLIDAYS.values()))
+        made = {support.calendar_code(chosen, name) for chosen in support.BANK_HOLIDAYS for name in support.CALENDARS}
+        self.assertEqual(made, set(calendar["choices"]))
+        self.assertEqual(made, {"NONE", "TABLE", "TARGET", "TARGET+TABLE", "WEEKENDS", "WEEKENDS+TABLE"})
+        for code in made:
+            self.assertEqual(support.calendar_code(*support.split_calendar_code(code)), code)
+        self.assertEqual(support.split_calendar_code("WEEKENDS+TABLE"), ("CALENDAR+TABLE", "WEEKENDS"))
+        self.assertEqual(support.split_calendar_code("NONE"), ("NO HOLIDAYS", "TARGET"))
+        self.assertNotIn("TARGET", "".join(support.BANK_HOLIDAYS))
+        for bad in ("NATIONAL", "WEEKENDS+X", "TARGET+"):
+            with self.subTest(code=bad), self.assertRaises(ValueError):
+                support.split_calendar_code(bad)
+
+    def test_weekends_closes_saturday_and_sunday_and_lists_no_holiday(self) -> None:
+        self.assertEqual(support.calendar_days("2026-09-30", support.WEEKENDS), [])
+        self.assertTrue(support.calendar_closes("2026-10-03", support.WEEKENDS))
+        self.assertFalse(support.calendar_closes("2026-12-25", support.WEEKENDS))
+        self.assertEqual(support.weekend_days("2026-09-30", years=1), 104)  # 2026-09-30 to 2027-09-30
+        first, last = support.calendar_span("2026-09-30")
+        self.assertEqual(support.weekend_days("2026-09-30"),
+                         sum(1 for n in range((last - first).days + 1) if (first.toordinal() + n) % 7 in (0, 6)))
 
 
 class ClosingDaysCsvTests(unittest.TestCase):
@@ -256,7 +274,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 app = QApplication([])
 QMessageBox.question = staticmethod(lambda *args, **kwargs: QMessageBox.Yes)
 window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
-window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("TARGET+TABLE"))
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("CALENDAR+TABLE"))
 saved = []
 window.store = lambda section, value: saved.append(len(value))
 next(button for button in window.findChildren(QPushButton) if button.text() == "Copy to table").click()
@@ -274,6 +292,34 @@ print(window.closing_model.rowCount(), window.closing_view.verticalHeader().coun
         self.assertEqual(int(shown), int(rows))
         self.assertGreaterEqual(int(rows), int(calendar))
         self.assertEqual(saved, f"[{rows}]")
+
+    WEEKENDS_PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication, QPushButton
+app = QApplication([])
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+copy = next(button for button in window.findChildren(QPushButton) if button.text() == "Copy to table")
+saved = []
+window.store_item = lambda section, key, value: saved.append(value)
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("CALENDAR+TABLE"))
+window.calendar_choice.setCurrentText("WEEKENDS")
+print(saved[-1], copy.isEnabled(), window.calendar_view.isHidden())
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("NO HOLIDAYS"))
+window.calendar_choice.setCurrentText("TARGET")
+print(saved[-1], copy.isEnabled(), window.calendar_choice.isEnabled())
+"""
+
+    def test_bank_holidays_and_the_calendar_save_the_workbooks_code(self) -> None:
+        # WEEKENDS shows no rows and copies nothing; NO HOLIDAYS greys the calendar (#884).
+        result = subprocess.run([sys.executable, "-c", self.WEEKENDS_PROBE, str(PREVIEW)], capture_output=True,
+                                text=True, timeout=120, check=False,
+                                env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-2:],
+                         ["WEEKENDS+TABLE False True", "NONE False False"])
 
 
 class SettingsFileTests(unittest.TestCase):

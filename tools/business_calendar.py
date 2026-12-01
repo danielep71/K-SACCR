@@ -10,9 +10,12 @@ YearConvention, Calendar). It holds three things:
 - the count of business days between two dates: the first date is excluded, the last is
   included, and an interval that runs backwards counts negative;
 - the day count that turns a pair of dates into years: the ACTUAL days between them, counted
-  on the workbook's calendar (``TARGET``, ``TARGET+TABLE`` or ``TABLE``), over the days of the
-  conventional year (366, 365, 364, 360, 252 or 250). ``TABLE`` counts every day
-  except those of the table, so calendar days while the table is empty.
+  on the workbook's calendar, over the days of the conventional year (366, 365, 364, 360, 252
+  or 250). ``NONE`` counts every day; ``TABLE`` every day except those of the table, so
+  calendar days while the table is empty; ``TARGET`` and ``TARGET+TABLE`` the business days of
+  the TARGET rule, without or with the table's days; ``WEEKENDS`` and ``WEEKENDS+TABLE`` the
+  weekdays, without or with the table's days (#884). ``NONE``, ``TARGET`` and ``WEEKENDS``
+  ignore the table.
 
 A :class:`Calendar` is either the TARGET rule, optionally with extra closing days, or a table
 of closing days alone. Weekends are never counted twice, so a table may list a holiday that
@@ -37,7 +40,14 @@ YEAR_BASES = (366.0, 365.0, 364.0, 360.0, 252.0, 250.0)
 CALENDAR_TARGET = "TARGET"
 CALENDAR_BOTH = "TARGET+TABLE"
 CALENDAR_TABLE = "TABLE"
-CALENDARS = (CALENDAR_TARGET, CALENDAR_BOTH, CALENDAR_TABLE)
+# No closing day, and the weekend alone, with or without the table (#884).
+CALENDAR_NONE = "NONE"
+CALENDAR_WEEKENDS = "WEEKENDS"
+CALENDAR_WEEKENDS_TABLE = "WEEKENDS+TABLE"
+CALENDARS = (CALENDAR_NONE, CALENDAR_TABLE, CALENDAR_TARGET, CALENDAR_BOTH, CALENDAR_WEEKENDS,
+             CALENDAR_WEEKENDS_TABLE)
+# The calendars that read the table of closing days; the others ignore it, whatever it holds.
+CALENDARS_WITH_TABLE = frozenset({CALENDAR_TABLE, CALENDAR_BOTH, CALENDAR_WEEKENDS_TABLE})
 
 # The first year of the TARGET calendar.
 FIRST_YEAR = 1999
@@ -134,17 +144,21 @@ def counted_days(start: dt.date, end: dt.date, calendar: str = CALENDAR_TABLE,
                  table: Iterable[dt.date] = ()) -> int:
     """The ACTUAL days in (start, end] that the workbook's calendar counts; negative when reversed.
 
-    ``TARGET`` and ``TARGET+TABLE`` count business days (the weekend and the closing days are not
-    counted). ``TABLE`` counts every day except those of the table, each once, weekends included.
+    ``TARGET``, ``TARGET+TABLE``, ``WEEKENDS`` and ``WEEKENDS+TABLE`` count business days (the
+    weekend and the closing days are not counted). ``TABLE`` counts every day except those of the
+    table, each once, weekends included. ``NONE`` counts every day. A calendar that does not read
+    the table (``CALENDARS_WITH_TABLE``) ignores it.
     """
     if calendar not in CALENDARS:
         raise CalendarError(f"unknown calendar {calendar!r}: use one of {CALENDARS}")
     if end < start:
         return -counted_days(end, start, calendar, table)
-    if calendar == CALENDAR_TARGET:
-        return Calendar.target().business_days(start, end)
-    if calendar == CALENDAR_BOTH:
+    if calendar not in CALENDARS_WITH_TABLE:
+        table = ()
+    if calendar in (CALENDAR_TARGET, CALENDAR_BOTH):
         return Calendar.target(table).business_days(start, end)
+    if calendar in (CALENDAR_WEEKENDS, CALENDAR_WEEKENDS_TABLE):
+        return Calendar.from_table(table).business_days(start, end)
     return (end - start).days - sum(1 for day in set(table) if start < day <= end)
 
 

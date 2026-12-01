@@ -222,6 +222,39 @@ class ConventionTests(unittest.TestCase):
         self.assertEqual(bc.years_between(start, end, 252.0, bc.CALENDAR_TARGET),
                          Calendar.target().business_days(start, end) / 252)
 
+    def test_none_counts_every_day_and_ignores_the_table(self) -> None:
+        # NONE, no holidays (#884): every calendar day, whatever the table holds.
+        start, end = dt.date(2026, 6, 30), dt.date(2028, 5, 15)
+        table = [dt.date(2026, 8, 17), dt.date(2027, 7, 3)]
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_NONE, table), (end - start).days)
+        self.assertEqual(bc.counted_days(end, start, bc.CALENDAR_NONE, table), -(end - start).days)
+        self.assertEqual(bc.years_between(start, end, 365.0, bc.CALENDAR_NONE, table), (end - start).days / 365)
+
+    def test_the_weekend_calendars_count_weekdays_less_the_table(self) -> None:
+        # WEEKENDS closes on Saturday and Sunday only; WEEKENDS+TABLE on the table's weekdays too (#884).
+        start, end = dt.date(2026, 9, 30), dt.date(2026, 10, 31)  # 22 weekdays in October 2026
+        saturday, monday = dt.date(2026, 10, 3), dt.date(2026, 10, 5)
+        table = [monday, saturday, monday]
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS), 22)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS, table), 22)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS_TABLE, table), 21)
+        self.assertEqual(bc.counted_days(end, start, bc.CALENDAR_WEEKENDS_TABLE, table), -21)
+        # Christmas 2026 is a Friday: TARGET closes it, WEEKENDS does not.
+        start, end = dt.date(2026, 12, 24), dt.date(2026, 12, 28)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS), 2)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_TARGET), 1)
+
+    def test_weekends_has_no_first_year(self) -> None:
+        start, end = dt.date(1990, 1, 1), dt.date(1990, 1, 8)
+        self.assertEqual(bc.counted_days(start, end, bc.CALENDAR_WEEKENDS), 5)
+        with self.assertRaises(CalendarError):
+            bc.counted_days(start, end, bc.CALENDAR_TARGET)
+
+    def test_the_calendars_that_read_the_table(self) -> None:
+        self.assertEqual(bc.CALENDARS_WITH_TABLE, {"TABLE", "TARGET+TABLE", "WEEKENDS+TABLE"})
+        self.assertEqual(len(bc.CALENDARS), 6)
+        self.assertTrue(bc.CALENDARS_WITH_TABLE <= set(bc.CALENDARS))
+
     def test_a_business_day_year_is_longer_than_a_calendar_year_on_long_maturities(self) -> None:
         start = dt.date(2026, 6, 30)
         end = dt.date(2036, 6, 30)

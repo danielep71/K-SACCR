@@ -126,6 +126,17 @@ Use only the categories needed by a release.
   for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
   grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Day count: the calendars `NONE` and `WEEKENDS`** (#884). Params `Calendar` gains three
+  codes. `NONE` counts every calendar day and ignores the table of closing days even when it holds
+  days, so Actual/365 is an explicit choice. `WEEKENDS` counts Monday to Friday with no holiday,
+  and `WEEKENDS+TABLE` closes the table's days too, so the table holds only the bank's own
+  holidays. The existing codes `TABLE`, `TARGET` and `TARGET+TABLE` keep their meaning, and
+  `WEEKENDS` has no first year (the 1999 limit is TARGET's). The evidence's `holiday_table` is
+  `unused` for every calendar that does not read the table. The Python reference
+  (`tools/business_calendar.py`) and the cross-check follow. On the desktop preview, Bank holidays
+  gains **NO HOLIDAYS** and the Calendar panel offers **TARGET** and **WEEKENDS**. Together they
+  make the saved code. WEEKENDS shows the number of weekend days instead of rows, and a panel that
+  does not count says so.
 - **Desktop preview: the table of closing days refreshes after Copy to table, and reads and writes
   CSV files** (#882). After **Copy to table** the table showed its old rows until the page was
   rebuilt; it now shows the copied days at once, and saves them once. **Export CSV** writes the

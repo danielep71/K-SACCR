@@ -41,11 +41,19 @@ FX_SOURCES = ("Closing price", "ECB reference rate")
 THEMES = ("Light", "Dark", "Follow Windows")
 AMOUNT_UNITS = ("Units", "Thousands", "Millions")
 OVERRIDABLE_FACTORS = ("factor", "correlation", "option_volatility")
-# The Bank holidays choices of Run Settings (#877): neutral names on the page, the workbook's codes of
-# Params Calendar (#721) in the saved settings. The named calendar is chosen beside the table of
-# closing days; TARGET is the only one for now.
-BANK_HOLIDAYS = {"TARGET": "CALENDAR", "TARGET+TABLE": "CALENDAR+TABLE", "TABLE": "TABLE"}
-CALENDARS = ("TARGET",)
+# The Bank holidays choices of Run Settings (#877, #884): which closing days count, under neutral names.
+# With the named calendar chosen beside the table of closing days they make the workbook's code of Params
+# Calendar (#721), which the saved settings hold: NONE, TABLE, TARGET, TARGET+TABLE, WEEKENDS or
+# WEEKENDS+TABLE (calendar_code, split_calendar_code).
+NO_HOLIDAYS = "NO HOLIDAYS"
+BANK_HOLIDAYS = (NO_HOLIDAYS, "TABLE", "CALENDAR", "CALENDAR+TABLE")
+# The Bank holidays choices that read the table of closing days, and those that read the named calendar.
+READS_TABLE = frozenset({"TABLE", "CALENDAR+TABLE"})
+READS_CALENDAR = frozenset({"CALENDAR", "CALENDAR+TABLE"})
+# The named calendars: TARGET, the EUR payment system's, and WEEKENDS, which closes on Saturday and Sunday
+# only (#884).
+WEEKENDS = "WEEKENDS"
+CALENDARS = ("TARGET", WEEKENDS)
 CALENDAR_YEARS = 50
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 # The Python reference of the workbook's TARGET rule (#721), which the preview reads, not repeats.
@@ -361,15 +369,56 @@ def _target_names(module: ModuleType, year: int) -> dict[date, str]:
             date(year, 12, 31): "New Year's Eve"}
 
 
+def calendar_code(bank_holidays: str, calendar: str) -> str:
+    """The workbook's code of Params Calendar for a Bank holidays choice and a named calendar (#884):
+    NO HOLIDAYS is NONE and TABLE is TABLE, whatever the calendar; CALENDAR is the calendar's name and
+    CALENDAR+TABLE its name with +TABLE."""
+    if bank_holidays not in BANK_HOLIDAYS or calendar not in CALENDARS:
+        raise ValueError(f"unknown bank holidays {bank_holidays!r} or calendar {calendar!r}")
+    if bank_holidays == NO_HOLIDAYS:
+        return "NONE"
+    if bank_holidays == "TABLE":
+        return "TABLE"
+    return calendar + ("+TABLE" if bank_holidays == "CALENDAR+TABLE" else "")
+
+
+def split_calendar_code(code: str) -> tuple[str, str]:
+    """The Bank holidays choice and the named calendar of a code of Params Calendar (#884); TARGET is the
+    calendar of a code that names none (NONE, TABLE)."""
+    if code == "NONE":
+        return NO_HOLIDAYS, CALENDARS[0]
+    if code == "TABLE":
+        return "TABLE", CALENDARS[0]
+    calendar, plus, table = code.partition("+")
+    if calendar not in CALENDARS or (plus and table != "TABLE"):
+        raise ValueError(f"unknown calendar code {code!r}")
+    return ("CALENDAR+TABLE" if plus else "CALENDAR"), calendar
+
+
+def calendar_span(start: str, years: int = CALENDAR_YEARS) -> tuple[date, date]:
+    """The first and last day of the Calendar panel: the reporting date and the same day years later."""
+    first = date.fromisoformat(start)
+    return first, first.replace(year=first.year + years, day=min(first.day, 28) if first.month == 2 else first.day)
+
+
+def weekend_days(start: str, years: int = CALENDAR_YEARS) -> int:
+    """The Saturdays and Sundays from the reporting date to the same day years later (#884)."""
+    first, last = calendar_span(start, years)
+    module = business_calendar()
+    return (last - first).days + 1 - (module.weekdays_through(last) - module.weekdays_through(first - timedelta(1)))
+
+
 def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YEARS) -> list[dict[str, Any]]:
     """The closing days of a named calendar from the reporting date start (yyyy-mm-dd) to the same day
     years later (#877): date, name, weekday and whether it falls on a weekend, by the rule of
-    tools/business_calendar.py. Years before the calendar opened give no day."""
+    tools/business_calendar.py. Years before the calendar opened give no day. WEEKENDS has no holiday to
+    list: its days are every Saturday and Sunday (weekend_days, #884)."""
     if calendar not in CALENDARS:
         raise ValueError(f"unknown calendar {calendar!r}")
+    if calendar == WEEKENDS:
+        return []
     module = business_calendar()
-    first = date.fromisoformat(start)
-    last = first.replace(year=first.year + years, day=min(first.day, 28) if first.month == 2 else first.day)
+    first, last = calendar_span(start, years)
     days: list[dict[str, Any]] = []
     for year in range(first.year, last.year + 1):
         try:
@@ -385,10 +434,13 @@ def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YE
 
 
 def calendar_closes(day: str, calendar: str = "TARGET") -> bool:
-    """Whether the named calendar closes a day (yyyy-mm-dd); False for a date it does not cover."""
+    """Whether the named calendar closes a day (yyyy-mm-dd); False for a date it does not cover. WEEKENDS
+    closes every Saturday and Sunday (#884)."""
     module = business_calendar()
     try:
         moment = date.fromisoformat(day)
+        if calendar == WEEKENDS:
+            return moment.weekday() >= 5
         return moment in module.target_holidays(moment.year)
     except (ValueError, module.CalendarError):
         return False

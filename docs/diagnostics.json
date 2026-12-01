@@ -103,7 +103,7 @@
     },
     "PRM-CALENDAR": {
       "constant": "DIAG_PRM_CALENDAR",
-      "description": "Calendar must be TARGET, TARGET+TABLE or TABLE, or the TARGET calendar starts on 1 January 1999 and the reporting date is earlier.",
+      "description": "Calendar must be NONE, TABLE, TARGET, TARGET+TABLE, WEEKENDS or WEEKENDS+TABLE, or the TARGET calendar starts on 1 January 1999 and the reporting date is earlier.",
       "status": "active"
     },
     "PRM-HOLIDAY": {

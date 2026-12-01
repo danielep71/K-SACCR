@@ -60,8 +60,8 @@ run in `tool-tests`.
 `business_calendar.py` is the Python reference of the business-day count (#721):
 the EUR TARGET closing days by rule, a table of extra closing days, the count of
 business days between two dates and the day count of the workbook: the ACTUAL
-days counted on the calendar `TARGET`, `TARGET+TABLE` or `TABLE` over the days of
-the conventional year. It is not a gate; its tests, `test_business_calendar.py`,
+days counted on the calendar (`NONE`, `TABLE`, `TARGET`, `TARGET+TABLE`, `WEEKENDS`
+or `WEEKENDS+TABLE`, #884) over the days of the conventional year. It is not a gate; its tests, `test_business_calendar.py`,
 run in `tool-tests`.
 
 `Certify-SACCR.ps1` (or `Certify-SACCR.cmd`, double-clicked) runs the Excel

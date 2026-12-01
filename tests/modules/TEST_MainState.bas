@@ -1703,10 +1703,12 @@ Private Sub CaseYearConvention()
 '   TABLE, empty, the maturity of the first trade is its calendar days over
 '   365; with a year of 250 days and the calendar TARGET it is the business
 '   days after the reporting date, as SACCR_BusinessDays counts them, over
-'   250; the day count does not change the class of the run.
+'   250; with WEEKENDS it is the weekdays alone over 250, more than on
+'   TARGET; with NONE and 365 it is the calendar days again (#884); the day
+'   count does not change the class of the run.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-01
 '==============================================================================
 '
 
@@ -1722,6 +1724,7 @@ Private Sub CaseYearConvention()
     Dim CalendarM   As Double    'M in calendar days over 365
     Dim BusinessM   As Double    'M in business days over 250
     Dim BusinessDays As Variant  'The count of the function
+    Dim WeekdayM    As Double    'M in weekdays over 250 (#884)
 
         On Error GoTo Unexpected
         TEST_Kit.BeginCase "params.day-count"
@@ -1761,6 +1764,24 @@ Private Sub CaseYearConvention()
         TEST_Kit.Check Abs(BusinessM - CDbl(BusinessDays) / 250#) < 0.000000000001, _
                        "M on 250 days and TARGET is not the business days over 250: " & CStr(BusinessM)
         TEST_Kit.Check Abs(BusinessM - CalendarM) > 0.000000001, "M is the same on both conventions: " & CStr(BusinessM)
+
+        NamedCell(PRM_CALENDAR).Value = "WEEKENDS"
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check InStr(1, Result, "calendar=WEEKENDS", vbBinaryCompare) > 0, "the run does not record WEEKENDS: " & Result
+        WeekdayM = CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2)
+        BusinessDays = SACCR_BusinessDays(AsOf, Maturity, , False)
+        TEST_Kit.Check Not IsError(BusinessDays), "SACCR_BusinessDays without TARGET: " & CStr(BusinessDays)
+        TEST_Kit.Check Abs(WeekdayM - CDbl(BusinessDays) / 250#) < 0.000000000001, _
+                       "M on 250 days and WEEKENDS is not the weekdays over 250: " & CStr(WeekdayM)
+        TEST_Kit.Check WeekdayM > BusinessM, "M on WEEKENDS is not above M on TARGET: " & CStr(WeekdayM)
+
+        NamedCell(PRM_DAYCOUNT).Value = 365
+        NamedCell(PRM_CALENDAR).Value = "NONE"
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check InStr(1, Result, "holiday_table=unused", vbBinaryCompare) > 0, "NONE reads the table: " & Result
+        TEST_Kit.Check Abs(CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2) - CalendarM) < 0.000000000001, _
+                       "M on 365 days and NONE is not the calendar days over 365: " & _
+                       CStr(TableCell(TradeSheet, FirstRow, TC_M).Value2)
         PutParamsBack
         Exit Sub
 
