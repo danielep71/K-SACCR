@@ -38,6 +38,7 @@ try:
     from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut, QStandardItem,
                                QStandardItemModel)
     from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout, QCalendarWidget, QComboBox, QDateEdit,
+                                   QFileDialog,
                                    QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
                                    QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
                                    QScrollArea, QSizePolicy, QStackedWidget,
@@ -1065,10 +1066,19 @@ class MainWindow(QMainWindow):
         remove_all = QPushButton("Remove all")
         reset = QPushButton("Reset to template")
         reset.setToolTip("Replace the closing days with those of the workbook template.")
+        import_csv = QPushButton("Import CSV...")
+        import_csv.setToolTip("Read the closing days of a CSV file (date;description), to replace the table "
+                              "or add to it.")
+        export_csv = QPushButton("Export CSV...")
+        export_csv.setToolTip("Write the table to a CSV file (date;description, UTF-8), which Excel opens.")
         for button in (add, remove, remove_all):
             buttons.addWidget(button)
         buttons.addStretch(1)
-        buttons.addWidget(reset)
+        files = QHBoxLayout()
+        for button in (import_csv, export_csv):
+            files.addWidget(button)
+        files.addStretch(1)
+        files.addWidget(reset)
 
         marked = QLabel()
         marked.setObjectName("note")
@@ -1099,9 +1109,26 @@ class MainWindow(QMainWindow):
             remove_all.setEnabled(model.rowCount() > 0)
             mark_table()
 
+        replacing = [False]
+
         def changed(*_args):
+            if replacing[0]:
+                return
             refresh()
             self.store("closing_days", days())
+
+        def replace_days(new_days):
+            # Every row at once (#882): the view sees each row, the settings are saved once at the end.
+            # Blocking the model's signals instead left the view on the old rows after Copy to table.
+            replacing[0] = True
+            try:
+                model.removeRows(0, model.rowCount())
+                for day in new_days:
+                    model.appendRow([QStandardItem(day["date"]), QStandardItem(day["description"])])
+            finally:
+                replacing[0] = False
+            view.scrollToTop()
+            changed()
 
         def add_day(edit=True):
             day = preview_support.next_closing_day(dates(), self.run_date.date().toString("yyyy-MM-dd"))
@@ -1132,9 +1159,53 @@ class MainWindow(QMainWindow):
             # The template's own days: PARAMS holds the saved ones once the user has changed them (Codex on #879).
             template = preview_support.clean_closing_days(TEMPLATE["holidays"])
             if confirm(f"Replace the {model.rowCount()} closing days with the template's {len(template)}?"):
-                model.removeRows(0, model.rowCount())
-                for day in template:
-                    model.appendRow([QStandardItem(day["date"]), QStandardItem(day["description"])])
+                replace_days(template)
+
+        def csv_folder():
+            return self.csv_folder or QStandardPaths.writableLocation(QStandardPaths.DocumentsLocation)
+
+        def import_days():
+            name, _ = QFileDialog.getOpenFileName(self, "Import closing days", csv_folder(),
+                                                  "CSV files (*.csv);;All files (*)")
+            if not name:
+                return
+            self.csv_folder = str(Path(name).parent)
+            try:
+                imported = preview_support.read_closing_days_csv(Path(name).read_bytes())
+            except (OSError, ValueError) as error:
+                QMessageBox.warning(self, "Import closing days",
+                                    f"{Path(name).name} was not imported, nothing changed:\n\n{error}")
+                return
+            box = QMessageBox(QMessageBox.Question, "Import closing days",
+                              f"{Path(name).name} holds {len(imported)} closing days. Replace the "
+                              f"{model.rowCount()} days of the table, or add them to it? Added days already "
+                              "in the table keep their own description.", parent=self)
+            replace = box.addButton("Replace", QMessageBox.AcceptRole)
+            add_to = box.addButton("Add to table", QMessageBox.AcceptRole)
+            box.addButton(QMessageBox.Cancel)
+            box.setDefaultButton(QMessageBox.Cancel)
+            box.exec()
+            if box.clickedButton() is replace:
+                replace_days(imported)
+            elif box.clickedButton() is add_to:
+                replace_days(preview_support.merge_closing_days(days(), imported))
+
+        def export_days():
+            try:
+                data = preview_support.closing_days_csv(days())
+            except ValueError as error:
+                QMessageBox.warning(self, "Export closing days", f"Nothing was written: {error}.")
+                return
+            suggested = str(Path(csv_folder()) / "closing_days.csv")
+            name, _ = QFileDialog.getSaveFileName(self, "Export closing days", suggested,
+                                                  "CSV files (*.csv);;All files (*)")
+            if not name:
+                return
+            self.csv_folder = str(Path(name).parent)
+            try:
+                Path(name).write_bytes(data)
+            except OSError as error:
+                QMessageBox.warning(self, "Export closing days", f"{Path(name).name} was not written: {error}")
 
         model.itemChanged.connect(changed)
         model.rowsInserted.connect(changed)
@@ -1143,8 +1214,13 @@ class MainWindow(QMainWindow):
         remove.clicked.connect(remove_day)
         remove_all.clicked.connect(remove_every_day)
         reset.clicked.connect(reset_days)
+        import_csv.clicked.connect(import_days)
+        export_csv.clicked.connect(export_days)
+        self.csv_folder = ""
         self.closing_view, self.closing_model, self.add_closing_day = view, model, add_day
+        self.replace_closing_days = replace_days
         inner.addLayout(buttons)
+        inner.addLayout(files)
         inner.addWidget(empty)
         inner.addWidget(marked)
         inner.addWidget(view, 1)
@@ -1156,14 +1232,7 @@ class MainWindow(QMainWindow):
                                         "into the table? Days already in the table are kept once, with their "
                                         "own description."):
                 return
-            merged = preview_support.merge_closing_days(days(), shown)
-            model.blockSignals(True)
-            model.removeRows(0, model.rowCount())
-            for day in merged:
-                model.appendRow([QStandardItem(day["date"]), QStandardItem(day["description"])])
-            model.blockSignals(False)
-            view.reset()
-            changed()
+            replace_days(preview_support.merge_closing_days(days(), shown))
 
         panels.add(self.calendar_panel(copy_to_table, mark_table))
         refresh()

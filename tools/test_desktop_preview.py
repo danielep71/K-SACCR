@@ -9,7 +9,9 @@ launcher.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -176,6 +178,102 @@ class CalendarTests(unittest.TestCase):
         self.assertEqual(set(support.BANK_HOLIDAYS), set(calendar["choices"]))
         self.assertEqual(support.BANK_HOLIDAYS["TARGET+TABLE"], "CALENDAR+TABLE")
         self.assertNotIn("TARGET", "".join(support.BANK_HOLIDAYS.values()))
+
+
+class ClosingDaysCsvTests(unittest.TestCase):
+    """Export and import of the table of closing days (#882), in the repository's CSV convention."""
+
+    DAYS = [{"date": "2026-12-25", "description": 'Christmas; "Day"'}, {"date": "2026-01-01", "description": ""}]
+
+    def read(self, text: str) -> list[dict[str, str]]:
+        days: list[dict[str, str]] = support.read_closing_days_csv(text.encode("utf-8"))
+        return days
+
+    def refused(self, data: str | bytes) -> str:
+        with self.assertRaises(ValueError) as caught:
+            support.read_closing_days_csv(data.encode("utf-8") if isinstance(data, str) else data)
+        return str(caught.exception)
+
+    def test_an_exported_file_imports_back_to_the_same_days(self) -> None:
+        data = support.closing_days_csv(self.DAYS)
+        self.assertTrue(data.startswith(b"\xef\xbb\xbfdate;description\r\n2026-01-01;\r\n"))
+        self.assertEqual(support.read_closing_days_csv(data), sorted(self.DAYS, key=lambda day: day["date"]))
+
+    def test_a_file_without_a_byte_order_mark_with_empty_lines_and_a_title_case_header_is_read(self) -> None:
+        self.assertEqual(self.read("Date;Description\n\n2027-03-26; Good Friday \n2026-12-25;Christmas\n"),
+                         [{"date": "2026-12-25", "description": "Christmas"},
+                          {"date": "2027-03-26", "description": "Good Friday"}])
+        self.assertEqual(self.read("date;description\n"), [])
+
+    def test_every_bad_line_is_named_and_nothing_is_imported(self) -> None:
+        message = self.refused("date;description\n2026-1-1;x\n2026-12-25;a\n2026-12-25;b;c\n2026-12-25;b\n"
+                               "2026-12-26;=1+1\n")
+        self.assertEqual(message.splitlines(), [
+            "line 2: '2026-1-1' is not a yyyy-mm-dd date", "line 4: 2 fields expected, 3 found",
+            "line 5: 2026-12-25 appears twice (first on line 3)", "line 6: the description starts like a formula"])
+
+    def test_a_file_that_cannot_be_read_as_closing_days_is_refused(self) -> None:
+        self.assertIn("empty", self.refused(""))
+        self.assertIn("not separated by ';'", self.refused("date,description\n2026-12-25,x\n"))
+        self.assertIn("header", self.refused("day;name\n2026-12-25;x\n"))
+        self.assertIn("UTF-8", self.refused(b"date;description\n2026-12-25;\xe8\n"))
+        self.assertIn("NUL", self.refused("date;description\n2026-12-25;a\x00\n"))
+        self.assertIn("line 2", self.refused('date;description\n2026-12-25;"open\n'))
+        self.assertIn("larger", self.refused(b"x" * (support.CLOSING_DAYS_MAX_BYTES + 1)))
+
+    def test_only_the_first_ten_problems_are_listed(self) -> None:
+        lines = "".join(f"2026-13-{day:02d};x\n" for day in range(1, 16))
+        message = self.refused("date;description\n" + lines)
+        self.assertEqual(len(message.splitlines()), support.CLOSING_DAYS_MAX_PROBLEMS + 1)
+        self.assertTrue(message.endswith("... and 5 more"))
+
+    def test_a_description_that_starts_like_a_formula_is_not_exported(self) -> None:
+        with self.assertRaises(ValueError) as caught:
+            support.closing_days_csv([{"date": "2026-12-25", "description": "@Christmas"}])
+        self.assertIn("2026-12-25", str(caught.exception))
+
+    def test_export_reads_a_description_as_the_import_does(self) -> None:
+        # Spaces before a formula character do not hide it (Codex on #883), and are not written.
+        for hidden in (" =1+1", "\t@SUM(A1)", "  -1"):
+            with self.subTest(description=hidden), self.assertRaises(ValueError):
+                support.closing_days_csv([{"date": "2026-12-25", "description": hidden}])
+        days = [{"date": "2026-12-25", "description": "  Christmas  "}]
+        data = support.closing_days_csv(days)
+        self.assertIn(b"2026-12-25;Christmas\r\n", data)
+        self.assertEqual(support.read_closing_days_csv(data), [{"date": "2026-12-25", "description": "Christmas"}])
+
+
+@unittest.skipUnless(importlib.util.find_spec("PySide6"), "PySide6 is not installed (CI does not install it)")
+class ClosingDaysTableTests(unittest.TestCase):
+    """The table of closing days of the running preview (#882), on Qt's offscreen platform."""
+
+    PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+app = QApplication([])
+QMessageBox.question = staticmethod(lambda *args, **kwargs: QMessageBox.Yes)
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("TARGET+TABLE"))
+saved = []
+window.store = lambda section, value: saved.append(len(value))
+next(button for button in window.findChildren(QPushButton) if button.text() == "Copy to table").click()
+app.processEvents()
+print(window.closing_model.rowCount(), window.closing_view.verticalHeader().count(), len(window.calendar_days),
+      saved)
+"""
+
+    def test_copy_to_table_shows_the_copied_days_and_saves_them_once(self) -> None:
+        result = subprocess.run([sys.executable, "-c", self.PROBE, str(PREVIEW)], capture_output=True, text=True,
+                                timeout=120, check=False, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows, shown, calendar, saved = result.stdout.strip().splitlines()[-1].split(" ", 3)
+        self.assertGreater(int(calendar), 0)
+        self.assertEqual(int(shown), int(rows))
+        self.assertGreaterEqual(int(rows), int(calendar))
+        self.assertEqual(saved, f"[{rows}]")
 
 
 class SettingsFileTests(unittest.TestCase):

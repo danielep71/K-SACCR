@@ -9,7 +9,9 @@ folder, since the preview runs without a console.
 from __future__ import annotations
 
 import copy
+import csv
 import importlib
+import io
 import json
 import os
 import sys
@@ -48,6 +50,13 @@ CALENDAR_YEARS = 50
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 # The Python reference of the workbook's TARGET rule (#721), which the preview reads, not repeats.
 CALENDAR_MODULE = Path("tools") / "business_calendar.py"
+# The CSV file of the table of closing days (#882), in the repository's convention (docs/csv/CSV_CONTRACT.md):
+# `;` between fields, UTF-8 (written with a byte-order mark, so that Excel opens it), one header line.
+CLOSING_DAYS_HEADER = ("date", "description")
+CLOSING_DAYS_MAX_BYTES = 1_000_000
+CLOSING_DAYS_MAX_PROBLEMS = 10
+# Text that starts like a formula is refused, as the CSV contract does (CSV-FORMULA).
+FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 
 
 def demo_files(root: Path) -> list[Path]:
@@ -391,3 +400,88 @@ def merge_closing_days(table: list[dict[str, str]], extra: list[dict[str, Any]])
     merged = {day["date"]: day["description"] for day in extra}
     merged.update({day["date"]: day["description"] for day in table})
     return [{"date": key, "description": merged[key]} for key in sorted(merged)]
+
+
+def closing_days_csv(days: list[dict[str, str]]) -> bytes:
+    """The table of closing days as a CSV file (#882): a byte-order mark, the header, one line per day in
+    date order.
+
+    Raises ValueError when the days are not valid (see ``clean_closing_days``) or a description starts like
+    a formula, so that the file always imports back.
+    """
+    # The description as the import reads it, spaces around it removed (Codex on #883): the check and the
+    # file see the same text, so a file written here always imports back.
+    clean = [{"date": day["date"], "description": day["description"].strip()} for day in clean_closing_days(days)]
+    formulas = [day["date"] for day in clean if day["description"].startswith(FORMULA_START)]
+    if formulas:
+        raise ValueError("the description of " + ", ".join(formulas) + " starts like a formula "
+                         "(=, +, -, @): change it before exporting")
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(CLOSING_DAYS_HEADER)
+    writer.writerows([day["date"], day["description"]] for day in clean)
+    return ("\ufeff" + buffer.getvalue()).encode("utf-8")
+
+
+def _closing_day_problem(row: list[str], line: int, seen: dict[str, int]) -> str | None:
+    """Why a line of a closing-days CSV file is refused (#882), or None when it is a closing day."""
+    if len(row) != len(CLOSING_DAYS_HEADER):
+        return f"line {line}: 2 fields expected, {len(row)} found"
+    day, description = row[0].strip(), row[1].strip()
+    if not _iso(day):
+        return f"line {line}: {day!r} is not a yyyy-mm-dd date"
+    if day in seen:
+        return f"line {line}: {day} appears twice (first on line {seen[day]})"
+    if description.startswith(FORMULA_START):
+        return f"line {line}: the description starts like a formula"
+    return None
+
+
+def read_closing_days_csv(data: bytes) -> list[dict[str, str]]:
+    """The closing days of a CSV file (#882), sorted by date; the whole file or nothing.
+
+    Raises ValueError, with the line of each problem (the first ten), when the file is too large, not
+    UTF-8, holds a NUL character, has another header or delimiter, a line with another number of fields,
+    a date that is not ``yyyy-mm-dd``, a date twice, or text that starts like a formula. Empty lines are
+    ignored.
+    """
+    if len(data) > CLOSING_DAYS_MAX_BYTES:
+        raise ValueError(f"the file is larger than {CLOSING_DAYS_MAX_BYTES:,} bytes")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ValueError("the file is not UTF-8 text") from None
+    if "\x00" in text:
+        raise ValueError("the file contains a NUL character")
+    reader = csv.reader(io.StringIO(text, newline=""), delimiter=";", strict=True)
+    problems: list[str] = []
+    header: list[str] | None = None
+    seen: dict[str, int] = {}
+    days: list[dict[str, str]] = []
+    try:
+        for row in reader:
+            line = reader.line_num
+            if not any(field.strip() for field in row):
+                continue
+            if header is None:
+                header = [field.strip().lower() for field in row]
+                if len(header) == 1 and ("," in header[0] or "\t" in header[0]):
+                    raise ValueError(f"line {line}: the fields are not separated by ';'")
+                if tuple(header) != CLOSING_DAYS_HEADER:
+                    raise ValueError(f"line {line}: the header is not 'date;description'")
+                continue
+            problem = _closing_day_problem(row, line, seen)
+            if problem:
+                problems.append(problem)
+            else:
+                seen[row[0].strip()] = line
+                days.append({"date": row[0].strip(), "description": row[1].strip()})
+    except csv.Error as error:
+        raise ValueError(f"line {reader.line_num}: {error}") from None
+    if header is None:
+        raise ValueError("the file is empty: no 'date;description' header")
+    if problems:
+        more = len(problems) - CLOSING_DAYS_MAX_PROBLEMS
+        shown = problems[:CLOSING_DAYS_MAX_PROBLEMS] + ([f"... and {more} more"] if more > 0 else [])
+        raise ValueError("\n".join(shown))
+    return sorted(days, key=lambda entry: entry["date"])
