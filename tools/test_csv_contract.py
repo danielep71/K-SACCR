@@ -353,7 +353,7 @@ class GateTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         for path in (csv.CONTRACT, csv.DOCUMENT, gate.CONFIG, gate.SCHEMA, gate.TEMPLATE, gate.EXPECTED, gate.CASES,
-                     gate.PORTFOLIO, gate.STAGED, import_spec.SPECIFICATION, COUNTRY_LIST):
+                     gate.PORTFOLIO, gate.STAGED, import_spec.SPECIFICATION, COUNTRY_LIST, gate.CURRENCIES):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / path, self.root / path)
         shutil.copytree(ROOT / csv.TEMPLATES, self.root / csv.TEMPLATES)
@@ -366,6 +366,19 @@ class GateTests(unittest.TestCase):
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
         path.write_text("".join(lines[:-1]), encoding="utf-8")
         self.assertTrue(any("Lists: the country list differs" in f for f in gate.run_check(self.root)["findings"]))
+
+    def test_the_lists_sheet_must_hold_the_currency_list(self) -> None:
+        # The template's hidden Lists sheet and docs/csv/currencies.csv stay equal (#875).
+        path = self.root / gate.CURRENCIES
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("Pound sterling", "British pound"), encoding="utf-8")
+        self.assertTrue(any("Lists: the currency list differs" in f for f in gate.run_check(self.root)["findings"]))
+
+    def test_the_currency_list_keeps_the_euro_first_and_the_codes_in_order(self) -> None:
+        path = self.root / gate.CURRENCIES
+        lines = path.read_text(encoding="utf-8").splitlines(keepends=True)
+        path.write_text("".join([lines[0], lines[2], lines[1], *lines[3:]]), encoding="utf-8")
+        self.assertTrue(any("not EUR first" in f for f in gate.run_check(self.root)["findings"]))
 
     def edit_contract(self, change: Any) -> None:
         path = self.root / csv.CONTRACT

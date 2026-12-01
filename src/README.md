@@ -51,7 +51,8 @@ Current source:
   HedgingSets, Buckets, TradeCalc, Checks, BankNettingSets, Reconciliation,
   BankTrades, TradeReconciliation, ReconSummary, the eight COREP C 34 sheets
   C_34.02.a(0001) to C_34.10, TestCatalogue, FormulaTest, Basel_vs_CRR,
-  README), and the hidden Lists sheet of the drop-down lists (#863), with their
+  README), and the hidden Lists sheet of the drop-down lists (countries #863,
+  currencies #875), with their
   formulas, named ranges, data validation, buttons and the Ribbon part, and no
   VBA project or document properties.
 

@@ -964,15 +964,22 @@ class MainWindow(QMainWindow):
         inner.addWidget(heading("Run"))
         form = QFormLayout()
         form.setVerticalSpacing(6)
-        currencies = [row["code"] for row in PARAMS["fx_table"]]
         for item in PARAMS["run_settings"]:
             code, value = item["code"], item["value"]
             if code == "AsOfDate":
                 field = date_edit(value)
                 self.run_date = field
+            elif code == "ReportingCcy":
+                # The currency list of the workbook's Lists sheet (#875), shown with names, saved as codes.
+                field = QComboBox()
+                for currency in PARAMS["currencies"]:
+                    field.addItem(f"{currency['code']} - {currency['name']}", currency["code"])
+                field.setCurrentIndex(max(field.findData(value), 0))
+                field.currentIndexChanged.connect(lambda index, f=field, c=code: self.store_item(
+                    "run_settings", c, f.itemData(index)))
             else:
                 field = QComboBox()
-                field.addItems(currencies if code == "ReportingCcy" else item.get("choices", [fmt_param(value)]))
+                field.addItems(item.get("choices", [fmt_param(value)]))
                 field.setCurrentText(fmt_param(value))
                 field.currentTextChanged.connect(lambda text, c=code: self.store_item("run_settings", c, text))
             if code == "AsOfDate":

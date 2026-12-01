@@ -208,13 +208,14 @@ class SettingsFileTests(unittest.TestCase):
         })
         self.assertEqual(len(notes), 12)  # IR has no correlation in the template: that one is ignored too
 
-    def test_a_reporting_currency_must_be_in_the_fx_table(self) -> None:
-        settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": "XXX"}})
-        self.assertEqual((settings, len(notes)), ({}, 1))
-        settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": "XXX"},
-                                     "fx": {"rates": [{"code": "XXX", "units_per_reporting_ccy": "1"}]}})
-        self.assertEqual(settings["run_settings"], {"ReportingCcy": "XXX"})
-        self.assertEqual(notes, [])
+    def test_a_reporting_currency_must_be_in_the_currency_list(self) -> None:
+        # The list of the Lists sheet (#875), not the FX table: TWD is in the table, CZK only in the list.
+        for code in ("XXX", "TWD"):
+            settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": code},
+                                         "fx": {"rates": [{"code": code, "units_per_reporting_ccy": "1"}]}})
+            self.assertEqual((settings.get("run_settings"), len(notes)), (None, 1), code)
+        settings, notes = self.load({"version": 1, "run_settings": {"ReportingCcy": "CZK"}})
+        self.assertEqual((settings["run_settings"], notes), ({"ReportingCcy": "CZK"}, []))
 
     def test_duplicate_or_invalid_closing_days_are_never_saved(self) -> None:
         for days in ([{"date": "2026-12-24"}, {"date": "2026-12-24"}], [{"date": "24/12/2026"}],

@@ -196,7 +196,7 @@ def clean_settings(data: object, template: dict[str, Any]) -> tuple[dict[str, An
     run = data.get("run_settings")
     if run is not None:
         known = {item["code"]: item for item in template["run_settings"]}
-        currencies = {row["code"] for row in clean.get("fx", {}).get("rates", template["fx_table"])}
+        currencies = {row["code"] for row in template.get("currencies", [])}
         value = {}
         for code, item in (run.items() if isinstance(run, dict) else []):
             spec = known.get(code)
@@ -205,7 +205,7 @@ def clean_settings(data: object, template: dict[str, Any]) -> tuple[dict[str, An
             elif code == "AsOfDate":
                 ok = _iso(item)
             elif code == "ReportingCcy":
-                ok = item in currencies
+                ok = item in currencies  # the currency list of the Lists sheet (#875), not the FX table
             else:
                 ok = item in spec.get("choices", [item])
             if ok:

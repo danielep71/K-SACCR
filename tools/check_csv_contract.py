@@ -262,7 +262,7 @@ def check_country_list(root: Path, contract: dict[str, Any]) -> list[str]:
     number, first, header = workbook.header_row(sheet, "Alpha-2")
     found = [workbook.row_texts(sheet, number + 1 + index, first, first + 2) for index in range(len(expected) + 1)]
     findings: list[str] = []
-    if header != ["Alpha-2", "Alpha-3", "Name"]:
+    if header[:3] != ["Alpha-2", "Alpha-3", "Name"]:  # the currency table of #875 follows on the right
         findings.append(f"Lists: header {header} is not Alpha-2, Alpha-3, Name")
     if found[:-1] != expected or any(found[-1]):
         findings.append(f"Lists: the country list differs from {path.relative_to(root).as_posix()}")
@@ -273,6 +273,49 @@ def check_country_list(root: Path, contract: dict[str, Any]) -> list[str]:
                            workbook.package.read(workbook_part(workbook, "Counterparties")).decode("utf-8"))
     if validation is None or validation.group(1) != "Lists_Country":
         findings.append("Counterparties: the Country column has no drop-down of Lists_Country")
+    return findings
+
+
+CURRENCIES = Path("docs/csv/currencies.csv")
+
+
+def column_letters(number: int) -> str:
+    """The letters of a column number (1 is A)."""
+    letters = ""
+    while number:
+        number, rest = divmod(number - 1, 26)
+        letters = chr(65 + rest) + letters
+    return letters
+
+
+def check_currency_list(root: Path) -> list[str]:
+    """The hidden Lists sheet holds the currency list of docs/csv/currencies.csv, row for row, the euro first
+    and the others by code, and the reporting currency of Params offers it as its drop-down (#875)."""
+    with (root / CURRENCIES).open(encoding="utf-8", newline="") as handle:
+        expected = [[row["code"], row["name"]] for row in csv.DictReader(handle, delimiter=";")]
+    findings: list[str] = []
+    codes = [code for code, _ in expected]
+    if not codes or codes[0] != "EUR" or codes[1:] != sorted(codes[1:]) or len(set(codes)) != len(codes):
+        findings.append(f"{CURRENCIES.as_posix()}: not EUR first and the other codes once each, in order")
+    if any(re.fullmatch(r"[A-Z]{3}", code) is None or not name for code, name in expected):
+        findings.append(f"{CURRENCIES.as_posix()}: a code is not three capital letters or a name is blank")
+    workbook = Workbook(root / TEMPLATE)
+    sheet = workbook.sheet("Lists")
+    number, first, header = workbook.header_row(sheet, "Code")
+    found = [workbook.row_texts(sheet, number + 1 + index, first, first + 1) for index in range(len(expected) + 1)]
+    if header[:2] != ["Code", "Currency"] or any(header[2:]):
+        findings.append(f"Lists: currency header {header} is not Code, Currency")
+    if found[:-1] != expected or any(found[-1]):
+        findings.append(f"Lists: the currency list differs from {CURRENCIES.as_posix()}")
+    letters = column_letters(first)
+    currency = workbook.defined_name("Lists_Currency")
+    if currency != f"Lists!${letters}${number + 1}:${letters}${number + len(expected)}":
+        findings.append(f"Lists_Currency is {currency}, not the codes of the currency list of the Lists sheet")
+    validation = re.search(r'<dataValidation [^>]*type="list"[^>]*sqref="([A-Z]+\d+)"[^>]*>\s*<formula1>Lists_Currency'
+                           r'</formula1>', workbook.package.read(workbook_part(workbook, "Params")).decode("utf-8"))
+    if validation is None or f"Params!${validation.group(1)[0]}${validation.group(1)[1:]}" != \
+            workbook.defined_name("ReportingCcy"):
+        findings.append("Params: the reporting currency has no drop-down of Lists_Currency")
     return findings
 
 
@@ -438,6 +481,7 @@ def run_check(root: Path) -> dict[str, Any]:
     findings = check_shape(contract)
     findings += check_workbook(root, contract)
     findings += check_country_list(root, contract)
+    findings += check_currency_list(root)
     findings += template_findings(root, contract)
     findings += specification_findings(root, contract)
     findings += example_findings(contract, template_context(Workbook(root / TEMPLATE)))
