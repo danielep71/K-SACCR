@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 202               'Cases in a complete run
-        Private Const CHECKS      As Long = 374               'Checks in a complete run
+        Private Const CASES       As Long = 207               'Cases in a complete run
+        Private Const CHECKS      As Long = 380               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
