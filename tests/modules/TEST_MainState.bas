@@ -1707,7 +1707,9 @@ Private Sub CaseYearConvention()
 '   TARGET; with NONE and 365 it is the calendar days again (#884); with
 '   ACTUAL it is ACT/ACT ISDA on NONE, each calendar year over 365 or 366,
 '   and on WEEKENDS each year's weekdays over those of the whole year
-'   (#885); the day count does not change the class of the run.
+'   (#885); with the weekend mask 48 (Friday and Saturday) WEEKENDS counts
+'   the other days, and 127 is refused (#892); the day count does not
+'   change the class of the run.
 '
 ' UPDATED
 '   2026-12-01
@@ -1815,6 +1817,19 @@ Private Sub CaseYearConvention()
         TEST_Kit.Check Abs(CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2) - Expected) < 0.000000000001, _
                        "M on ACTUAL and WEEKENDS is not each year's weekdays over its own: " & _
                        CStr(TableCell(TradeSheet, FirstRow, TC_M).Value2) & " for " & CStr(Expected)
+
+    'A Friday and Saturday weekend (#892): the business days of the mask 48
+        NamedCell(PRM_DAYCOUNT).Value = 250
+        NamedCell(PRM_WEEKEND).Value = 48
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check InStr(1, Result, "weekend_mask=48", vbBinaryCompare) > 0, "the run does not record the mask: " & Result
+        Expected = SACCR_BusinessDays(AsOf, Maturity, , False, 48) / 250#
+        TEST_Kit.Check Abs(CDbl(TableCell(TradeSheet, FirstRow, TC_M).Value2) - Expected) < 0.000000000001, _
+                       "M on WEEKENDS and the mask 48 is not its business days over 250: " & _
+                       CStr(TableCell(TradeSheet, FirstRow, TC_M).Value2) & " for " & CStr(Expected)
+        NamedCell(PRM_WEEKEND).Value = 127
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check InStr(1, Result, DIAG_PRM_WEEKEND, vbBinaryCompare) > 0, "a weekend of every day was not refused: " & Result
         PutParamsBack
         Exit Sub
 
@@ -3385,13 +3400,14 @@ Private Sub SaveParams()
     'The day count and the calendar are settings of the run, not in the
     'restore (#721), and cases change them: they are kept too.
         Codes = CORE_Engine.RegulatoryParameterCodes()
-        ReDim Kept(LBound(Codes) To UBound(Codes) + 3)
+        ReDim Kept(LBound(Codes) To UBound(Codes) + 4)
         For i = LBound(Codes) To UBound(Codes)
             Kept(i) = NamedCell(CStr(Codes(i))).Formula
         Next i
         Kept(UBound(Codes) + 1) = NamedCell(PRM_DAYCOUNT).Formula
         Kept(UBound(Codes) + 2) = NamedCell(PRM_CALENDAR).Formula
         Kept(UBound(Codes) + 3) = FactorBlock().Formula
+        Kept(UBound(Codes) + 4) = NamedCell(PRM_WEEKEND).Formula
         mSavedParams = Kept
         mParamsBefore = CORE_Engine.InputFingerprint()
 
@@ -3430,6 +3446,7 @@ Private Sub PutParamsBack()
         NamedCell(PRM_DAYCOUNT).Formula = mSavedParams(UBound(Codes) + 1)
         NamedCell(PRM_CALENDAR).Formula = mSavedParams(UBound(Codes) + 2)
         FactorBlock().Formula = mSavedParams(UBound(Codes) + 3)
+        NamedCell(PRM_WEEKEND).Formula = mSavedParams(UBound(Codes) + 4)
         TEST_Kit.Check CORE_Engine.InputFingerprint() = mParamsBefore, "Params was not put back as the case found it"
         Exit Sub
 

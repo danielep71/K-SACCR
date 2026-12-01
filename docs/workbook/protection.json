@@ -6,7 +6,7 @@
     "README": {"role": "Instructions", "allow": ["outlining"]},
     "Params": {
       "role": "Run configuration and reference regulatory parameters",
-      "unlocked_cells": ["AsOfDate", "ReportingCcy", "Regime", "YearConvention", "Calendar", "FX_Source", "FX_Table+200", "Holiday_Table+100"],
+      "unlocked_cells": ["AsOfDate", "ReportingCcy", "Regime", "YearConvention", "Calendar", "WeekendMask", "FX_Source", "FX_Table+200", "Holiday_Table+100"],
       "notes": "AsOfDate, ReportingCcy, Regime, the day-count convention (the days of the conventional year) and the Calendar, the source of the rates Download prices writes (FX_Source), the FX table, with rows below it for added currencies, and the table of closing days at its right are configuration. Every other value is a reference regulatory parameter, changed only after a maintenance unlock; a run on changed values stays WHAT-IF, except DaycountConvention and IRBucketOffset, conventions that do not change the run class (YearConvention and Calendar do not either)."
     },
     "NettingSets": {"role": "Input", "unlocked_columns": {"columns": "C:U", "first_row": "NettingSets_Header"}, "allow": ["sorting", "inserting_rows"]},

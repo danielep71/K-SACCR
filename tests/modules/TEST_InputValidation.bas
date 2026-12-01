@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 208               'Cases in a complete run
-        Private Const CHECKS      As Long = 381               'Checks in a complete run
+        Private Const CASES       As Long = 213               'Cases in a complete run
+        Private Const CHECKS      As Long = 386               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -448,6 +448,36 @@ Public Sub RunInputValidationTests()
         AddSwap "T1"
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), "ACTUAL"
         ExpectStatus "VALID"
+
+    'The weekend mask (#892): Friday and Saturday by number or by day names,
+    'and a blank cell for the default, are valid; a weekend of every day and
+    'Excel's seven 0s and 1s stop the run. The apostrophe keeps the 0s and 1s
+    'text, as a pasted value would be.
+        StartCase "params-weekend-mask-friday-saturday-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), 48#
+        ExpectStatus "VALID"
+
+        StartCase "params-weekend-mask-day-names-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), "FRI,SAT"
+        ExpectStatus "VALID"
+
+        StartCase "params-weekend-mask-blank-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), Empty
+        ExpectStatus "VALID"
+
+        StartCase "params-weekend-mask-every-day", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), 127#
+        ExpectStop DIAG_PRM_WEEKEND
+
+        StartCase "params-weekend-mask-excel-form", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), "'0000011"
+        ExpectStop DIAG_PRM_WEEKEND
 
         StartCase "params-day-count-numerator", "N"
         AddSwap "T1"

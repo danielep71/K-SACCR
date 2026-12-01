@@ -23,4 +23,6 @@ SACCR_Formulas	Function	SACCR_ReplacementCost
 SACCR_Formulas	Function	SACCR_FactorAggregation
 # SIG	SACCR_Formulas	Function	SACCR_FactorAggregation	Public Function SACCR_FactorAggregation( ByVal AddOns As Variant, ByVal Rhos As Variant) As Variant
 SACCR_Formulas	Function	SACCR_BusinessDays
-# SIG	SACCR_Formulas	Function	SACCR_BusinessDays	Public Function SACCR_BusinessDays( ByVal StartDate As Double, ByVal EndDate As Double, Optional ByVal Holidays As Variant, Optional ByVal UseTarget As Boolean = True) As Variant
+# SIG	SACCR_Formulas	Function	SACCR_BusinessDays	Public Function SACCR_BusinessDays( ByVal StartDate As Double, ByVal EndDate As Double, Optional ByVal Holidays As Variant, Optional ByVal UseTarget As Boolean = True, Optional ByVal WeekendMask As Variant) As Variant
+SACCR_Formulas	Function	SACCR_WeekendMask
+# SIG	SACCR_Formulas	Function	SACCR_WeekendMask	Public Function SACCR_WeekendMask( Optional ByVal Mask As Variant) As Variant

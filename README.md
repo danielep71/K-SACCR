@@ -13,7 +13,7 @@
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
 [![Release](https://img.shields.io/badge/Release-1.3.0-2ea44f?style=for-the-badge)](#status)
 [![Excel suites](https://img.shields.io/badge/Excel_suites-13%2F13_PASS-2ea44f?style=for-the-badge)](#validation)
-[![Regression](https://img.shields.io/badge/Regression-584_cases_%C2%B7_2665_checks-2ea44f?style=for-the-badge)](#test-suites)
+[![Regression](https://img.shields.io/badge/Regression-589_cases_%C2%B7_2687_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
 
@@ -176,7 +176,7 @@ inspected. This toolkit is the opposite:
 | Evidence export | One CSV file per run, refused while anything is out of date ([how](#3-run)) |
 | Worksheet functions | Eleven `SACCR_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, COM component, DLL or extra VBA reference |
-| Testing | Thirteen Excel suites (584 cases, 2665 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
+| Testing | Thirteen Excel suites (589 cases, 2687 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
 | Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)) |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
@@ -414,10 +414,10 @@ run of `feat/165-randomized-formula-tests` at 009a92d on 2026-11-19, and for
 ```text
 SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Harness          completeness=COMPLETE; cases=4; assertions=6; failures=0; cleanup=PASS  (0,0 s)
-  PASS  TEST_Formulas         cases=12; checks=135; failures=0; restore=PASS  (0,1 s)
-  PASS  TEST_MainState        cases=50; checks=748; failures=0; restore=PASS  (27,8 s)
+  PASS  TEST_Formulas         cases=12; checks=149; failures=0; restore=PASS  (0,1 s)
+  PASS  TEST_MainState        cases=50; checks=751; failures=0; restore=PASS  (27,8 s)
   PASS  TEST_Cases            cases=41; checks=261; failures=0; restore=PASS  (7,4 s)
-  PASS  TEST_InputValidation  cases=208; checks=381; failures=0; restore=PASS  (28,4 s)
+  PASS  TEST_InputValidation  cases=213; checks=386; failures=0; restore=PASS  (28,4 s)
   PASS  TEST_Aggregation      cases=12; checks=15; failures=0; restore=PASS  (3,3 s)
   PASS  TEST_Invariants       cases=4; checks=23; failures=0; restore=PASS  (1,6 s)
   PASS  TEST_Reconcile        cases=24; checks=252; failures=0; restore=PASS  (10,7 s)
@@ -771,10 +771,10 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | Suite | Covers | Cases | Checks |
 | --- | --- | ---: | ---: |
 | `TEST_Harness` | Worksheet-function regression with a completeness and cleanup verdict | 4 | 6 |
-| `TEST_Formulas` | Domain and Excel-error contract of every worksheet function, and the engine's calendar against `SACCR_BusinessDays` | 12 | 135 |
-| `TEST_MainState` | Excel state, stale-result detection, failure paths of the workbook macros, the output-table names, the workbook protection, Restore regulatory parameters, the Ribbon's states, the navigation bar toggle, the refusal of a dirty workbook and Download prices from both sources and the rebase of the FX table and the filter buttons of the output sheets, and the text hash that every fingerprint uses, and the lambda format of the commodity rows of TradeCalc, and the text of the progress indicator and when it is written | 50 | 748 |
+| `TEST_Formulas` | Domain and Excel-error contract of every worksheet function, and the engine's calendar against `SACCR_BusinessDays` | 12 | 149 |
+| `TEST_MainState` | Excel state, stale-result detection, failure paths of the workbook macros, the output-table names, the workbook protection, Restore regulatory parameters, the Ribbon's states, the navigation bar toggle, the refusal of a dirty workbook and Download prices from both sources and the rebase of the FX table and the filter buttons of the output sheets, and the text hash that every fingerprint uses, and the lambda format of the commodity rows of TradeCalc, and the text of the progress indicator and when it is written | 50 | 751 |
 | `TEST_Cases` | The numerical cases, generated from `tests/fixtures/` and `tests/expected/` | 41 | 261 |
-| `TEST_InputValidation` | Rejection of malformed inputs and the input conventions, FX conversion in several currencies included, and the counterparty input (#831, #863) | 208 | 381 |
+| `TEST_InputValidation` | Rejection of malformed inputs and the input conventions, FX conversion in several currencies included, and the counterparty input (#831, #863) | 213 | 386 |
 | `TEST_Aggregation` | Row-order independence, offsets and a mixed clearing population | 12 | 15 |
 | `TEST_Invariants` | Relations every result must satisfy | 4 | 23 |
 | `TEST_Reconcile` | Netting-set and trade-leg reconciliation, the evidence export and the CSV templates, and Clear bank figures | 24 | 252 |
@@ -783,10 +783,10 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_FormulaRandom` | The FormulaTest sheet at scale: 1,000 reproducible random draws of each range set and draws at and around its branch points, each judged by the sheet's own comparison; the shipped inputs restored, a seed replayed, an unusable range table refused, no volatile function, a perturbed Expected caught and the sheet put back | 19 | 47 |
 | `TEST_Dashboard` | The Dashboard after a run: every block against the figures computed from Results, TradeCalc, Checks, NettingSets and the reconciliation sheets, on the demonstration portfolio, on both regimes with netting sets in and out of the money, holding collateral and invalid, and on a netting set with no trade; the reading of the path from notional to EAD; Clear outputs, a failed run and an edited input | 6 | 65 |
 | `TEST_Report` | The formatted run report: the text a PDF writes for amounts, ratios, counts and dates, the examples of `docs/workbook/report.json`, whatever the regional settings; a reconciled figure in the format of its measure; a value in the format of its cell; Checks by code; the refusals of Export evidence and a Dashboard changed after the run; an XLSX read back from its file with its sheets in order, values only, no link and no macro, and the figures of the run; a PDF with the Dashboard's charts; a failure before the save, during the replacement and on a read-only file, each leaving the older report as it was; the results still current afterwards | 5 | 55 |
-| **Total** | | **584** | **2665** |
+| **Total** | | **589** | **2687** |
 
 The harness counts assertions as its checks. The counts are those of 64-bit
-Excel; on 32-bit, `TEST_Formulas` skips two `LongLong` checks (133).
+Excel; on 32-bit, `TEST_Formulas` skips two `LongLong` checks (147).
 
 <details>
 <summary><b>In the workbook</b>: TestCatalogue and FormulaTest</summary>
@@ -834,7 +834,8 @@ Excel error (`#NUM!`, `#VALUE!` or `#REF!`) instead of a misleading number.
 | `SACCR_FactorAggregation(AddOns, Rhos)` | Single-factor aggregation | CRE52.61, .66, .70 |
 | `SACCR_Multiplier(VminusC, AddOn, [FloorPct])` | PFE multiplier | CRE52.23; CRR Art. 278(3) |
 | `SACCR_ReplacementCost(V, C, [Margined], [TH], [MTA], [NICA])` | Replacement cost | CRE52.10, .18; CRR Art. 275 |
-| `SACCR_BusinessDays(StartDate, EndDate, [Holidays], [UseTarget])` | Business days between two dates on the EUR TARGET calendar, with an optional table of closing days (the first date excluded, the last included) | ECB TARGET closing days; `docs/methodology/README.md` |
+| `SACCR_BusinessDays(StartDate, EndDate, [Holidays], [UseTarget], [WeekendMask])` | Business days between two dates on the EUR TARGET calendar, with an optional table of closing days (the first date excluded, the last included) and an optional weekend mask (#892) | ECB TARGET closing days; `docs/methodology/README.md` |
+| `SACCR_WeekendMask([Mask])` | The days of the weekend as a 7-bit number, Monday 1 to Sunday 64 (96 = Saturday and Sunday), from a number or day names such as `FRI,SAT` (#892) | The convention of K-PRICING's `KPR_Cal_IsWeekend` |
 | `SACCR_NormCDF(x)` | Standard normal distribution | — |
 
 Everything in `src/core/` is internal and may change without notice.

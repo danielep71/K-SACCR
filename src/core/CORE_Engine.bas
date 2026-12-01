@@ -392,6 +392,8 @@ Attribute VB_Name = "CORE_Engine"
         Private pCalendar     As String     'NONE, TABLE, TARGET, TARGET+TABLE, WEEKENDS or WEEKENDS+TABLE
         Private pWeekdays     As Boolean    'The calendar closes on weekends: its business days are counted (#884)
         Private pUseTarget    As Boolean    'The calendar holds the TARGET rule
+        Private pWeekendMask  As Long       'Days of the weekend, Monday 1 to Sunday 64; 96 by default (#892)
+        Private mClosingMask  As Long       'The weekend mask mClosingDays was built with (#892)
         Private pHolidays     As Variant    'Closing days of the table, sorted, each once, as serial numbers; Empty for none
         Private mYearEnds     As Collection 'Business days from the reporting date to 31 December of a year, by year
         Private mClosingDays  As Variant    'Closing weekdays of the window, sorted, each once: TARGET and the table (#771)
@@ -1881,7 +1883,7 @@ Private Sub ReadConvention()
 '
 ' STATE OWNERSHIP
 '   Sets pYearBasis, pYearActual, mYearDays, pCalendar, pWeekdays,
-'   pUseTarget, pHolidays and mYearEnds.
+'   pUseTarget, pWeekendMask (#892), pHolidays and mYearEnds.
 '
 ' UPDATED
 '   2026-12-01
@@ -1890,6 +1892,7 @@ Private Sub ReadConvention()
 
     Dim RawValue   As Variant    'Raw parameter value
     Dim Candidate  As Double     'The year of the cell
+    Dim Resolved   As Variant    'SACCR_WeekendMask of WeekendMask (#892)
 
         pYearBasis = DAYCOUNT_DEFAULT
         pYearActual = False
@@ -1897,6 +1900,7 @@ Private Sub ReadConvention()
         pCalendar = CALENDAR_DEFAULT
         pWeekdays = False
         pUseTarget = False
+        pWeekendMask = WEEKEND_DEFAULT
         pHolidays = Empty
         Set mYearEnds = New Collection
 
@@ -1945,6 +1949,17 @@ Private Sub ReadConvention()
                 LogMsg DIAG_PRM_CALENDAR, PRM_CALENDAR, SEV_ERROR, SH_PARAMS, PRM_CALENDAR, "Calendar must be " & _
                        CALENDAR_LIST & " (found " & DescribeValue(RawValue) & ")."
             End If
+        End If
+
+        RawValue = GetParam(PRM_WEEKEND)
+        Resolved = SACCR_WeekendMask(RawValue)
+        If IsError(RawValue) Or IsError(Resolved) Then
+            mParamError = True
+            LogMsg DIAG_PRM_WEEKEND, PRM_WEEKEND, SEV_ERROR, SH_PARAMS, PRM_WEEKEND, "Weekend mask must be a whole number " & _
+                   "from 1 to 126 (Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64; " & _
+                   "96 = Saturday and Sunday) or day names such as SAT,SUN (found " & DescribeValue(RawValue) & ")."
+        Else
+            pWeekendMask = CLng(Resolved)
         End If
 
         If mParamError Then
@@ -2376,7 +2391,7 @@ Private Function YearDays( _
         End If
         If pWeekdays Then
             Count = FormulaNumber(SACCR_BusinessDays(CDbl(DateSerial(Yr, 1, 1)), CDbl(DateSerial(Yr + 1, 1, 1)), _
-                                  pHolidays, pUseTarget), "SACCR_BusinessDays")
+                                  pHolidays, pUseTarget, pWeekendMask), "SACCR_BusinessDays")
         Else
             Count = YearLength(Yr)
             If Not IsEmpty(pHolidays) Then
@@ -2488,7 +2503,7 @@ Private Function BusinessDaysTo( _
     'WEEKENDS and WEEKENDS+TABLE: the weekdays less the table's, in one call
     'that reads only the table (#884)
         If Not pUseTarget Then
-            BusinessDaysTo = FormulaNumber(SACCR_BusinessDays(pAsOf, Target, pHolidays, False), _
+            BusinessDaysTo = FormulaNumber(SACCR_BusinessDays(pAsOf, Target, pHolidays, False, pWeekendMask), _
                 "SACCR_BusinessDays")
             Exit Function
         End If
@@ -2499,7 +2514,7 @@ Private Function BusinessDaysTo( _
     'Count on the list of closing days, loaded once per run
         If pAsOf >= BD_WINDOW_FIRST And Target < BD_WINDOW_LAST + 1 Then
             If Not mClosingRun Is mYearEnds Then
-                LoadClosingDays pHolidays
+                LoadClosingDays pHolidays, pWeekendMask
                 Set mClosingRun = mYearEnds
             End If
             BusinessDaysTo = ListBusinessDays(CLng(Int(pAsOf)), CLng(Int(Target)))
@@ -2512,12 +2527,12 @@ Private Function BusinessDaysTo( _
     'The whole years from the cache of year ends, the rest by one call
         TargetYear = Year(Target)
         If TargetYear = Year(pAsOf) Then
-            BusinessDaysTo = FormulaNumber(SACCR_BusinessDays(pAsOf, Target, pHolidays, pUseTarget), _
+            BusinessDaysTo = FormulaNumber(SACCR_BusinessDays(pAsOf, Target, pHolidays, pUseTarget, pWeekendMask), _
                 "SACCR_BusinessDays")
         Else
             BusinessDaysTo = YearEndCount(TargetYear - 1) + _
                 FormulaNumber(SACCR_BusinessDays(CDbl(DateSerial(TargetYear - 1, 12, 31)), Target, _
-                pHolidays, pUseTarget), "SACCR_BusinessDays")
+                pHolidays, pUseTarget, pWeekendMask), "SACCR_BusinessDays")
         End If
 
 End Function
@@ -2525,7 +2540,8 @@ End Function
 Public Function WindowBusinessDays( _
     ByVal StartDate As Double, _
     ByVal EndDate As Double, _
-    ByVal Holidays As Variant) _
+    ByVal Holidays As Variant, _
+    Optional ByVal WeekendMask As Long = WEEKEND_DEFAULT) _
     As Variant
 '
 '------------------------------------------------------------------------------
@@ -2585,7 +2601,7 @@ Public Function WindowBusinessDays( _
 ' RETURN VALUE
 '------------------------------------------------------------------------------
     'Count on the list of the table
-        LoadClosingDays Holidays
+        LoadClosingDays Holidays, WeekendMask
         Set mClosingRun = Nothing
         WindowBusinessDays = CDbl(ListBusinessDays(CLng(Int(StartDate)), CLng(Int(EndDate))))
 
@@ -2611,13 +2627,14 @@ Private Function ListBusinessDays( _
 ' RETURN VALUE
 '------------------------------------------------------------------------------
     'Weekdays less closing weekdays, both counted up to each end
-        ListBusinessDays = (WeekdaysThrough(LastDay) - WeekdaysThrough(FirstDay)) - _
+        ListBusinessDays = (WeekdaysThrough(LastDay, mClosingMask) - WeekdaysThrough(FirstDay, mClosingMask)) - _
             (ClosingThrough(LastDay) - ClosingThrough(FirstDay))
 
 End Function
 
 Private Function WeekdaysThrough( _
-    ByVal Serial As Long) _
+    ByVal Serial As Long, _
+    ByVal Mask As Long) _
     As Long
 '
 '------------------------------------------------------------------------------
@@ -2639,16 +2656,22 @@ Private Function WeekdaysThrough( _
 ' DECLARE
 '------------------------------------------------------------------------------
     Dim Offset   As Long    'Days from the Monday that day 0 stands for
-    Dim Part     As Long    'Position in the week, 1 for Monday, at most 5
+    Dim Open     As Long    'Open days of a whole week
+    Dim Part     As Long    'Open days of the week begun, up to the date
+    Dim Day      As Long    'Day of the week, 0 for Monday
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
 '------------------------------------------------------------------------------
-    'Five weekdays per whole week, and the weekdays of the week begun
+    'The open days of each whole week, and those of the week begun (#892)
         Offset = Serial - 2
-        Part = (Offset Mod 7) + 1
-        If Part > 5 Then Part = 5
-        WeekdaysThrough = 5 * (Offset \ 7) + Part
+        For Day = 0 To 6
+            If (Mask And (2 ^ Day)) = 0 Then
+                Open = Open + 1
+                If Day <= Offset Mod 7 Then Part = Part + 1
+            End If
+        Next Day
+        WeekdaysThrough = Open * (Offset \ 7) + Part
 
 End Function
 
@@ -2693,7 +2716,8 @@ Private Function ClosingThrough( _
 End Function
 
 Private Sub LoadClosingDays( _
-    ByVal Holidays As Variant)
+    ByVal Holidays As Variant, _
+    ByVal Mask As Long)
 '
 '------------------------------------------------------------------------------
 '                        LOAD THE LIST OF CLOSING DAYS
@@ -2761,7 +2785,7 @@ Private Sub LoadClosingDays( _
 ' VALIDATE INPUTS
 '------------------------------------------------------------------------------
     'Keep a list already built for the same table
-        Key = HolidayKey(Holidays)
+        Key = HolidayKey(Holidays) & "|" & Mask
         If mClosingBuilt And Key = mClosingKey Then Exit Sub
 
 '------------------------------------------------------------------------------
@@ -2837,7 +2861,7 @@ Private Sub LoadClosingDays( _
                 Closing = TableDays(TableIndex)
                 TableIndex = TableIndex + 1
             End If
-            If ((Closing - 2) Mod 7) <= 4 Then
+            If (Mask And (2 ^ ((Closing - 2) Mod 7))) = 0 Then
                 If MergedCount = 0 Then
                     MergedCount = 1
                     Merged(MergedCount) = Closing
@@ -2855,6 +2879,7 @@ Private Sub LoadClosingDays( _
         mClosingDays = Merged
         mClosingCount = MergedCount
         mClosingKey = Key
+        mClosingMask = Mask
         mClosingBuilt = True
 
 End Sub
@@ -3040,11 +3065,12 @@ Private Function YearEndCount( _
             Exit Function
         End If
         FirstYear = Year(pAsOf)
-        Count = FormulaNumber(SACCR_BusinessDays(pAsOf, CDbl(DateSerial(FirstYear, 12, 31)), pHolidays, pUseTarget), "SACCR_BusinessDays")
+        Count = FormulaNumber(SACCR_BusinessDays(pAsOf, CDbl(DateSerial(FirstYear, 12, 31)), pHolidays, pUseTarget, _
+                              pWeekendMask), "SACCR_BusinessDays")
         KeepYearEnd FirstYear, Count
         For y = FirstYear + 1 To LastYear
             Count = Count + FormulaNumber(SACCR_BusinessDays(CDbl(DateSerial(y - 1, 12, 31)), CDbl(DateSerial(y, 12, 31)), _
-                                                            pHolidays, pUseTarget), "SACCR_BusinessDays")
+                                                            pHolidays, pUseTarget, pWeekendMask), "SACCR_BusinessDays")
             KeepYearEnd y, Count
         Next y
         YearEndCount = Count
@@ -7872,6 +7898,74 @@ Public Function YearConventionText() As String
 
 Failed:
         YearConventionText = "unknown"
+
+End Function
+
+
+Public Function WeekendMaskText() As String
+'
+'==============================================================================
+'                               WeekendMaskText
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The weekend mask (WeekendMask) as the run reads it (ReadConvention), for
+'   the result line and the evidence (#892): the number SACCR_WeekendMask
+'   gives, 96 for a blank cell, or the cell as it is when it is refused.
+'
+' WHY THIS EXISTS
+'   Two runs on different weekends count different business days, so the
+'   evidence names the mask, as it names the calendar.
+'
+' INPUTS
+'   None.
+'
+' RETURNS
+'   The mask as text, "error" for an error value, "unknown" when the cell
+'   cannot be read.
+'
+' BEHAVIOR
+'   Reads Params WeekendMask and resolves it as the run does.
+'
+' ERROR POLICY
+'   Never raises.
+'
+' DEPENDENCIES
+'   GetParam, SACCR_WeekendMask.
+'
+' NOTES
+'   The calendars TABLE and NONE count every weekday and ignore the mask;
+'   the evidence names it all the same, as it names YearConvention.
+'
+' UPDATED
+'   2026-12-01
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim RawValue   As Variant    'The cell
+    Dim Resolved   As Variant    'Its mask
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+        On Error GoTo Failed
+        RawValue = GetParam(PRM_WEEKEND)
+        If IsError(RawValue) Then
+            WeekendMaskText = "error"
+            Exit Function
+        End If
+        Resolved = SACCR_WeekendMask(RawValue)
+        If IsError(Resolved) Then
+            WeekendMaskText = Trim$(SafeStr(RawValue))
+        Else
+            WeekendMaskText = CStr(Resolved)
+        End If
+        Exit Function
+
+Failed:
+        WeekendMaskText = "unknown"
 
 End Function
 

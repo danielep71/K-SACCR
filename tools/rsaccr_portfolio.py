@@ -367,6 +367,9 @@ def check_run(run: dict[str, str], portfolio: dict[str, Any]) -> None:
                 "calendar": chosen["Calendar"], "holiday_table": expected_holiday_table(chosen["Calendar"])}
     wrong = [f"{key} is {run.get(key)!r}, expected {value!r}" for key, value in expected.items()
              if run.get(key) != value]
+    # The package counts Saturday and Sunday as the weekend; an evidence file from before #892 names no mask.
+    if run.get("weekend_mask", str(bc.WEEKEND_DEFAULT)) != str(bc.WEEKEND_DEFAULT):
+        wrong.append(f"weekend_mask is {run.get('weekend_mask')!r}, expected '{bc.WEEKEND_DEFAULT}'")
     if wrong:
         raise EvidenceError("the evidence is not a current run of this portfolio: " + "; ".join(wrong))
 

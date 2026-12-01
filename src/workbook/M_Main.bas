@@ -5863,6 +5863,7 @@ Private Function EvidenceText() As String
     'the inputs are those of the run, so these are the run's.
         Report = Report & RunLine("year_convention", CORE_Engine.YearConventionText())
         Report = Report & RunLine("calendar", CORE_Engine.CalendarText())
+        Report = Report & RunLine("weekend_mask", CORE_Engine.WeekendMaskText())
         Report = Report & RunLine("holiday_table", CORE_Engine.HolidayTableText())
         Report = Report & RunLine("fx_source", CORE_Engine.FxSourceText())
     'The set the template ships, not a claim about this run: whether the run
@@ -17314,6 +17315,7 @@ Private Function ReportOutcome( _
                      "; trade_reconciliation=" & mTradeReconState & _
                      "; year_convention=" & CORE_Engine.YearConventionText() & _
                      "; calendar=" & CORE_Engine.CalendarText() & _
+                     "; weekend_mask=" & CORE_Engine.WeekendMaskText() & _
                      "; holiday_table=" & CORE_Engine.HolidayTableText() & _
                      "; fx_source=" & CORE_Engine.FxSourceText()
         End If

@@ -65,6 +65,12 @@ Attribute VB_Name = "SACCR_Formulas"
         Private Const BD_LAST_SERIAL       As Double = 2958465#
         Private Const TARGET_FIRST_YEAR    As Long = 1999
         Private Const TARGET_FULL_RULE_YEAR As Long = 2000
+    'The weekend mask (#892), as K-PRICING's KPR_Cal_IsWeekend: a bit per day,
+    'Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32 and
+    'Sunday 64. The default is Saturday and Sunday; all seven would leave no
+    'business day to count.
+        Private Const BD_DEFAULT_WEEKEND   As Long = 96
+        Private Const BD_ALL_DAYS          As Long = 127
     'VarType of a LongLong, vbLongLong; only 64-bit VBA produces it. The
     'value is used instead of the name so that 32-bit VBA compiles too.
         Private Const VT_LONGLONG As Long = 20
@@ -974,7 +980,8 @@ Public Function SACCR_BusinessDays( _
     ByVal StartDate As Double, _
     ByVal EndDate As Double, _
     Optional ByVal Holidays As Variant, _
-    Optional ByVal UseTarget As Boolean = True) _
+    Optional ByVal UseTarget As Boolean = True, _
+    Optional ByVal WeekendMask As Variant) _
     As Variant
 '
 '==============================================================================
@@ -982,8 +989,9 @@ Public Function SACCR_BusinessDays( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Number of business days between two dates on a calendar (#721): the
-'   first date excluded and the last included, Saturday and Sunday never
-'   counted, and the closing days of the calendar left out. The calendar
+'   first date excluded and the last included, the days of the weekend
+'   mask never counted (Saturday and Sunday by default, #892), and the
+'   closing days of the calendar left out. The calendar
 '   is the EUR TARGET rule, a table of closing days, or both. The engine
 '   counts the days of its Calendar parameter TARGET, TARGET+TABLE,
 '   WEEKENDS and WEEKENDS+TABLE (UseTarget False, #884) with it, over the
@@ -1004,6 +1012,9 @@ Public Function SACCR_BusinessDays( _
 '      once, and a date outside the interval changes nothing.
 '   UseTarget: True (default) adds the TARGET rule to the table; False
 '      counts weekends and the table only, with no range of validity.
+'   WeekendMask: optional days of the weekend, as SACCR_WeekendMask reads
+'      them: a 7-bit number, Monday 1 to Sunday 64 (96, Saturday and Sunday,
+'      by default), or day names such as "FRI,SAT" (#892).
 '
 ' RETURNS
 '   The business days in (StartDate, EndDate]: negative when EndDate is
@@ -1011,20 +1022,22 @@ Public Function SACCR_BusinessDays( _
 '   1900 and, when UseTarget is True, for an interval that touches a year
 '   before 1999; #VALUE! for a table entry that is not a date; the error
 '   itself for an error value in the table; #REF! for an array of more than
-'   two dimensions.
+'   two dimensions; #VALUE! for a weekend mask SACCR_WeekendMask refuses.
 '
 ' REFERENCE
 '   ECB TARGET closing days; the Anonymous Gregorian algorithm for Easter.
 '   The Python reference is tools/business_calendar.py.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-01
 '==============================================================================
 '
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
+    Dim Mask        As Long          'Days of the weekend, Monday 1 to Sunday 64 (#892)
+    Dim Resolved    As Variant       'SACCR_WeekendMask of the argument
     Dim FirstDay    As Long          'The earlier date
     Dim LastDay     As Long          'The later date
     Dim Direction   As Long          '1, or -1 when EndDate is before StartDate
@@ -1044,6 +1057,15 @@ Public Function SACCR_BusinessDays( _
         If StartDate < BD_FIRST_SERIAL Or EndDate < BD_FIRST_SERIAL Or StartDate > BD_LAST_SERIAL Or EndDate > BD_LAST_SERIAL Then
             SACCR_BusinessDays = CVErr(xlErrNum)
             Exit Function
+        End If
+        Mask = BD_DEFAULT_WEEKEND
+        If Not IsMissing(WeekendMask) Then
+            Resolved = SACCR_WeekendMask(WeekendMask)
+            If IsError(Resolved) Then
+                SACCR_BusinessDays = Resolved
+                Exit Function
+            End If
+            Mask = CLng(Resolved)
         End If
         FirstDay = CLng(Int(StartDate))
         LastDay = CLng(Int(EndDate))
@@ -1066,11 +1088,11 @@ Public Function SACCR_BusinessDays( _
 '------------------------------------------------------------------------------
     'Every Monday to Friday of the interval, less each closing day that falls
     'on one of them, once.
-        Count = BDWeekdaysThrough(LastDay) - BDWeekdaysThrough(FirstDay)
+        Count = BDWeekdaysThrough(LastDay, Mask) - BDWeekdaysThrough(FirstDay, Mask)
         Set Seen = New Collection
         If UseTarget Then
             For y = Year(FirstDay) To Year(LastDay)
-                BDTakeOffTarget y, FirstDay, LastDay, Seen, Count
+                BDTakeOffTarget y, FirstDay, LastDay, Seen, Count, Mask
             Next y
         End If
         If Not IsMissing(Holidays) Then
@@ -1089,7 +1111,7 @@ Public Function SACCR_BusinessDays( _
                     Exit Function
                 ElseIf IsNumberValue(Item) Then
                     If Item >= BD_FIRST_SERIAL And Item <= BD_LAST_SERIAL Then
-                        BDTakeOff CLng(Int(Item)), FirstDay, LastDay, Seen, Count
+                        BDTakeOff CLng(Int(Item)), FirstDay, LastDay, Seen, Count, Mask
                     End If
                 ElseIf Not IsEmpty(Item) Then
                     SACCR_BusinessDays = CVErr(xlErrValue)
@@ -1116,6 +1138,178 @@ End Function
 '
 '------------------------------------------------------------------------------
 '
+
+Public Function SACCR_WeekendMask( _
+    Optional ByVal Mask As Variant) _
+    As Variant
+'
+'==============================================================================
+'                              SACCR_WeekendMask
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The days of the weekend as a 7-bit number (#892): Monday 1, Tuesday 2,
+'   Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64, so that 96
+'   is Saturday and Sunday and 48 Friday and Saturday.
+'
+' WHY THIS EXISTS
+'   Some countries rest on other days than Saturday and Sunday. The engine
+'   reads Params WeekendMask with it and SACCR_BusinessDays takes it, with
+'   the convention of K-PRICING's Resolve_WeekendMask, so that a mask means
+'   the same thing in both.
+'
+' INPUTS
+'   Mask
+'     Missing, blank or 0 for the default, 96; a whole number from 1 to
+'     126, or a text that is one; or day names: MON, TUE, WED, THU, FRI,
+'     SAT, SUN or their full names, separated by spaces or + , ; / \ - _ .
+'     A single cell or a one-element array is read as its value.
+'
+' RETURNS
+'   The mask, a whole number from 1 to 126. #VALUE! for: 127 (every day
+'   closed: no business day would be left to count); a text of seven 0s and
+'   1s, Excel's NETWORKDAYS.INTL form, which as a number would be another
+'   mask ("0000011" would read as 11, Monday, Tuesday and Thursday); a date,
+'   a fraction, a number outside 0 to 127, an unknown day name, an error
+'   value or a range of more than one cell.
+'
+' BEHAVIOR
+'   - A range or an array of one element is read as its value
+'   - Blank and 0 give 96, as in K-PRICING
+'   - A number or a numeric text is the mask itself
+'   - Day names add their bits; a dash separates two names, so MON-FRI is
+'     Monday and Friday, not the days between them
+'
+' ERROR POLICY
+'   Never raises: a value it refuses is #VALUE!.
+'
+' DEPENDENCIES
+'   None.
+'
+' NOTES
+'   K-PRICING accepts 127 and gives 96 for an error value; here both are
+'   refused, as a calendar must leave a business day and a broken input
+'   must not pass for the default.
+'
+' UPDATED
+'   2026-12-01
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Value    As Variant    'The argument, as a single value
+    Dim Number   As Double     'Its number
+    Dim Text     As String     'Its text, upper case, separators made spaces
+    Dim Parts    As Variant    'Day names
+    Dim Result   As Long       'Bits of the day names
+    Dim nRows    As Long       'Rows of an array argument
+    Dim nCols    As Long       'Its columns
+    Dim k        As Long       'Separator or name
+
+'------------------------------------------------------------------------------
+' READ A SINGLE VALUE
+'------------------------------------------------------------------------------
+    'A missing argument is the default
+        On Error GoTo Failed
+        If IsMissing(Mask) Then
+            SACCR_WeekendMask = BD_DEFAULT_WEEKEND
+            Exit Function
+        End If
+    'A range or an array of one element is read as its value
+        Value = CellValue(Mask)
+        If IsArray(Value) Then
+            Parts = FlatList(Value, nRows, nCols)
+            If nRows < 0 Or UBound(Parts) <> LBound(Parts) Then
+                SACCR_WeekendMask = CVErr(xlErrValue)
+                Exit Function
+            End If
+            Value = Parts(LBound(Parts))
+        End If
+    'An error value is refused, a blank is the default
+        If IsError(Value) Or VarType(Value) = vbDate Or VarType(Value) = vbBoolean Then
+            SACCR_WeekendMask = CVErr(xlErrValue)
+            Exit Function
+        End If
+        If IsEmpty(Value) Then
+            SACCR_WeekendMask = BD_DEFAULT_WEEKEND
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' READ A NUMBER
+'------------------------------------------------------------------------------
+    'Excel's form of seven 0s and 1s is refused, not read as a number
+        Text = VBA.UCase$(VBA.Trim$(VBA.CStr(Value)))
+        If VarType(Value) = vbString And Text Like "[01][01][01][01][01][01][01]" Then
+            SACCR_WeekendMask = CVErr(xlErrValue)
+            Exit Function
+        End If
+    'A whole number from 0 to 126, 0 being the default
+        If VBA.Len(Text) = 0 Then
+            SACCR_WeekendMask = BD_DEFAULT_WEEKEND
+            Exit Function
+        End If
+        If IsNumeric(Value) Then
+            Number = VBA.CDbl(Value)
+            If Number <> VBA.Fix(Number) Or Number < 0# Or Number >= BD_ALL_DAYS Then
+                SACCR_WeekendMask = CVErr(xlErrValue)
+            ElseIf Number = 0# Then
+                SACCR_WeekendMask = BD_DEFAULT_WEEKEND
+            Else
+                SACCR_WeekendMask = VBA.CLng(Number)
+            End If
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' READ DAY NAMES
+'------------------------------------------------------------------------------
+    'Every separator becomes a space
+        For k = 1 To 9
+            Text = VBA.Replace$(Text, VBA.Choose(k, "+", ",", ";", "/", "\", "-", "_", ".", vbTab), " ")
+        Next k
+        Parts = VBA.Split(VBA.Trim$(Text), " ")
+    'Each name adds its day's bit; an unknown name is refused
+        For k = LBound(Parts) To UBound(Parts)
+            Select Case Parts(k)
+                Case vbNullString
+                Case "MON", "MONDAY"
+                    Result = Result Or 1
+                Case "TUE", "TUES", "TUESDAY"
+                    Result = Result Or 2
+                Case "WED", "WEDNESDAY"
+                    Result = Result Or 4
+                Case "THU", "THUR", "THURS", "THURSDAY"
+                    Result = Result Or 8
+                Case "FRI", "FRIDAY"
+                    Result = Result Or 16
+                Case "SAT", "SATURDAY"
+                    Result = Result Or 32
+                Case "SUN", "SUNDAY"
+                    Result = Result Or 64
+                Case Else
+                    SACCR_WeekendMask = CVErr(xlErrValue)
+                    Exit Function
+            End Select
+        Next k
+        If Result = 0 Then
+            SACCR_WeekendMask = BD_DEFAULT_WEEKEND
+        ElseIf Result = BD_ALL_DAYS Then
+            SACCR_WeekendMask = CVErr(xlErrValue)
+        Else
+            SACCR_WeekendMask = Result
+        End If
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+        SACCR_WeekendMask = CVErr(xlErrValue)
+
+End Function
+
 
 Private Function CellValue( _
     ByVal v As Variant) _
@@ -1303,32 +1497,39 @@ End Function
 '
 
 Private Function BDWeekdaysThrough( _
-    ByVal Serial As Long) _
+    ByVal Serial As Long, _
+    ByVal Mask As Long) _
     As Long
 '
 '==============================================================================
 '                             BDWeekdaysThrough
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Number of Mondays to Fridays from a fixed Monday up to and including a
-'   date, so that the difference of two values is the number of weekdays
-'   between the dates. The day of the week of a serial number is
-'   (Serial - 2) Mod 7, with 0 for Monday, from 1 March 1900.
+'   Number of open days, those not in the weekend mask, from a fixed Monday
+'   up to and including a date, so that the difference of two values is the
+'   number of open days between the dates (#892): the open days of each
+'   whole week, then those of the week begun. The day of the week of a
+'   serial number is (Serial - 2) Mod 7, with 0 for Monday, from 1 March
+'   1900; its bit in the mask is 2 to that power.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-01
 '==============================================================================
 '
 
     Dim Offset   As Long    'Days from the Monday that day 0 stands for
-    Dim Part     As Long    'Position in the week, 1 for Monday
+    Dim Open     As Long    'Open days of a whole week
+    Dim Part     As Long    'Open days of the week begun, up to the date
+    Dim Day      As Long    'Day of the week, 0 for Monday
 
         Offset = Serial - 2
-        Part = (Offset Mod 7) + 1
-        If Part > 5 Then
-            Part = 5
-        End If
-        BDWeekdaysThrough = 5 * (Offset \ 7) + Part
+        For Day = 0 To 6
+            If (Mask And (2 ^ Day)) = 0 Then
+                Open = Open + 1
+                If Day <= Offset Mod 7 Then Part = Part + 1
+            End If
+        Next Day
+        BDWeekdaysThrough = Open * (Offset \ 7) + Part
 
 End Function
 
@@ -1338,7 +1539,8 @@ Private Sub BDTakeOff( _
     ByVal FirstDay As Long, _
     ByVal LastDay As Long, _
     ByVal Seen As Collection, _
-    ByRef Count As Long)
+    ByRef Count As Long, _
+    ByVal Mask As Long)
 '
 '==============================================================================
 '                                  BDTakeOff
@@ -1358,7 +1560,7 @@ Private Sub BDTakeOff( _
         If Serial <= FirstDay Or Serial > LastDay Then
             Exit Sub
         End If
-        If ((Serial - 2) Mod 7) > 4 Then
+        If (Mask And (2 ^ ((Serial - 2) Mod 7))) <> 0 Then
             Exit Sub
         End If
         On Error Resume Next
@@ -1376,7 +1578,8 @@ Private Sub BDTakeOffTarget( _
     ByVal FirstDay As Long, _
     ByVal LastDay As Long, _
     ByVal Seen As Collection, _
-    ByRef Count As Long)
+    ByRef Count As Long, _
+    ByVal Mask As Long)
 '
 '==============================================================================
 '                               BDTakeOffTarget
@@ -1397,17 +1600,17 @@ Private Sub BDTakeOffTarget( _
         If TargetYear < TARGET_FIRST_YEAR Then
             Exit Sub
         End If
-        BDTakeOff CLng(DateSerial(TargetYear, 1, 1)), FirstDay, LastDay, Seen, Count
-        BDTakeOff CLng(DateSerial(TargetYear, 12, 25)), FirstDay, LastDay, Seen, Count
+        BDTakeOff CLng(DateSerial(TargetYear, 1, 1)), FirstDay, LastDay, Seen, Count, Mask
+        BDTakeOff CLng(DateSerial(TargetYear, 12, 25)), FirstDay, LastDay, Seen, Count, Mask
         If TargetYear >= TARGET_FULL_RULE_YEAR Then
             Easter = BDEasterSunday(TargetYear)
-            BDTakeOff Easter - 2, FirstDay, LastDay, Seen, Count
-            BDTakeOff Easter + 1, FirstDay, LastDay, Seen, Count
-            BDTakeOff CLng(DateSerial(TargetYear, 5, 1)), FirstDay, LastDay, Seen, Count
-            BDTakeOff CLng(DateSerial(TargetYear, 12, 26)), FirstDay, LastDay, Seen, Count
+            BDTakeOff Easter - 2, FirstDay, LastDay, Seen, Count, Mask
+            BDTakeOff Easter + 1, FirstDay, LastDay, Seen, Count, Mask
+            BDTakeOff CLng(DateSerial(TargetYear, 5, 1)), FirstDay, LastDay, Seen, Count, Mask
+            BDTakeOff CLng(DateSerial(TargetYear, 12, 26)), FirstDay, LastDay, Seen, Count, Mask
         End If
         If TargetYear = 1999 Or TargetYear = 2001 Then
-            BDTakeOff CLng(DateSerial(TargetYear, 12, 31)), FirstDay, LastDay, Seen, Count
+            BDTakeOff CLng(DateSerial(TargetYear, 12, 31)), FirstDay, LastDay, Seen, Count, Mask
         End If
 
 End Sub

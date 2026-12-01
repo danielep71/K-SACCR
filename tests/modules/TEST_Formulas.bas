@@ -64,9 +64,9 @@ Attribute VB_Name = "TEST_Formulas"
         Private Const EXPECTED_CASES   As Long = 12                 'Cases in a complete run
     'Two checks of LongLong inputs run on 64-bit VBA only.
 #If Win64 Then
-        Private Const EXPECTED_CHECKS  As Long = 135                'Checks in a complete run
+        Private Const EXPECTED_CHECKS  As Long = 149                'Checks in a complete run
 #Else
-        Private Const EXPECTED_CHECKS  As Long = 133                'Checks in a complete run
+        Private Const EXPECTED_CHECKS  As Long = 147                'Checks in a complete run
 #End If
         Private Const TOL              As Double = 0.000000001     'Absolute tolerance of numeric checks
 
@@ -440,6 +440,26 @@ Private Sub CaseEngineCalendar()
         TEST_Kit.Check Differences = 0, "intervals: " & Differences & " differ, the first " & Wrong
 
 '------------------------------------------------------------------------------
+' A FRIDAY AND SATURDAY WEEKEND
+'------------------------------------------------------------------------------
+    'The same intervals with the table and the weekend mask 48 (#892)
+        Differences = 0
+        Wrong = vbNullString
+        Seed = 892
+        For Pair = 1 To 2000
+            Seed = (Seed * 1103 + 12345) Mod 1000003
+            FirstDay = WINDOW_FIRST + (Seed Mod (WINDOW_LAST - WINDOW_FIRST + 1))
+            Seed = (Seed * 1103 + 12345) Mod 1000003
+            LastDay = FirstDay + (Seed Mod 14610)
+            If LastDay > WINDOW_LAST Then LastDay = WINDOW_LAST
+            If Not SameCount(FirstDay, LastDay, Table, 48) Then
+                Differences = Differences + 1
+                If Len(Wrong) = 0 Then Wrong = FirstDay & " to " & LastDay
+            End If
+        Next Pair
+        TEST_Kit.Check Differences = 0, "a Friday and Saturday weekend: " & Differences & " differ, the first " & Wrong
+
+'------------------------------------------------------------------------------
 ' OUTSIDE THE WINDOW
 '------------------------------------------------------------------------------
     'Before 1999, after 2100 and a reversed interval are not counted
@@ -467,7 +487,8 @@ End Sub
 Private Function SameCount( _
     ByVal FirstDay As Long, _
     ByVal LastDay As Long, _
-    ByVal Holidays As Variant) _
+    ByVal Holidays As Variant, _
+    Optional ByVal Mask As Long = 96) _
     As Boolean
 '
 '------------------------------------------------------------------------------
@@ -476,9 +497,10 @@ Private Function SameCount( _
 ' PURPOSE
 '   Returns True when the engine's list and SACCR_BusinessDays give the
 '   same business days in (FirstDay, LastDay] for a table of closing days
+'   and a weekend mask (#892)
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-01
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -492,11 +514,11 @@ Private Function SameCount( _
 '------------------------------------------------------------------------------
     'Both counts, numbers and equal
         If IsEmpty(Holidays) Then
-            Expected = SACCR_BusinessDays(CDbl(FirstDay), CDbl(LastDay))
+            Expected = SACCR_BusinessDays(CDbl(FirstDay), CDbl(LastDay), , True, Mask)
         Else
-            Expected = SACCR_BusinessDays(CDbl(FirstDay), CDbl(LastDay), Holidays)
+            Expected = SACCR_BusinessDays(CDbl(FirstDay), CDbl(LastDay), Holidays, True, Mask)
         End If
-        Actual = CORE_Engine.WindowBusinessDays(CDbl(FirstDay), CDbl(LastDay), Holidays)
+        Actual = CORE_Engine.WindowBusinessDays(CDbl(FirstDay), CDbl(LastDay), Holidays, Mask)
         If IsError(Expected) Or IsEmpty(Actual) Then Exit Function
         SameCount = (CDbl(Expected) = CDbl(Actual))
 
@@ -734,6 +756,27 @@ Private Sub CaseBusinessDays()
                   SACCR_BusinessDays(DateSerial(2026, 12, 7), DateSerial(2026, 12, 9), Array(DateSerial(2026, 12, 8), DateSerial(2026, 12, 8)), False), TOL
         CheckNear "a blank entry of the table is skipped", 1#, _
                   SACCR_BusinessDays(DateSerial(2026, 12, 7), DateSerial(2026, 12, 9), Array(Empty, CDbl(DateSerial(2026, 12, 8))), False), TOL
+
+    'The weekend mask (#892): Friday and Saturday closed, Sunday open; Christmas
+    '2026 is a Friday, so TARGET adds no day to that weekend.
+        CheckNear "a Friday and Saturday weekend: Friday 2 October 2026", 0#, _
+                  SACCR_BusinessDays(DateSerial(2026, 10, 1), DateSerial(2026, 10, 2), , False, 48), TOL
+        CheckNear "a Friday and Saturday weekend: Sunday 4 October 2026", 1#, _
+                  SACCR_BusinessDays(DateSerial(2026, 10, 3), DateSerial(2026, 10, 4), , False, 48), TOL
+        CheckNear "the same weekend by day names", 0#, _
+                  SACCR_BusinessDays(DateSerial(2026, 10, 1), DateSerial(2026, 10, 2), , False, "FRI,SAT"), TOL
+        CheckNear "TARGET on a Friday and Saturday weekend, 24 to 28 December 2026", 2#, _
+                  SACCR_BusinessDays(DateSerial(2026, 12, 24), DateSerial(2026, 12, 28), , True, 48), TOL
+        CheckNear "the weekend mask by default", 96#, SACCR_WeekendMask(), TOL
+        CheckNear "0 is the default weekend", 96#, SACCR_WeekendMask(0), TOL
+        CheckNear "day names of the default weekend", 96#, SACCR_WeekendMask("sat, sunday"), TOL
+        CheckNear "a numeric text", 48#, SACCR_WeekendMask("48"), TOL
+        CheckError "every day closed", xlErrValue, SACCR_WeekendMask(127)
+        CheckError "Excel's seven 0s and 1s", xlErrValue, SACCR_WeekendMask("0000011")
+        CheckError "a fraction of a mask", xlErrValue, SACCR_WeekendMask(96.5)
+        CheckError "an unknown day name", xlErrValue, SACCR_WeekendMask("FRI,FUN")
+        CheckError "a business-day count on a weekend of every day", xlErrValue, _
+                   SACCR_BusinessDays(DateSerial(2026, 10, 1), DateSerial(2026, 10, 9), , False, 127)
 
     'Domain.
         CheckError "an interval before 1999 under the rule", xlErrNum, SACCR_BusinessDays(DateSerial(1998, 12, 1), DateSerial(1999, 2, 1))
