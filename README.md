@@ -280,7 +280,7 @@ afterwards ([progress](docs/workbook/RIBBON.md#progress), #807).
 | **Export evidence** (Evidence) | `ExportEvidence` | Writes the evidence report of the current run to a CSV file |
 | **Export report** (Evidence) | `ExportReport` | Writes a formatted report of the current run, as a PDF or an XLSX workbook chosen in the Save As dialog: the Dashboard, the totals, Results, Checks by code, and the reconciliations, with dates and numbers that do not depend on the regional settings. It refuses in the cases of Export evidence and leaves the workbook as it was ([report](docs/workbook/REPORT.md)) |
 | **Restore parameters** (Parameters) | `RestoreRegulatoryParameters` | After a confirmation that lists what it overwrites, puts the reference parameters, the two conventions and the factor table on Params back to the regulatory set, so that the next run is `REGULATORY`; the reporting date, currency, regime, FX rates, the source of the rates and alpha overrides are not changed ([scope](docs/workbook/RIBBON.md#-commands)) |
-| **Desktop preview** (Desktop) | `OpenDesktopPreview` | Finds the repository checkout and shows how to start the Python desktop preview of the planned v1.7.0 application: the launcher `Start-Desktop-Preview.cmd` to double-click and its command; Excel starts no program. The launcher checks the `.venv`, PySide6 and the demo data and says what to install ([setup](desktop/preview/README.md), [scope](docs/workbook/RIBBON.md#-commands)) |
+| **Desktop preview** (Desktop) | `OpenDesktopPreview` | Finds the repository checkout and copies the path of the launcher `Start-Desktop-Preview.cmd` of the Python desktop preview of the planned v2.0.0 application to the clipboard, to paste in File Explorer; Excel starts no program. The launcher checks the `.venv`, PySide6 and the demo data and says what to install ([setup](desktop/preview/README.md), [scope](docs/workbook/RIBBON.md#-commands)) |
 | **Download prices** (on Params, beside the FX table) | `DownloadClosingPrices` | After a confirmation with Cancel as the default, writes the rates of the FX table from the source chosen beside the button: the closing price of each pair on the reporting date (`STOCKHISTORY`, Microsoft 365), or the ECB euro reference rate, the last fixing on or before that day, crossed through the euro for another reporting currency (an HTTPS request with the currency codes and the dates only). The source and the date of the rates are shown beside the button; a currency with no rate keeps its own, the reporting currency takes 1, and without a connection no rate is changed (#721, #745) |
 | *(a change of the reporting currency on Params)* | `ReportingCurrencyChanged` | Asks, with No as the default, whether to rebase the FX table on the new reporting currency: every rate is divided by its rate, so that it is 1 and the others are in units per 1 of it. Without the rebase, or a new Download prices, the next run stops, as the reporting currency must be 1 (#725) |
 | **NettingSets template**, **Trades template**, **BankNettingSets template**, **BankTrades template** (CSV import, Templates menu; the two bank ones also on their sheets) | `ExportNettingSetsCsvTemplate`, `ExportTradesCsvTemplate`, `ExportBankNettingSetsCsvTemplate`, `ExportBankTradesCsvTemplate` | Writes the blank CSV template of the [input contract](docs/csv/CSV_CONTRACT.md): its header line only |
@@ -505,6 +505,7 @@ the exposure value (select it to open it full size):
 | `BankNettingSets` · `Reconciliation` | A bank's own figures per netting set, and their comparison with Results |
 | `BankTrades` · `TradeReconciliation` | The same per trade leg, against TradeCalc |
 | `ReconSummary` | One row per measure of the two reconciliation sheets: rows shown, results, and over the rows compared (MATCH and DIFFERENCE) the sums of the bank's and the calculator's amounts, the sum and the largest of the absolute differences, following the filters |
+| `C_34.02.a(0001)` · `C_34.02.a(0002)` · `C_34.02.b(0001)` · `C_34.02.b(0002)` · `C_34.03(0001)` · `C_34.03(0002)` · `C_34.06` · `C_34.10` | The COREP C 34 templates laid out as the EBA lays them out, with their row and column codes: white cells for a run to fill, orange cells waiting for the issue they name (#850, #851), grey cells not filled with the reason in a note; empty until the run writes them (#666, [specification](docs/corep/C34.md)) |
 | `TestCatalogue` · `FormulaTest` | Reference-test catalogue; worksheet-function examples, with a seed, a range table and buttons to randomize their inputs reproducibly |
 | `Basel_vs_CRR` | The two regimes side by side |
 | `README` | In-workbook guide: conventions, methodology summary, worksheet functions and the reference card; the last tab |
@@ -953,7 +954,7 @@ gantt
     v1.4.0 Advanced products, FX provenance  :v14, 2026-11-30, 2026-12-31
     v1.5.0 Simplified SA-CCR                 :v15, 2027-01-04, 2027-01-31
     v1.6.0 Original exposure method          :v16, after v15, 2027-02-28
-    v1.7.0 Python desktop app and engine     :v17, 2027-01-04, 2027-03-31
+    v2.0.0 Python desktop app and engine     :v20, 2027-01-04, 2027-03-31
 ```
 
 | Milestone | Scope |
@@ -969,7 +970,7 @@ gantt
 | v1.4.0 | Advanced products and FX provenance: digital options (#120), FX quote import (#157), engine separated from Excel I/O (#220), TARGET holiday calendar (#328) |
 | v1.5.0 | Simplified SA-CCR (#107) and its cells of the COREP C 34 sheets (#850) |
 | v1.6.0 | Original exposure method (#111) and its cells of the COREP C 34 sheets (#851) |
-| v1.7.0 | Two parallel tracks. A Python desktop application that replaces the Excel interface, first on the Excel/VBA engine run in a hidden workbook (#694–#699), then on the Python engine (#700). The standalone Python engine: the full SA-CCR without Excel, with its own reference tests, and a reconciliation of its intermediates and EAD with the workbook's (#450–#459) |
+| v2.0.0 | Two parallel tracks. A Python desktop application that replaces the Excel interface, first on the Excel/VBA engine run in a hidden workbook (#694–#699), then on the Python engine (#700). The standalone Python engine: the full SA-CCR without Excel, with its own reference tests, and a reconciliation of its intermediates and EAD with the workbook's (#450–#459) |
 
 The [milestones](https://github.com/danielep71/K-SACCR/milestones)
 hold the current scope of each release. Securities financing transactions,

@@ -55,6 +55,8 @@ EXPECTED = {
 # is the exception: its Download prices button sits beside the FX table).
 NOTES = ("Import_NettingSets", "Import_Trades")  # the sheets with a note on D8 (#731)
 HEADER_NOTES = ("NettingSets", "Trades")  # the sheets with a note on every header (#756)
+# The COREP sheets: a note on every cell K-SACCR does not fill, with the reason (#666).
+COREP_NOTES = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.06", "C_34.10")
 LATEST_START_PX = 480
 EMU = 9525
 GAP_PX = 8
@@ -107,14 +109,14 @@ class ShapeButtonTests(unittest.TestCase):
         names = self.package.namelist()
         self.assertEqual([item for item in names if "ctrlProp" in item], [])
         self.assertNotIn("ctrlProp", self.package.read("[Content_Types].xml").decode("utf-8"))
-        # The only VML left holds the notes of #731 and #756: no object of it is a control.
+        # The only VML left holds the notes of #731, #756 and #666: no object of it is a control.
         for item in (item for item in names if item.endswith(".vml")):
             vml = self.package.read(item).decode("utf-8")
             self.assertEqual(set(re.findall(r'ObjectType="(\w+)"', vml)), {"Note"}, item)
         for name, part in self.parts.items():
             sheet = self.package.read(part).decode("utf-8")
             self.assertNotIn("<controls>", sheet, name)
-            if name not in NOTES + HEADER_NOTES:
+            if name not in NOTES + HEADER_NOTES + COREP_NOTES:
                 self.assertNotIn("legacyDrawing", sheet, name)
             if name == "Lists":  # the hidden sheet of the drop-down lists (#863) has no drawing
                 self.assertNotIn("<drawing ", sheet)

@@ -8,6 +8,57 @@
   "sa_ccr_excluding_ccp": "As sa_ccr, without the netting sets whose clearing role is CCP (z-axis 0002: all CCR exposures excluding exposures to CCPs).",
   "sa_ccr_by_counterparty": "As sa_ccr, grouped by the Counterparty ID of the netting sets; the twenty largest by exposure value."
  },
+ "enumerations": {
+  "source": {
+   "description": "Members of the DPM 4.2 sub-categories (hierarchies) that the annotated layout names for each enumerated cell of C 34.06, from the SubCategoryItem and Item sheets of the EBA DPM glossary (DPM data dictionary page, reporting framework 4.2). The file is not in the repository.",
+   "file": "Glossary - full export.xlsx",
+   "url": "https://www.eba.europa.eu/sites/default/files/2026-01/a62c718b-bbab-4def-b700-9268a818567e/Glossary%20-%20full%20export.xlsx",
+   "sha256": "7ca476c37e8b599ce4df616b1d92fab5beac5691c3671798a9824ad1054cd766",
+   "retrieved": "2026-11-28"
+  },
+  "C_34.06/0030": {
+   "type": "[Is LEI Code/National Code of Counterparty Credit Risk]",
+   "domain": "qCO",
+   "hierarchy": "new_CO1",
+   "members": {
+    "LEI": "eba_qCO:qx2000",
+    "NATIONAL": "eba_qCO:qx2001"
+   },
+   "note": "qx2000 Legal Entity Identifier (LEI) when the counterparty has an LEI; qx2001 National code otherwise."
+  },
+  "C_34.06/0040": {
+   "type": "[Sector or type of entity serving as counterparty]",
+   "domain": "qES",
+   "hierarchy": "new_ES0",
+   "members": {
+    "CB": "eba_qSR:qx2012",
+    "GG": "eba_qSR:qx2001",
+    "CI": "eba_qSR:qx2023",
+    "OFC": "eba_qSR:qx2042",
+    "NFC": "eba_qSR:qx2040",
+    "HH": "eba_qSR:qx2043"
+   },
+   "note": "The six FINREP sectors of the netting sets (#674). OFC is qx2042 Financial corporations other than credit institutions; the hierarchy's members qTE:qx2024 Investment firms and qES:qx2009 Financial corporations other than credit institutions and investment firms are not used, since K-SACCR does not tell investment firms apart."
+  },
+  "C_34.06/0050": {
+   "type": "[Type of central clearing counterparty in the transaction]",
+   "domain": "qTE",
+   "hierarchy": "qTE_5",
+   "members": {
+    "QCCP": "eba_qTE:qx2057",
+    "NON_QCCP": "eba_qTE:qx2058",
+    "NO_CCP": "eba_qTE:qx2059"
+   },
+   "note": "From the clearing role and the QCCP flag of the counterparty's netting sets: qx2057 QCCP, qx2058 NON-QCCP, qx2059 No CCP."
+  },
+  "C_34.06/0060": {
+   "type": "[Jurisdiction of incorporation]",
+   "domain": "GA",
+   "hierarchy": "GA4_1",
+   "members": "eba_GA:<country>",
+   "note": "The country of the counterparty (#831), an ISO 3166-1 alpha-2 code, is the member code of the GA domain (eba_GA:IT for Italy)."
+  }
+ },
  "cells": [
   {
    "sheet": "C_34.02.a(0001)",
@@ -1854,7 +1905,7 @@
    "column": "0010",
    "datapoint": "456639",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1862,7 +1913,7 @@
    "column": "0020",
    "datapoint": "457079",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1870,7 +1921,7 @@
    "column": "0030",
    "datapoint": "456524",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1878,7 +1929,7 @@
    "column": "0040",
    "datapoint": "457542",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1886,7 +1937,7 @@
    "column": "0050",
    "datapoint": "457688",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1894,7 +1945,7 @@
    "column": "0150",
    "datapoint": "456120",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1902,7 +1953,7 @@
    "column": "0160",
    "datapoint": "456092",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1910,7 +1961,7 @@
    "column": "0170",
    "datapoint": "456170",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1918,7 +1969,7 @@
    "column": "0180",
    "datapoint": "443150",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1926,7 +1977,7 @@
    "column": "0190",
    "datapoint": "442118",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1934,7 +1985,7 @@
    "column": "0200",
    "datapoint": "457918",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1942,7 +1993,7 @@
    "column": "0210",
    "datapoint": "445950",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1950,7 +2001,7 @@
    "column": "0220",
    "datapoint": "442255",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1958,7 +2009,7 @@
    "column": "0230",
    "datapoint": "3292674",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1966,7 +2017,7 @@
    "column": "0240",
    "datapoint": "3295031",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1974,7 +2025,7 @@
    "column": "0250",
    "datapoint": "3295830",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2054,7 +2105,7 @@
    "column": "0020",
    "datapoint": "457083",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2062,7 +2113,7 @@
    "column": "0030",
    "datapoint": "456528",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2070,7 +2121,7 @@
    "column": "0040",
    "datapoint": "457546",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2078,7 +2129,7 @@
    "column": "0050",
    "datapoint": "457692",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2086,7 +2137,7 @@
    "column": "0160",
    "datapoint": "456096",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2094,7 +2145,7 @@
    "column": "0170",
    "datapoint": "456174",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2102,7 +2153,7 @@
    "column": "0200",
    "datapoint": "457922",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2110,7 +2161,7 @@
    "column": "0230",
    "datapoint": "3292671",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2118,7 +2169,7 @@
    "column": "0240",
    "datapoint": "3295212",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2126,7 +2177,7 @@
    "column": "0250",
    "datapoint": "3295584",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2134,7 +2185,7 @@
    "column": "0020",
    "datapoint": "457084",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2142,7 +2193,7 @@
    "column": "0030",
    "datapoint": "456529",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2150,7 +2201,7 @@
    "column": "0040",
    "datapoint": "457547",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2158,7 +2209,7 @@
    "column": "0050",
    "datapoint": "457693",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2166,7 +2217,7 @@
    "column": "0160",
    "datapoint": "456097",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2174,7 +2225,7 @@
    "column": "0170",
    "datapoint": "456175",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2182,7 +2233,7 @@
    "column": "0200",
    "datapoint": "457923",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2190,7 +2241,7 @@
    "column": "0230",
    "datapoint": "3292658",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2198,7 +2249,7 @@
    "column": "0240",
    "datapoint": "3295183",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2206,7 +2257,7 @@
    "column": "0250",
    "datapoint": "3295679",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3078,7 +3129,7 @@
    "column": "0010",
    "datapoint": "456640",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3086,7 +3137,7 @@
    "column": "0020",
    "datapoint": "457093",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3094,7 +3145,7 @@
    "column": "0030",
    "datapoint": "456538",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3102,7 +3153,7 @@
    "column": "0040",
    "datapoint": "457556",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3110,7 +3161,7 @@
    "column": "0050",
    "datapoint": "457702",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3118,7 +3169,7 @@
    "column": "0150",
    "datapoint": "456131",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3126,7 +3177,7 @@
    "column": "0160",
    "datapoint": "456106",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3134,7 +3185,7 @@
    "column": "0170",
    "datapoint": "456184",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3142,7 +3193,7 @@
    "column": "0180",
    "datapoint": "443161",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3150,7 +3201,7 @@
    "column": "0190",
    "datapoint": "442129",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3158,7 +3209,7 @@
    "column": "0200",
    "datapoint": "457932",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3166,7 +3217,7 @@
    "column": "0210",
    "datapoint": "445961",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3174,7 +3225,7 @@
    "column": "0220",
    "datapoint": "442266",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3182,7 +3233,7 @@
    "column": "0230",
    "datapoint": "3292675",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3190,7 +3241,7 @@
    "column": "0240",
    "datapoint": "3295030",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3198,7 +3249,7 @@
    "column": "0250",
    "datapoint": "3295586",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3278,7 +3329,7 @@
    "column": "0020",
    "datapoint": "457097",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3286,7 +3337,7 @@
    "column": "0030",
    "datapoint": "456542",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3294,7 +3345,7 @@
    "column": "0040",
    "datapoint": "457560",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3302,7 +3353,7 @@
    "column": "0050",
    "datapoint": "457706",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3310,7 +3361,7 @@
    "column": "0160",
    "datapoint": "456110",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3318,7 +3369,7 @@
    "column": "0170",
    "datapoint": "456190",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3326,7 +3377,7 @@
    "column": "0200",
    "datapoint": "457938",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3334,7 +3385,7 @@
    "column": "0230",
    "datapoint": "3292673",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3342,7 +3393,7 @@
    "column": "0240",
    "datapoint": "3295032",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3350,7 +3401,7 @@
    "column": "0250",
    "datapoint": "3295585",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3358,7 +3409,7 @@
    "column": "0020",
    "datapoint": "457098",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3366,7 +3417,7 @@
    "column": "0030",
    "datapoint": "456543",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3374,7 +3425,7 @@
    "column": "0040",
    "datapoint": "457561",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3382,7 +3433,7 @@
    "column": "0050",
    "datapoint": "457707",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3390,7 +3441,7 @@
    "column": "0160",
    "datapoint": "456111",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3398,7 +3449,7 @@
    "column": "0170",
    "datapoint": "456191",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3406,7 +3457,7 @@
    "column": "0200",
    "datapoint": "457939",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3414,7 +3465,7 @@
    "column": "0210",
    "datapoint": "5488486",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3422,7 +3473,7 @@
    "column": "0230",
    "datapoint": "3292657",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3430,7 +3481,7 @@
    "column": "0240",
    "datapoint": "3294916",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3438,7 +3489,7 @@
    "column": "0250",
    "datapoint": "3295890",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.03(0001)",
@@ -6866,7 +6917,7 @@
    "column": "0010",
    "datapoint": "456204",
    "status": "NOT_FILLED",
-   "reason": "The row adds instruments K-SACCR does not compute (SFTs)."
+   "reason": "The row adds instruments K-SACCR does not compute (SFTs). A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.10",
@@ -6882,7 +6933,7 @@
    "column": "0010",
    "datapoint": "456199",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
   },
   {
    "sheet": "C_34.10",
@@ -6898,7 +6949,7 @@
    "column": "0010",
    "datapoint": "456201",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
   },
   {
    "sheet": "C_34.10",
@@ -7010,7 +7061,7 @@
    "column": "0010",
    "datapoint": "456195",
    "status": "NOT_FILLED",
-   "reason": "The row adds instruments K-SACCR does not compute (SFTs)."
+   "reason": "The row adds instruments K-SACCR does not compute (SFTs). A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
   },
   {
    "sheet": "C_34.10",
@@ -7026,7 +7077,7 @@
    "column": "0010",
    "datapoint": "456185",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
   },
   {
    "sheet": "C_34.10",
@@ -7042,7 +7093,7 @@
    "column": "0010",
    "datapoint": "456192",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
   },
   {
    "sheet": "C_34.10",
