@@ -453,6 +453,15 @@ def fx_pair(reporting: str, code: str) -> str:
     return f"{reporting}/{code}" if code else ""
 
 
+def year_convention_note(choice: str, description: str) -> str:
+    """The note under Days of the year (#885): with ACTUAL it names the convention, ACT/ACT ISDA, as the note
+    beside YearConvention on Params does; otherwise the template's description."""
+    if choice.strip().upper() == "ACTUAL":
+        return ("ACT/ACT ISDA convention: each calendar year by its own days, counted on the bank holidays "
+                "(365 or 366 with NO HOLIDAYS or an empty TABLE)")
+    return description
+
+
 def fx_code(pair: str) -> str:
     """The currency code of a pair typed on the FX Rates page (#887): the part after the slash (EUR/USD gives
     USD), or the whole text when there is none, in upper case; blank for a blank pair."""

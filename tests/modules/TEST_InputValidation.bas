@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 207               'Cases in a complete run
-        Private Const CHECKS      As Long = 380               'Checks in a complete run
+        Private Const CASES       As Long = 208               'Cases in a complete run
+        Private Const CHECKS      As Long = 381               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -150,6 +150,7 @@ Public Sub RunInputValidationTests()
 ' DECLARE
 '------------------------------------------------------------------------------
     Dim PatchedRow    As Long       'Params or Trades row a case patches
+    Dim UsdRate       As Variant    'The rate of USD on Params, read before a row becomes USD (#887)
     Dim i             As Long       'Trade number in the large netting set
     Dim TextFields    As Variant    'Trades column and field name, in pairs
     Dim f             As Long       'Index of a column in TextFields
@@ -442,6 +443,12 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), 361#
         ExpectStop DIAG_PRM_DAYCOUNT
 
+    'ACTUAL, the ACT/ACT ISDA convention, is a denominator too (#885).
+        StartCase "params-day-count-actual-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), "ACTUAL"
+        ExpectStatus "VALID"
+
         StartCase "params-day-count-numerator", "N"
         AddSwap "T1"
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYNUM), ParamsValueCol(), "30/360"
@@ -598,12 +605,14 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 1), "USD"
         ExpectStop DIAG_FX_DUP
 
+    'USD's rate is read before CHF becomes USD: the table is in order of the
+    'code (#887), so CHF comes first and would then be found as USD.
         StartCase "fx-table-duplicate-same-rate", "N"
         AddSwap "T1"
         PatchedRow = ParamsRow("CHF")
+        UsdRate = ParamsValue("USD", TableCol(NM_FX_TABLE, 3))
         TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 1), "USD"
-        TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 3), _
-                                  ParamsValue("USD", TableCol(NM_FX_TABLE, 3))
+        TEST_CaseRunner.PatchCell SH_PARAMS, PatchedRow, TableCol(NM_FX_TABLE, 3), UsdRate
         ExpectStatus "VALID"
 
     'Gaps: a table ends at its first blank key, so a row below a blank row,

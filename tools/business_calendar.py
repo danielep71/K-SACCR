@@ -11,7 +11,7 @@ YearConvention, Calendar). It holds three things:
   included, and an interval that runs backwards counts negative;
 - the day count that turns a pair of dates into years: the ACTUAL days between them, counted
   on the workbook's calendar, over the days of the conventional year (366, 365, 364, 360, 252
-  or 250). ``NONE`` counts every day; ``TABLE`` every day except those of the table, so
+  or 250, or ACTUAL: each calendar year over its own counted days, ACT/ACT ISDA, #885). ``NONE`` counts every day; ``TABLE`` every day except those of the table, so
   calendar days while the table is empty; ``TARGET`` and ``TARGET+TABLE`` the business days of
   the TARGET rule, without or with the table's days; ``WEEKENDS`` and ``WEEKENDS+TABLE`` the
   weekdays, without or with the table's days (#884). ``NONE``, ``TARGET`` and ``WEEKENDS``
@@ -37,6 +37,9 @@ from dataclasses import dataclass
 
 # The days of the conventional year that YearConvention allows.
 YEAR_BASES = (366.0, 365.0, 364.0, 360.0, 252.0, 250.0)
+# YearConvention ACTUAL, the ACT/ACT ISDA convention (#885): each calendar year over its own days, counted on
+# the calendar (year_fraction).
+YEAR_ACTUAL = "ACTUAL"
 CALENDAR_TARGET = "TARGET"
 CALENDAR_BOTH = "TARGET+TABLE"
 CALENDAR_TABLE = "TABLE"
@@ -162,9 +165,42 @@ def counted_days(start: dt.date, end: dt.date, calendar: str = CALENDAR_TABLE,
     return (end - start).days - sum(1 for day in set(table) if start < day <= end)
 
 
-def years_between(start: dt.date, end: dt.date, year_days: float = 365.0,
+def year_days_counted(year: int, calendar: str = CALENDAR_TABLE, table: Iterable[dt.date] = ()) -> int:
+    """The days the calendar counts in the whole calendar ``year``, the denominator of ACTUAL (#885): those of
+    (1 January, 1 January of the next year], split as ``year_fraction`` splits an interval."""
+    days = counted_days(dt.date(year, 1, 1), dt.date(year + 1, 1, 1), calendar, table)
+    if days <= 0:
+        raise CalendarError(f"the calendar counts no day in {year}")
+    return days
+
+
+def year_fraction(start: dt.date, end: dt.date, calendar: str = CALENDAR_TABLE,
+                  table: Iterable[dt.date] = ()) -> float:
+    """The time from ``start`` to ``end`` in years with YearConvention ACTUAL (#885): the days counted in each
+    calendar year over the days counted in that whole year, summed; a year wholly inside the interval is 1.
+
+    The years are split on 1 January, as ACT/ACT ISDA does: ISDA counts the first day and not the last,
+    ``counted_days`` the last and not the first, so (day, 1 January] holds as many days as [day, 1 January).
+    With NONE, or TABLE and an empty table, this is ACT/ACT ISDA exactly. Negative when ``end`` is before
+    ``start``.
+    """
+    if end < start:
+        return -year_fraction(end, start, calendar, table)
+    table = tuple(table)
+    if start.year == end.year:
+        return counted_days(start, end, calendar, table) / year_days_counted(start.year, calendar, table)
+    next_year, last_year = dt.date(start.year + 1, 1, 1), dt.date(end.year, 1, 1)
+    return (counted_days(start, next_year, calendar, table) / year_days_counted(start.year, calendar, table)
+            + (end.year - start.year - 1)
+            + counted_days(last_year, end, calendar, table) / year_days_counted(end.year, calendar, table))
+
+
+def years_between(start: dt.date, end: dt.date, year_days: float | str = 365.0,
                   calendar: str = CALENDAR_TABLE, table: Iterable[dt.date] = ()) -> float:
-    """The time from ``start`` to ``end`` in years: the counted days over the days of the year."""
+    """The time from ``start`` to ``end`` in years: the counted days over the days of the year, or with
+    ``YEAR_ACTUAL`` each calendar year over its own counted days (``year_fraction``)."""
+    if year_days == YEAR_ACTUAL:
+        return year_fraction(start, end, calendar, table)
     if year_days not in YEAR_BASES:
-        raise CalendarError(f"unknown day-count convention {year_days!r}: use one of {YEAR_BASES}")
-    return counted_days(start, end, calendar, table) / year_days
+        raise CalendarError(f"unknown day-count convention {year_days!r}: use one of {YEAR_BASES} or {YEAR_ACTUAL}")
+    return counted_days(start, end, calendar, table) / float(year_days)

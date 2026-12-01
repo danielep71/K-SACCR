@@ -21,7 +21,7 @@ from test_template_buttons import sheet_parts
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
-BASES = ["366", "365", "364", "360", "252", "250"]
+BASES = ["366", "365", "364", "360", "252", "250", "ACTUAL"]  # ACTUAL: ACT/ACT ISDA (#885)
 FX_ROWS = 30  # the euro and the 29 currencies of the ECB reference rates (#887)
 FX_SPARE = 200  # rows of the FX table, its currencies and the rows below them for added currencies
 HOLIDAY_ROWS = 100
@@ -77,9 +77,10 @@ class ParamsLayoutTests(unittest.TestCase):
         assert source is not None
         first, last = int(source.group(1)), int(source.group(2))
         self.assertEqual([self.text(f"AQ{row}") for row in range(first, last + 1)], BASES)
-        self.assertEqual(self.text(f"AQ{last + 1}"), "")
+        price_date = named_cell(self.package, "FX_PriceDate")  # the next hidden cell, not part of the list
+        self.assertEqual((price_date.column, price_date.row), ("AQ", last + 1))
         self.assertEqual([self.text(f"M{row}") for row in range(first, last + 2)], [""] * (len(BASES) + 1))
-        self.assertIn("Choose 366, 365, 364, 360, 252 or 250.", self.xml)
+        self.assertIn("Choose 366, 365, 364, 360, 252, 250 or ACTUAL.", self.xml)
         hidden = [(int(col.attrib["min"]), int(col.attrib["max"])) for col in self.sheet.iter(MAIN + "col")
                   if col.attrib.get("hidden") == "1"]
         self.assertTrue(any(low <= 43 <= high for low, high in hidden), hidden)  # AQ is column 43
@@ -88,7 +89,7 @@ class ParamsLayoutTests(unittest.TestCase):
         engine = (ROOT / "src" / "core" / "CORE_Engine.bas").read_text(encoding="cp1252")
         self.assertIn("Case 366#, 365#, 364#, 360#, 252#, 250#", engine)
         config = (ROOT / "src" / "core" / "CORE_Config.bas").read_text(encoding="cp1252")
-        self.assertIn('"366, 365, 364, 360, 252 or 250"', config)
+        self.assertIn('"366, 365, 364, 360, 252, 250 or ACTUAL"', config)
 
     def test_the_calendar_note_runs_over_two_rows(self) -> None:
         calendar = self.row("Calendar")

@@ -126,6 +126,17 @@ Use only the categories needed by a release.
   for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
   grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
+- **Day count: the denominator `ACTUAL`, the ACT/ACT ISDA convention** (#885). `YearConvention`
+  on Params gains `ACTUAL`. The days counted in each calendar year are divided by the days the
+  calendar counts in that whole year, and the results are summed. The years are split on 1 January
+  as ISDA does, and a year wholly inside the period counts 1. With `NONE` or an empty `TABLE` this
+  is ACT/ACT ISDA exactly: 1 November 2003 to 1 May 2004 gives 61/365 + 121/366 = 0.497724380567.
+  With a business-day calendar each year has its own business days (`WEEKENDS` about 261, `TARGET`
+  about 256), so the numerator and the denominator are always counted the same way. A date before
+  the reporting date is measured in calendar days over 365 or 366. The note beside the cell reads
+  "ACT/ACT ISDA convention" when `ACTUAL` is chosen, and the desktop preview shows the same note
+  under Days of the year. The Python reference (`year_fraction`), the cross-check and the test-case
+  check follow. The calendar note of Params now names `NONE` and `WEEKENDS` too (#884).
 - **Default FX table: the euro and the 29 ECB currencies, with a pair label** (#887). The FX table
   of Params now holds the same currencies as the currency list of #875: EUR first, then AUD to ZAR,
   at the ECB fixings of the template's reporting date, 2026-09-30, that the owner gave. The 10
