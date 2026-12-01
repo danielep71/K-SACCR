@@ -118,6 +118,14 @@ Use only the categories needed by a release.
   currency outside the list is ignored with a note. The FX table keeps its own rows, and a run still
   adds the reporting currency at 1 when the table lacks it. The `check_csv_contract` gate keeps the
   file, the sheet, the name, the drop-down and `demo_params.json` equal.
+- **Desktop preview: Bank holidays and a read-only calendar beside the table of closing days**
+  (#877). On Run Settings the workbook's Calendar setting is shown as **Bank holidays**, with the
+  neutral names `CALENDAR`, `CALENDAR+TABLE` and `TABLE` (the workbook's codes are saved, so
+  saved settings stay valid). The closing days become two panels: the **Table of closing days**,
+  as before, and the **Calendar**: TARGET for now, with its closing days from the reporting date
+  for 50 years from the Python reference `tools/business_calendar.py`, a weekend holiday in grey,
+  grey as a whole when Bank holidays is `TABLE`, a table day it closes too marked under
+  `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
 - Reach the desktop preview from the Ribbon (#861). **Desktop preview**, in a Desktop group of the
   K-SACCR tab, finds the repository checkout (`KSACCR_HOME`, a folder chosen earlier and stored in
   the workbook, the folders above the workbook, or a folder picker) and helps start the

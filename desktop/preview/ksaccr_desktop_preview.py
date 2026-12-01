@@ -35,9 +35,9 @@ if __name__ == "__main__" and "--check" in sys.argv[1:]:
 
 try:
     from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, QStandardPaths, Qt, QTimer
-    from PySide6.QtGui import (QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut, QStandardItem,
+    from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut, QStandardItem,
                                QStandardItemModel)
-    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QCalendarWidget, QComboBox, QDateEdit,
+    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout, QCalendarWidget, QComboBox, QDateEdit,
                                    QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
                                    QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
                                    QScrollArea, QSizePolicy, QStackedWidget,
@@ -164,7 +164,9 @@ def same_param(text, value):
 
 RUN_LABELS = {"AsOfDate": "Reporting date", "ReportingCcy": "Reporting currency", "Regime": "Default regime",
               "DaycountConvention": "Day-count numerator", "YearConvention": "Days of the year",
-              "Calendar": "Calendar"}
+              "Calendar": "Bank holidays"}
+# The note under a run setting where the page says more than the template's description (#877).
+RUN_NOTES = {"Calendar": "Which closing days count: those of the calendar, of the table, or both (below)"}
 
 
 def fmt_amount(value):
@@ -422,6 +424,25 @@ def table(headers, rows, numeric=()):
     header.setStretchLastSection(True)
     view.setMinimumHeight(180)
     return view, model
+
+
+class Responsive(QWidget):
+    """Panels side by side, stacked one under the other when the widget is narrower than breakpoint (#877)."""
+
+    def __init__(self, breakpoint=980):
+        super().__init__()
+        self.breakpoint = breakpoint
+        self.box = QBoxLayout(QBoxLayout.LeftToRight, self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(14)
+
+    def add(self, widget):
+        self.box.addWidget(widget, 1)
+
+    def resizeEvent(self, event):
+        wide = event.size().width() >= self.breakpoint
+        self.box.setDirection(QBoxLayout.LeftToRight if wide else QBoxLayout.TopToBottom)
+        super().resizeEvent(event)
 
 
 class NavList(QListWidget):
@@ -977,6 +998,15 @@ class MainWindow(QMainWindow):
                 field.setCurrentIndex(max(field.findData(value), 0))
                 field.currentIndexChanged.connect(lambda index, f=field, c=code: self.store_item(
                     "run_settings", c, f.itemData(index)))
+            elif code == "Calendar":
+                # Bank holidays (#877): neutral names on the page, the workbook's codes saved.
+                field = QComboBox()
+                for choice in item.get("choices", [value]):
+                    field.addItem(preview_support.BANK_HOLIDAYS.get(choice, choice), choice)
+                field.setCurrentIndex(max(field.findData(value), 0))
+                field.currentIndexChanged.connect(lambda index, f=field, c=code: self.store_item(
+                    "run_settings", c, f.itemData(index)))
+                self.bank_holidays = field
             else:
                 field = QComboBox()
                 field.addItems(item.get("choices", [fmt_param(value)]))
@@ -987,12 +1017,13 @@ class MainWindow(QMainWindow):
                     "run_settings", c, day.toString("yyyy-MM-dd")))
             field.setMaximumWidth(260)
             field.setToolTip(f"{code}: {item['reference'] or item['description']}")
-            form.addRow(RUN_LABELS[code] + ":", with_note(field, item["description"]))
+            form.addRow(RUN_LABELS[code] + ":", with_note(field, RUN_NOTES.get(code, item["description"])))
         inner.addLayout(form)
         layout.addWidget(frame)
 
+        panels = Responsive(breakpoint=980)
         frame, inner = card()
-        inner.addWidget(heading("Closing days of the calendar"))
+        inner.addWidget(heading("Table of closing days"))
         view, model = table(["Date", "Description"], [(day["date"], day["description"])
                                                       for day in PARAMS["holidays"]])
         for row in range(model.rowCount()):
@@ -1024,8 +1055,8 @@ class MainWindow(QMainWindow):
                 view.selectRow(dates().index(day))
 
         view.setItemDelegateForColumn(0, DateDelegate(view, accept, sort_days))
-        empty = QLabel("No closing day: with the TABLE calendar every day counts; TARGET closes the days of "
-                       "the EUR TARGET calendar.")
+        empty = QLabel("No closing day: with Bank holidays TABLE every day counts; CALENDAR counts the days "
+                       "the calendar on the right does not close.")
         empty.setObjectName("note")
         empty.setWordWrap(True)
         buttons = QHBoxLayout()
@@ -1039,10 +1070,34 @@ class MainWindow(QMainWindow):
         buttons.addStretch(1)
         buttons.addWidget(reset)
 
+        marked = QLabel()
+        marked.setObjectName("note")
+        marked.setWordWrap(True)
+
+        def mark_table():
+            # With CALENDAR+TABLE, a day of the table that the calendar already closes is marked, not refused.
+            both = self.bank_holidays.currentData() == "TARGET+TABLE"
+            calendar = self.calendar_choice.currentText()
+            count = 0
+            model.blockSignals(True)
+            for row in range(model.rowCount()):
+                closed = both and preview_support.calendar_closes(model.item(row, 0).text(), calendar)
+                count += closed
+                for column in (0, 1):
+                    item = model.item(row, column)
+                    item.setBackground(QBrush(QColor("#FFF4E5")) if closed else QBrush())
+                    item.setToolTip(f"{calendar} closes this day too: it counts once." if closed else "")
+            model.blockSignals(False)
+            view.viewport().update()
+            marked.setText(f"{count} {'day' if count == 1 else 'days'} of the table also closed by the calendar "
+                           "(marked): each counts once." if count else "")
+            marked.setVisible(bool(count))
+
         def refresh():
             empty.setVisible(model.rowCount() == 0)
             remove.setEnabled(model.rowCount() > 0)
             remove_all.setEnabled(model.rowCount() > 0)
+            mark_table()
 
         def changed(*_args):
             refresh()
@@ -1087,13 +1142,103 @@ class MainWindow(QMainWindow):
         remove.clicked.connect(remove_day)
         remove_all.clicked.connect(remove_every_day)
         reset.clicked.connect(reset_days)
-        refresh()
         self.closing_view, self.closing_model, self.add_closing_day = view, model, add_day
         inner.addLayout(buttons)
         inner.addWidget(empty)
+        inner.addWidget(marked)
         inner.addWidget(view, 1)
-        layout.addWidget(frame, 1)
+        panels.add(frame)
+
+        def copy_to_table():
+            shown = self.calendar_days
+            if not shown or not confirm(f"Copy the {len(shown)} closing days of {self.calendar_choice.currentText()} "
+                                        "into the table? Days already in the table are kept once, with their "
+                                        "own description."):
+                return
+            merged = preview_support.merge_closing_days(days(), shown)
+            model.blockSignals(True)
+            model.removeRows(0, model.rowCount())
+            for day in merged:
+                model.appendRow([QStandardItem(day["date"]), QStandardItem(day["description"])])
+            model.blockSignals(False)
+            view.reset()
+            changed()
+
+        panels.add(self.calendar_panel(copy_to_table, mark_table))
+        refresh()
+        layout.addWidget(panels, 1)
         return widget
+
+    def calendar_panel(self, copy_to_table, mark_table):
+        """The Calendar panel of Run Settings (#877): a named calendar and its closing days from the
+        reporting date for 50 years, read-only, by the rule of tools/business_calendar.py."""
+        frame, inner = card()
+        inner.addWidget(heading("Calendar"))
+        bar = QHBoxLayout()
+        bar.addWidget(QLabel("Calendar:"))
+        self.calendar_choice = QComboBox()
+        self.calendar_choice.addItems(list(preview_support.CALENDARS))
+        self.calendar_choice.setToolTip("The named calendar of Bank holidays CALENDAR and CALENDAR+TABLE. "
+                                        "TARGET, the EUR payment system's calendar, is the only one for now.")
+        bar.addWidget(self.calendar_choice)
+        bar.addStretch(1)
+        copy = QPushButton("Copy to table")
+        copy.setToolTip("Add these closing days to the table on the left, to edit them there.")
+        bar.addWidget(copy)
+        inner.addLayout(bar)
+        unused = QLabel("Not used: with Bank holidays TABLE only the table of closing days counts.")
+        unused.setObjectName("warn")
+        unused.setWordWrap(True)
+        summary = QLabel()
+        summary.setObjectName("note")
+        summary.setWordWrap(True)
+        view, model = table(["Date", "Description", "Weekday"], [])
+        fit_column(view, 0, ["2026-12-31"])
+        rule = QLabel("The TARGET rule holds from 1999 (1 January, Good Friday, Easter Monday, 1 May, 25 and "
+                      "26 December); later years assume it does not change. A holiday on a weekend is grey: "
+                      "weekends are never counted, so it changes no count.")
+        rule.setObjectName("note")
+        rule.setWordWrap(True)
+        inner.addWidget(unused)
+        inner.addWidget(summary)
+        inner.addWidget(view, 1)
+        inner.addWidget(rule)
+
+        def fill():
+            start = self.run_date.date().toString("yyyy-MM-dd")
+            self.calendar_days = preview_support.calendar_days(start, self.calendar_choice.currentText())
+            model.removeRows(0, model.rowCount())
+            grey = QBrush(QColor("#9AA6B6"))
+            for day in self.calendar_days:
+                items = [QStandardItem(day[key]) for key in ("date", "description", "weekday")]
+                for item in items:
+                    item.setEditable(False)
+                    if day["weekend"]:
+                        item.setForeground(grey)
+                model.appendRow(items)
+            weekend = sum(day["weekend"] for day in self.calendar_days)
+            last = self.calendar_days[-1]["date"] if self.calendar_days else start
+            summary.setText(f"{len(self.calendar_days)} closing days from {start} to {last} "
+                            f"({preview_support.CALENDAR_YEARS} years), {weekend} of them on a weekend.")
+            mark_table()
+
+        def used():
+            active = self.bank_holidays.currentData() != "TABLE"
+            unused.setVisible(not active)
+            for widget in (self.calendar_choice, copy, view, summary, rule):
+                widget.setEnabled(active)
+            view.setStyleSheet("" if active else "QTableView { color: #9AA6B6; }")
+            mark_table()
+
+        self.run_date.dateChanged.connect(lambda *_: fill())
+        self.calendar_choice.currentIndexChanged.connect(lambda *_: fill())
+        self.bank_holidays.currentIndexChanged.connect(lambda *_: used())
+        copy.clicked.connect(copy_to_table)
+        self.calendar_days = []
+        self.calendar_view = view
+        fill()
+        used()
+        return frame
 
     def supervisory_parameters(self):
         widget, layout = page("Supervisory Parameters", "The regulatory parameters of CRE52 and CRR and the "
@@ -1387,6 +1532,12 @@ def main():
             app.processEvents()
             window.grab().save(str(folder / f"{len(SECTIONS) + 5:02d}-closing-days-sorted.png"))
             print("closing days:", [model.item(r, 0).text() for r in range(model.rowCount())])
+            # Bank holidays CALENDAR+TABLE with a day of the table that TARGET closes too: it is marked (#877).
+            window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("TARGET+TABLE"))
+            model.item(0, 0).setText("2026-12-25")
+            model.sort(0)
+            app.processEvents()
+            window.grab().save(str(folder / f"{len(SECTIONS) + 6:02d}-calendar-and-table.png"))
             app.quit()
 
         QTimer.singleShot(300, shoot)
