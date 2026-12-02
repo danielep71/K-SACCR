@@ -179,7 +179,8 @@ class ParamsLayoutTests(unittest.TestCase):
     def test_the_parameters_are_in_the_owners_order_with_their_names(self) -> None:
         # Each parameter is a row: its code in column C, its value in column E under its own workbook name.
         groups = (["AsOfDate", "ReportingCcy", "Regime", "Alpha", "MultiplierFloor"],
-                  ["LambdaThresholdIR", "LambdaThresholdCO", "DaycountConvention", "YearConvention", "Calendar"])
+                  ["LambdaThresholdIR", "LambdaThresholdCO", "DaycountConvention", "YearConvention", "Calendar",
+                   "WeekendMask"])
         for group in groups:
             rows = [self.row(name) for name in group]
             self.assertEqual(rows, list(range(rows[0], rows[0] + len(group))), group)  # consecutive, in this order

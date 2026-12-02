@@ -1550,8 +1550,13 @@ Private Sub WriteDashboard()
 '   written; any error clears every block, best effort, and is raised
 '   again, so the sheet never shows part of a run.
 '
+' NOTES
+'   The texts of Dashboard_Run are written with a leading apostrophe, so
+'   that Excel keeps them as text: an input fingerprint of digits only,
+'   such as 01031052, would otherwise become the number 1031052 (#894).
+'
 ' UPDATED
-'   2026-11-23
+'   2026-12-01
 '==============================================================================
 '
 
@@ -1562,6 +1567,8 @@ Private Sub WriteDashboard()
     Dim Values      As Variant    'The blocks' values, in BlockList order
     Dim RunInfo     As Variant    'Date, time, currency, regime, class, inputs
     Dim Index       As Long       'Block position
+    Dim RunBlock    As Variant    'The values of Dashboard_Run
+    Dim RowIndex    As Long       'Its row
     Dim ErrNumber   As Long       'Error captured before the cleanup
     Dim ErrSource   As String     'Its source
     Dim ErrText     As String     'Its description
@@ -1583,6 +1590,16 @@ Private Sub WriteDashboard()
 '------------------------------------------------------------------------------
         BlockList = CORE_Engine.DashboardBlockNames()
         For Index = LBound(BlockList) To UBound(BlockList)
+            If CStr(BlockList(Index)) = "Dashboard_Run" Then
+                'Keep its texts as text, the input fingerprint included
+                RunBlock = Values(Index)
+                For RowIndex = LBound(RunBlock, 1) To UBound(RunBlock, 1)
+                    If VarType(RunBlock(RowIndex, 1)) = vbString Then
+                        RunBlock(RowIndex, 1) = "'" & RunBlock(RowIndex, 1)
+                    End If
+                Next RowIndex
+                Values(Index) = RunBlock
+            End If
             DashboardRange(CStr(BlockList(Index)), Values(Index)).Value = Values(Index)
         Next Index
         Exit Sub

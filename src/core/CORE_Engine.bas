@@ -1303,16 +1303,19 @@ Public Function ParameterCodes() As Variant
 ' PURPOSE
 '   The parameter vocabulary shared by the schema check (ValidateSchema),
 '   the table loaders (IsParameterCode), the input fingerprint
-'   (ParamsText) and the evidence report of M_Main (#45).
+'   (ParamsText) and the evidence report of M_Main (#45). WeekendMask is
+'   one of them (#892, Codex on #894): a broken name stops the run with
+'   PRM-NAME instead of being read as the default 96, and a changed mask
+'   changes the input fingerprint.
 ' RETURNS
 '   An array of the supported parameter codes.
 ' UPDATED
-'   2026-10-17
+'   2026-12-01
 '==============================================================================
         ParameterCodes = Array(PRM_ASOF, PRM_REPCCY, PRM_ALPHA, PRM_FLOOR, PRM_DAYNUM, PRM_BDYEAR, _
                       PRM_MINMAT, PRM_SDFLOOR, PRM_MPOR_BIL, PRM_MPOR_CLR, PRM_MPOR_LARGE, _
                       PRM_BASIS, PRM_VOLF, PRM_RHO12, PRM_RHO23, PRM_RHO13, PRM_IRFULL, _
-                      PRM_REGIME, PRM_LAMIR, PRM_LAMCO, PRM_DAYCOUNT, PRM_CALENDAR)
+                      PRM_REGIME, PRM_LAMIR, PRM_LAMCO, PRM_DAYCOUNT, PRM_CALENDAR, PRM_WEEKEND)
 End Function
 
 

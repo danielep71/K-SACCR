@@ -140,6 +140,12 @@ Use only the categories needed by a release.
   - **Counting.** `SACCR_BusinessDays` takes the mask as an optional argument, and the engine's fast
     count (#771), the ACTUAL denominator and the evidence (`weekend_mask`) follow it. `TABLE` and
     `NONE` count weekends by definition and are unchanged.
+  - **A parameter like the others** (#894). `WeekendMask` is in the parameter vocabulary: a broken
+    workbook name stops the run with `PRM-NAME` instead of being read as 96, a change of the mask
+    changes the input fingerprint, so results become stale, and the evidence carries
+    `PARAMS;WeekendMask`.
+  - **Dashboard.** The texts of the run block are written as text, so an input fingerprint of
+    digits only, such as `01031052`, is no longer turned into a number (#894).
   - **Desktop preview.** Run Settings shows the Weekend as seven checkboxes, Saturday and Sunday by
     default, and keeps one day open. The Calendar panel lists WEEKENDS' closed days in the same form
     as TARGET's holidays.
