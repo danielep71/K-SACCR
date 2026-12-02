@@ -196,19 +196,23 @@ QMainWindow, QWidget#page {{ background: {BG}; }}
 QWidget {{ font-family: 'Segoe UI', 'Carlito', 'DejaVu Sans'; font-size: 10pt; color: {TEXT}; }}
 QListWidget#nav {{ background: {NAVY}; border: none; padding-top: 8px; outline: 0; }}
 QListWidget#nav::item {{ color: #C9D6EA; padding: 10px 18px; border-left: 3px solid transparent; }}
-QListWidget#nav::item:selected {{ background: #13345F; color: white; border-left: 3px solid {BLUE}; }}
+QListWidget#nav::item:selected {{ background: {BLUE}; color: white; border-left: 3px solid white; font-weight: 700; }}
 QListWidget#nav::item:hover {{ background: #102E55; }}
 QLabel#brand {{ background: {NAVY}; color: white; font-size: 15pt; font-weight: 600; padding: 18px 18px 6px 18px; }}
 QLabel#brandsub {{ background: {NAVY}; color: #8FA6C8; font-size: 8.5pt; padding: 0 18px 12px 18px; }}
-QLabel#title {{ font-size: 16pt; font-weight: 600; }}
+QLabel#title {{ font-size: 18pt; font-weight: 700; color: {NAVY}; }}
+QLabel#section {{ background: {NAVY}; color: white; font-size: 10.5pt; font-weight: 700; padding: 7px 12px;
+    border-radius: 4px; }}
+QLabel#formlabel {{ color: {NAVY}; font-weight: 700; }}
 QLabel#subtitle {{ color: {MUTED}; }}
-QFrame#card {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 8px; }}
+QFrame#card {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px; }}
 QLabel#kpi {{ font-size: 18pt; font-weight: 600; color: {NAVY}; }}
 QLabel#kpilabel {{ color: {MUTED}; font-size: 9pt; }}
 QLabel#badge {{ background: #E7F0FF; color: {BLUE}; border-radius: 9px; padding: 2px 10px; font-size: 8.5pt; }}
 QLabel#warn {{ background: #FFF4E5; color: #8A5300; border: 1px solid #F3D19E; border-radius: 6px; padding: 8px 10px; }}
 QTableView, QTreeWidget, QListWidget#log {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px;
-    gridline-color: #EEF2F7; selection-background-color: #DCE9FF; selection-color: {TEXT}; }}
+    gridline-color: #EEF2F7; selection-background-color: #DCE9FF; selection-color: {TEXT};
+    alternate-background-color: #F5F8FC; }}
 QTableView::item {{ padding: 4px 10px; }}
 QTableView QLineEdit, QTableView QDateEdit {{ min-height: 0; border-radius: 0; padding: 0 4px; }}
 QCalendarWidget QTableView {{ border: none; border-radius: 0; gridline-color: transparent; }}
@@ -219,13 +223,15 @@ QCalendarWidget QToolButton {{ color: white; background: transparent; border: no
 QCalendarWidget QToolButton:hover {{ background: #13345F; border-radius: 4px; }}
 QCalendarWidget QSpinBox {{ min-height: 0; padding: 0 4px; }}
 QScrollArea#pagescroll {{ background: {BG}; border: none; }}
-QHeaderView::section {{ background: #F0F3F8; border: none; border-bottom: 1px solid {BORDER};
-    padding: 6px; font-weight: 600; color: {MUTED}; }}
-QPushButton {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px; padding: 7px 14px; }}
-QPushButton:hover {{ border-color: {BLUE}; }}
-QPushButton#primary {{ background: {BLUE}; color: white; border: none; font-weight: 600; }}
-QPushButton#primary:disabled {{ background: #9DB9E8; }}
-QLineEdit, QComboBox, QDateEdit, QSpinBox {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 6px;
+QHeaderView::section {{ background: {NAVY}; color: white; border: none; border-right: 1px solid #1C3A66;
+    padding: 7px; font-weight: 700; }}
+QPushButton {{ background: {CARD}; border: 1px solid {NAVY}; color: {NAVY}; border-radius: 14px; padding: 6px 16px;
+    font-weight: 700; }}
+QPushButton:hover {{ background: #EEF3FA; }}
+QPushButton#primary {{ background: {NAVY}; color: white; }}
+QPushButton#primary:hover {{ background: #13345F; }}
+QPushButton#primary:disabled {{ background: #8FA0B8; color: white; border-color: #8FA0B8; }}
+QLineEdit, QComboBox, QDateEdit, QSpinBox {{ background: {CARD}; border: 1px solid #9FB3D1; border-radius: 4px;
     padding: 1px 8px; }}
 QProgressBar {{ background: #E6EBF2; border: none; border-radius: 4px; height: 8px; text-align: center; }}
 QProgressBar::chunk {{ background: {BLUE}; border-radius: 4px; }}
@@ -235,8 +241,8 @@ QLabel#note {{ color: {MUTED}; font-size: 8.5pt; }}
 QLabel#whatif {{ background: #FDECEC; color: #9B1C1C; border: 1px solid #F5B5B5; border-radius: 6px;
     padding: 8px 10px; font-weight: 600; }}
 QLabel#regulatory {{ background: #E8F5EC; color: #1E6B3A; border-radius: 9px; padding: 2px 10px; font-size: 8.5pt; }}
-QPushButton:checked {{ background: #E7F0FF; border-color: {BLUE}; color: {BLUE}; font-weight: 600; }}
-QPushButton:disabled {{ color: #9AA6B6; }}
+QPushButton:checked {{ background: #E7F0FF; border-color: {BLUE}; color: {BLUE}; font-weight: 700; }}
+QPushButton:disabled {{ color: #9AA6B6; border-color: #B8C4D6; }}
 QTabWidget::pane {{ border: none; }}
 QTabBar::tab {{ background: transparent; padding: 7px 14px; color: {MUTED}; border-bottom: 2px solid transparent; }}
 QTabBar::tab:selected {{ color: {TEXT}; border-bottom: 2px solid {BLUE}; font-weight: 600; }}
@@ -398,9 +404,27 @@ def with_note(field, note):
 
 
 def heading(text):
+    """The title of a card: a navy bar with the text in white bold (#897)."""
     label = QLabel(text)
-    label.setStyleSheet("font-weight: 600;")
+    label.setObjectName("section")
     return label
+
+
+class Form(QFormLayout):
+    """A form whose labels are bold navy (#897): the label Qt makes for a text is named for the style sheet."""
+
+    def addRow(self, *args):
+        super().addRow(*args)
+        if len(args) == 2 and isinstance(args[0], str):
+            label = self.labelForField(args[1])
+            if label is not None:
+                label.setObjectName("formlabel")
+
+
+def primary(button):
+    """The main action of a panel: filled navy (#897)."""
+    button.setObjectName("primary")
+    return button
 
 
 def table(headers, rows, numeric=()):
@@ -420,7 +444,7 @@ def table(headers, rows, numeric=()):
     view.verticalHeader().setVisible(False)
     view.setSelectionBehavior(QAbstractItemView.SelectRows)
     view.setSelectionMode(QAbstractItemView.SingleSelection)
-    view.setAlternatingRowColors(False)
+    view.setAlternatingRowColors(True)
     view.setShowGrid(False)
     view.setWordWrap(False)
     view.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
@@ -761,17 +785,13 @@ class MainWindow(QMainWindow):
 
         lower = QHBoxLayout()
         frame, inner = card()
-        heading = QLabel("EAD by netting set")
-        heading.setStyleSheet("font-weight: 600;")
-        inner.addWidget(heading)
+        inner.addWidget(heading("EAD by netting set"))
         inner.addWidget(BarChart([(n["id"], ead_of(n["id"])) for n in DATA["netting_sets"]]), 1)
         lower.addWidget(frame, 3)
 
         frame, inner = card()
-        heading = QLabel("Latest run")
-        heading.setStyleSheet("font-weight: 600;")
-        inner.addWidget(heading)
-        form = QFormLayout()
+        inner.addWidget(heading("Latest run"))
+        form = Form()
         self.dash_run = QLabel("not run yet: open Calculation")
         form.addRow("Run:", self.dash_run)
         form.addRow("Engine:", QLabel("demo (published values)"))
@@ -809,7 +829,7 @@ class MainWindow(QMainWindow):
         asset.addItems(["All asset classes", "interest_rate", "credit", "commodity"])
         bar.addWidget(search, 3)
         bar.addWidget(asset, 1)
-        bar.addWidget(QPushButton("New trade"))
+        bar.addWidget(primary(QPushButton("New trade")))
         bar.addWidget(QPushButton("Import CSV"))
         layout.addLayout(bar)
 
@@ -832,10 +852,8 @@ class MainWindow(QMainWindow):
         split = QHBoxLayout()
         split.addWidget(view, 3)
         frame, inner = card()
-        heading = QLabel("Trade details")
-        heading.setStyleSheet("font-weight: 600;")
-        inner.addWidget(heading)
-        self.trade_form = QFormLayout()
+        inner.addWidget(heading("Trade details"))
+        self.trade_form = Form()
         inner.addLayout(self.trade_form)
         state = QLabel("Validation: VALID, no diagnostics")
         state.setObjectName("badge")
@@ -883,7 +901,7 @@ class MainWindow(QMainWindow):
         widget, layout = page("Calculation", "Validate the inputs and run SA-CCR with the selected engine. "
                               "The window stays responsive; a run can be cancelled.")
         frame, inner = card()
-        form = QFormLayout()
+        form = Form()
         self.engine = QComboBox()
         self.engine.addItems(["Demo: published CRE99 values", "Excel/VBA engine (hidden workbook): not found",
                               "Python engine: planned (#450)"])
@@ -902,8 +920,7 @@ class MainWindow(QMainWindow):
         inner.addLayout(form)
         buttons = QHBoxLayout()
         validate = QPushButton("Validate inputs")
-        self.run_button = QPushButton("Run SA-CCR")
-        self.run_button.setObjectName("primary")
+        self.run_button = primary(QPushButton("Run SA-CCR"))
         self.cancel_button = QPushButton("Cancel")
         self.cancel_button.setEnabled(False)
         buttons.addWidget(validate)
@@ -1035,7 +1052,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(self.notes_label())
         frame, inner = card()
         inner.addWidget(heading("Run"))
-        form = QFormLayout()
+        form = Form()
         form.setVerticalSpacing(6)
         for item in PARAMS["run_settings"]:
             code, value = item["code"], item["value"]
@@ -1126,7 +1143,7 @@ class MainWindow(QMainWindow):
         empty.setObjectName("note")
         empty.setWordWrap(True)
         buttons = QHBoxLayout()
-        add = QPushButton("Add closing day")
+        add = primary(QPushButton("Add closing day"))
         remove = QPushButton("Remove")
         remove_all = QPushButton("Remove all")
         reset = QPushButton("Reset to template")
@@ -1330,7 +1347,7 @@ class MainWindow(QMainWindow):
                                         "close on the days of the Weekend above.")
         bar.addWidget(self.calendar_choice)
         bar.addStretch(1)
-        copy = QPushButton("Copy to table")
+        copy = primary(QPushButton("Copy to table"))
         copy.setToolTip("Add these closing days to the table on the left, to edit them there.")
         bar.addWidget(copy)
         inner.addLayout(bar)
@@ -1524,7 +1541,7 @@ class MainWindow(QMainWindow):
                               "your changes are saved for you.")
         layout.addWidget(self.notes_label())
         frame, inner = card(QHBoxLayout)
-        form = QFormLayout()
+        form = Form()
         source = QComboBox()
         source.addItems(list(preview_support.FX_SOURCES))
         source.setCurrentText(PARAMS["fx_source"] or "Closing price")
@@ -1534,7 +1551,7 @@ class MainWindow(QMainWindow):
         form.addRow("Source:", source)
         form.addRow("Price date:", price_date)
         inner.addLayout(form, 1)
-        download = QPushButton("Download ECB rates")
+        download = primary(QPushButton("Download ECB rates"))
         download.setEnabled(False)
         download.setToolTip("The preview makes no network call. In the workbook, Download ECB rates on "
                             "Params fetches the ECB reference rates (#745).")
@@ -1579,7 +1596,7 @@ class MainWindow(QMainWindow):
             model.horizontalHeaderItem(2).setText(preview_support.fx_rate_header(text))
 
         buttons = QHBoxLayout()
-        add = QPushButton("Add currency")
+        add = primary(QPushButton("Add currency"))
         add.clicked.connect(add_currency)
         buttons.addWidget(add)
         buttons.addStretch(1)
@@ -1611,7 +1628,7 @@ class MainWindow(QMainWindow):
         widget, layout = page("Application", "Local settings of this installation: how the window looks, where "
                               "its data is kept and which engine it runs.")
         frame, inner = card()
-        form = QFormLayout()
+        form = Form()
         saved = self.settings.get("application", {})
         theme = QComboBox()
         theme.addItems(list(preview_support.THEMES))
