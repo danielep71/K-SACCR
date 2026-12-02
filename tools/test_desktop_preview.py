@@ -406,6 +406,52 @@ print(window.weekend_box.isEnabled())
                           "False 63", "True False 16", "False"])
 
 
+    STYLE_PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QTableView
+app = QApplication([])
+app.setStyleSheet(gui.STYLE + gui.input_style())
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+sections, forms, views, primaries = set(), set(), 0, set()
+for index in range(len(gui.SECTIONS)):
+    window.show_page(index)
+    for label in window.findChildren(QLabel):
+        if label.objectName() == "section":
+            sections.add(label.text())
+        if label.objectName() == "formlabel":
+            forms.add(label.text())
+    for view in window.findChildren(QTableView):
+        views += view.alternatingRowColors()
+    for button in window.findChildren(QPushButton):
+        if button.objectName() == "primary":
+            primaries.add(button.text())
+print(sorted(sections))
+print("Reporting date:" in forms and "Days of the year:" in forms, views > 0)
+print(sorted(primaries))
+print("#0B2545" in gui.STYLE and "border-radius: 14px" in gui.STYLE)
+"""
+
+    def test_every_page_has_header_bars_bold_labels_alternating_rows_and_main_buttons(self) -> None:
+        # The common style of the pages (#897): the title of a card is a navy bar, the labels of a form are bold,
+        # the tables alternate their rows, and the main action of a panel is the filled button.
+        result = subprocess.run([sys.executable, "-c", self.STYLE_PROBE, str(PREVIEW)], capture_output=True,
+                                text=True, timeout=180, check=False,
+                                env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.strip().splitlines()[-4:]
+        for title in ("Calendar", "EAD by netting set", "Latest run", "Run", "Saved settings", "Table of closing days",
+                      "Trade details"):
+            self.assertIn(f"'{title}'", lines[0])
+        self.assertEqual(lines[1], "True True")
+        for button in ("Add closing day", "Add currency", "Copy to table", "Download ECB rates", "New trade",
+                       "Run SA-CCR"):
+            self.assertIn(f"'{button}'", lines[2])
+        self.assertEqual(lines[3], "True")
+
+
 class SettingsFileTests(unittest.TestCase):
     """The user's settings file of the Settings pages (#871): saved, loaded, merged, never trusted."""
 
