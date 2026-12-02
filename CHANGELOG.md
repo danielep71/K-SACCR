@@ -301,6 +301,20 @@ Use only the categories needed by a release.
   Counterparties under Inputs, so row 4 of the sheets that freeze four rows is 40.65 points high
   instead of 30.
 
+- **Desktop preview: one professional style for every page** (#897). The owner chose it on
+  2026-12-02 from four mock-ups of Run Settings. The pages keep their contents and behaviour; only
+  the style sheet and a few object names change.
+  - **Headings.** The title of a card is a navy bar with white bold text.
+  - **Labels.** The labels of the forms are bold navy.
+  - **Tables.** The column headers are navy with white bold text, and the rows alternate with a
+    light blue tint.
+  - **Buttons.** All buttons are rounded with a navy border and bold navy text; the main action of
+    a panel (Run SA-CCR, New trade, Add closing day, Copy to table, Download ECB rates, Add
+    currency) is filled navy.
+  - **Navigation.** The page shown is a solid blue bar with bold text.
+  - **Test.** `test_desktop_preview.py` opens every page and checks the bars, the labels, the
+    alternating rows and the main buttons.
+
 ### Documentation
 
 - The README roadmap follows the plan of 2026-11-28: v1.3.0 was released three months early, so v1.3.5,
