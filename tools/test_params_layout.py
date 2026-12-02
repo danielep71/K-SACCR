@@ -91,12 +91,23 @@ class ParamsLayoutTests(unittest.TestCase):
         config = (ROOT / "src" / "core" / "CORE_Config.bas").read_text(encoding="cp1252")
         self.assertIn('"366, 365, 364, 360, 252, 250 or ACTUAL"', config)
 
-    def test_the_calendar_note_runs_over_two_rows(self) -> None:
+    def test_the_calendar_note_and_the_weekend_mask_below_it(self) -> None:
+        # The calendar note is one row since the weekend mask took the row below it (#892).
         calendar = self.row("Calendar")
-        self.assertTrue(self.text(f"F{calendar}").endswith("so an empty table gives calendar days."))
-        self.assertTrue(self.text(f"F{calendar + 1}").startswith("TARGET: the business days"))
-        self.assertIn("closed too. Business days are normally used only with a denominator of 252 or 250.",
-                      self.text(f"F{calendar + 1}"))
+        self.assertTrue(self.text(f"F{calendar}").startswith("TABLE (default): every day but the table's"))
+        self.assertIn("Business days normally go with 252 or 250.", self.text(f"F{calendar}"))
+        weekend = named_cell(self.package, "WeekendMask")
+        self.assertEqual((weekend.column, weekend.row), ("E", calendar + 1))
+        self.assertEqual(self.text(f"C{calendar + 1}"), "WeekendMask")
+        self.assertEqual(self.text(f"E{calendar + 1}"), "96")
+        self.assertRegex(self.xml, rf'<dataValidation type="whole" allowBlank="1"[^>]*sqref="E{calendar + 1}">'
+                                   r"<formula1>0</formula1><formula2>126</formula2>")
+        note = self.sheet.find(f'.//{MAIN}c[@r="F{calendar + 1}"]')
+        assert note is not None
+        formula = note.findtext(MAIN + "f") or ""
+        for day, bit in (("Monday", 1), ("Friday", 16), ("Saturday", 32), ("Sunday", 64)):
+            self.assertIn(f'IF(MOD(INT(WeekendMask/{bit}),2),", {day}","")', formula)
+        self.assertNotIn("TEXTJOIN", formula)  # Excel 2016 has no TEXTJOIN
         self.assertEqual(self.text(f"C{self.row('SF_Table') - 1}"),
                          "Supervisory parameters (CRE52.72 / CRR Art. 279a, 280a-280f)")
 
@@ -168,7 +179,8 @@ class ParamsLayoutTests(unittest.TestCase):
     def test_the_parameters_are_in_the_owners_order_with_their_names(self) -> None:
         # Each parameter is a row: its code in column C, its value in column E under its own workbook name.
         groups = (["AsOfDate", "ReportingCcy", "Regime", "Alpha", "MultiplierFloor"],
-                  ["LambdaThresholdIR", "LambdaThresholdCO", "DaycountConvention", "YearConvention", "Calendar"])
+                  ["LambdaThresholdIR", "LambdaThresholdCO", "DaycountConvention", "YearConvention", "Calendar",
+                   "WeekendMask"])
         for group in groups:
             rows = [self.row(name) for name in group]
             self.assertEqual(rows, list(range(rows[0], rows[0] + len(group))), group)  # consecutive, in this order
@@ -305,7 +317,7 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertNotRegex(self.xml, r'sqref="G\d+:G\d+"[^>]*><formula1>AND\(ISNUMBER\(G')
         matrix = (ROOT / "docs" / "workbook" / "protection.json").read_text(encoding="utf-8")
         self.assertIn(f'"FX_Table+{FX_SPARE}", "Holiday_Table+{HOLIDAY_ROWS}"', matrix)
-        self.assertIn('"unlocked_cells": ["AsOfDate", "ReportingCcy", "Regime", "YearConvention", "Calendar", "FX_Source"',
+        self.assertIn('"unlocked_cells": ["AsOfDate", "ReportingCcy", "Regime", "YearConvention", "Calendar", "WeekendMask", "FX_Source"',
                       matrix)
 
     def test_the_trades_validations_read_the_moved_tables(self) -> None:

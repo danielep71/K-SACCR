@@ -113,8 +113,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 208               'Cases in a complete run
-        Private Const CHECKS      As Long = 381               'Checks in a complete run
+        Private Const CASES       As Long = 214               'Cases in a complete run
+        Private Const CHECKS      As Long = 387               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -376,6 +376,12 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.PatchName PRM_ALPHA, "=#REF!"
         ExpectStop DIAG_PRM_NAME
 
+    'A broken WeekendMask name stops the run, not read as the default 96 (#894)
+        StartCase "layout-broken-weekend-mask-name", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchName PRM_WEEKEND, "=#REF!"
+        ExpectStop DIAG_PRM_NAME
+
     'Params is located through workbook names; a broken one stops the run.
         StartCase "layout-params-name-broken", "N"
         AddSwap "T1"
@@ -448,6 +454,36 @@ Public Sub RunInputValidationTests()
         AddSwap "T1"
         TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_DAYCOUNT), ParamsValueCol(), "ACTUAL"
         ExpectStatus "VALID"
+
+    'The weekend mask (#892): Friday and Saturday by number or by day names,
+    'and a blank cell for the default, are valid; a weekend of every day and
+    'Excel's seven 0s and 1s stop the run. The apostrophe keeps the 0s and 1s
+    'text, as a pasted value would be.
+        StartCase "params-weekend-mask-friday-saturday-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_CALENDAR), ParamsValueCol(), "WEEKENDS"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), 48#
+        ExpectStatus "VALID"
+
+        StartCase "params-weekend-mask-day-names-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), "FRI,SAT"
+        ExpectStatus "VALID"
+
+        StartCase "params-weekend-mask-blank-valid", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), Empty
+        ExpectStatus "VALID"
+
+        StartCase "params-weekend-mask-every-day", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), 127#
+        ExpectStop DIAG_PRM_WEEKEND
+
+        StartCase "params-weekend-mask-excel-form", "N"
+        AddSwap "T1"
+        TEST_CaseRunner.PatchCell SH_PARAMS, ParamsRow(PRM_WEEKEND), ParamsValueCol(), "'0000011"
+        ExpectStop DIAG_PRM_WEEKEND
 
         StartCase "params-day-count-numerator", "N"
         AddSwap "T1"
@@ -1938,7 +1974,7 @@ Private Sub AddParamRow( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Add a second Params row for a parameter in the blank row directly below
-'   the parameter list (LambdaThresholdCO is the last), where a user would
+'   the parameter list (WeekendMask is the last), where a user would
 '   add one. A separate case covers a parameter row below the FX table.
 '
 ' ERROR POLICY
@@ -1946,7 +1982,7 @@ Private Sub AddParamRow( _
 '   template fails the suite instead of overwriting a row.
 '
 ' UPDATED
-'   2026-10-17
+'   2026-12-01
 '==============================================================================
 '
 
@@ -1958,7 +1994,7 @@ Private Sub AddParamRow( _
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-        NewRow = ParamsRow(PRM_CALENDAR) + 1    'The row below the last parameter
+        NewRow = ParamsRow(PRM_WEEKEND) + 1     'The row below the last parameter
         If Not IsBlankCell(TableCell(GetSheet(SH_PARAMS), NewRow, ParamsCodeCol()).Value) Or _
            Not IsBlankCell(TableCell(GetSheet(SH_PARAMS), NewRow, ParamsValueCol()).Value) Then
             Err.Raise ERR_TEST_SETUP, "TEST_InputValidation.AddParamRow", "Params row " & NewRow & " is not blank."

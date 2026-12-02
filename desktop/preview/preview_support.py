@@ -54,6 +54,11 @@ READS_CALENDAR = frozenset({"CALENDAR", "CALENDAR+TABLE"})
 # only (#884).
 WEEKENDS = "WEEKENDS"
 CALENDARS = ("TARGET", WEEKENDS)
+# The weekend mask (#892), Params WeekendMask: a bit per day, Monday 1 to Sunday 64, as K-PRICING's
+# KPR_Cal_IsWeekend; 96 is Saturday and Sunday. 127 would close every day.
+WEEKEND_DEFAULT = 96
+WEEKEND_BITS = tuple(1 << day for day in range(7))
+DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 CALENDAR_YEARS = 50
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 # The Python reference of the workbook's TARGET rule (#721), which the preview reads, not repeats.
@@ -234,6 +239,9 @@ def clean_settings(data: object, template: dict[str, Any]) -> tuple[dict[str, An
                 ok = _iso(item)
             elif code == "ReportingCcy":
                 ok = item in currencies  # the currency list of the Lists sheet (#875), not the FX table
+            elif code == "WeekendMask":
+                # A whole number, Monday 1 to Sunday 64 (#892), written as one: "0000011", Excel's form, is not 11.
+                ok = item.isdigit() and str(int(item)) == item and 1 <= int(item) <= 126
             else:
                 ok = item in spec.get("choices", [item])
             if ok:
@@ -401,24 +409,39 @@ def calendar_span(start: str, years: int = CALENDAR_YEARS) -> tuple[date, date]:
     return first, first.replace(year=first.year + years, day=min(first.day, 28) if first.month == 2 else first.day)
 
 
-def weekend_days(start: str, years: int = CALENDAR_YEARS) -> int:
-    """The Saturdays and Sundays from the reporting date to the same day years later (#884)."""
+def is_weekend(day: date, weekend: int = WEEKEND_DEFAULT) -> bool:
+    """Whether a day is in the weekend mask (#892)."""
+    return bool(weekend >> day.weekday() & 1)
+
+
+def weekend_names(weekend: int = WEEKEND_DEFAULT) -> str:
+    """The days of a weekend mask, as Params shows them: "Saturday, Sunday" (#892)."""
+    return ", ".join(name for name, bit in zip(DAY_NAMES, WEEKEND_BITS) if weekend & bit)
+
+
+def weekend_days(start: str, years: int = CALENDAR_YEARS, weekend: int = WEEKEND_DEFAULT) -> int:
+    """The days of the weekend mask from the reporting date to the same day years later (#884, #892)."""
     first, last = calendar_span(start, years)
     module = business_calendar()
-    return (last - first).days + 1 - (module.weekdays_through(last) - module.weekdays_through(first - timedelta(1)))
+    open_days = module.weekdays_through(last, weekend) - module.weekdays_through(first - timedelta(1), weekend)
+    return (last - first).days + 1 - open_days
 
 
-def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YEARS) -> list[dict[str, Any]]:
+def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YEARS,
+                  weekend: int = WEEKEND_DEFAULT) -> list[dict[str, Any]]:
     """The closing days of a named calendar from the reporting date start (yyyy-mm-dd) to the same day
-    years later (#877): date, name, weekday and whether it falls on a weekend, by the rule of
-    tools/business_calendar.py. Years before the calendar opened give no day. WEEKENDS has no holiday to
-    list: its days are every Saturday and Sunday (weekend_days, #884)."""
+    years later (#877): date, name, weekday and whether it falls on a day of the weekend mask, by the rule of
+    tools/business_calendar.py. Years before the calendar opened give no day. WEEKENDS lists the days of the
+    weekend mask, in the same form, none of them marked (#884, #892): they are its closing days."""
     if calendar not in CALENDARS:
         raise ValueError(f"unknown calendar {calendar!r}")
-    if calendar == WEEKENDS:
-        return []
-    module = business_calendar()
     first, last = calendar_span(start, years)
+    if calendar == WEEKENDS:
+        closed = [first + timedelta(n) for n in range((last - first).days + 1)
+                  if is_weekend(first + timedelta(n), weekend)]
+        return [{"date": day.isoformat(), "description": DAY_NAMES[day.weekday()],
+                 "weekday": WEEKDAYS[day.weekday()], "weekend": False} for day in closed]
+    module = business_calendar()
     days: list[dict[str, Any]] = []
     for year in range(first.year, last.year + 1):
         try:
@@ -429,18 +452,20 @@ def calendar_days(start: str, calendar: str = "TARGET", years: int = CALENDAR_YE
         for day in sorted(closed):
             if first <= day <= last:
                 days.append({"date": day.isoformat(), "description": names.get(day, "Closing day"),
-                             "weekday": WEEKDAYS[day.weekday()], "weekend": day.weekday() >= 5})
+                             "weekday": WEEKDAYS[day.weekday()], "weekend": is_weekend(day, weekend)})
     return days
 
 
-def calendar_closes(day: str, calendar: str = "TARGET") -> bool:
-    """Whether the named calendar closes a day (yyyy-mm-dd); False for a date it does not cover. WEEKENDS
-    closes every Saturday and Sunday (#884)."""
+def calendar_closes(day: str, calendar: str = "TARGET", weekend: int = WEEKEND_DEFAULT) -> bool:
+    """Whether the named calendar closes a day (yyyy-mm-dd): a day of the weekend mask on either calendar,
+    and a TARGET holiday on TARGET (#884, #892); False for a date TARGET does not cover."""
     module = business_calendar()
     try:
         moment = date.fromisoformat(day)
+        if is_weekend(moment, weekend):
+            return True
         if calendar == WEEKENDS:
-            return moment.weekday() >= 5
+            return False
         return moment in module.target_holidays(moment.year)
     except (ValueError, module.CalendarError):
         return False

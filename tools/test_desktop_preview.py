@@ -188,11 +188,24 @@ class CalendarTests(unittest.TestCase):
             with self.subTest(code=bad), self.assertRaises(ValueError):
                 support.split_calendar_code(bad)
 
-    def test_weekends_closes_saturday_and_sunday_and_lists_no_holiday(self) -> None:
-        self.assertEqual(support.calendar_days("2026-09-30", support.WEEKENDS), [])
+    def test_weekends_lists_the_days_of_the_weekend_mask_as_target_lists_its_holidays(self) -> None:
+        # The same rows as TARGET: date, the day's name and the weekday, none grey (owner, 2026-12-01; #892).
+        days = support.calendar_days("2026-09-30", support.WEEKENDS, years=1)
+        self.assertEqual(len(days), 104)  # 2026-09-30 to 2027-09-30
+        self.assertEqual(days[0], {"date": "2026-10-03", "description": "Saturday", "weekday": "Sat", "weekend": False})
+        friday_saturday = support.calendar_days("2026-09-30", support.WEEKENDS, years=1, weekend=48)
+        self.assertEqual([day["weekday"] for day in friday_saturday[:3]], ["Fri", "Sat", "Fri"])
         self.assertTrue(support.calendar_closes("2026-10-03", support.WEEKENDS))
         self.assertFalse(support.calendar_closes("2026-12-25", support.WEEKENDS))
-        self.assertEqual(support.weekend_days("2026-09-30", years=1), 104)  # 2026-09-30 to 2027-09-30
+        self.assertTrue(support.calendar_closes("2026-10-02", support.WEEKENDS, 48))
+        self.assertFalse(support.calendar_closes("2026-10-04", support.WEEKENDS, 48))
+        self.assertTrue(support.calendar_closes("2026-10-04", "TARGET"))  # a Sunday: TARGET's weekend
+        self.assertEqual(support.weekend_days("2026-09-30", years=1), 104)
+        self.assertEqual(support.weekend_names(48), "Friday, Saturday")
+        # On TARGET a holiday on a day of the weekend mask is grey: Christmas 2027 is a Saturday.
+        target = {day["date"]: day for day in support.calendar_days("2027-01-01", "TARGET", years=1, weekend=48)}
+        self.assertTrue(target["2027-12-25"]["weekend"])
+        self.assertFalse(target["2027-12-26"]["weekend"])  # a Sunday, open with a Friday and Saturday weekend
         first, last = support.calendar_span("2026-09-30")
         self.assertEqual(support.weekend_days("2026-09-30"),
                          sum(1 for n in range((last - first).days + 1) if (first.toordinal() + n) % 7 in (0, 6)))
@@ -306,7 +319,7 @@ saved = []
 window.store_item = lambda section, key, value: saved.append(value)
 window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("CALENDAR+TABLE"))
 window.calendar_choice.setCurrentText("WEEKENDS")
-print(saved[-1], copy.isEnabled(), window.calendar_view.isHidden())
+print(saved[-1], copy.isEnabled(), window.calendar_view.model().rowCount() > 5000)
 window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("NO HOLIDAYS"))
 window.calendar_choice.setCurrentText("TARGET")
 print(saved[-1], copy.isEnabled(), window.calendar_choice.isEnabled())
@@ -351,6 +364,46 @@ print(headers, fixing, model.item(0, 0).text(), model.item(1, 0).text(), saved[-
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip().splitlines()[-2:],
                          ["WEEKENDS+TABLE False True", "NONE False False"])
+
+    WEEKEND_PROBE = """
+import sys, tempfile
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import ksaccr_desktop_preview as gui
+from PySide6.QtWidgets import QApplication
+app = QApplication([])
+window = gui.MainWindow(Path(tempfile.mkdtemp()) / "settings.json")
+saved = []
+window.store_item = lambda section, key, value: saved.append((key, value))
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("CALENDAR"))
+window.calendar_choice.setCurrentText("WEEKENDS")
+boxes = window.weekend_boxes
+print([box.isChecked() for box in boxes])
+boxes[4].setChecked(True)
+boxes[6].setChecked(False)
+print(saved[-1], window.calendar_days[0]["weekday"])
+for box in boxes[:4]:
+    box.setChecked(True)
+print(boxes[6].isEnabled(), window.weekend_mask)
+for box in boxes[:4]:
+    box.setChecked(False)
+boxes[5].setChecked(False)
+print(boxes[4].isChecked(), boxes[4].isEnabled(), window.weekend_mask)
+window.bank_holidays.setCurrentIndex(window.bank_holidays.findData("TABLE"))
+print(window.weekend_box.isEnabled())
+"""
+
+    def test_the_weekend_checkboxes_save_the_mask_and_keep_an_open_day(self) -> None:
+        # Saturday and Sunday by default; Friday and Saturday save 48 and list Fridays; the seventh day cannot
+        # be checked, nor the last day of the weekend unchecked (Codex on #893); with TABLE the weekend does not
+        # count (#892).
+        result = subprocess.run([sys.executable, "-c", self.WEEKEND_PROBE, str(PREVIEW)], capture_output=True,
+                                text=True, timeout=120, check=False,
+                                env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip().splitlines()[-5:],
+                         ["[False, False, False, False, False, True, True]", "('WeekendMask', '48') Fri",
+                          "False 63", "True False 16", "False"])
 
 
 class SettingsFileTests(unittest.TestCase):
@@ -449,6 +502,14 @@ class SettingsFileTests(unittest.TestCase):
             self.assertEqual(support.fx_code(typed), code, typed)
         self.assertEqual(support.fx_rate_header("ECB reference rate"), "Fixing")
         self.assertEqual(support.fx_rate_header("Closing price"), "Closing")
+
+    def test_a_weekend_mask_is_a_whole_number_from_1_to_126(self) -> None:
+        for good in ("96", "48", "1", "126"):
+            settings, notes = self.load({"version": 1, "run_settings": {"WeekendMask": good}})
+            self.assertEqual((settings["run_settings"], notes), ({"WeekendMask": good}, []), good)
+        for bad in ("127", "0", "0000011", "SAT,SUN", "-1"):
+            settings, notes = self.load({"version": 1, "run_settings": {"WeekendMask": bad}})
+            self.assertEqual((settings.get("run_settings"), len(notes)), (None, 1), bad)
 
     def test_actual_days_of_the_year_name_the_act_act_isda_convention(self) -> None:
         # ACTUAL is a choice of Days of the year, and its note names the convention (#885).

@@ -89,6 +89,12 @@ class TranslateTests(unittest.TestCase):
         backward = xc.years("2025-09-30", valuation, actual)
         assert backward is not None
         self.assertAlmostEqual(backward, -(93 / 365 + 272 / 365), places=15)
+        # The weekend mask (#892) reaches the business-day calendars; a mask the engine refuses is Unsupported.
+        friday = xc.time_basis({"YearConvention": 250, "Calendar": "WEEKENDS", "WeekendMask": 48})
+        self.assertEqual(friday, xc.Basis(250.0, "WEEKENDS", 48))
+        self.assertEqual(xc.years("2026-10-02", valuation, friday), 1 / 250)  # Thursday 1 October only
+        with self.assertRaises(xc.Unsupported):
+            xc.time_basis({"WeekendMask": 127})
         self.assertEqual(xc.time_basis({"YearConvention": 250, "Calendar": "TARGET"}), xc.Basis(250.0, "TARGET"))
         self.assertEqual(xc.time_basis({"DaycountConvention": "ACTUAL", "YearConvention": 364}),
                          xc.Basis(364.0, "TABLE"))

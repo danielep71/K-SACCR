@@ -299,6 +299,32 @@ class ConventionTests(unittest.TestCase):
         self.assertEqual(bc.year_days_counted(2028, bc.CALENDAR_NONE), 366)
         self.assertEqual(bc.year_days_counted(2027, bc.CALENDAR_TABLE, [D(2027, 5, 1), D(2028, 1, 1)]), 363)
 
+    def test_the_weekend_mask_reads_as_sacc_r_weekend_mask(self) -> None:
+        # K-PRICING's convention (#892): Monday 1 to Sunday 64; blank and 0 are 96; day names add their bits.
+        for value, mask in ((None, 96), ("", 96), (0, 96), (96, 96), ("48", 48), (48.0, 48), (1, 1), (126, 126),
+                            ("SAT,SUN", 96), ("fri saturday", 48), ("Mon+Tue;Wed/Thu\\Fri", 31), ("MON-FRI", 17)):
+            with self.subTest(value=value):
+                self.assertEqual(bc.weekend_mask(value), mask)
+        for bad in (127, "0000011", "1111100", 96.5, -1, 200, True, "XYZ", "MON TUE WED THU FRI SAT SUN"):
+            with self.subTest(bad=bad), self.assertRaises(CalendarError):
+                bc.weekend_mask(bad)
+
+    def test_a_weekend_mask_moves_the_business_days(self) -> None:
+        D = dt.date
+        # Friday and Saturday closed, Sunday open; on TARGET, Christmas 2026 is a Friday, already closed.
+        self.assertEqual(bc.counted_days(D(2026, 10, 1), D(2026, 10, 2), bc.CALENDAR_WEEKENDS, weekend=48), 0)
+        self.assertEqual(bc.counted_days(D(2026, 10, 3), D(2026, 10, 4), bc.CALENDAR_WEEKENDS, weekend=48), 1)
+        self.assertEqual(bc.counted_days(D(2026, 12, 24), D(2026, 12, 28), bc.CALENDAR_TARGET, weekend=48), 2)
+        self.assertEqual(bc.counted_days(D(2026, 12, 24), D(2026, 12, 28), bc.CALENDAR_TARGET), 1)
+        # TABLE and NONE count weekends by definition: the mask does not change them.
+        for calendar in (bc.CALENDAR_TABLE, bc.CALENDAR_NONE):
+            self.assertEqual(bc.counted_days(D(2026, 1, 1), D(2027, 1, 1), calendar, weekend=48), 365)
+        # A whole calendar year is still 1 on ACTUAL, whatever the weekend.
+        self.assertAlmostEqual(bc.year_fraction(D(2027, 1, 1), D(2028, 1, 1), bc.CALENDAR_WEEKENDS, weekend=48), 1.0,
+                               places=15)
+        self.assertEqual(Calendar.target().fingerprint(), Calendar.target(weekend=96).fingerprint())
+        self.assertNotEqual(Calendar.target().fingerprint(), Calendar.target(weekend=48).fingerprint())
+
     def test_unknown_convention_or_calendar_is_refused(self) -> None:
         with self.assertRaises(CalendarError):
             bc.years_between(dt.date(2026, 1, 1), dt.date(2026, 2, 1), 361.0)

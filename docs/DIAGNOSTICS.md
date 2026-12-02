@@ -174,6 +174,7 @@ Code/Field alongside its existing origin, cell-link and message contract.
 | `PRM-DUP-SAME` | active | Parameter listed twice with the same value (rows |
 | `PRM-HOLIDAY` | active | Closing day on a row of the Params table is not a date from 1 March 1900. |
 | `PRM-IR-CORRELATION` | active | The IR bucket correlations  , |
+| `PRM-WEEKEND` | active | Weekend mask must be a whole number from 1 to 126 (Monday 1 to Sunday 64; 96 = Saturday and Sunday) or day names such as SAT,SUN. |
 | `PRM-NAME` | active | A Params workbook name is missing or no longer refers to a cell (#REF!); every parameter is read through its name. |
 | `PRM-NUMBER` | active | Parameter must be a number (found  ). |
 | `PRM-RANGE` | active | A Params value is outside its allowed range; the message gives the range and the value found. |
