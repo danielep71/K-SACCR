@@ -221,6 +221,17 @@ Use only the categories needed by a release.
   `docs/csv/iso3166-1.csv` (249 codes, from `pycountry` 26.2.16), which the gate keeps equal to the
   `Lists` sheet and to the generated `CSV_COUNTRY_CODES`. The quick-check scripts and the tests leave
   the hidden sheet out of the navigation bar, the Home links and the sheet review.
+- **A Help button on every sheet** (#863, second part). Every visible sheet has a **Help** button,
+  the last of its buttons in the title row, or alone there on a sheet without buttons. It runs
+  `ShowSheetHelp`, which shows the sheet's text in a message box. The hidden `Lists` sheet has none.
+  - **Contents.** Each text says what the sheet is for, how to fill or read it and its rules, drawn
+    from the sheet's own explanation and from its description on README.
+  - **Length.** Each text stays under 1,000 characters, so that a message box shows it whole.
+  - **COREP sheets.** Their texts say that a run does not fill their white cells yet: the writer comes
+    with #666.
+  - **Unchanged.** The explanation rows of the other sheets stay where they are.
+  - **Tests.** `test_sheet_help.py` checks that every visible sheet has a button and a text, and
+    `test_template_buttons.py` checks the place of each button.
 - Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
   netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
   (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets

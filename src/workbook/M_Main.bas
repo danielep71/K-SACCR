@@ -8084,11 +8084,12 @@ Private Function SheetHelpText( _
 '   None
 '
 ' NOTES
-'   One Case per sheet; each text stays under 1,000 characters, which
-'   tools/test_sheet_help.py checks with the Help buttons of the template
+'   One Case per sheet, every sheet but the hidden Lists (#863); each text
+'   stays under 1,000 characters, which tools/test_sheet_help.py checks
+'   with the Help buttons of the template
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-03
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -8117,6 +8118,290 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & "- Country: an ISO 3166-1 alpha-2 code from the list."
                 Text = Text & vbLf & vbLf & "Run SA-CCR and Validate inputs report every invalid field " & _
                     "on Checks, and a netting set naming an unknown ID; none of them changes an EAD."
+            Case "shHome"
+                Text = "The start page: what K-SACCR calculates, what it does not cover, the steps of a " & _
+                    "run and a link to every sheet."
+                Text = Text & vbLf & vbLf & "The commands are on the K-SACCR tab of the Ribbon; its Go " & _
+                    "to menu and the navigation bar on the left open any sheet. The inputs go on " & _
+                    "Params, Counterparties, NettingSets and Trades, typed or loaded from CSV files " & _
+                    "through Import_NettingSets and Import_Trades. Run SA-CCR writes the output sheets " & _
+                    "and the Dashboard; Checks lists every error and warning."
+                Text = Text & vbLf & vbLf & "README gives the scope, the conventions, the methodology " & _
+                    "and the limitations."
+            Case "shParams"
+                Text = "The parameters of a run, each read through the workbook name equal to its code " & _
+                    "in column C."
+                Text = Text & vbLf & vbLf & "- Yellow cells are inputs: the reporting date and " & _
+                    "currency, the default regime (CRR or BCBS), the day count (YearConvention, " & _
+                    "Calendar, WeekendMask and the table of closing days) and the FX rates."
+                Text = Text & vbLf & "- Grey cells are the regulatory parameters and the supervisory " & _
+                    "table: a change makes the run WHAT-IF, except for the conventions " & _
+                    "DaycountConvention and IRBucketOffset."
+                Text = Text & vbLf & "- FX rates are units of each currency per 1 unit of the reporting " & _
+                    "currency, as the market quotes them (EUR/USD 1.16): type them, or use Download " & _
+                    "prices with the source chosen beside the table."
+                Text = Text & vbLf & vbLf & "Restore parameters, on the K-SACCR tab, puts the " & _
+                    "regulatory values back."
+            Case "shNettingSets"
+                Text = "One row per netting set: the margin terms, the collateral and the overrides " & _
+                    "that SA-CCR reads."
+                Text = Text & vbLf & vbLf & "- Margined, the client clearing role, the remargining " & _
+                    "frequency, the large-or-illiquid flag, margin disputes and the MPOR override set " & _
+                    "the margin period of risk."
+                Text = Text & vbLf & "- Net VM (held +, posted -), NICA, threshold and MTA are " & _
+                    "netting-set totals in reporting currency, after haircuts."
+                Text = Text & vbLf & "- The Alpha and Regime overrides replace the defaults of Params " & _
+                    "for the netting set."
+                Text = Text & vbLf & "- Counterparty sector and Counterparty ID are for the reports, " & _
+                    "and no SA-CCR rule uses them; the ID names a row of Counterparties."
+                Text = Text & vbLf & vbLf & "Each header has a note with its rules. Run SA-CCR and " & _
+                    "Validate inputs report every invalid field on Checks."
+            Case "shTrades"
+                Text = "One row per derivative leg. The drop-downs guide the classification, and each " & _
+                    "header has a note with its rules."
+                Text = Text & vbLf & vbLf & "- Asset class and sub-class must exist in the supervisory " & _
+                    "table of Params."
+                Text = Text & vbLf & "- Direction is Long or Short in the primary risk factor; the " & _
+                    "notional is zero or more, its sign from Direction."
+                Text = Text & vbLf & "- Amounts can be in any currency of the FX table."
+                Text = Text & vbLf & "- Legs of one economic trade share an Economic trade ID; exactly " & _
+                    "one of them (MtM leg = Y) carries the MtM."
+                Text = Text & vbLf & "- The dates are start S, end E, maturity M and option expiry T; " & _
+                    "README gives the rules of each."
+                Text = Text & vbLf & vbLf & "To load trades from a CSV file, use Import CSV on " & _
+                    "Import_Trades. Run SA-CCR and Validate inputs report every invalid field on " & _
+                    "Checks."
+            Case "shImportNettingSets"
+                Text = "Netting sets read from a CSV file, to check and correct before they replace " & _
+                    "NettingSets. Values are kept as text, exactly as in the file."
+                Text = Text & vbLf & vbLf & "1. Import CSV reads a file into this sheet."
+                Text = Text & vbLf & "2. Validate staging checks it; its lines on Checks link to the " & _
+                    "staged cells."
+                Text = Text & vbLf & "3. Correct the values here and validate again."
+                Text = Text & vbLf & "4. Commit import replaces NettingSets with these rows, after a " & _
+                    "confirmation."
+                Text = Text & vbLf & vbLf & "CSV line is where the record starts in the file; blank for " & _
+                    "a row added here. The row above the table holds the CSV field names (see its " & _
+                    "note). Export import specifications writes the layout of the files; Templates on " & _
+                    "the K-SACCR tab writes blank ones."
+            Case "shImportTrades"
+                Text = "Trade legs read from a CSV file, to check and correct before they replace " & _
+                    "Trades. Values are kept as text, exactly as in the file."
+                Text = Text & vbLf & vbLf & "1. Import CSV reads a file into this sheet."
+                Text = Text & vbLf & "2. Validate staging checks it; its lines on Checks link to the " & _
+                    "staged cells."
+                Text = Text & vbLf & "3. Correct the values here and validate again."
+                Text = Text & vbLf & "4. Commit import replaces Trades with these rows, after a " & _
+                    "confirmation."
+                Text = Text & vbLf & vbLf & "CSV line is where the record starts in the file; blank for " & _
+                    "a row added here. The row above the table holds the CSV field names (see its " & _
+                    "note). Export import specifications writes the layout of the files; Templates on " & _
+                    "the K-SACCR tab writes blank ones."
+            Case "shDashboard"
+                Text = "The last run in one page: EAD, RC and PFE per regime, netting sets and trade " & _
+                    "legs, EAD by sector and clearing role, add-on by asset class, the ten largest " & _
+                    "netting sets, concentration, maturity profile, data quality, reconciliation and " & _
+                    "the path from notional to EAD."
+                Text = Text & vbLf & vbLf & "Nothing on it is an input. Every run writes it and Clear " & _
+                    "outputs empties it, so it never shows the figures of another run. Amounts are in " & _
+                    "the reporting currency."
+            Case "shResults"
+                Text = "The EAD of each netting set, with its replacement cost, PFE and the steps " & _
+                    "between them, and the TOTAL CRR and TOTAL BCBS rows over the VALID netting sets of " & _
+                    "each regime."
+                Text = Text & vbLf & vbLf & "- VALID: the EAD is calculated. INCOMPLETE or INVALID: the " & _
+                    "EAD is withheld, and Checks gives the reason."
+                Text = Text & vbLf & "- A margined netting set is capped at its unmargined EAD, " & _
+                    "recalculated in columns Z to AC."
+                Text = Text & vbLf & "- The summary of the run, with its day count, calendar and the " & _
+                    "source of the FX rates, is in C4."
+                Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shHedgingSets"
+                Text = "The effective notionals and add-ons of the hedging sets of each netting set: " & _
+                    "the step between TradeCalc and Results."
+                Text = Text & vbLf & vbLf & "Margined netting sets are shown with the margined maturity " & _
+                    "factor; column N always shows the unmargined add-on used for the EAD cap."
+                Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shBuckets"
+                Text = "The buckets, entities and commodity types inside each hedging set."
+                Text = Text & vbLf & vbLf & "- IR: maturity bucket on the end date E: under 1 year " & _
+                    "(CRR: up to and including 1 year), 1 to 5 years, over 5 years."
+                Text = Text & vbLf & "- FX: currency pair."
+                Text = Text & vbLf & "- CR and EQ: reference entity."
+                Text = Text & vbLf & "- CO: commodity type."
+                Text = Text & vbLf & "- OT: primary risk driver."
+                Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shTradeCalc"
+                Text = "Every intermediate of the trade-level SA-CCR formula, one row per trade leg: S, " & _
+                    "E, M and T, the supervisory duration, the adjusted notional d, delta, the maturity " & _
+                    "factor and the effective notional."
+                Text = Text & vbLf & vbLf & "An excluded trade shows the reason in Messages, and Checks " & _
+                    "lists it too. BankTrades and TradeReconciliation compare these figures with the " & _
+                    "bank's."
+                Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shChecks"
+                Text = "Every message of the last run, validation or staging check."
+                Text = Text & vbLf & vbLf & "- ERROR: input rejected; the netting set's EAD is withheld " & _
+                    "(INCOMPLETE or INVALID) or the run stops."
+                Text = Text & vbLf & "- WARNING: accepted with an assumption."
+                Text = Text & vbLf & "- INFO: information only."
+                Text = Text & vbLf & vbLf & "Origin is RUN for Run SA-CCR and Validate inputs, and " & _
+                    "IMPORT for Validate staging, whose lines link to the staged cells. Code is the " & _
+                    "stable diagnostic code of the line; Field is the field it concerns, when one."
+                Text = Text & vbLf & vbLf & "Clear outputs empties the sheet."
+            Case "shBankNettingSets"
+                Text = "The bank's own figures per netting set, to reconcile with Results. The amount " & _
+                    "scale and the tolerances are at the top; a blank figure is not compared."
+                Text = Text & vbLf & vbLf & "Type them, or load them with Import CSV; Export CSV " & _
+                    "template writes a blank file, and Clear bank figures empties the table."
+                Text = Text & vbLf & vbLf & "Run SA-CCR compares them with Results on the " & _
+                    "Reconciliation sheet; ReconSummary gives the summary per measure."
+            Case "shReconciliation"
+                Text = "Each bank figure of BankNettingSets against Results: MATCH or DIFFERENCE within " & _
+                    "the tolerances, and every netting set that could not be compared, with the reason: " & _
+                    "not in the bank file, missing in the calculator, invalid input or regime mismatch."
+                Text = Text & vbLf & vbLf & "The tiles at the top count the rows and the figures " & _
+                    "compared or withheld, and sum the differences."
+                Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shBankTrades"
+                Text = "The bank's own figures per trade leg, by Trade ID as on Trades, to reconcile " & _
+                    "with TradeCalc. The amount scale and the tolerances are at the top; a blank figure " & _
+                    "is not compared."
+                Text = Text & vbLf & vbLf & "Type them, or load them with Import CSV; Export CSV " & _
+                    "template writes a blank file, and Clear bank figures empties the table."
+                Text = Text & vbLf & vbLf & "Run SA-CCR compares them with TradeCalc on the " & _
+                    "TradeReconciliation sheet; ReconSummary gives the summary per measure."
+            Case "shTradeReconciliation"
+                Text = "Each bank figure of BankTrades against TradeCalc: MATCH or DIFFERENCE within " & _
+                    "the tolerances, and every trade leg that could not be compared, with the reason: " & _
+                    "not in the bank file, missing in the calculator, invalid input or regime mismatch."
+                Text = Text & vbLf & vbLf & "The tiles at the top count the rows and the figures " & _
+                    "compared or withheld, and sum the differences."
+                Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shReconSummary"
+                Text = "The two reconciliations by measure: for each figure of BankNettingSets and " & _
+                    "BankTrades, what was compared, what matches and what differs."
+                Text = Text & vbLf & vbLf & "Nothing on it is an input. Run SA-CCR rebuilds it with the " & _
+                    "reconciliations; Clear outputs empties it."
+            Case "shC3402aAll"
+                Text = "The COREP template C_34.02.a(0001) of the EBA reporting framework 4.2, laid out " & _
+                    "as the EBA does: CCR exposures by approach (CCR 2), part a, for all CCR exposures."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shC3402aNoCCP"
+                Text = "The COREP template C_34.02.a(0002) of the EBA reporting framework 4.2, laid out " & _
+                    "as the EBA does: CCR exposures by approach (CCR 2), part a, for all CCR exposures " & _
+                    "excluding exposures to central counterparties (CCPs)."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shC3402bAll"
+                Text = "The COREP template C_34.02.b(0001) of the EBA reporting framework 4.2, laid out " & _
+                    "as the EBA does: CCR exposures by approach (CCR 2), part b, for all CCR exposures."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shC3402bNoCCP"
+                Text = "The COREP template C_34.02.b(0002) of the EBA reporting framework 4.2, laid out " & _
+                    "as the EBA does: CCR exposures by approach (CCR 2), part b, for all CCR exposures " & _
+                    "excluding exposures to central counterparties (CCPs)."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shC3403SACCR"
+                Text = "The COREP template C_34.03(0001) of the EBA reporting framework 4.2, laid out " & _
+                    "as the EBA does: CCR exposures treated with standardised approaches (CCR 3), for " & _
+                    "SA-CCR."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shC3403Simple"
+                Text = "The COREP template C_34.03(0002) of the EBA reporting framework 4.2, laid out " & _
+                    "as the EBA does: CCR exposures treated with standardised approaches (CCR 3), for " & _
+                    "the simplified SA-CCR."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shC3406"
+                Text = "The COREP template C_34.06 of the EBA reporting framework 4.2, laid out as the " & _
+                    "EBA does: the top twenty counterparties (CCR 6)."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shC3410"
+                Text = "The COREP template C_34.10 of the EBA reporting framework 4.2, laid out as the " & _
+                    "EBA does: exposures to CCPs (CCR 10)."
+                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
+                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & "- Orange cells wait for the issue they name."
+                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
+                    "reason."
+                Text = Text & vbLf & "- Hatched cells have no datapoint."
+                Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
+                    "docs/corep/C34.md of the repository."
+            Case "shTestCatalogue"
+                Text = "The reference tests of the engine: each row is a case with its source, regime, " & _
+                    "expected value and tolerance, compared with the figure of the last run."
+                Text = Text & vbLf & vbLf & "The cases reproduce the published CRE99 / BCBS 279 " & _
+                    "examples and reference values calculated by hand or by an independent " & _
+                    "implementation; their netting sets and trades are the CRR-* and BCBS-* rows of " & _
+                    "NettingSets and Trades."
+            Case "shTests"
+                Text = "Unit tests of the SACCR_* worksheet functions, which need macros enabled, on " & _
+                    "the yellow inputs. Expected computes the same rule with Excel's own functions, so " & _
+                    "changing an input tests the function on new values."
+                Text = Text & vbLf & vbLf & "Randomize inputs draws new inputs; Restore defaults puts " & _
+                    "the original ones back. The portfolio tests are on TestCatalogue."
+            Case "shBaselVsCRR"
+                Text = "Every difference between Basel CRE52 and the EU CRR, its source and check " & _
+                    "status, and how the workbook treats it. The regime is chosen per netting set: the " & _
+                    "default of Params, or the netting set's Regime override."
+                Text = Text & vbLf & vbLf & "Sources: the CRR consolidated version of 26/06/2026 (Art. " & _
+                    "273a-282), Delegated Regulation (EU) 2021/931 as amended by (EU) 2025/855 and the " & _
+                    "EBA Q&A; for Basel, CRE52, its FAQs and the CRE99 / BCBS 279 examples."
+            Case "shReadme"
+                Text = "How to use the workbook: enabling macros, the parameters, the inputs, a run and " & _
+                    "its review; the sign and input conventions; the methodology per netting set; the " & _
+                    "sheets; the worksheet functions; the scope and limitations; the code; and the " & _
+                    "reference card."
+                Text = Text & vbLf & vbLf & "Open or close a section with the + and - buttons in the " & _
+                    "margin."
             Case Else
                 Text = vbNullString
         End Select

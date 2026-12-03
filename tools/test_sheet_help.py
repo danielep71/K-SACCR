@@ -63,6 +63,17 @@ class SheetHelpTests(unittest.TestCase):
         for code_name, macro in buttons.items():
             self.assertEqual(macro, "[0]!ShowSheetHelp", code_name)
 
+    def test_every_visible_sheet_has_a_help_button_and_a_text(self) -> None:
+        # Part B of #863: every sheet but the hidden Lists, whose drop-down lists nobody reads on screen.
+        package = zipfile.ZipFile(TEMPLATE)
+        code_names = set()
+        for part in (n for n in package.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)):
+            match = re.search(r'<sheetPr codeName="(\w+)"', package.read(part).decode("utf-8"))
+            if match is not None:
+                code_names.add(match.group(1))
+        self.assertEqual(code_names - set(help_buttons()), {"shLists"})
+        self.assertEqual(set(help_texts()), code_names - {"shLists"})
+
     def test_every_sheet_with_a_help_button_has_a_text(self) -> None:
         texts = help_texts()
         for code_name in help_buttons():
