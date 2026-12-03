@@ -84,7 +84,7 @@ Attribute VB_Name = "TEST_Reconcile"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const EXPECTED_CASES    As Long = 24              'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 252              'Checks in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 253              'Checks in a complete run
         Private Const TOL               As Double = 0.000001      'Tolerance of numeric checks
 
 '------------------------------------------------------------------------------

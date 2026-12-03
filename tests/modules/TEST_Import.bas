@@ -125,7 +125,7 @@ Attribute VB_Name = "TEST_Import"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const EXPECTED_CASES    As Long = 40                           'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 242                          'Checks in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 250                          'Checks in a complete run
         Private Const TEST_FILE         As String = "K-SACCR_import_test.csv"  'Test file in TEMP
         Private Const MISSING_FILE      As String = "K-SACCR_import_missing.csv"    'A file never written
         Private Const SPEC_FILE         As String = "K-SACCR_import_spec_test.html"   'Specification in TEMP
