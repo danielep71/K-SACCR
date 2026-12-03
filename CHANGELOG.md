@@ -336,6 +336,22 @@ Use only the categories needed by a release.
 
 - Set `release/1.3.5` as the active development branch and the target for
   Dependabot, after release 1.3.0; `release/1.3.0` is retained and takes no new work.
+- **A gate for the template's XML attribute types and its macro names** (#856). On #855 a template
+  edit wrote a row height, 76.5, into `customHeight`, a boolean, and a private test helper took the
+  name of a button's macro. Excel opened the file, then failed with error 1004 "Cannot run Visual
+  Basic macro because of a syntax error", and only the full Excel quick check showed it.
+  `check_template_types`, part of `tools/check.py`, now refuses both without Excel:
+  - **Types.** Each attribute of the template's sheets that the OOXML schema types narrowly must fit
+    its type, or the gate names the sheet, where, the attribute and the value:
+    - a boolean is `0`, `1`, `true` or `false`, for example `customHeight`, `hidden`,
+      `showGridLines` and the flags of `sheetProtection`;
+    - a number is a number, such as `ht`, `width`, `s` or `zoomScale`;
+    - a cell reference, a range or a list of ranges is one;
+    - a cell type `t` is one of the schema's codes.
+  - **Macros.** Each macro that a sheet button or the Ribbon runs is defined by exactly one procedure
+    of the standard modules of `src/` and `tests/modules/`, whatever its visibility.
+  - **Duplicates not refused.** Other procedures of the same name in different modules are not
+    refused: the project has 76 such private helpers, which VBA allows.
 
 ## [1.3.0] - 2026-11-28
 
