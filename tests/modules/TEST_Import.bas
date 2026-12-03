@@ -2110,8 +2110,9 @@ Private Sub CaseCommitFormat()
 '   A NettingSets file of more rows than the template formats, the page's
 '   example netting sets and 230 more, with the example Trades file:
 '   validated and committed (#811), the last committed row has the fill,
-'   the number format and the bottom border of the first data row. The
-'   suite then puts the input sheets back.
+'   the number format and the bottom border of the first data row. Every
+'   committed row has the template's height, also one raised before the
+'   commit (#905). The suite then puts the input sheets back.
 '==============================================================================
 '
 
@@ -2130,6 +2131,8 @@ Private Sub CaseCommitFormat()
     Dim FirstCell     As Range        'A cell of the first data row
     Dim LastCell      As Range        'The same column on the last committed row
     Dim n             As Long         'Netting set added
+    Dim RowIndex      As Variant      'A committed row whose height is checked
+    Dim TrSheet       As Worksheet    'Trades
 
 '------------------------------------------------------------------------------
 ' COMMIT MORE ROWS THAN THE TEMPLATE FORMATS
@@ -2152,8 +2155,20 @@ Private Sub CaseCommitFormat()
         M_Main.ImportCsv_Silent "Trades", mTestFile, True
         ResultLine = M_Main.ValidateStaging_Silent()
         CheckText "validation", ResultLine, "RESULT=VALID; errors=0; nettingsets=" & (3 + EXTRA) & "; trades=5"
+        NsSheet.Rows(TableFirstRow(SH_NS) + 4).RowHeight = 40
         ResultLine = M_Main.CommitStaging_Silent()
         CheckText "commit", ResultLine, "RESULT=COMMITTED; nettingsets=" & (3 + EXTRA) & "; trades=5"
+        For Each RowIndex In Array(0, 4, 7, 13, 16, 2 + EXTRA)
+            TEST_Kit.Check Abs(NsSheet.Rows(TableFirstRow(SH_NS) + RowIndex).RowHeight - INPUT_ROW_HEIGHT) < 0.5, _
+                           "height of NettingSets row " & (TableFirstRow(SH_NS) + RowIndex) & ": " & _
+                           NsSheet.Rows(TableFirstRow(SH_NS) + RowIndex).RowHeight
+        Next RowIndex
+        Set TrSheet = GetSheet(SH_TRADES)
+        For Each RowIndex In Array(0, 4)
+            TEST_Kit.Check Abs(TrSheet.Rows(TableFirstRow(SH_TRADES) + RowIndex).RowHeight - INPUT_ROW_HEIGHT) < 0.5, _
+                           "height of Trades row " & (TableFirstRow(SH_TRADES) + RowIndex) & ": " & _
+                           TrSheet.Rows(TableFirstRow(SH_TRADES) + RowIndex).RowHeight
+        Next RowIndex
         Set FirstCell = TableCell(NsSheet, TableFirstRow(SH_NS), NS_CPTY)
         Set LastCell = TableCell(NsSheet, TableFirstRow(SH_NS) + 2 + EXTRA, NS_CPTY)
         TEST_Kit.Check LastCell.Interior.Color = FirstCell.Interior.Color, _

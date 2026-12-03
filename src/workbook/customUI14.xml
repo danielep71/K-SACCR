@@ -18,7 +18,7 @@
 
         <group id="ksGrpCalculation" label="Calculation">
           <splitButton id="ksRunSplit" size="large" keytip="R" getEnabled="RibbonGetEnabled">
-            <button id="ksRun" label="Run" image="ksiRunLarge"
+            <button id="ksRun" label="Run SA-CCR" image="ksiRunLarge"
                     screentip="Run SA-CCR"
                     supertip="Validate every input, calculate the EAD of every netting set and write Results, HedgingSets, Buckets, TradeCalc, Checks and both reconciliations."
                     onAction="RibbonAction"/>
@@ -56,19 +56,6 @@
             <button id="ksClearCounterparties" label="Clear Counterparties..." image="ksiClearSmall" keytip="E"
                     supertip="Clear every row of Counterparties, after a confirmation."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
-            <menuSeparator id="ksImportSepBank" title="Bank figures"/>
-            <button id="ksImportBankNettingSets" label="BankNettingSets file..." image="ksiBankNettingSetsSmall" keytip="B"
-                    supertip="Replace the figures on BankNettingSets with those of a CSV file that follows the contract; nothing changes if it does not."
-                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
-            <button id="ksImportBankTrades" label="BankTrades file..." image="ksiBankTradesSmall" keytip="L"
-                    supertip="Replace the figures on BankTrades with those of a CSV file that follows the contract; nothing changes if it does not."
-                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
-            <button id="ksClearBankNettingSets" label="Clear BankNettingSets..." image="ksiClearSmall" keytip="C"
-                    supertip="Clear every bank figure and comment of BankNettingSets, after a confirmation; the amount scale and the tolerances stay."
-                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
-            <button id="ksClearBankTrades" label="Clear BankTrades..." image="ksiClearSmall" keytip="R"
-                    supertip="Clear every bank figure and comment of BankTrades, after a confirmation; the amount scale and the tolerances stay."
-                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
           </menu>
           <button id="ksValidateStaging" label="Validate staging" image="ksiStagingSmall" keytip="V"
                   supertip="Check the staged rows of both staging sheets against the CSV contract, each other, the input sheets and Params; the findings are listed on Checks."
@@ -97,6 +84,38 @@
             <button id="ksImportSpecification" label="Import specification..." image="ksiSpecificationSmall" keytip="S"
                     supertip="Save one HTML page describing the five CSV files, every column, rule and finding code, with an example of each file."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+          </menu>
+        </group>
+
+        <group id="ksGrpReconciliation" label="Reconciliation">
+          <menu id="ksReconImportMenu" label="Import bank figures" size="large" image="ksiBankLarge" keytip="F"
+                screentip="Import bank figures"
+                supertip="Replace the bank's figures on BankNettingSets or BankTrades with those of a CSV file. Run SA-CCR then compares them with Results and TradeCalc.">
+            <button id="ksImportBankNettingSets" label="BankNettingSets file..." image="ksiBankNettingSetsSmall" keytip="N"
+                    supertip="Replace the figures on BankNettingSets with those of a CSV file that follows the contract; nothing changes if it does not."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksImportBankTrades" label="BankTrades file..." image="ksiBankTradesSmall" keytip="T"
+                    supertip="Replace the figures on BankTrades with those of a CSV file that follows the contract; nothing changes if it does not."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+          </menu>
+          <menu id="ksReconClearMenu" label="Clear bank figures" size="large" image="ksiClearLarge" keytip="X"
+                screentip="Clear bank figures"
+                supertip="Clear every bank figure and comment of BankNettingSets or BankTrades, after a confirmation; the amount scale and the tolerances stay.">
+            <button id="ksClearBankNettingSets" label="BankNettingSets..." image="ksiClearSmall" keytip="N"
+                    supertip="Clear every bank figure and comment of BankNettingSets, after a confirmation; the amount scale and the tolerances stay."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksClearBankTrades" label="BankTrades..." image="ksiClearSmall" keytip="T"
+                    supertip="Clear every bank figure and comment of BankTrades, after a confirmation; the amount scale and the tolerances stay."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+          </menu>
+          <menu id="ksReconOpenMenu" label="Open" size="large" image="ksiCompareLarge" keytip="Q" itemSize="normal"
+                screentip="Open a reconciliation sheet"
+                supertip="Open the bank's figures or the comparison with them: BankNettingSets, Reconciliation, BankTrades, TradeReconciliation and ReconSummary.">
+            <button id="ksReconBankNettingSets" label="BankNettingSets" image="ksiBankNettingSetsSmall" onAction="RibbonGoTo" supertip="A bank's own figures per netting set."/>
+            <button id="ksReconReconciliation" label="Reconciliation" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Bank figures against Results."/>
+            <button id="ksReconBankTrades" label="BankTrades" image="ksiBankTradesSmall" onAction="RibbonGoTo" supertip="A bank's own figures per trade leg."/>
+            <button id="ksReconTradeReconciliation" label="TradeReconciliation" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Bank figures against TradeCalc."/>
+            <button id="ksReconReconSummary" label="ReconSummary" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Sums, counts and the largest difference per measure, from the rows the reconciliation filters leave."/>
           </menu>
         </group>
 
@@ -131,6 +150,10 @@
         </group>
 
         <group id="ksGrpNavigate" label="Navigate">
+          <button id="ksDashboard" label="Dashboard" size="large" image="ksiChartLarge" keytip="H"
+                  screentip="Dashboard"
+                  supertip="Open the Dashboard: the last run in one page."
+                  onAction="RibbonGoTo"/>
           <splitButton id="ksGoSplit" size="large" keytip="G">
             <button id="ksGo" label="Go to" image="ksiHomeLarge"
                     screentip="Go to"
@@ -160,7 +183,7 @@
               <button id="ksGoBankTrades" label="BankTrades" image="ksiBankTradesSmall" onAction="RibbonGoTo" supertip="A bank's own figures per trade leg."/>
               <button id="ksGoTradeReconciliation" label="TradeReconciliation" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Bank figures against TradeCalc."/>
               <button id="ksGoReconSummary" label="ReconSummary" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Sums, counts and the largest difference per measure, from the rows the reconciliation filters leave."/>
-              <menuSeparator id="ksGoSepReporting" title="Reporting"/>
+              <menuSeparator id="ksGoSepReporting" title="COREP"/>
               <button id="ksGoCorepExposuresAll" label="C_34.02.a(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, all CCR exposures (COREP C 34.02, part a)."/>
               <button id="ksGoCorepExposuresNoCCP" label="C_34.02.a(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, excluding exposures to CCPs (COREP C 34.02, part a)."/>
               <button id="ksGoCorepMethodsAll" label="C_34.02.b(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="IMM, SFT methods and totals, all CCR exposures (COREP C 34.02, part b)."/>
@@ -183,10 +206,25 @@
                         getEnabled="RibbonGetEnabled"/>
         </group>
 
-        <group id="ksGrpDesktop" label="Desktop">
-          <button id="ksOpenDesktopPreview" label="Desktop preview" size="large" image="ksiDesktopLarge" keytip="D"
-                  screentip="Start the desktop preview"
-                  supertip="Copy the path of the Python desktop preview's launcher (#861) to the clipboard, to paste in File Explorer: a mock-up of the v2.0.0 application on the five CRE99 examples. Excel starts no program."
+        <group id="ksGrpCorep" label="COREP">
+          <menu id="ksCorepMenu" label="COREP" size="large" image="ksiReportLarge" keytip="Y" itemSize="normal"
+                screentip="COREP C 34 sheets"
+                supertip="Open one of the eight COREP C 34 sheets that the SA-CCR results feed.">
+            <button id="ksCorepExposuresAll" label="C_34.02.a(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, all CCR exposures (COREP C 34.02, part a)."/>
+            <button id="ksCorepExposuresNoCCP" label="C_34.02.a(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="CCR exposures by approach, excluding exposures to CCPs (COREP C 34.02, part a)."/>
+            <button id="ksCorepMethodsAll" label="C_34.02.b(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="IMM, SFT methods and totals, all CCR exposures (COREP C 34.02, part b)."/>
+            <button id="ksCorepMethodsNoCCP" label="C_34.02.b(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="IMM, SFT methods and totals, excluding exposures to CCPs (COREP C 34.02, part b)."/>
+            <button id="ksCorepRiskSACCR" label="C_34.03(0001)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="SA-CCR exposures by risk category (COREP C 34.03)."/>
+            <button id="ksCorepRiskSimplified" label="C_34.03(0002)" image="ksiReportSmall" onAction="RibbonGoTo" supertip="Simplified SA-CCR exposures by risk category (COREP C 34.03)."/>
+            <button id="ksCorepTopTwenty" label="C_34.06" image="ksiReportSmall" onAction="RibbonGoTo" supertip="The twenty largest counterparties by exposure value (COREP C 34.06)."/>
+            <button id="ksCorepCCPs" label="C_34.10" image="ksiReportSmall" onAction="RibbonGoTo" supertip="Exposures to CCPs (COREP C 34.10)."/>
+          </menu>
+        </group>
+
+        <group id="ksGrpDesktop" label="Python app">
+          <button id="ksOpenDesktopPreview" label="K-SACCR Desktop" size="large" image="ksiDesktopLarge" keytip="D"
+                  screentip="K-SACCR Desktop"
+                  supertip="Copy the path of the launcher of K-SACCR Desktop, the Python application (#861), to the clipboard, to paste in File Explorer: a preview of the v2.0.0 application on the five CRE99 examples. Excel starts no program."
                   onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 

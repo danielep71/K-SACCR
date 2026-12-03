@@ -36,7 +36,7 @@ from template_layout import REFERENCE, defined_names
 MATRIX = "docs/workbook/protection.json"
 TEMPLATE = "src/workbook/SACCR_Template.xlsx"
 ROLES = {"Instructions", "Input", "Staging", "Output", "Working", "Bank figures", "Test", "Reference",
-         "Run configuration and reference regulatory parameters"}
+         "Run configuration and reference regulatory parameters", "Regulatory report"}
 KEYS = {"role", "unlocked_cells", "unlocked_columns", "allow", "notes"}
 CONFIG = "src/core/CORE_Config.bas"
 # A sheet of this role is never protected: the template saves it without protection and CORE_Config lists it

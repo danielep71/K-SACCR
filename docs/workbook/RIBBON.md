@@ -52,13 +52,15 @@ the user. They never replace those gates.
 
 | Group | Controls |
 | --- | --- |
-| Calculation | Split button **Run**: the primary click runs SA-CCR; the menu holds Run SA-CCR and Validate inputs · **Clear outputs**, a button of its own beside it (#719) |
-| CSV import | Menu **Import CSV** (NettingSets file, Trades file) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Import specification) |
+| Calculation | Split button **Run SA-CCR** (#905): the primary click runs SA-CCR; the menu holds Run SA-CCR and Validate inputs · **Clear outputs**, a button of its own beside it (#719) |
+| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Import specification) |
+| Reconciliation | The bank's figures and their comparison with the results (#905): menu **Import bank figures** (BankNettingSets file, BankTrades file) · menu **Clear bank figures** (BankNettingSets, BankTrades) · menu **Open** (BankNettingSets, Reconciliation, BankTrades, TradeReconciliation, ReconSummary). The bank templates stay in Templates. |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
-| Navigate | Split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
-| Desktop | **Desktop preview**, the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
+| Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
+| COREP | Menu **COREP**: the eight COREP C 34 sheets, as in the COREP section of Go to (#905) |
+| Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
 `ActivateTab` for it (#726), and a failure never stops the load. An add-in that
@@ -79,7 +81,7 @@ Each command calls `RibbonAction`, which runs the macro named here.
 
 | Control ID | Label | Keytip | Macro |
 | --- | --- | --- | --- |
-| `ksRun` | Run | R (split button) | `RunSACCR` |
+| `ksRun` | Run SA-CCR | R (split button) | `RunSACCR` |
 | `ksRunMenuRun` | Run SA-CCR | R | `RunSACCR` |
 | `ksValidateInputs` | Validate inputs | V | `ValidateInputs` |
 | `ksClearOutputs` | Clear outputs | C | `ClearOutputs` |
@@ -87,10 +89,10 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksImportTrades` | Trades file... | I, T | `ImportTradesCsv` |
 | `ksImportCounterparties` | Counterparties file... | I, P | `ImportCounterpartiesCsv` |
 | `ksClearCounterparties` | Clear Counterparties... | I, E | `ClearCounterparties` |
-| `ksImportBankNettingSets` | BankNettingSets file... | I, B | `ImportBankNettingSetsCsv` |
-| `ksImportBankTrades` | BankTrades file... | I, L | `ImportBankTradesCsv` |
-| `ksClearBankNettingSets` | Clear BankNettingSets... | I, C | `ClearBankNettingSets` |
-| `ksClearBankTrades` | Clear BankTrades... | I, R | `ClearBankTrades` |
+| `ksImportBankNettingSets` | BankNettingSets file... | F, N | `ImportBankNettingSetsCsv` |
+| `ksImportBankTrades` | BankTrades file... | F, T | `ImportBankTradesCsv` |
+| `ksClearBankNettingSets` | BankNettingSets... | X, N | `ClearBankNettingSets` |
+| `ksClearBankTrades` | BankTrades... | X, T | `ClearBankTrades` |
 | `ksValidateStaging` | Validate staging | V | `ValidateStaging` |
 | `ksCommitImport` | Commit import | M | `CommitImport` |
 | `ksTemplateNettingSets` | NettingSets template... | P, N | `ExportNettingSetsCsvTemplate` |
@@ -102,7 +104,7 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksExportEvidence` | Export evidence | E | `ExportEvidence` |
 | `ksExportReport` | Export report | O | `ExportReport` |
 | `ksRestoreParameters` | Restore parameters | A | `RestoreRegulatoryParameters` |
-| `ksOpenDesktopPreview` | Desktop preview | D | `OpenDesktopPreview` |
+| `ksOpenDesktopPreview` | K-SACCR Desktop | D | `OpenDesktopPreview` |
 
 A completed run leaves the user on Results; a run that stops, and Validate
 inputs, leave the user on Checks (#589). Clear outputs keeps the active sheet.
@@ -132,7 +134,7 @@ set, the one every run is compared with:
   evidence export refuses until then. Automation calls
   `RestoreRegulatoryParameters_Silent`, which returns a result line.
 
-**Desktop preview** (#861) helps start
+**K-SACCR Desktop** (#861; called Desktop preview before #905) helps start
 `desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v2.0.0 desktop
 application on the five CRE99 examples; the preview reads no workbook data. The
 workbook starts no program: managed endpoints block Office macros that do
@@ -166,7 +168,7 @@ workbook starts no program: managed endpoints block Office macros that do
 
 [SECURITY.md](../../SECURITY.md) describes the launcher and its trust boundary.
 
-`ksRunSplit`, `ksImportMenu` and `ksTemplatesMenu` hold the controls above
+`ksRunSplit`, `ksImportMenu`, `ksTemplatesMenu`, `ksReconImportMenu` and `ksReconClearMenu` hold the controls above
 and call no macro themselves. The Templates menu writes blank CSV templates
 or the import specification; **Export evidence** writes the evidence CSV of a
 run, and **Export report** a formatted report of the same run, as a PDF or an
@@ -200,18 +202,32 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Reconciliation | `ksGoBankTrades` | BankTrades | `shBankTrades` |
 | Reconciliation | `ksGoTradeReconciliation` | TradeReconciliation | `shTradeReconciliation` |
 | Reconciliation | `ksGoReconSummary` | ReconSummary | `shReconSummary` |
-| Reporting | `ksGoCorepExposuresAll` | C_34.02.a(0001) | `shC3402aAll` |
-| Reporting | `ksGoCorepExposuresNoCCP` | C_34.02.a(0002) | `shC3402aNoCCP` |
-| Reporting | `ksGoCorepMethodsAll` | C_34.02.b(0001) | `shC3402bAll` |
-| Reporting | `ksGoCorepMethodsNoCCP` | C_34.02.b(0002) | `shC3402bNoCCP` |
-| Reporting | `ksGoCorepRiskSACCR` | C_34.03(0001) | `shC3403SACCR` |
-| Reporting | `ksGoCorepRiskSimplified` | C_34.03(0002) | `shC3403Simple` |
-| Reporting | `ksGoCorepTopTwenty` | C_34.06 | `shC3406` |
-| Reporting | `ksGoCorepCCPs` | C_34.10 | `shC3410` |
+| COREP | `ksGoCorepExposuresAll` | C_34.02.a(0001) | `shC3402aAll` |
+| COREP | `ksGoCorepExposuresNoCCP` | C_34.02.a(0002) | `shC3402aNoCCP` |
+| COREP | `ksGoCorepMethodsAll` | C_34.02.b(0001) | `shC3402bAll` |
+| COREP | `ksGoCorepMethodsNoCCP` | C_34.02.b(0002) | `shC3402bNoCCP` |
+| COREP | `ksGoCorepRiskSACCR` | C_34.03(0001) | `shC3403SACCR` |
+| COREP | `ksGoCorepRiskSimplified` | C_34.03(0002) | `shC3403Simple` |
+| COREP | `ksGoCorepTopTwenty` | C_34.06 | `shC3406` |
+| COREP | `ksGoCorepCCPs` | C_34.10 | `shC3410` |
 | Reference and tests | `ksGoTestCatalogue` | TestCatalogue | `shTestCatalogue` |
 | Reference and tests | `ksGoFormulaTest` | FormulaTest | `shTests` |
 | Reference and tests | `ksGoBaselVsCRR` | Basel_vs_CRR | `shBaselVsCRR` |
 | Reference and tests | `ksGoReadme` | README | `shReadme` |
+| Navigate group | `ksDashboard` | Dashboard | `shDashboard` |
+| Reconciliation group, Open | `ksReconBankNettingSets` | BankNettingSets | `shBankNettingSets` |
+| Reconciliation group, Open | `ksReconReconciliation` | Reconciliation | `shReconciliation` |
+| Reconciliation group, Open | `ksReconBankTrades` | BankTrades | `shBankTrades` |
+| Reconciliation group, Open | `ksReconTradeReconciliation` | TradeReconciliation | `shTradeReconciliation` |
+| Reconciliation group, Open | `ksReconReconSummary` | ReconSummary | `shReconSummary` |
+| COREP group | `ksCorepExposuresAll` | C_34.02.a(0001) | `shC3402aAll` |
+| COREP group | `ksCorepExposuresNoCCP` | C_34.02.a(0002) | `shC3402aNoCCP` |
+| COREP group | `ksCorepMethodsAll` | C_34.02.b(0001) | `shC3402bAll` |
+| COREP group | `ksCorepMethodsNoCCP` | C_34.02.b(0002) | `shC3402bNoCCP` |
+| COREP group | `ksCorepRiskSACCR` | C_34.03(0001) | `shC3403SACCR` |
+| COREP group | `ksCorepRiskSimplified` | C_34.03(0002) | `shC3403Simple` |
+| COREP group | `ksCorepTopTwenty` | C_34.06 | `shC3406` |
+| COREP group | `ksCorepCCPs` | C_34.10 | `shC3410` |
 
 `shHome` is the Home sheet (#330), the first sheet of the workbook. `RibbonGoTo` reports a target sheet the
 workbook does not have and changes nothing, so an entry can never act on
