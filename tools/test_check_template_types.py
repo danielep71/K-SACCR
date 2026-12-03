@@ -65,7 +65,8 @@ class TypeTests(unittest.TestCase):
         # The whole gate on a copy of the template whose README row 8 carries customHeight="76.5".
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            for relative in (gate.RIBBON,):
+            modules = [path.relative_to(ROOT) for pattern in gate.MODULE_GLOBS for path in ROOT.glob(pattern)]
+            for relative in [Path(gate.RIBBON), *modules]:
                 (root / relative).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy(ROOT / relative, root / relative)
             (root / TEMPLATE).parent.mkdir(parents=True, exist_ok=True)
@@ -95,6 +96,11 @@ class MacroTests(unittest.TestCase):
                 ("xl/drawings/drawing2.xml", "<xdr:sp macro=\"'K-SACCR.xlsm'!M_Main.ShowSheetHelp\"/>")]
     RIBBON_XML = '<button id="b" onAction="RibbonAction" getEnabled="RibbonGetEnabled"/><customUI onLoad="RibbonOnLoad"/>'
 
+    def macros(self, *names: str) -> dict[str, str]:
+        """The macros of the drawings and Ribbon of these tests, limited to the names a test is about."""
+        return {name: where for name, where in gate.macro_names(self.DRAWINGS, self.RIBBON_XML).items()
+                if name in names}
+
     def test_buttons_and_ribbon_callbacks_are_the_macros(self) -> None:
         macros = gate.macro_names(self.DRAWINGS, self.RIBBON_XML)
         self.assertEqual(sorted(macros), ["ClearCounterparties", "RibbonAction", "RibbonGetEnabled", "RibbonOnLoad",
@@ -105,7 +111,7 @@ class MacroTests(unittest.TestCase):
         # The helper of #855: a private test procedure named like the macro of the Counterparties button.
         modules = {"src/workbook/M_Main.bas": "Public Sub ClearCounterparties()\r\nEnd Sub\r\n",
                    "tests/modules/TEST_Import.bas": "Private Sub clearcounterparties()\r\nEnd Sub\r\n"}
-        findings = gate.macro_findings(gate.macro_names(self.DRAWINGS, self.RIBBON_XML), modules)
+        findings = gate.macro_findings(self.macros("ClearCounterparties"), modules)
         self.assertEqual(len(findings), 1)
         self.assertIn("macro ClearCounterparties, run by a button of xl/drawings/drawing1.xml", findings[0])
         self.assertIn("src/workbook/M_Main.bas (Public), tests/modules/TEST_Import.bas (Private)", findings[0])
@@ -115,14 +121,20 @@ class MacroTests(unittest.TestCase):
                                                 "Private Function RowCount() As Long\r\nEnd Function\r\n",
                    "tests/modules/TEST_Kit.bas": "Sub RibbonAction()\r\nEnd Sub\r\n"
                                                  "Private Function RowCount() As Long\r\nEnd Function\r\n"}
-        findings = gate.macro_findings(gate.macro_names(self.DRAWINGS, self.RIBBON_XML), modules)
+        findings = gate.macro_findings(self.macros("RibbonAction"), modules)
         self.assertEqual(len(findings), 1)
         self.assertIn("macro RibbonAction, run by the Ribbon", findings[0])
+
+    def test_a_macro_without_a_procedure_is_refused(self) -> None:
+        # Codex on #901: a Ribbon callback renamed in the VBA but not in customUI14.xml.
+        findings = gate.macro_findings({"RibbonGetLabel": "the Ribbon (src/workbook/customUI14.xml)"}, {})
+        self.assertEqual(findings, ["macro RibbonGetLabel, run by the Ribbon (src/workbook/customUI14.xml), is "
+                                    "defined by no procedure of the standard modules: Excel cannot run it"])
 
     def test_a_comment_is_not_a_procedure(self) -> None:
         modules = {"a.bas": "Public Sub ShowSheetHelp()\r\nEnd Sub\r\n",
                    "b.bas": "' Sub ShowSheetHelp() is in M_Main\r\n"}
-        self.assertEqual(gate.macro_findings(gate.macro_names(self.DRAWINGS, self.RIBBON_XML), modules), [])
+        self.assertEqual(gate.macro_findings(self.macros("ShowSheetHelp"), modules), [])
 
 
 if __name__ == "__main__":

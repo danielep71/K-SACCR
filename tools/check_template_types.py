@@ -196,12 +196,15 @@ def procedures(modules: Mapping[str, str]) -> dict[str, list[tuple[str, str]]]:
 
 
 def macro_findings(macros: Mapping[str, str], modules: Mapping[str, str]) -> list[str]:
-    """A macro of a button or of the Ribbon that more than one procedure of the standard modules defines."""
+    """A macro of a button or of the Ribbon that no procedure, or more than one, of the standard modules defines."""
     defined = procedures(modules)
     findings = []
     for name in sorted(macros, key=str.lower):
         owners = defined.get(name.lower(), [])
-        if len(owners) > 1:
+        if not owners:
+            findings.append(f"macro {name}, run by {macros[name]}, is defined by no procedure of the standard "
+                            "modules: Excel cannot run it")
+        elif len(owners) > 1:
             listed = ", ".join(f"{module} ({visibility})" for module, visibility in sorted(owners))
             findings.append(f"macro {name}, run by {macros[name]}, is defined by {len(owners)} procedures: "
                             f"{listed}. Excel cannot tell them apart; give the others another name")
