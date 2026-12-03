@@ -23,11 +23,12 @@ A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 RID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
 
 NAVY, BLUE = "1F3864", "DDEBF7"  # BLUE: the light fill of a secondary command, with navy text
-CLEAR = (("btn_ClearOutputs", "ClearOutputs", "Clear outputs", BLUE),)
+HELP = ("btn_Help", "ShowSheetHelp", "Help", BLUE)  # #863: every visible sheet
+CLEAR = (("btn_ClearOutputs", "ClearOutputs", "Clear outputs", BLUE), HELP)
 STAGING = (("btn_ImportCsv", "{import}", "Import CSV", NAVY),
            ("btn_ValidateStaging", "ValidateStaging", "Validate staging", NAVY),
            ("btn_CommitImport", "CommitImport", "Commit import", NAVY),
-           ("btn_ExportImportSpecification", "ExportImportSpecification", "Export import specifications", BLUE))
+           ("btn_ExportImportSpecification", "ExportImportSpecification", "Export import specifications", BLUE), HELP)
 BANK_IMPORT = ("btn_ImportCsv", "{import}", "Import CSV", NAVY)
 BANK_TEMPLATE = ("btn_ExportCsvTemplate", "{export}", "Export CSV template", BLUE)
 BANK_CLEAR = ("btn_ClearBank", "{clear}", "Clear bank figures", BLUE)  # #815
@@ -35,22 +36,24 @@ BANK_CLEAR = ("btn_ClearBank", "{clear}", "Clear bank figures", BLUE)  # #815
 EXPECTED = {
     "Results": CLEAR, "HedgingSets": CLEAR, "Buckets": CLEAR, "TradeCalc": CLEAR, "Checks": CLEAR,
     "Reconciliation": CLEAR, "TradeReconciliation": CLEAR,
-    "Params": (("btn_DownloadClosingPrices", "DownloadClosingPrices", "Download prices", BLUE),),
+    "Params": (("btn_DownloadClosingPrices", "DownloadClosingPrices", "Download prices", BLUE), HELP),
     "FormulaTest": (("btn_RandomizeInputs", "RandomizeFormulaTestInputs", "Randomize inputs", NAVY),
-                    ("btn_RestoreDefaults", "RestoreFormulaTestDefaults", "Restore defaults", BLUE)),
+                    ("btn_RestoreDefaults", "RestoreFormulaTestDefaults", "Restore defaults", BLUE), HELP),
     "Import_NettingSets": tuple((a, b.replace("{import}", "ImportNettingSetsCsv"), c, d) for a, b, c, d in STAGING),
     "Import_Trades": tuple((a, b.replace("{import}", "ImportTradesCsv"), c, d) for a, b, c, d in STAGING),
     "Counterparties": (("btn_ImportCsv", "ImportCounterpartiesCsv", "Import CSV", NAVY),  # #831
                        ("btn_ExportCsvTemplate", "ExportCounterpartiesCsvTemplate", "Export CSV template", BLUE),
                        ("btn_ClearCounterparties", "ClearCounterparties", "Clear counterparties", BLUE),
-                       ("btn_Help", "ShowSheetHelp", "Help", BLUE)),  # #863
+                       HELP),
     "BankNettingSets": tuple((a, b.replace("{import}", "ImportBankNettingSetsCsv").replace(
         "{export}", "ExportBankNettingSetsCsvTemplate").replace("{clear}", "ClearBankNettingSets"), c, d)
-        for a, b, c, d in (BANK_IMPORT, BANK_TEMPLATE, BANK_CLEAR)),
+        for a, b, c, d in (BANK_IMPORT, BANK_TEMPLATE, BANK_CLEAR)) + (HELP,),
     "BankTrades": tuple((a, b.replace("{import}", "ImportBankTradesCsv").replace(
         "{export}", "ExportBankTradesCsvTemplate").replace("{clear}", "ClearBankTrades"), c, d)
-        for a, b, c, d in (BANK_IMPORT, BANK_TEMPLATE, BANK_CLEAR)),
-}
+        for a, b, c, d in (BANK_IMPORT, BANK_TEMPLATE, BANK_CLEAR)) + (HELP,),
+} | {name: (HELP,) for name in ("Home", "NettingSets", "Trades", "Dashboard", "ReconSummary", "C_34.02.a(0001)",
+                               "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0001)",
+                               "C_34.03(0002)", "C_34.06", "C_34.10", "TestCatalogue", "Basel_vs_CRR", "README")}
 # The shapes start no further than this right of the left edge of column C, and clear of the title (Params
 # is the exception: its Download prices button sits beside the FX table).
 NOTES = ("Import_NettingSets", "Import_Trades")  # the sheets with a note on D8 (#731)
