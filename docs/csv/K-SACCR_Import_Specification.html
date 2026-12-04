@@ -147,8 +147,8 @@ footer { color: var(--muted); font-size: 13px; padding-top: 24px; padding-bottom
 <h3>Example</h3>
 <pre class="csv" id="example-nettingsets">netting_set_id;counterparty;margined;clearing_role;remargin_period_business_days;large_or_illiquid;margin_disputes;mpor_override_business_days;variation_margin_net_amount;independent_collateral_net_amount;threshold_amount;minimum_transfer_amount;alpha_factor;regime_override;margin_agreements;qccp;ccp_retains_variation_margin;counterparty_sector;counterparty_id
 NS-001;Alpha Bank plc, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-ALPHA
-00731;&quot;Müller &amp; Søn &quot;&quot;Nord&quot;&quot;; &lt;Example&gt; AG&quot;;N;;;;;;;;;;;BCBS;;;;NFC;
-NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;;
+00731;&quot;Müller &amp; Søn &quot;&quot;Nord&quot;&quot;; &lt;Example&gt; AG&quot;;N;;;;;;;;;;;BCBS;;;;NFC;CP-DELTA
+NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;OFC;CP-CCP
 </pre>
 </section>
 <section id="trades">
@@ -255,8 +255,8 @@ TRD-CCP-1;NS-CCP;IR;;GBP;Linear;Long;;;;2000000;GBP;-15000;;;;2028-06-30;;;;;;;;
 <h3>Example</h3>
 <pre class="csv" id="example-counterparties">counterparty_id;counterparty_name;report_category;intragroup;internal_ead_limit;lei;national_code;country;comment
 CP-ALPHA;Alpha Bank plc, London;BANK;N;50000000;K5ACCR0ALPHA0BANK057;;GB;
-CP-002;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;0;;GB01234567;;Limit withdrawn
-CP-003;Example CCP;CCP;;;;;DE;
+CP-DELTA;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;0;;GB01234567;;Limit withdrawn
+CP-CCP;Example CCP;CCP;;;K5ACCR0EXAMPLE0CCP74;;DE;
 </pre>
 </section>
 <section id="banknettingsets">

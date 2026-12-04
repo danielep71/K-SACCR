@@ -292,6 +292,10 @@ Use only the categories needed by a release.
     with their exposure value, when at least one is linked). The EAD is unaffected.
   - `tools/corep.py` computes the same figures and its tests cover the issue's example portfolio.
     New VBA tests: the pre-CRM EAD of a portfolio with a NICA and the four warnings.
+  - The example files of the import specification link every netting set to a counterparty the
+    template holds: `00731` to `CP-DELTA` and `NS-CCP` to a new demo counterparty `CP-CCP` (Example
+    CCP, with an LEI), sector OFC; the example Counterparties file describes the same three. A run of
+    the examples gives no warning.
 
 - Add the eight COREP C 34 sheets to the template (#666, second of three parts):
   `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`,

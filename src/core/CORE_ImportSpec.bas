@@ -35,7 +35,7 @@ Attribute VB_Name = "CORE_ImportSpec"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Public Const IMPORT_SPEC_FILE   As String = "K-SACCR_Import_Specification_v4.html"    'File name the export offers
-        Public Const IMPORT_SPEC_BYTES  As Long = 53573    'Length of the page in UTF-8 bytes
+        Public Const IMPORT_SPEC_BYTES  As Long = 53612    'Length of the page in UTF-8 bytes
 
 
 Public Function ImportSpecificationText() As String
@@ -79,8 +79,8 @@ Public Function ImportSpecExample( _
                 Text = Text & "netting_set_id;counterparty;margined;clearing_role;remargin_period_business_days;large_or_illiquid;margin_disputes;mpor_override_business_days;variation_margin_net_amount;independent_collateral_net_am"
                 Text = Text & "ount;threshold_amount;minimum_transfer_amount;alpha_factor;regime_override;margin_agreements;qccp;ccp_retains_variation_margin;counterparty_sector;counterparty_id" & vbLf
                 Text = Text & "NS-001;Alpha Bank plc, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-ALPHA" & vbLf
-                Text = Text & "00731;""M" & ChrW(252) & "ller & S" & ChrW(248) & "n """"Nord""""; <Example> AG"";N;;;;;;;;;;;BCBS;;;;NFC;" & vbLf
-                Text = Text & "NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;;" & vbLf
+                Text = Text & "00731;""M" & ChrW(252) & "ller & S" & ChrW(248) & "n """"Nord""""; <Example> AG"";N;;;;;;;;;;;BCBS;;;;NFC;CP-DELTA" & vbLf
+                Text = Text & "NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;OFC;CP-CCP" & vbLf
             Case "Trades"
                 Text = Text & "trade_id;netting_set_id;asset_class;sub_class;risk_factor;instrument;direction;option_type;nature;hedging_set_label;notional_amount;notional_currency;market_value_amount;market_value_currency;start_da"
                 Text = Text & "te;end_date;maturity_date;option_expiry_date;underlying_price;strike_price;lambda_price;attachment_rate;detachment_rate;economic_trade_id;mtm_leg;settlement_type;next_reset_date;comment" & vbLf
@@ -92,8 +92,8 @@ Public Function ImportSpecExample( _
             Case "Counterparties"
                 Text = Text & "counterparty_id;counterparty_name;report_category;intragroup;internal_ead_limit;lei;national_code;country;comment" & vbLf
                 Text = Text & "CP-ALPHA;Alpha Bank plc, London;BANK;N;50000000;K5ACCR0ALPHA0BANK057;;GB;" & vbLf
-                Text = Text & "CP-002;""Example Corp """"North""""; Ltd"";CORPORATE;;0;;GB01234567;;Limit withdrawn" & vbLf
-                Text = Text & "CP-003;Example CCP;CCP;;;;;DE;" & vbLf
+                Text = Text & "CP-DELTA;""Example Corp """"North""""; Ltd"";CORPORATE;;0;;GB01234567;;Limit withdrawn" & vbLf
+                Text = Text & "CP-CCP;Example CCP;CCP;;;K5ACCR0EXAMPLE0CCP74;;DE;" & vbLf
             Case "BankNettingSets"
                 Text = Text & "netting_set_id;regime;ead;rc;pfe;addon_aggregate;addon_ir;addon_fx;addon_cr;addon_eq;addon_co;addon_ot;multiplier;comment" & vbLf
                 Text = Text & "NS-001;BCBS;350913.6;120000;230913.6;225000;200000;25000;;;;;1;Month-end figures" & vbLf
@@ -345,8 +345,8 @@ Private Sub AppendPart4( _
         Page = Page & "n_net_amount;independent_collateral_net_amount;threshold_amount;minimum_transfer_amount;alpha_factor;regime_override;margin_agreements;qccp;ccp_retains_variation_margin;counterparty_sector;counterpart"
         Page = Page & "y_id" & vbLf
         Page = Page & "NS-001;Alpha Bank plc, London;Y;N;1;N;N;;-150000;250000;0;100000;;;;;;CI;CP-ALPHA" & vbLf
-        Page = Page & "00731;&quot;M" & ChrW(252) & "ller &amp; S" & ChrW(248) & "n &quot;&quot;Nord&quot;&quot;; &lt;Example&gt; AG&quot;;N;;;;;;;;;;;BCBS;;;;NFC;" & vbLf
-        Page = Page & "NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;;" & vbLf
+        Page = Page & "00731;&quot;M" & ChrW(252) & "ller &amp; S" & ChrW(248) & "n &quot;&quot;Nord&quot;&quot;; &lt;Example&gt; AG&quot;;N;;;;;;;;;;;BCBS;;;;NFC;CP-DELTA" & vbLf
+        Page = Page & "NS-CCP;Example CCP;Y;CCP;1;N;N;;0;0;0;0;;;;Y;N;OFC;CP-CCP" & vbLf
         Page = Page & "</pre>" & vbLf
         Page = Page & "</section>" & vbLf
         Page = Page & "<section id=""trades"">" & vbLf
@@ -531,8 +531,8 @@ Private Sub AppendPart7( _
 '
         Page = Page & "<pre class=""csv"" id=""example-counterparties"">counterparty_id;counterparty_name;report_category;intragroup;internal_ead_limit;lei;national_code;country;comment" & vbLf
         Page = Page & "CP-ALPHA;Alpha Bank plc, London;BANK;N;50000000;K5ACCR0ALPHA0BANK057;;GB;" & vbLf
-        Page = Page & "CP-002;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;0;;GB01234567;;Limit withdrawn" & vbLf
-        Page = Page & "CP-003;Example CCP;CCP;;;;;DE;" & vbLf
+        Page = Page & "CP-DELTA;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;0;;GB01234567;;Limit withdrawn" & vbLf
+        Page = Page & "CP-CCP;Example CCP;CCP;;;K5ACCR0EXAMPLE0CCP74;;DE;" & vbLf
         Page = Page & "</pre>" & vbLf
         Page = Page & "</section>" & vbLf
         Page = Page & "<section id=""banknettingsets"">" & vbLf
