@@ -49,6 +49,7 @@
       "ribbon": "src/workbook/customUI14.xml",
       "modules": [
         "src/core/CORE_Config.bas",
+        "src/core/CORE_Corep.bas",
         "src/core/CORE_CsvReader.bas",
         "src/core/CORE_CsvSchema.bas",
         "src/core/CORE_Dashboard.bas",
@@ -69,6 +70,7 @@
       "ribbon": "src/workbook/customUI14.xml",
       "modules": [
         "src/core/CORE_Config.bas",
+        "src/core/CORE_Corep.bas",
         "src/core/CORE_CsvReader.bas",
         "src/core/CORE_CsvSchema.bas",
         "src/core/CORE_Dashboard.bas",
@@ -85,6 +87,7 @@
         "tests/modules/TEST_Benchmark.bas",
         "tests/modules/TEST_CaseRunner.bas",
         "tests/modules/TEST_Cases.bas",
+        "tests/modules/TEST_Corep.bas",
         "tests/modules/TEST_CsvReader.bas",
         "tests/modules/TEST_Dashboard.bas",
         "tests/modules/TEST_FormulaRandom.bas",

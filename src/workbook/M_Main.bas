@@ -172,7 +172,7 @@ Attribute VB_Name = "M_Main"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-11-22
+'   2026-12-04
 '
 ' AUTHOR
 '   Daniele Penza
@@ -1744,6 +1744,304 @@ Private Function DashboardRange( _
                       UBound(Values, 2) & " cells of the " & SH_DASHBOARD & " sheet - rebuild the workbook from the template."
         End If
         Set DashboardRange = Target
+
+End Function
+
+
+Private Sub WriteCorep()
+'
+'==============================================================================
+'                                  WriteCorep
+'------------------------------------------------------------------------------
+' PURPOSE
+'   After a completed run, fill the cells of the COREP C 34 sheets that
+'   K-SACCR fills (#666): read Results, TradeCalc, HedgingSets and the
+'   NettingSets, Trades and Counterparties inputs, let CORE_Engine compute
+'   the cells, write each where its row code (column C) and column code
+'   (the row above the workbook name) meet, and write the completeness
+'   indicator in COREP_STATUS_CELL of every sheet.
+'
+' ERROR POLICY
+'   A workbook without the COREP sheets, built from an older template, is
+'   left alone. A workbook name that is missing or on another sheet, or a
+'   row or column code that is not inside it, is ERR_OUTPUT_LAYOUT. Every
+'   cell is computed and located before one is written; any error clears
+'   every cell, best effort, and is raised again, so no sheet shows part
+'   of a run.
+'
+' NOTES
+'   Codes and names are written with a leading apostrophe, so that Excel
+'   keeps an LEI or a national code of digits only as text. The cells the
+'   run does not fill, among them those waiting for #850 and #851, are not
+'   touched.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Values      As Variant    'Sheet, row code, column code, value
+    Dim Targets     As Variant    'The cell of each value
+    Dim SheetPairs  As Variant    'Sheet, workbook name
+    Dim Status      As String     'The completeness indicator
+    Dim Index       As Long       'Value
+    Dim ErrNumber   As Long       'Error captured before the cleanup
+    Dim ErrSource   As String     'Its source
+    Dim ErrText     As String     'Its description
+
+'------------------------------------------------------------------------------
+' COMPUTE AND LOCATE EVERY CELL
+'------------------------------------------------------------------------------
+        If Not CorepSheetsPresent() Then Exit Sub
+        On Error GoTo Failed
+        Values = CORE_Engine.CorepValues( _
+                     DashboardRows(SH_RESULTS, RS_NCOLS), DashboardRows(SH_TRADECALC, TC_NCOLS), _
+                     DashboardRows(SH_HEDGING, HS_NCOLS), DashboardRows(SH_NS, NS_NCOLS), _
+                     DashboardRows(SH_TRADES, TR_NCOLS), DashboardRows(SH_CPTY, CP_NCOLS))
+        Status = CORE_Engine.CorepCompleteness(DashboardRows(SH_RESULTS, RS_NCOLS))
+        Targets = CorepCells(Values)
+        SheetPairs = CORE_Engine.CorepSheetNames()
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
+        For Index = 1 To UBound(Values, 1)
+            If IsEmpty(Values(Index, 4)) Then
+                Targets(Index).ClearContents
+            ElseIf VarType(Values(Index, 4)) = vbString Then
+                Targets(Index).Value = "'" & Values(Index, 4)
+            Else
+                Targets(Index).Value = Values(Index, 4)
+            End If
+        Next Index
+        For Index = 1 To UBound(SheetPairs, 1)
+            GetSheet(CStr(SheetPairs(Index, 1))).Range(COREP_STATUS_CELL).Value = "'" & Status
+        Next Index
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' CLEAR AND RAISE AGAIN
+'------------------------------------------------------------------------------
+Failed:
+        ErrNumber = Err.Number
+        ErrSource = Err.Source
+        ErrText = Err.Description
+        ClearCorep
+        Err.Raise ErrNumber, ErrSource, "COREP sheets not written: " & ErrText
+
+End Sub
+
+
+Private Sub ClearCorep()
+'
+'==============================================================================
+'                                  ClearCorep
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Empty every COREP C 34 cell a run fills and the completeness indicator
+'   of every COREP sheet (#666); labels, formats, notes and the cells
+'   waiting for another issue stay. Every operation starts with this, so
+'   that no COREP figure outlives the results it came from.
+'
+' ERROR POLICY
+'   Best effort, and never raises: a workbook without the sheets, or whose
+'   names or codes do not locate the cells, is left as it is.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+    Dim SheetPairs  As Variant    'Sheet, workbook name
+    Dim Targets     As Variant    'The cells a run fills
+    Dim Index       As Long       'Sheet or cell
+        On Error Resume Next
+        If Not CorepSheetsPresent() Then Exit Sub
+        SheetPairs = CORE_Engine.CorepSheetNames()
+        For Index = 1 To UBound(SheetPairs, 1)
+            GetSheet(CStr(SheetPairs(Index, 1))).Range(COREP_STATUS_CELL).ClearContents
+        Next Index
+        Targets = CorepCells(CORE_Engine.CorepTargets())
+        If IsArray(Targets) Then
+            For Index = LBound(Targets) To UBound(Targets)
+                Targets(Index).ClearContents
+            Next Index
+        End If
+        Err.Clear
+
+End Sub
+
+
+Private Function CorepSheetsPresent() As Boolean
+'
+'==============================================================================
+'                              CorepSheetsPresent
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tell whether the workbook has every COREP C 34 sheet; one built from a
+'   template older than #666 has none.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+    Dim SheetPairs  As Variant    'Sheet, workbook name
+    Dim Index       As Long       'Sheet
+        SheetPairs = CORE_Engine.CorepSheetNames()
+        For Index = 1 To UBound(SheetPairs, 1)
+            If Not SheetExists(CStr(SheetPairs(Index, 1))) Then Exit Function
+        Next Index
+        CorepSheetsPresent = True
+
+End Function
+
+
+Private Function CorepCells( _
+    ByVal Values As Variant) _
+    As Variant
+'
+'==============================================================================
+'                                  CorepCells
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The cell of each COREP value: in the workbook name of its sheet, the
+'   row whose code is in column C and the column whose code is in the row
+'   above the name.
+'
+' INPUTS
+'   Values: (1 To n, 1 To 4) of sheet, row code, column code and value, as
+'   CORE_Engine.CorepValues and CorepTargets return them.
+'
+' RETURNS
+'   A 1-based array of n Range objects, in the order of Values.
+'
+' ERROR POLICY
+'   ERR_OUTPUT_LAYOUT when a name is missing or on another sheet, or a
+'   code is not found inside it.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+    Const PROC_NAME     As String = "M_Main.CorepCells"
+    Dim SheetPairs      As Variant      'Sheet, workbook name
+    Dim NameRanges      As Collection   'The name's cells, by sheet
+    Dim RowCodes        As Collection   'Row position, by sheet and row code
+    Dim ColumnCodes     As Collection   'Column position, by sheet and column code
+    Dim Target          As Range        'The cells of one name
+    Dim Codes           As Variant      'Its row or column codes
+    Dim SheetName       As String       'A COREP sheet
+    Dim Index           As Long         'Sheet or value
+    Dim Position        As Long         'Row or column inside the name
+    Dim RowAt           As Long         'Row of a value
+    Dim ColumnAt        As Long         'Column of a value
+    Dim Located()       As Range        'The result
+        Set NameRanges = New Collection
+        Set RowCodes = New Collection
+        Set ColumnCodes = New Collection
+        SheetPairs = CORE_Engine.CorepSheetNames()
+        For Index = 1 To UBound(SheetPairs, 1)
+            SheetName = CStr(SheetPairs(Index, 1))
+            Set Target = Nothing
+            On Error Resume Next
+            Set Target = ThisWorkbook.Names(CStr(SheetPairs(Index, 2))).RefersToRange
+            On Error GoTo 0
+            If Target Is Nothing Then
+                Err.Raise ERR_OUTPUT_LAYOUT, PROC_NAME, _
+                          "Workbook name '" & SheetPairs(Index, 2) & "' is missing - rebuild the workbook from the template."
+            End If
+            If Target.Worksheet.Name <> SheetName Or Target.Row < 2 Or Target.Column < 4 Then
+                Err.Raise ERR_OUTPUT_LAYOUT, PROC_NAME, _
+                          "Workbook name '" & SheetPairs(Index, 2) & "' is not over the value cells of the " & _
+                          SheetName & " sheet - rebuild the workbook from the template."
+            End If
+            NameRanges.Add Target, SheetName
+            Codes = Target.Worksheet.Range(Target.Worksheet.Cells(Target.Row, 3), _
+                                           Target.Worksheet.Cells(Target.Row + Target.Rows.Count - 1, 3)).Value2
+            For Position = 1 To Target.Rows.Count
+                AddCode RowCodes, SheetName, Codes, Position, IIf(Target.Rows.Count = 1, 0, 1)
+            Next Position
+            Codes = Target.Rows(1).Offset(-1, 0).Value2
+            For Position = 1 To Target.Columns.Count
+                AddCode ColumnCodes, SheetName, Codes, Position, IIf(Target.Columns.Count = 1, 0, 2)
+            Next Position
+        Next Index
+        ReDim Located(1 To UBound(Values, 1))
+        For Index = 1 To UBound(Values, 1)
+            SheetName = CStr(Values(Index, 1))
+            RowAt = CodePosition(RowCodes, SheetName, CStr(Values(Index, 2)))
+            ColumnAt = CodePosition(ColumnCodes, SheetName, CStr(Values(Index, 3)))
+            If RowAt = 0 Or ColumnAt = 0 Then
+                Err.Raise ERR_OUTPUT_LAYOUT, PROC_NAME, _
+                          "Row " & Values(Index, 2) & ", column " & Values(Index, 3) & " of the " & SheetName & _
+                          " sheet is not in its workbook name - rebuild the workbook from the template."
+            End If
+            Set Located(Index) = NameRanges(SheetName).Cells(RowAt, ColumnAt)
+        Next Index
+        CorepCells = Located
+
+End Function
+
+
+Private Sub AddCode( _
+    ByVal CodeIndex As Collection, _
+    ByVal SheetName As String, _
+    ByVal Codes As Variant, _
+    ByVal Position As Long, _
+    ByVal Direction As Long)
+'
+'==============================================================================
+'                                   AddCode
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Record the position of one row or column code of a COREP sheet, keyed
+'   by sheet and code. Direction tells how Codes holds them: 0 a single
+'   value, 1 a column of rows, 2 a row of columns. A blank or repeated
+'   code is skipped.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+    Dim Code   As String    'The code, as text
+        Select Case Direction
+            Case 0
+                Code = Trim$(CStr(Codes))
+            Case 1
+                Code = Trim$(CStr(Codes(Position, 1)))
+            Case Else
+                Code = Trim$(CStr(Codes(1, Position)))
+        End Select
+        If Len(Code) = 0 Then Exit Sub
+        On Error Resume Next
+        CodeIndex.Add Position, SheetName & "|" & Code
+        On Error GoTo 0
+
+End Sub
+
+
+Private Function CodePosition( _
+    ByVal CodeIndex As Collection, _
+    ByVal SheetName As String, _
+    ByVal Code As String) _
+    As Long
+'
+'==============================================================================
+'                                 CodePosition
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The position recorded by AddCode for a sheet and a code; 0 when the
+'   code is not there.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+        On Error Resume Next
+        CodePosition = CodeIndex(SheetName & "|" & Code)
+        On Error GoTo 0
 
 End Function
 
@@ -17083,14 +17381,14 @@ Private Function ExecuteOperation( _
 '   - Captures calculation mode, events and screen updating before
 '     changing them, and restores the captured values on every path;
 '     nothing is changed if the capture itself fails
-'   - Withdraws both reconciliations, the fingerprint of the output sheets
-'     and the Dashboard (#45, #675), then recalculates the inputs, except
-'     for Clear outputs
+'   - Withdraws both reconciliations, the fingerprint of the output sheets,
+'     the Dashboard and the COREP cells (#45, #675, #666), then
+'     recalculates the inputs, except for Clear outputs
 '   - Runs the engine, then for a completed run the reconciliations, the
-'     Dashboard and the fingerprint of the outputs
+'     Dashboard, the COREP sheets and the fingerprint of the outputs
 '   - Shows its progress in the status bar when the caller started one
 '     (ProgressShow, #807): the engine takes 80% of the bar, then the
-'     reconciliations and the Dashboard
+'     reconciliations, the Dashboard and the COREP sheets
 '   - Clears mRunning before reporting, so a later operation can always
 '     run
 '
@@ -17101,8 +17399,8 @@ Private Function ExecuteOperation( _
 '
 ' DEPENDENCIES
 '   ReportFailure, ReportOutcome, ProtectWorkbook, ForgetRunOutputs,
-'   ClearDashboard, ClearReconciliation, InputsRecalculated,
-'   CORE_Engine.Calculate, ReconcileAfterRun, WriteDashboard,
+'   ClearDashboard, ClearCorep, ClearReconciliation, InputsRecalculated,
+'   CORE_Engine.Calculate, ReconcileAfterRun, WriteDashboard, WriteCorep,
 '   RememberRunOutputs, ClearAllOutputs, ReapplyOutputFilters,
 '   RefreshResultsStatus, RestoreSettings, ProgressShow, ProgressSink
 '
@@ -17111,7 +17409,7 @@ Private Function ExecuteOperation( _
 '   failures the tests need
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-04
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -17160,15 +17458,17 @@ Private Function ExecuteOperation( _
 ' WITHDRAW THE RECONCILIATION
 '------------------------------------------------------------------------------
     'Every operation first withdraws both reconciliations (#45), the
-    'fingerprint of the output sheets and the Dashboard (#675), before
-    'anything that can stop it, the recalculation included; only a run that
-    'completes makes new ones, so a run that fails leaves no Dashboard
+    'fingerprint of the output sheets, the Dashboard (#675) and the COREP
+    'cells (#666), before anything that can stop it, the recalculation
+    'included; only a run that completes makes new ones, so a run that
+    'fails leaves no Dashboard and no COREP figure
         ProgressShow 0, STEPS, "withdrawing the previous outputs"
         mReconState = "NONE"
         mTradeReconState = "NONE"
         mReconLine = ""
         ForgetRunOutputs
         ClearDashboard
+        ClearCorep
         Select Case Operation
             Case OP_RUN
                 ClearReconciliation "Reconciliation pending: the SA-CCR run has not completed."
@@ -17220,8 +17520,9 @@ Private Function ExecuteOperation( _
                     ProgressShow ENGINE_STEPS, STEPS, "reconciling"
                     mReconState = ReconcileAfterRun(RECON_NS)
                     mTradeReconState = ReconcileAfterRun(RECON_TR)
-                    ProgressShow ENGINE_STEPS + 1, STEPS, "writing the Dashboard"
+                    ProgressShow ENGINE_STEPS + 1, STEPS, "writing the Dashboard and the COREP sheets"
                     WriteDashboard
+                    WriteCorep
                     RememberRunOutputs
                 Else
                     ClearReconciliation "Reconciliation not run: the SA-CCR run stopped; see the Checks sheet."
@@ -17286,15 +17587,18 @@ Private Sub RefreshResultsStatus()
 '   had already been withdrawn (#204), and show "No results" after a
 '   completed run. The Dashboard is recalculated whole: its status, title
 '   and unit formulas read the blocks the operation wrote or emptied (#675).
+'   So is the status formula of each COREP C 34 sheet (#666).
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
 '   the next recalculation, and the outcome of the operation is unchanged.
 '
 ' UPDATED
-'   2026-11-23
+'   2026-12-04
 '==============================================================================
 '
+    Dim SheetPairs  As Variant    'COREP sheet, workbook name
+    Dim Index       As Long       'COREP sheet
         On Error GoTo Failed
         GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Calculate
         If ReconciliationSheetsPresent(RECON_NS) Then
@@ -17305,6 +17609,12 @@ Private Sub RefreshResultsStatus()
         End If
         If SheetExists(SH_DASHBOARD) Then
             GetSheet(SH_DASHBOARD).Calculate
+        End If
+        If CorepSheetsPresent() Then
+            SheetPairs = CORE_Engine.CorepSheetNames()
+            For Index = 1 To UBound(SheetPairs, 1)
+                GetSheet(CStr(SheetPairs(Index, 1))).Range(COREP_RESULTS_STATUS_CELL).Calculate
+            Next Index
         End If
 
 Failed:

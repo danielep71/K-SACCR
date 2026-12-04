@@ -273,6 +273,21 @@ Use only the categories needed by a release.
   Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
   warning (#847).
 
+- **COREP C 34 sheets filled by every run** (#666, third of three parts). After a run that
+  completes, the 212 white cells of `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.03(0001)` and
+  `C_34.06` hold the figures that `docs/corep/C34.md` defines, computed by the new module
+  `CORE_Corep` from Results, TradeCalc, HedgingSets and the NettingSets, Trades and Counterparties
+  inputs, as `tools/corep.py` computes them; C8 of every COREP sheet shows how many CRR netting sets
+  were read and how many were withheld. The cells are located by their row and column codes inside
+  the `Corep_...` names, codes and LEIs are kept as text, and the cells waiting for #850 and #851 are
+  never touched. Every run, validation and Clear outputs first empties the filled cells; a writer
+  error empties them and fails the run. The cell list of `CORE_Corep` is generated from
+  `docs/corep/c34-mapping.json` by `python tools/corep.py --vba` and checked by `--check`. New suite
+  `TEST_Corep` (6 cases, 21 checks): the figures of the Python reference portfolios, then a run of
+  the demonstration portfolio against Results, Clear outputs and a failed run. The sign of C 34.03
+  column 0060 stays negative; no EBA Q&A asks otherwise, and a validation rule on the credit rows
+  of C 34.03 is noted in the specification for a follow-up.
+
 - **COREP C 34 aligned with the EBA instructions before the writer** (#903, before the third part
   of #666), on the owner's decisions of 2026-12-04, recorded in `docs/corep/C34.md`:
   - **Results** gains the column **EAD pre-CRM** (`AD`, before Status in `AE`): alpha times the

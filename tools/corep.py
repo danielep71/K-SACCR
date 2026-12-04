@@ -16,7 +16,8 @@ Usage::
 
     python tools/corep.py --check
 
-checks the layout and the mapping.
+checks the layout, the mapping and the cell list of the VBA writer (src/core/CORE_Corep.bas, #666);
+``--vba`` writes that cell list from the mapping.
 """
 
 from __future__ import annotations
@@ -33,6 +34,9 @@ from typing import Any, Callable, Optional
 ROOT = Path(__file__).resolve().parent.parent
 LAYOUT = ROOT / "docs" / "corep" / "c34-layout.json"
 MAPPING = ROOT / "docs" / "corep" / "c34-mapping.json"
+VBA_MODULE = ROOT / "src" / "core" / "CORE_Corep.bas"
+VBA_BEGIN = "'BEGIN GENERATED CELL LIST"
+VBA_END = "'END GENERATED CELL LIST"
 SHEETS = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)",
           "C_34.03(0001)", "C_34.03(0002)", "C_34.06", "C_34.10")
 STATUSES = {"FILLED", "NOT_YET", "NOT_FILLED"}
@@ -455,11 +459,12 @@ def risk_categories(run: Run) -> RiskCategories:
 RowLegs = tuple[list[Leg], Optional[float], str, str]
 
 
-def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> RowLegs:
-    """A largest-currency (IR) or largest-pair (FX) row: its legs, add-on and currencies."""
+def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> Optional[RowLegs]:
+    """A largest-currency (IR) or largest-pair (FX) row: its legs, add-on and currencies; None for a rank beyond
+    the number of currencies or pairs, a row left empty (decision 4)."""
     keys = rc.ranked[asset_class]
     if rank > len(keys):
-        return [], None, "", ""
+        return None
     key = keys[rank - 1]
     chosen = [t for t in rc.legs if t.asset_class == asset_class and bucket(asset_class, t.risk_factor) == key]
     add_on = float(sum(h.add_on for h in rc.hedging if h.asset_class == asset_class and bucket(asset_class, h.key) == key))
@@ -467,8 +472,8 @@ def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> RowLegs:
     return chosen, add_on, first, second
 
 
-def category_row(rc: RiskCategories, row: str) -> RowLegs:
-    """The legs of a row, its add-on, and its currency and second currency."""
+def category_row(rc: RiskCategories, row: str) -> Optional[RowLegs]:
+    """The legs of a row, its add-on, and its currency and second currency; None for an empty ranked row."""
     if row == "0010":
         return rc.legs, float(sum(sum(n.add_ons.values()) for n in rc.sets)), "", ""
     if row in MULTI_CATEGORY_ROWS:
@@ -500,8 +505,10 @@ def multi_name(leg: Leg) -> bool:
     return leg.sub_class.upper() in INDEX_SUB_CLASSES or leg.instrument.strip().upper() == CDO
 
 
-def leg_figure(measure: str, row: RowLegs, constraint: str) -> Any:
-    """One cell of C 34.03(0001) from the legs, add-on and currencies of its row."""
+def leg_figure(measure: str, row: Optional[RowLegs], constraint: str) -> Any:
+    """One cell of C 34.03(0001) from the legs, add-on and currencies of its row; None in a row left empty."""
+    if row is None:
+        return None
     chosen, add_on, first, second = row
     figures: dict[str, Callable[[], Any]] = {
         "currency": lambda: first or None,
@@ -627,14 +634,55 @@ def compute(run: Run, mapping: dict[str, Any] | None = None,
     return values
 
 
+# ---------------------------------------------------------------------------
+# The cell list of the VBA writer
+# ---------------------------------------------------------------------------
+
+def vba_cell_lines(mapping: dict[str, Any], layout: dict[str, Any]) -> list[str]:
+    """The FILLED cells as CORE_Corep.CellList holds them: sheet|row|column|measure|sign, the sign "+" for a
+    positive datapoint, "-" for a negative one, "" for none; one VBA statement per cell, in mapping order."""
+    constraints = layout_cells(layout)
+    entries = []
+    for entry in mapping["cells"]:
+        if entry["status"] != "FILLED":
+            continue
+        sign = {"positive": "+", "negative": "-"}.get(constraints[(entry["sheet"], entry["row"], entry["column"])]["sign"], "")
+        entries.append("|".join((entry["sheet"], entry["row"], entry["column"], entry["measure"], sign)))
+    return [f'        Text = Text & "{e}{";" if i < len(entries) - 1 else ""}"' for i, e in enumerate(entries)]
+
+
+def vba_module_text(current: str, mapping: dict[str, Any], layout: dict[str, Any]) -> str:
+    """The text of CORE_Corep.bas with its generated block written from the mapping (CRLF line ends)."""
+    lines = current.split("\r\n")
+    begin, end = lines.index(VBA_BEGIN), lines.index(VBA_END)
+    return "\r\n".join(lines[: begin + 1] + vba_cell_lines(mapping, layout) + lines[end:])
+
+
+def vba_findings(module: Path = VBA_MODULE) -> list[str]:
+    """Findings when the cell list of CORE_Corep.bas is not the one the mapping generates."""
+    current = module.read_bytes().decode("cp1252")
+    try:
+        expected = vba_module_text(current, load(MAPPING), load(LAYOUT))
+    except ValueError:
+        return [f"{module.name}: the markers {VBA_BEGIN} and {VBA_END} are missing"]
+    return [] if expected == current else [f"{module.name}: the cell list is out of date: run python tools/corep.py --vba"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
-    parser.add_argument("--check", action="store_true", help="check docs/corep/c34-layout.json and c34-mapping.json")
+    parser.add_argument("--check", action="store_true",
+                        help="check docs/corep/c34-layout.json, c34-mapping.json and the cell list of CORE_Corep.bas")
+    parser.add_argument("--vba", action="store_true", help="write the cell list of src/core/CORE_Corep.bas")
     options = parser.parse_args(argv)
+    if options.vba:
+        current = VBA_MODULE.read_bytes().decode("cp1252")
+        VBA_MODULE.write_bytes(vba_module_text(current, load(MAPPING), load(LAYOUT)).encode("cp1252"))
+        print(f"wrote the cell list of {VBA_MODULE.relative_to(ROOT)}")
+        return 0
     if not options.check:
         parser.print_help()
         return 2
-    findings = check(load(LAYOUT), load(MAPPING))
+    findings = check(load(LAYOUT), load(MAPPING)) + vba_findings()
     for finding in findings:
         print(f"- {finding}")
     print(f"COREP C 34 mapping: {'FAIL' if findings else 'PASS'}")
