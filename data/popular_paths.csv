@@ -569,3 +569,13 @@ snapshot_date,rank,path,title,count,uniques
 2026-12-03,8,/danielep71/K-SACCR/blob/400871e8a7ed410709f6909326031262ad31f664/tests/fixtures/illustrative-negative-ir-forward.json,/blob/400871e8a7ed410709f6909326031262ad31f664/tests/fixtures/illustrative-negative-ir-forward.json,1,1
 2026-12-03,9,/danielep71/K-SACCR/blob/7d145069a49dfd7efc8d23f9168fca6044222f4a/docs/workbook/RIBBON.md,/blob/7d145069a49dfd7efc8d23f9168fca6044222f4a/docs/workbook/RIBBON.md,1,1
 2026-12-03,10,/danielep71/K-SACCR/blob/HEAD/docs/workbook/DASHBOARD.md,/blob/HEAD/docs/workbook/DASHBOARD.md,1,1
+2026-12-04,1,/danielep71/K-SACCR,Overview,9,7
+2026-12-04,2,/danielep71/K-SACCR/branches,/branches,4,1
+2026-12-04,3,/danielep71/K-SACCR/issues,/issues,3,2
+2026-12-04,4,/danielep71/K-SACCR/milestone/15,/milestone/15,3,1
+2026-12-04,5,/danielep71/K-SACCR/blob/main/INSTALLATION.md,/blob/main/INSTALLATION.md,2,2
+2026-12-04,6,/danielep71/K-SACCR/issues/39,/issues/39,2,2
+2026-12-04,7,/danielep71/K-SACCR/issues/668,/issues/668,2,2
+2026-12-04,8,/danielep71/K-SACCR/pull/203,/pull/203,2,2
+2026-12-04,9,/danielep71/K-SACCR/branches/yours,/branches/yours,2,1
+2026-12-04,10,/danielep71/K-SACCR/blob/400871e8a7ed410709f6909326031262ad31f664/tests/fixtures/illustrative-negative-ir-forward.json,/blob/400871e8a7ed410709f6909326031262ad31f664/tests/fixtures/illustrative-negative-ir-forward.json,1,1
