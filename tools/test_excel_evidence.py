@@ -647,9 +647,9 @@ class ExcelEvidenceTests(unittest.TestCase):
                 self.spec(module), log, status="FAIL", cases=0, checks=0, failures=1)
         self.assertInvalid("TEST_Invariants.RunInvariantTests log is the run of another suite")
         self.record["suites"][self.index("TEST_Invariants")] = self.suite(self.spec("TEST_Invariants"))
-        too_many = self.suite_log(self.spec("TEST_Invariants"), verdict="FAIL", cases=5, failures=1)
+        too_many = self.suite_log(self.spec("TEST_Invariants"), verdict="FAIL", cases=6, failures=1)
         self.record["suites"][self.index("TEST_Invariants")] = self.suite(
-            self.spec("TEST_Invariants"), too_many, status="FAIL", cases=5, failures=1)
+            self.spec("TEST_Invariants"), too_many, status="FAIL", cases=6, failures=1)
         self.assertInvalid("more cases than the policy")
 
     def test_unfinished_suites(self) -> None:

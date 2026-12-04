@@ -165,6 +165,9 @@ Attribute VB_Name = "CORE_Engine"
         QCCP              As Boolean    'Role CCP: the CCP is qualifying (#112)
         RetainedVM        As Boolean    'Role CCP: the CCP retains VM, collateral not protected
         Sector            As String     'Counterparty sector: blank, CB, GG, CI, OFC, NFC or HH (#674)
+        CptyKey           As String     'Counterparty ID, upper case; blank = not linked, # = an error value (#903)
+        EadValid          As Boolean    'VALID: the EAD was calculated (#903)
+        EadValue          As Double     'EAD reported when VALID (#903)
     End Type
 
     'One row of the supervisory-factor table on Params.
@@ -365,6 +368,10 @@ Attribute VB_Name = "CORE_Engine"
         Private mGrpError()   As String          'Why each economic trade is rejected; "" when it is not
         Private mGrpRejected() As Long           'Rejected legs of each economic trade
         Private mDeviations   As Long            'Parameters that differ from the regulatory set
+        Private mCpIndex      As Collection      'Position of each accepted counterparty ID, upper case (#903)
+        Private mCpKeys()     As String          'Accepted counterparty IDs, upper case
+        Private mCpCodes()    As Boolean         'The counterparty has an LEI or a national code
+        Private mCpCount      As Long            'Accepted counterparties
 
 '------------------------------------------------------------------------------
 ' TEST SEAM
@@ -546,6 +553,7 @@ Public Function Calculate( _
         ComputeHedgingSets
         ReportProgress 0.75, "calculating the netting sets"
         ComputeNettingSets WriteOutputs
+        CheckCorepInputs
     'The bucket and hedging-set tables
         If WriteOutputs Then
             ReportProgress 0.85, "writing Buckets and HedgingSets"
@@ -1065,6 +1073,7 @@ Private Sub ResetState()
         mDeviations = 0
         mEconRead = 0
         mEconUsed = 0
+        mCpCount = 0
 
 '------------------------------------------------------------------------------
 ' RESET INDEXES AND ARRAYS
@@ -1076,6 +1085,9 @@ Private Sub ResetState()
         Set mBkIndex = New Collection
         Set mHSIndex = New Collection
         Set mRefIndex = New Collection
+        Set mCpIndex = New Collection
+        ReDim mCpKeys(1 To 16)
+        ReDim mCpCodes(1 To 16)
         ReDim mNS(1 To 16)
         ReDim mSF(1 To 32)
         ReDim mFXRate(1 To 32)
@@ -4521,6 +4533,14 @@ Private Function LoadNettingSets() As Boolean
     'outside the list makes the netting set INVALID, as any other code.
                 .Sector = NsCode(InputBlock(i, NS_SECTOR), "", SECTOR_CODES, "Counterparty sector", _
                                  NettingSetRef, RowNumber, FieldErrors)
+
+    'Counterparty ID (#831), for the COREP checks after the calculation
+    '(#903): # marks an error value, which no counterparty ID can match.
+                If IsError(InputBlock(i, NS_CPTY_ID)) Then
+                    .CptyKey = "#"
+                Else
+                    .CptyKey = UTxt(InputBlock(i, NS_CPTY_ID))
+                End If
                 .V = 0#
                 .Trades = 0
                 .Rejected = 0
@@ -4683,6 +4703,11 @@ Private Sub CheckCounterparties()
 '   - A netting set whose Counterparty ID is not on the sheet, or is an
 '     error value, is a WARNING line; a blank Counterparty ID is not
 '     linked and gives none
+'   - A counterparty of report category BANK without an LEI is a WARNING
+'     line, since COREP C 34.06 reports an institution by its LEI (#903)
+'   - Each accepted counterparty, and whether it has an LEI or a national
+'     code, is kept in mCpIndex, mCpKeys and mCpCodes for
+'     CheckCorepInputs
 '
 ' ERROR POLICY
 '   None of its own: a sheet or name that cannot be located has stopped
@@ -4690,7 +4715,7 @@ Private Sub CheckCounterparties()
 '
 ' DEPENDENCIES
 '   GetSheet, TableFirstRow, LastDataRowAny, TableRange, RowHasData, UTxt,
-'   SafeStr, IsBlankCell, IsNum, TryBool (CORE_Util); IsValidLei,
+'   SafeStr, IsBlankCell, IsNum, TryBool, KeyAdd (CORE_Util); IsValidLei,
 '   IsValidCountry (CORE_CsvReader); LogMsg, DescribeValue, InCollection
 '
 ' NOTES
@@ -4700,7 +4725,7 @@ Private Sub CheckCounterparties()
 '   first (Codex on #855)
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-04
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4762,6 +4787,18 @@ Private Sub CheckCounterparties()
                 End If
                 Known.Add CptyKey, CptyKey
 
+    'The counterparty and whether it has a code, for the COREP checks
+    'after the calculation (#903)
+                mCpCount = mCpCount + 1
+                If mCpCount > UBound(mCpKeys) Then
+                    ReDim Preserve mCpKeys(1 To 2 * UBound(mCpKeys))
+                    ReDim Preserve mCpCodes(1 To 2 * UBound(mCpCodes))
+                End If
+                mCpKeys(mCpCount) = CptyKey
+                mCpCodes(mCpCount) = Len(Trim$(SafeStr(Block(i, CP_LEI)))) > 0 Or _
+                                     Len(Trim$(SafeStr(Block(i, CP_NATIONAL)))) > 0
+                KeyAdd mCpIndex, CptyKey, mCpCount
+
     'The name is required, and an error value is not a name
                 If IsError(Block(i, CP_NAME)) Then
                     LogMsg DIAG_CP_NAME, "Counterparty name", SEV_ERROR, SH_CPTY, CptyKey, _
@@ -4785,6 +4822,13 @@ Private Sub CheckCounterparties()
                     LogMsg DIAG_CP_CATEGORY, "Report category", SEV_ERROR, SH_CPTY, CptyKey, _
                            "Report category must be one of " & Replace(CP_CATEGORY_CODES, "|", ", ") & _
                            ", or blank (found " & DescribeValue(Block(i, CP_CATEGORY)) & ").", RowNumber
+                ElseIf UTxt(Block(i, CP_CATEGORY)) = CP_CATEGORY_BANK And Not IsError(Block(i, CP_LEI)) Then
+    'A bank is reported in COREP C 34.06 by its LEI (#903)
+                    If IsBlankCell(Block(i, CP_LEI)) Then
+                        LogMsg DIAG_CP_LEI_REQUIRED, "LEI", SEV_WARN, SH_CPTY, CptyKey, _
+                               "Report category BANK without an LEI: COREP C 34.06 reports an institution by " & _
+                               "its LEI. The EAD is unaffected.", RowNumber
+                    End If
                 End If
 
     'The intragroup flag, blank for not provided
@@ -4861,6 +4905,162 @@ NextCounterparty:
         Set Known = Nothing
         Set CptySheet = Nothing
         Set NsSheet = Nothing
+
+End Sub
+
+
+Private Sub CheckCorepInputs()
+'
+'------------------------------------------------------------------------------
+'                      CHECK THE COREP C 34 INPUTS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Ranks the counterparties as COREP C 34.06 does and writes a WARNING
+'   line for each input that template would lack (#903)
+'
+' WHY THIS EXISTS
+'   C 34.06 reports the twenty counterparties with the largest exposure
+'   value, each with a code and one sector, and ranks every netting set.
+'   The inputs that miss one of these do not change an EAD, so the run
+'   says so on Checks instead of leaving a cell of the template empty
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Reads the VALID CRR netting sets: their EAD, Counterparty ID and
+'     sector, as ComputeNettingSets and LoadNettingSets kept them
+'   - A netting set whose Counterparty ID is blank, an error value or not
+'     an accepted counterparty cannot be ranked; when at least one VALID
+'     CRR netting set is linked, so that the counterparty input is in use,
+'     one WARNING line gives their number and EAD (C34-UNRANKED)
+'   - The counterparties are ranked by the sum of the EAD of their
+'     netting sets, largest first, ties by ID; of the first twenty, one
+'     without an LEI or a national code is a WARNING line
+'     (C34-CODE-MISSING), and one whose netting sets have no sector or
+'     disagree on it is a WARNING line (C34-SECTOR)
+'
+' ERROR POLICY
+'   None of its own: it reads the engine's state only
+'
+' DEPENDENCIES
+'   mNS and mNSCount (LoadNettingSets, ComputeNettingSets); mCpIndex,
+'   mCpKeys, mCpCodes and mCpCount (CheckCounterparties); KeyIndex
+'   (CORE_Util); LogMsg
+'
+' NOTES
+'   tools/corep.py (counterparty_rows, run_findings) is the reference of
+'   the ranking and of the three findings; docs/corep/C34.md describes
+'   them. The twenty largest are chosen by a selection over the
+'   counterparties, twenty passes at most, so no sort is needed
+'
+' UPDATED
+'   2026-12-04
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Exposure()     As Double     'EAD of each counterparty's VALID CRR netting sets
+    Dim Linked()       As Boolean    'The counterparty has a VALID CRR netting set
+    Dim SectorOf()     As String     'Sector of its first such netting set
+    Dim SectorMixed()  As Boolean    'Its netting sets disagree on the sector
+    Dim Chosen()       As Boolean    'The counterparty is already ranked
+    Dim k              As Long       'Netting set, position in mNS
+    Dim Position       As Long       'Counterparty, position in mCpKeys
+    Dim RankIndex      As Long       'Rank, 1 to C34_TOP_COUNTERPARTIES
+    Dim Best           As Long       'Largest counterparty not yet ranked; 0 when none
+    Dim UnrankedSets   As Long       'VALID CRR netting sets that cannot be ranked
+    Dim UnrankedEAD    As Double     'Their EAD
+    Dim LinkedSets     As Long       'VALID CRR netting sets linked to an accepted counterparty
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'One slot per accepted counterparty
+        If mCpCount > 0 Then
+            ReDim Exposure(1 To mCpCount)
+            ReDim Linked(1 To mCpCount)
+            ReDim SectorOf(1 To mCpCount)
+            ReDim SectorMixed(1 To mCpCount)
+            ReDim Chosen(1 To mCpCount)
+        End If
+
+'------------------------------------------------------------------------------
+' GROUP THE NETTING SETS BY COUNTERPARTY
+'------------------------------------------------------------------------------
+    'A VALID CRR netting set adds its EAD to its counterparty, or to the
+    'exposure that cannot be ranked
+        For k = 1 To mNSCount
+            With mNS(k)
+                If .IsCRR And .EadValid Then
+                    Position = 0
+                    If Len(.CptyKey) > 0 Then Position = KeyIndex(mCpIndex, .CptyKey)
+                    If Position = 0 Then
+                        UnrankedSets = UnrankedSets + 1
+                        UnrankedEAD = UnrankedEAD + .EadValue
+                    Else
+                        LinkedSets = LinkedSets + 1
+                        Exposure(Position) = Exposure(Position) + .EadValue
+                        If Not Linked(Position) Then
+                            Linked(Position) = True
+                            SectorOf(Position) = .Sector
+                        ElseIf StrComp(SectorOf(Position), .Sector, vbBinaryCompare) <> 0 Then
+                            SectorMixed(Position) = True
+                        End If
+                    End If
+                End If
+            End With
+        Next k
+
+'------------------------------------------------------------------------------
+' CHECK THE TOP TWENTY
+'------------------------------------------------------------------------------
+    'Each pass takes the largest counterparty not yet ranked, ties by ID
+        For RankIndex = 1 To C34_TOP_COUNTERPARTIES
+            Best = 0
+            For Position = 1 To mCpCount
+                If Linked(Position) And Not Chosen(Position) Then
+                    If Best = 0 Then
+                        Best = Position
+                    ElseIf Exposure(Position) > Exposure(Best) Then
+                        Best = Position
+                    ElseIf Exposure(Position) = Exposure(Best) And _
+                           StrComp(mCpKeys(Position), mCpKeys(Best), vbBinaryCompare) < 0 Then
+                        Best = Position
+                    End If
+                End If
+            Next Position
+            If Best = 0 Then Exit For
+            Chosen(Best) = True
+    'C 34.06 column 0020 must always have a value
+            If Not mCpCodes(Best) Then
+                LogMsg DIAG_C34_CODE_MISSING, "LEI", SEV_WARN, SH_CPTY, mCpKeys(Best), _
+                       "Counterparty ranked " & RankIndex & " in COREP C 34.06 has neither an LEI nor a " & _
+                       "national code. The EAD is unaffected."
+            End If
+    'C 34.06 column 0040 needs one sector for the counterparty
+            If SectorMixed(Best) Or Len(SectorOf(Best)) = 0 Then
+                LogMsg DIAG_C34_SECTOR, "Counterparty sector", SEV_WARN, SH_NS, mCpKeys(Best), _
+                       "Counterparty ranked " & RankIndex & " in COREP C 34.06 has no single sector on its " & _
+                       "netting sets. The EAD is unaffected."
+            End If
+        Next RankIndex
+
+'------------------------------------------------------------------------------
+' CHECK THE EXPOSURE NOT RANKED
+'------------------------------------------------------------------------------
+    'Netting sets without an accepted counterparty are outside the ranking;
+    'a run that links none does not use the counterparty input
+        If UnrankedSets > 0 And LinkedSets > 0 Then
+            LogMsg DIAG_C34_UNRANKED, "Counterparty ID", SEV_WARN, SH_RESULTS, "TOTAL " & RG_CRR, _
+                   UnrankedSets & " VALID CRR netting set(s) without a counterparty on " & SH_CPTY & _
+                   ", EAD " & Format$(UnrankedEAD, "#,##0") & ", are not ranked in COREP C 34.06. " & _
+                   "The EAD is unaffected."
+        End If
 
 End Sub
 
@@ -7094,10 +7294,13 @@ Private Sub ComputeNettingSets( _
 '   CRE52.10 and EBA-QA-2023_6962; trade-count warning CRE52.51(1) and
 '   CRR Art. 285(3)(a). The status of a multi-level client structure names
 '   the reason (#359). Trade exposures to CCPs stay in their regime's total,
-'   with their share on Checks (#112).
+'   with their share on Checks (#112). The EAD pre-CRM of COREP C 34.02
+'   column 0150 recognises netting and disregards collateral and margining:
+'   C = 0 and the unmargined add-on (EBA instructions, Annex II, C 34.02;
+'   #903).
 '
 ' UPDATED
-'   2026-11-15
+'   2026-12-04
 '==============================================================================
 '
 
@@ -7109,7 +7312,7 @@ Private Sub ComputeNettingSets( _
     'CR, EQ, CO, OT, 16 aggregate add-on, 17 multiplier, 18 PFE, 19 alpha,
     '20 EAD margined, 21 EAD cap, 22 EAD, 23 cap applied, 24 C (cap basis),
     '25 RC (cap basis), 26 add-on unmargined, 27 multiplier (cap basis),
-    '28 status.
+    '28 EAD pre-CRM, 29 status.
     Dim ResultsSheet       As Worksheet    'Results sheet
     Dim k                  As Long         'Netting set, position in mNS
     Dim a                  As Long         'Asset class, or Results column in loops
@@ -7128,6 +7331,8 @@ Private Sub ComputeNettingSets( _
     Dim EADU               As Double       'EAD, unmargined basis: the EAD or the cap
     Dim EADM               As Double       'EAD, margined, before the cap
     Dim ReportedEAD        As Double       'EAD reported
+    Dim MultiplierPreCRM   As Double       'Multiplier at C = 0, unmargined add-on
+    Dim PreCrmEAD          As Double       'EAD pre-CRM: unmargined, no collateral (#903)
     Dim RegimePosition     As Long         'Regime of the netting set: 1 CRR, 2 BCBS
     Dim FirstTotalRow      As Long         'Results row of the first TOTAL row
     Dim OutputTop          As Long         'First Results data row
@@ -7236,6 +7441,14 @@ Private Sub ComputeNettingSets( _
                 Else
                     ReportedEAD = EADU
                 End If
+
+    'EAD pre-CRM (COREP C 34.02 column 0150): netting recognised, collateral
+    'and margining disregarded, so C = 0 on the unmargined add-on (#903).
+                MultiplierPreCRM = FormulaNumber(SACCR_Multiplier(.V, AggregateU, pFloor), "SACCR_Multiplier")
+                PreCrmEAD = .Alpha * (FormulaNumber(SACCR_ReplacementCost(.V, 0#, False), "SACCR_ReplacementCost") + _
+                                      MultiplierPreCRM * AggregateU)
+                .EadValid = True
+                .EadValue = ReportedEAD
                 mRegEAD(RegimePosition) = mRegEAD(RegimePosition) + ReportedEAD
                 mRegValid(RegimePosition) = mRegValid(RegimePosition) + 1
                 If .ClearingRole = CL_CCP Then
@@ -7284,6 +7497,7 @@ Private Sub ComputeNettingSets( _
                 End If
                 OutputBlock(OutputCount, 19) = .Alpha
                 OutputBlock(OutputCount, 22) = ReportedEAD
+                OutputBlock(OutputCount, RS_EAD_PRE_CRM) = PreCrmEAD
                 OutputBlock(OutputCount, RS_STATUS_COL) = "VALID"
 
     'Running totals of the regime for V, C, RC, the add-ons, PFE and EAD.
@@ -7294,6 +7508,7 @@ Private Sub ComputeNettingSets( _
                 Next a
                 Totals(RegimePosition, 18) = Totals(RegimePosition, 18) + ToDbl(OutputBlock(OutputCount, 18))
                 Totals(RegimePosition, 22) = Totals(RegimePosition, 22) + ReportedEAD
+                Totals(RegimePosition, RS_EAD_PRE_CRM) = Totals(RegimePosition, RS_EAD_PRE_CRM) + PreCrmEAD
             End With
 NextNS:
         Next k
@@ -7314,9 +7529,10 @@ NextNS:
 '------------------------------------------------------------------------------
     'One TOTAL row per regime with netting sets, CRR first: TOTAL CRR and
     'TOTAL BCBS (#198). Each sums, over the regime's VALID netting sets,
-    'columns 7 to 18 except the multiplier (17), and the EAD (22); its
-    'status column says how many netting sets it covers and how many were
-    'withheld. There is no total across regimes. The rows are in bold.
+    'columns 7 to 18 except the multiplier (17), the EAD (22) and the EAD
+    'pre-CRM (28); its status column says how many netting sets it covers
+    'and how many were withheld. There is no total across regimes. The rows
+    'are in bold.
         If WriteOutputs Then
             Set ResultsSheet = GetSheet(SH_RESULTS)
             OutputTop = OutputFirstRow(SH_RESULTS)
@@ -7334,12 +7550,13 @@ NextNS:
                             End If
                         Next a
                         OutputBlock(OutputCount, 22) = Totals(RegimePosition, 22)
+                        OutputBlock(OutputCount, RS_EAD_PRE_CRM) = Totals(RegimePosition, RS_EAD_PRE_CRM)
                         OutputBlock(OutputCount, RS_STATUS_COL) = TotalStatusText(Choose(RegimePosition, RG_CRR, RG_BCBS))
                     End If
                 Next RegimePosition
                 WriteBlock ResultsSheet, OutputTop, OutputBlock, OutputCount, RS_NCOLS
                 FormatColumns ResultsSheet, OutputTop, OutputCount, _
-                    "@|@|@|@|0|0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|0.0000|#,##0|0.00|#,##0|#,##0|#,##0|@|#,##0|#,##0|#,##0|0.0000|@"
+                    "@|@|@|@|0|0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|#,##0|0.0000|#,##0|0.00|#,##0|#,##0|#,##0|@|#,##0|#,##0|#,##0|0.0000|#,##0|@"
                 TableRange(ResultsSheet, OutputTop + FirstTotalRow - 1, 1, OutputTop + OutputCount - 1, RS_NCOLS).Font.Bold = True
                 'The counterparty column wraps; the rows take the height of their text (#708).
                 TableRange(ResultsSheet, OutputTop, 1, OutputTop + OutputCount - 1, RS_NCOLS).Rows.AutoFit

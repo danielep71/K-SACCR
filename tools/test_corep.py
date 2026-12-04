@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import math
 import unittest
 
 import corep as cp
@@ -15,14 +16,15 @@ C3 = "C_34.03(0001)"
 def portfolio() -> Run:
     """CRR: N1 (bank, margined, V 500), N2 (corporate, V -200), N3 (QCCP); BCBS and INVALID sets are left out."""
     sets = [
-        NettingSet("N1", "CRR", "VALID", v=500.0, rc=300.0, pfe=700.0, ead=1400.0,
+        NettingSet("N1", "CRR", "VALID", v=500.0, rc=300.0, pfe=700.0, ead=1400.0, ead_pre_crm=1500.0,
                    add_ons={"IR": 600.0, "FX": 100.0}, variation_margin=200.0, nica=-50.0,
                    sector="CI", counterparty_id="CP-A"),
-        NettingSet("N2", "CRR", "VALID", v=-200.0, rc=0.0, pfe=400.0, ead=560.0,
+        NettingSet("N2", "CRR", "VALID", v=-200.0, rc=0.0, pfe=400.0, ead=560.0, ead_pre_crm=600.0,
                    add_ons={"EQ": 300.0, "CO": 100.0}, variation_margin=-80.0, nica=30.0,
                    sector="NFC", counterparty_id="CP-B"),
-        NettingSet("N3", "CRR", "VALID", v=100.0, rc=100.0, pfe=50.0, ead=210.0, add_ons={"CR": 50.0},
-                   clearing_role="CCP", qccp="Y", counterparty_id="CP-C"),
+        NettingSet("N3", "CRR", "VALID", v=100.0, rc=100.0, pfe=50.0, ead=210.0, ead_pre_crm=210.0,
+                   add_ons={"CR": 50.0},
+                   clearing_role="CCP", qccp="Y", sector="OFC", counterparty_id="CP-C"),
         NettingSet("N4", "BCBS", "VALID", v=900.0, rc=900.0, pfe=900.0, ead=2520.0, add_ons={"IR": 900.0}),
         NettingSet("N5", "CRR", "INVALID - clearing role MULTI", ead=0.0),
     ]
@@ -102,30 +104,32 @@ class Figures(unittest.TestCase):
     def test_the_sa_ccr_row_of_c_34_02_a(self) -> None:
         v = self.values
         self.assertEqual(v[(A1, "0030", "0020")], 7)          # T1, T2, X1 (two legs), T5, T6, T7, T8
-        self.assertEqual(v[(A1, "0030", "0030")], 10300.0)    # absolute notionals of the used legs
+        self.assertEqual(v[(A1, "0030", "0030")], 8300.0)     # X1 counts its largest leg once
         self.assertEqual(v[(A1, "0030", "0040")], 600.0)      # N1 500 + N3 100
         self.assertEqual(v[(A1, "0030", "0050")], 200.0)      # N2, reported positive
         self.assertEqual((v[(A1, "0030", "0060")], v[(A1, "0030", "0070")]), (200.0, 80.0))
         self.assertEqual((v[(A1, "0030", "0080")], v[(A1, "0030", "0090")]), (30.0, 50.0))
         self.assertEqual((v[(A1, "0030", "0100")], v[(A1, "0030", "0110")]), (400.0, 1150.0))
-        for column in ("0150", "0160", "0170"):
+        self.assertEqual(v[(A1, "0030", "0150")], 2310.0)     # pre-CRM: 1500 + 600 + 210
+        for column in ("0160", "0170"):
             self.assertEqual(v[(A1, "0030", column)], 2170.0)
 
     def test_z_axis_0002_leaves_out_the_ccp(self) -> None:
         self.assertEqual(self.values[(A2, "0030", "0170")], 1960.0)
         self.assertEqual(self.values[(A2, "0030", "0040")], 500.0)
+        self.assertEqual(self.values[(A2, "0030", "0150")], 2100.0)
 
     def test_c_34_03_rows(self) -> None:
         v = self.values
         self.assertEqual(v[(C3, "0010", "0070")], 1150.0)
         self.assertEqual(v[(C3, "0020", "0030")], 0)
         self.assertEqual((v[(C3, "0060", "0030")], v[(C3, "0130", "0030")]), (2, 1))  # single-class trades
-        self.assertEqual((v[(C3, "0070", "0010")], v[(C3, "0070", "0070")]), ("USD", 400.0))
-        self.assertEqual((v[(C3, "0080", "0010")], v[(C3, "0080", "0070")]), ("EUR", 200.0))
+        self.assertEqual((v[(C3, "0070", "0010")], v[(C3, "0070", "0070")]), ("EUR", 200.0))  # |MtM| 700 > USD 300
+        self.assertEqual((v[(C3, "0080", "0010")], v[(C3, "0080", "0070")]), ("USD", 400.0))
         self.assertIsNone(v[(C3, "0090", "0010")])
         self.assertEqual((v[(C3, "0140", "0010")], v[(C3, "0140", "0020")]), ("EUR", "USD"))
         self.assertEqual(v[(C3, "0140", "0030")], 1)
-        self.assertEqual(v[(C3, "0050", "0060")], -300.0)
+        self.assertEqual((v[(C3, "0050", "0050")], v[(C3, "0050", "0060")]), (700.0, -300.0))
         self.assertEqual((v[(C3, "0250", "0030")], v[(C3, "0260", "0030")]), (1, 1))
         self.assertEqual((v[(C3, "0220", "0040")], v[(C3, "0210", "0040")]), (800.0, 0.0))
         self.assertEqual((v[(C3, "0290", "0040")], v[(C3, "0290", "0070")]), (300.0, 100.0))
@@ -135,7 +139,7 @@ class Figures(unittest.TestCase):
         run.legs[1].economic_trade = "X1"  # T2 (IR) joins the FX trade X1 (T3, T4)
         v = cp.compute(run)
         self.assertEqual(v[(C3, "0020", "0030")], 1)          # X1: IR and FX
-        self.assertEqual(v[(C3, "0020", "0040")], 7000.0)     # its three legs
+        self.assertEqual(v[(C3, "0020", "0040")], 3000.0)     # its largest leg, once
         self.assertEqual((v[(C3, "0030", "0030")], v[(C3, "0040", "0030")]), (0, 0))
         self.assertEqual((v[(C3, "0050", "0030")], v[(C3, "0060", "0030")]), (2, 1))  # IR: T1 and X1; only T1
         self.assertEqual((v[(C3, "0120", "0030")], v[(C3, "0130", "0030")]), (1, 0))  # FX: X1; none only FX
@@ -146,7 +150,7 @@ class Figures(unittest.TestCase):
         run.legs.append(Leg("T11", "N1", "IR", "OK", risk_factor="eur-INFL", notional=500.0, mtm=10.0))
         run.hedging_sets.append(HedgingSet("N1", "IR", "EUR-INFL", 250.0))
         v = cp.compute(run)
-        self.assertEqual((v[(C3, "0070", "0010")], v[(C3, "0070", "0070")]), ("EUR", 450.0))  # 200 + 250 > USD 400
+        self.assertEqual((v[(C3, "0070", "0010")], v[(C3, "0070", "0070")]), ("EUR", 450.0))  # add-on 200 + 250
         self.assertEqual((v[(C3, "0070", "0030")], v[(C3, "0070", "0040")]), (2, 1500.0))
         self.assertEqual(v[(C3, "0080", "0010")], "USD")
         self.assertIsNone(v[(C3, "0090", "0010")])
@@ -161,7 +165,7 @@ class Figures(unittest.TestCase):
         engine.legs[3].risk_factor = "USD/EUR"
         expected = cp.compute(portfolio())
         self.assertEqual(cp.compute(engine), expected)
-        self.assertEqual((expected[(C3, "0070", "0010")], expected[(C3, "0070", "0070")]), ("USD", 400.0))
+        self.assertEqual((expected[(C3, "0070", "0010")], expected[(C3, "0070", "0070")]), ("EUR", 200.0))
         self.assertEqual((expected[(C3, "0140", "0010")], expected[(C3, "0140", "0020")]), ("EUR", "USD"))
         self.assertEqual(cp.bucket("FX", "FX|EUR/USD|STD"), cp.bucket("FX", "usdeur"))
         self.assertEqual(cp.bucket("IR", "IR|EUR-INFL|STD"), "EUR")
@@ -175,11 +179,135 @@ class Figures(unittest.TestCase):
         self.assertEqual(rows[1]["sector"], "eba_qSR:qx2040")
         self.assertEqual(rows[1]["cmv_negative"], 200.0)
         self.assertEqual(rows[2]["ccp_type"], cp.CCP_QUALIFYING)
+        self.assertEqual((rows[1]["national_code"], rows[1]["notional"]), (None, 1500.0))  # 0035 only beside an LEI
+        self.assertEqual(rows[0]["notional"], 6000.0)         # T1 1000 + T2 3000 + X1 2000 once
 
     def test_a_netting_set_without_an_identifier_is_not_ranked(self) -> None:
         run = portfolio()
         run.netting_sets[0].counterparty_id = ""
         self.assertEqual([r["id"] for r in cp.counterparty_rows(run)], ["CP-B", "CP-C"])
+
+
+def issue_903() -> Run:
+    """The independent portfolio of #903. NS-A (CP1, no code; unmargined, NICA received 100, V 10, add-on 200):
+    the economic trade CCS1, an IR EUR leg (notional 100, MtM +30), an IR USD leg (110, 0) and an FX EUR/USD leg
+    (100, 0), and the IR EUR swap S2 (200, -20). NS-B (CP2, national code only): the IR USD swap S3 (50, -90)."""
+    floor = cp.MULTIPLIER_FLOOR
+    multiplier = floor + (1.0 - floor) * math.exp((10.0 - 100.0) / (2.0 * (1.0 - floor) * 200.0))
+    sets = [
+        NettingSet("NS-A", "CRR", "VALID", v=10.0, rc=0.0, pfe=multiplier * 200.0, ead=1.4 * multiplier * 200.0,
+                   ead_pre_crm=cp.pre_crm_ead(10.0, 1.4, 200.0), add_ons={"IR": 150.0, "FX": 50.0}, nica=100.0,
+                   sector="NFC", counterparty_id="CP1"),
+        NettingSet("NS-B", "CRR", "VALID", v=-90.0, rc=0.0, pfe=5.0, ead=7.0, ead_pre_crm=7.0, add_ons={"IR": 5.0},
+                   sector="NFC", counterparty_id="CP2"),
+    ]
+    legs = [
+        Leg("CCS1-EUR", "NS-A", "IR", "OK", risk_factor="EUR", notional=100.0, mtm=30.0, economic_trade="CCS1"),
+        Leg("CCS1-USD", "NS-A", "IR", "OK", risk_factor="USD", notional=110.0, mtm=0.0, economic_trade="CCS1"),
+        Leg("CCS1-FX", "NS-A", "FX", "OK", risk_factor="EUR/USD", notional=100.0, mtm=0.0, economic_trade="CCS1"),
+        Leg("S2", "NS-A", "IR", "OK", risk_factor="EUR", notional=200.0, mtm=-20.0),
+        Leg("S3", "NS-B", "IR", "OK", risk_factor="USD", notional=50.0, mtm=-90.0),
+    ]
+    hedging = [HedgingSet("NS-A", "IR", "IR|EUR|STD", 100.0), HedgingSet("NS-A", "IR", "IR|USD|STD", 50.0),
+               HedgingSet("NS-A", "FX", "FX|EUR/USD|STD", 50.0), HedgingSet("NS-B", "IR", "IR|USD|STD", 5.0)]
+    counterparties = [Counterparty("CP1", "Counterparty one", category="CORPORATE"),
+                      Counterparty("CP2", "Counterparty two", national_code="IT-123", category="CORPORATE")]
+    return Run(sets, legs, hedging, counterparties)
+
+
+class Issue903(unittest.TestCase):
+    """The independent numerical tests of #903 and its cross-template identities."""
+
+    def setUp(self) -> None:
+        self.run_ = issue_903()
+        self.values = cp.compute(self.run_)
+
+    def test_transactions_and_notional_count_each_trade_once(self) -> None:
+        self.assertEqual(self.values[(A1, "0030", "0020")], 3)
+        self.assertEqual(self.values[(A1, "0030", "0030")], 360.0)   # CCS1 110 (largest leg) + S2 200 + S3 50
+
+    def test_pre_crm_exposure_value_disregards_collateral_and_margining(self) -> None:
+        self.assertAlmostEqual(self.run_.netting_sets[0].ead, 223.90, places=2)   # the EAD, multiplier 0.79966
+        self.assertAlmostEqual(cp.pre_crm_ead(10.0, 1.4, 200.0), 294.00, places=10)   # 1.4 x (10 + 200)
+        self.assertAlmostEqual(self.values[(A1, "0030", "0150")], 301.00, places=10)  # NS-A 294 + NS-B 7
+        self.assertAlmostEqual(self.values[(A1, "0030", "0170")], 223.90 + 7.0, places=2)
+        self.assertAlmostEqual(cp.pre_crm_ead(-1000.0, 1.0, 10.0), 0.05 * 10.0, places=10)  # the floor
+        self.assertEqual(cp.pre_crm_ead(-5.0, 1.4, 0.0), 0.0)
+
+    def test_cmv_is_netted_within_each_hedging_set(self) -> None:
+        # IR hedging sets: NS-A EUR +30 - 20 = +10, NS-A USD 0, NS-B USD -90; 0060 negative as the layout requires.
+        self.assertEqual((self.values[(C3, "0050", "0050")], self.values[(C3, "0050", "0060")]), (10.0, -90.0))
+        self.assertEqual((self.values[(C3, "0010", "0050")], self.values[(C3, "0010", "0060")]), (10.0, -90.0))
+
+    def test_currencies_rank_by_the_absolute_cmv_of_their_legs(self) -> None:
+        self.assertEqual((self.values[(C3, "0070", "0010")], self.values[(C3, "0080", "0010")]), ("USD", "EUR"))
+        self.assertEqual(self.values[(C3, "0070", "0040")], 160.0)   # USD: CCS1 110 + S3 50
+        self.assertEqual(self.values[(C3, "0080", "0040")], 300.0)   # EUR: CCS1 100 + S2 200
+
+    def test_c_34_06_code_and_national_code(self) -> None:
+        rows = {r["id"]: r for r in cp.counterparty_rows(self.run_)}
+        self.assertIsNone(rows["CP1"]["code"])
+        self.assertEqual((rows["CP2"]["code"], rows["CP2"]["national_code"]), ("IT-123", None))
+        codes = [(f["code"], f["reference"]) for f in cp.run_findings(self.run_)]
+        self.assertEqual(codes, [(cp.FINDING_CODE_MISSING, "CP1")])
+
+    def test_cross_template_identities(self) -> None:
+        v = self.values
+        classes = sum(v[(C3, row, "0030")] for row in cp.CLASS_ROWS)
+        extra = v[(C3, "0020", "0030")] + 2 * v[(C3, "0030", "0030")]
+        self.assertEqual(classes, v[(C3, "0010", "0030")] + extra)   # 4 = 3 + 1: IR 3, FX 1
+        self.assertEqual(v[(C3, "0010", "0070")], sum(v[(C3, row, "0070")] for row in cp.CLASS_ROWS))
+        whole = cp.compute(portfolio())
+        ccp = sum(n.ead for n in portfolio().netting_sets if n.clearing_role == "CCP")
+        self.assertEqual(whole[(A1, "0030", "0170")] - whole[(A2, "0030", "0170")], ccp)
+        for run in (portfolio(), self.run_):
+            total = cp.compute(run)[(A1, "0030", "0170")]
+            self.assertAlmostEqual(sum(r["ead"] for r in cp.counterparty_rows(run)), total, places=10)
+        for n in self.run_.netting_sets:
+            self.assertAlmostEqual(n.ead, 1.4 * (n.rc + n.pfe), places=10)   # no cap: alpha x (RC + PFE)
+
+
+class RunFindings(unittest.TestCase):
+    def test_a_top_twenty_counterparty_without_a_single_sector(self) -> None:
+        run = portfolio()
+        run.netting_sets[2].sector = ""
+        self.assertIn((cp.FINDING_SECTOR, "CP-C"), [(f["code"], f["reference"]) for f in cp.run_findings(run)])
+
+    def test_exposure_left_out_of_the_ranking_is_named(self) -> None:
+        run = portfolio()
+        run.netting_sets[1].counterparty_id = ""
+        run.netting_sets[2].counterparty_id = "CP-UNKNOWN"
+        findings = [f for f in cp.run_findings(run) if f["code"] == cp.FINDING_UNRANKED]
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["reference"], "TOTAL CRR")
+        self.assertIn("2 VALID CRR netting set(s)", findings[0]["message"])
+        self.assertIn("EAD 770,", findings[0]["message"])         # N2 560 + N3 210
+        for n in run.netting_sets:
+            n.counterparty_id = ""
+        self.assertEqual([f for f in cp.run_findings(run) if f["code"] == cp.FINDING_UNRANKED], [])  # input unused
+
+    def test_a_bank_without_an_lei(self) -> None:
+        run = portfolio()
+        run.counterparties.append(Counterparty("CP-D", "Bank D", category="bank", national_code="NAT-9"))
+        self.assertIn((cp.FINDING_BANK_LEI, "CP-D"), [(f["code"], f["reference"]) for f in cp.run_findings(run)])
+        self.assertEqual(cp.run_findings(portfolio()), [])
+
+    def test_withheld_netting_sets_are_counted_for_the_completeness_indicator(self) -> None:
+        self.assertEqual(cp.completeness(portfolio()), {"valid": 3, "withheld": 1, "withheld_ids": ["N5"]})
+
+
+class Classification(unittest.TestCase):
+    def test_a_cdo_tranche_is_multi_name_whatever_its_sub_class(self) -> None:
+        run = portfolio()
+        run.legs[7].sub_class, run.legs[7].instrument = "SINGLE", "CDO"
+        v = cp.compute(run)
+        self.assertEqual((v[(C3, "0220", "0030")], v[(C3, "0210", "0030")]), (1, 0))
+
+    def test_hedging_set_keys_without_tradecalc(self) -> None:
+        self.assertEqual(cp.leg_hedging_set(Leg("a", "N", "FX", "OK", risk_factor="usd/eur")), "FX|EUR/USD|STD")
+        self.assertEqual(cp.leg_hedging_set(Leg("b", "N", "CO", "OK", sub_class="OIL_GAS")), "CO|ENERGY|STD")
+        self.assertEqual(cp.leg_hedging_set(Leg("c", "N", "CR", "OK", risk_factor="X")), "CR|STD")
+        self.assertEqual(cp.leg_hedging_set(Leg("d", "N", "IR", "OK", hedging_set="ir|eur|basis")), "IR|EUR|BASIS")
 
 
 if __name__ == "__main__":

@@ -8,11 +8,13 @@ Attribute VB_Name = "TEST_Invariants"
 '   margined or unmargined formula; the multiplier follows its formula,
 '   stays between the floor and 1, and is 1 when V - C >= 0; PFE is the
 '   multiplier times the aggregate add-on; a margined netting set's EAD is
-'   the lower of the margined EAD and the unmargined cap; withheld netting
-'   sets show no figures; each regime has a TOTAL row (TOTAL CRR, TOTAL
-'   BCBS) that holds, for each of V, C, RC, the six asset-class add-ons,
-'   the aggregate add-on, PFE and EAD, the sum over that regime's VALID
-'   netting sets, says in its status how many are VALID and withheld, and
+'   the lower of the margined EAD and the unmargined cap; the EAD pre-CRM
+'   is alpha * (max(V, 0) + multiplier at C = 0 * unmargined add-on)
+'   (#903); withheld netting sets show no figures; each regime has a
+'   TOTAL row (TOTAL CRR, TOTAL BCBS) that holds, for each of V, C, RC,
+'   the six asset-class add-ons, the aggregate add-on, PFE, EAD and EAD
+'   pre-CRM, the sum over that regime's VALID netting sets, says in its
+'   status how many are VALID and withheld, and
 '   holds nothing else (#198). Before these relations it checks that every
 '   figure they read is a number and that the demo portfolio covers every
 '   branch they test. It also checks that a second run gives identical
@@ -21,7 +23,8 @@ Attribute VB_Name = "TEST_Invariants"
 '   netting set VALID before stays VALID and has an IR add-on not below
 '   the bucket formula, and at least one has a higher one; and that a
 '   netting set with a zero add-on is calculated without a division
-'   failure. Two checks corrupt copies of the outputs and confirm that the
+'   failure, and that a NICA received lowers its EAD but not its EAD
+'   pre-CRM. Two checks corrupt copies of the outputs and confirm that the
 '   TOTAL and IR relations then fail and name the corrupted column or
 '   netting set (#103, #104).
 '
@@ -57,7 +60,7 @@ Attribute VB_Name = "TEST_Invariants"
 '   CRR allows).
 '
 ' UPDATED
-'   2026-10-21
+'   2026-12-04
 '
 ' AUTHOR
 '   Daniele Penza
@@ -74,8 +77,8 @@ Attribute VB_Name = "TEST_Invariants"
 '------------------------------------------------------------------------------
     'Suite size and tolerance.
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built case
-        Private Const CASES       As Long = 4                 'Cases in a complete run
-        Private Const CHECKS      As Long = 23                'Checks in a complete run
+        Private Const CASES       As Long = 5                 'Cases in a complete run
+        Private Const CHECKS      As Long = 26                'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance, on max(1, |expected|)
 
     'Results columns, as written by CORE_Engine.
@@ -162,6 +165,7 @@ Public Sub RunInvariantTests()
         RecordRelation "potential-future-exposure", PfeGap(DemoRows)
         RecordRelation "exposure-value", ExposureGap(DemoRows)
         RecordRelation "unmargined-cap", CapGap(DemoRows)
+        RecordRelation "pre-crm-exposure", PreCrmGap(DemoRows)
         RecordRelation "withheld", WithheldGap(DemoRows)
         RecordRelation "total", TotalGap(DemoRows)
         RecordRelation "total-catches-corruption", TotalCorruptionGap(DemoRows)
@@ -220,6 +224,22 @@ Public Sub RunInvariantTests()
         TEST_CaseRunner.ExpectNumber "potential-future-exposure", "", "potential_future_exposure", "0", _
                                      "0.000001", "0", "illustrative"
         TEST_CaseRunner.ExpectNumber "exposure-value", "", "exposure_value", "84", "0.000001", _
+                                     "0.000000001", "illustrative"
+
+' EAD PRE-CRM
+    'The same swaps with a NICA received of 50 (#903). The EAD uses C = 50:
+    'RC = max(60 - 50, 0) = 10, the multiplier is 1 and EAD = 1.4 * 10 = 14.
+    'The EAD pre-CRM disregards the collateral: 1.4 * max(60, 0) = 84.
+        TEST_CaseRunner.BeginCase "invariants-pre-crm-nica", "CRR", VALUATION, "EUR"
+        TEST_CaseRunner.AddNettingSet "NS1", "N", "N", "", "N", "N", "", "0", "50", "0", "0", ""
+        TEST_CaseRunner.AddTrade "S1", "IR", "", "EUR", "Linear", "Long", "", "Standard", "", _
+                                 "10000", "100", "", "2031-09-30", "2031-09-30", "", "", "", "", "", ""
+        TEST_CaseRunner.AddTrade "S2", "IR", "", "EUR", "Linear", "Short", "", "Standard", "", _
+                                 "10000", "-40", "", "2031-09-30", "2031-09-30", "", "", "", "", "", ""
+        TEST_CaseRunner.RunCase
+        TEST_CaseRunner.ExpectNumber "exposure-value", "", "exposure_value", "14", "0.000001", _
+                                     "0.000000001", "illustrative"
+        TEST_CaseRunner.ExpectNumber "pre-crm-exposure-value", "", "exposure_value_pre_crm", "84", "0.000001", _
                                      "0.000000001", "illustrative"
 
         TEST_CaseRunner.EndSuite ""
@@ -730,6 +750,81 @@ Private Function CapGap( _
 End Function
 
 
+Private Function PreCrmGap( _
+    ByVal ResultRows As Variant) _
+    As String
+'
+'==============================================================================
+'                                  PreCrmGap
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Check the EAD pre-CRM of every VALID netting set (#903): netting
+'   recognised, collateral and margining disregarded, so it is
+'   alpha * (max(V, 0) + m * A), where A is the unmargined aggregate add-on
+'   (column 16 of an unmargined netting set, column 26 of a margined one)
+'   and m the multiplier at C = 0 on that add-on.
+'
+' RETURNS
+'   The first violation; "" when none.
+'
+' REFERENCE
+'   EBA instructions, Annex II, C 34.02 column 0150; CRE52.10, CRE52.23;
+'   CRR Art. 275(1), 278(3).
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim r              As Long      'Results row
+    Dim VValue         As Double    'V of the netting set
+    Dim AddOnAmount    As Double    'Unmargined aggregate add-on
+    Dim Exponent       As Double    'V / (2 * (1 - floor) * add-on)
+    Dim MultiplierAt0  As Double    'Multiplier at C = 0
+    Dim Expected       As Double    'EAD pre-CRM from the formula
+    Dim Actual         As Double    'EAD pre-CRM on Results
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+        For r = 1 To RowCount(ResultRows)
+            If IsValidRow(ResultRows, r) Then
+                VValue = ToDbl(ResultRows(r, COL_V))
+                If IsMarginedRow(ResultRows, r) Then
+                    AddOnAmount = ToDbl(ResultRows(r, COL_ADDON_CAP))
+                Else
+                    AddOnAmount = ToDbl(ResultRows(r, COL_AGGREGATE))
+                End If
+                MultiplierAt0 = 1#
+                If VValue < 0# And AddOnAmount > 0# Then
+                    Exponent = VValue / (2# * (1# - mFloor) * AddOnAmount)
+                    If Exponent < -700# Then
+                        MultiplierAt0 = mFloor
+                    Else
+                        MultiplierAt0 = Min2(1#, mFloor + (1# - mFloor) * Exp(Exponent))
+                    End If
+                End If
+                Expected = ToDbl(ResultRows(r, COL_ALPHA)) * (Max2(VValue, 0#) + MultiplierAt0 * AddOnAmount)
+                If Not IsNum(ResultRows(r, RS_EAD_PRE_CRM)) Then
+                    PreCrmGap = RowLabel(ResultRows, r) & " EAD pre-CRM is not a number: " & _
+                                SafeStr(ResultRows(r, RS_EAD_PRE_CRM))
+                    Exit Function
+                End If
+                Actual = ToDbl(ResultRows(r, RS_EAD_PRE_CRM))
+                If Not Near(Actual, Expected) Then
+                    PreCrmGap = RowLabel(ResultRows, r) & " EAD pre-CRM " & Actual & _
+                                ", alpha * (max(V, 0) + multiplier at C = 0 * add-on) " & Expected
+                    Exit Function
+                End If
+            End If
+        Next r
+
+End Function
+
+
 Private Function WithheldGap( _
     ByVal ResultRows As Variant) _
     As String
@@ -798,7 +893,7 @@ Private Function TotalGap( _
 '   The first violation, naming the column as "(column n)"; "" when none.
 '
 ' UPDATED
-'   2026-10-17
+'   2026-12-04
 '==============================================================================
 '
 
@@ -859,7 +954,7 @@ Private Function TotalGap( _
                     Status = SafeStr(ResultRows(r, RS_STATUS_COL))
                     If Status = "VALID" Then
                         ValidCount = ValidCount + 1
-                        For col = COL_V To COL_EAD
+                        For col = 2 To RS_NCOLS
                             If Len(TotalColumnName(col)) > 0 Then
                                 Sums(col) = Sums(col) + ToDbl(ResultRows(r, col))
                             End If
@@ -1661,6 +1756,7 @@ Private Function TotalColumnName( _
             Case COL_AGGREGATE:   TotalColumnName = "aggregate add-on"
             Case COL_PFE:         TotalColumnName = "PFE"
             Case COL_EAD:         TotalColumnName = "EAD"
+            Case RS_EAD_PRE_CRM:  TotalColumnName = "EAD pre-CRM"
         End Select
 
 End Function
