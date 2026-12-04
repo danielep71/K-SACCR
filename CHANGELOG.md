@@ -110,6 +110,29 @@ Use only the categories needed by a release.
   note. Closing days are picked with a calendar, kept sorted and never duplicated, with **Remove all**
   and **Reset to template**; **Reset all settings to template** is on the Application page. The
   navigation groups fold, and the pages fit 125 and 150% scaling. No workbook change.
+- **The K-SACCR tab, the navigation bar and the row heights reorganised** (#905), on the owner's
+  screenshots of 2026-12-03:
+  - **Ribbon.** The split button **Run** is named **Run SA-CCR**. The bank's figures leave the
+    Import CSV menu for a new **Reconciliation** group: an **Import bank figures** menu
+    (BankNettingSets file, BankTrades file), a **Clear bank figures** menu and an **Open** menu of
+    the five bank and reconciliation sheets. Navigate opens with a large **Dashboard** button. A
+    new **COREP** group lists the eight C 34 sheets, and the Go to section Reporting is named
+    COREP. The Desktop group is named **Python app** and its button **K-SACCR Desktop**. The
+    keytips and the contract are in `docs/workbook/RIBBON.md`.
+  - **Navigation bar.** The frozen rows of a sheet hold, after Start and Inputs, as many more whole
+    sections as fit, never one cut by the freeze line; the rest scrolls below, as before
+    (`tools/navigation_bar.py`).
+  - **COREP tab color.** The eight C 34 sheets have a teal tab (`008080`), a role of their own
+    (Regulatory report) in `docs/workbook/protection.json` and `sheet-style.json`, protected as an
+    output sheet.
+  - **Buttons.** The button groups of the title rows, and the Help button of Params, sit 3 pixels
+    higher.
+  - **Row heights.** Commit import, the CSV import of Counterparties, BankNettingSets and
+    BankTrades, and their Clear commands give every row they write or clear the template's height,
+    20.1 points
+    (`INPUT_ROW_HEIGHT`); four rows of NettingSets that the template saved at 28.5 points are 20.1.
+  - **Validation.** `python tools/check.py` passes. The owner's Excel check is listed in the pull
+    request.
 - **A default currency list for the reporting currency** (#875): the euro, then the 29
   currencies of the ECB reference rates by code, written once in `docs/csv/currencies.csv` and
   held, with their English names, on the hidden `Lists` sheet (`Lists_Currency`). The reporting

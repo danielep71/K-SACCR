@@ -52,7 +52,7 @@
     {
       "entry_point": "TEST_Reconcile.RunReconcileTests",
       "cases": 24,
-      "checks": {"32-bit": 252, "64-bit": 252}
+      "checks": {"32-bit": 253, "64-bit": 253}
     },
     {
       "entry_point": "TEST_CsvReader.RunCsvReaderTests",
@@ -62,7 +62,7 @@
     {
       "entry_point": "TEST_Import.RunImportTests",
       "cases": 40,
-      "checks": {"32-bit": 242, "64-bit": 242}
+      "checks": {"32-bit": 250, "64-bit": 250}
     },
     {
       "entry_point": "TEST_FormulaRandom.RunFormulaRandomTests",

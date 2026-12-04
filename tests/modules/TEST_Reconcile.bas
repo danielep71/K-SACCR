@@ -84,7 +84,7 @@ Attribute VB_Name = "TEST_Reconcile"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const EXPECTED_CASES    As Long = 24              'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 252              'Checks in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 253              'Checks in a complete run
         Private Const TOL               As Double = 0.000001      'Tolerance of numeric checks
 
 '------------------------------------------------------------------------------
@@ -819,11 +819,12 @@ Private Sub CaseBankClear()
 '   table without complaint, counts a comment alone as an entry, refuses
 '   while an operation runs without changing the sheet, and raises for a
 '   kind that is not a bank file. In manual calculation, a reconciliation
-'   kept after the clear shows OUT OF DATE at once (Codex on #841). The
-'   suite then puts both tables back and the calculation mode.
+'   kept after the clear shows OUT OF DATE at once (Codex on #841). A
+'   cleared row raised before the clear gets the template's height back
+'   (#905). The suite then puts both tables back and the calculation mode.
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-03
 '==============================================================================
 '
 
@@ -862,8 +863,11 @@ Private Sub CaseBankClear()
         TableCell(NsSheet, NsFirst, BN_EAD).Value = 100
         TableCell(NsSheet, NsFirst + 1, BN_NCOLS).Value = "a comment"
         NamedCell(NM_BN_SCALE).Value = 1000
+        NsSheet.Rows(NsFirst + 1).RowHeight = 40
         ResultLine = M_Main.ClearBank_Silent("BankNettingSets")
         TEST_Kit.Check ResultLine = "RESULT=CLEARED; sheet=BankNettingSets; rows=2", "clear BankNettingSets: " & ResultLine
+        TEST_Kit.Check Abs(NsSheet.Rows(NsFirst + 1).RowHeight - INPUT_ROW_HEIGHT) < 0.5, _
+                       "height of a cleared row: " & NsSheet.Rows(NsFirst + 1).RowHeight
         TEST_Kit.Check Application.WorksheetFunction.CountA(TableRange(NsSheet, NsFirst, 1, NsFirst + 49, BN_NCOLS)) = 0, _
                        "BankNettingSets still holds entries"
         TEST_Kit.Check NamedCell(NM_BN_SCALE).Value2 = 1000, "the amount scale changed: " & CStr(NamedCell(NM_BN_SCALE).Value2)

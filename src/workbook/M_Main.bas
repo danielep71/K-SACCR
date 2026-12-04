@@ -830,7 +830,7 @@ Public Sub ValidateInputs()
 '   ExecuteOperation, RibbonStateChanged, ProgressStart, ProgressEnd
 '
 ' NOTES
-'   Validate inputs on the K-SACCR Ribbon tab (Run menu), or the Macros
+'   Validate inputs on the K-SACCR Ribbon tab (Run SA-CCR menu), or the Macros
 '   dialog
 '
 ' UPDATED
@@ -7456,8 +7456,9 @@ Public Sub ImportBankNettingSetsCsv()
 '   file follows the CSV contract, and nothing changes otherwise.
 '
 ' USAGE
-'   BankNettingSets file on the K-SACCR Ribbon tab (Import CSV menu), the
-'   Import CSV button on BankNettingSets, or the Macros dialog.
+'   BankNettingSets file on the K-SACCR Ribbon tab (Import bank
+'   figures), the Import CSV button on BankNettingSets, or the Macros
+'   dialog.
 '
 ' ERROR POLICY
 '   As ImportBankCsv; never raises.
@@ -7482,8 +7483,8 @@ Public Sub ImportBankTradesCsv()
 '   as ImportBankNettingSetsCsv does for BankNettingSets.
 '
 ' USAGE
-'   BankTrades file on the K-SACCR Ribbon tab (Import CSV menu), the Import
-'   CSV button on BankTrades, or the Macros dialog.
+'   BankTrades file on the K-SACCR Ribbon tab (Import bank figures), the
+'   Import CSV button on BankTrades, or the Macros dialog.
 '
 ' ERROR POLICY
 '   As ImportBankCsv; never raises.
@@ -7704,8 +7705,8 @@ Public Sub OpenDesktopPreview()
         Launcher = Checkout & "\" & DESKTOP_LAUNCHER
         If Not FileExists(Launcher) Then
             MsgBox "The checkout has the desktop preview but not its launcher:" & vbLf & Launcher & vbLf & vbLf & _
-                "Update the checkout (git pull), then press Desktop preview again.", _
-                vbExclamation, MSG_TITLE & " - Desktop preview"
+                "Update the checkout (git pull), then press K-SACCR Desktop again.", _
+                vbExclamation, MSG_TITLE & " - K-SACCR Desktop"
             Exit Sub
         End If
 
@@ -7724,7 +7725,7 @@ Public Sub OpenDesktopPreview()
             "Paste it in the File Explorer address bar (or in Run, Windows+R) and press Enter: the " & _
             "launcher checks Python and PySide6 and opens the preview." & vbLf & vbLf & _
             "Paste it before you work in Excel again: Esc or an edit there empties the clipboard. " & _
-            "Excel does not start programs itself.", vbInformation, MSG_TITLE & " - Desktop preview"
+            "Excel does not start programs itself.", vbInformation, MSG_TITLE & " - K-SACCR Desktop"
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -7835,7 +7836,7 @@ Private Function DesktopCheckout() As String
             "Choose that folder in the next window. The workbook remembers it, so you are asked " & _
             "only once; the environment variable " & DESKTOP_HOME_VARIABLE & " can give it instead." & _
             vbLf & vbLf & "Without the repository, the desktop preview cannot run: press Cancel.", _
-            vbOKCancel + vbInformation, MSG_TITLE & " - Desktop preview") <> vbOK Then
+            vbOKCancel + vbInformation, MSG_TITLE & " - K-SACCR Desktop") <> vbOK Then
             Exit Function
         End If
     'A folder the user picks, until it is a checkout or the user cancels
@@ -7855,7 +7856,7 @@ Private Function DesktopCheckout() As String
             End If
             MsgBox "This folder holds no " & DESKTOP_SCRIPT & ":" & vbLf & Folder & vbLf & vbLf & _
                 "Choose the folder of the K-SACCR repository checkout, the one with the desktop and " & _
-                "tests folders.", vbExclamation, MSG_TITLE & " - Desktop preview"
+                "tests folders.", vbExclamation, MSG_TITLE & " - K-SACCR Desktop"
         Loop
         Set Picker = Nothing
 
@@ -8445,8 +8446,8 @@ Public Sub ClearBankNettingSets()
 '   ClearBankCommand
 '
 ' NOTES
-'   The Clear bank figures button of BankNettingSets, the Import CSV menu
-'   of the K-SACCR Ribbon tab, or the Macros dialog
+'   The Clear bank figures button of BankNettingSets, the Clear bank
+'   figures menu of the K-SACCR Ribbon tab, or the Macros dialog
 '
 ' UPDATED
 '   2026-11-27
@@ -8492,8 +8493,8 @@ Public Sub ClearBankTrades()
 '   ClearBankCommand
 '
 ' NOTES
-'   The Clear bank figures button of BankTrades, the Import CSV menu of
-'   the K-SACCR Ribbon tab, or the Macros dialog
+'   The Clear bank figures button of BankTrades, the Clear bank figures
+'   menu of the K-SACCR Ribbon tab, or the Macros dialog
 '
 ' UPDATED
 '   2026-11-27
@@ -8720,6 +8721,8 @@ Private Function ClearBankFigures( _
 '   - Recalculates the status formulas before the settings are put back,
 '     so that a retained reconciliation shows OUT OF DATE at once, also
 '     in manual calculation (Codex on #841)
+'   - Gives the cleared rows the template's height (SetInputRowHeights,
+'     #905)
 '
 ' ERROR POLICY
 '   Raises ERR_RUN_ACTIVE while an operation runs (or with the test seam
@@ -8731,7 +8734,8 @@ Private Function ClearBankFigures( _
 ' DEPENDENCIES
 '   BankHeaderRow, HeaderNameOf, GetSheet, BankSheetOf, BankColsOf,
 '   BankEntryRows, UsedLastRow and TableRange (CORE_Util),
-'   ProtectWorkbook, RefreshResultsStatus, RestoreSettings
+'   ProtectWorkbook, RefreshResultsStatus, RestoreSettings,
+'   SetInputRowHeights
 '
 ' NOTES
 '   The stored reconciliation fingerprint is left as it is: the evidence
@@ -8739,7 +8743,7 @@ Private Function ClearBankFigures( _
 '   next run
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-03
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -8806,6 +8810,7 @@ Private Function ClearBankFigures( _
 '------------------------------------------------------------------------------
     'Every figure and comment; the formats stay
         TableRange(Sheet, FirstRow, 1, LastRow, Width).ClearContents
+        SetInputRowHeights Sheet, FirstRow, LastRow
         ClearBankFigures = Entered
 
 '------------------------------------------------------------------------------
@@ -9507,7 +9512,8 @@ Private Sub LoadBank( _
 '   row below the header: the identifiers, the codes and the comment as
 '   text, the figures as numbers, a blank figure as an empty cell. The rows
 '   of the sheet are cleared first. The amount scale and the tolerances of
-'   a bank sheet, above the table, are not touched.
+'   a bank sheet, above the table, are not touched. Every row written or
+'   cleared gets the template's height (SetInputRowHeights, #905).
 '
 ' ERROR POLICY
 '   Raises ERR_RUN_ACTIVE while an operation runs, ERR_STAGING_WRITE for a
@@ -9517,7 +9523,7 @@ Private Sub LoadBank( _
 '   its description.
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-03
 '==============================================================================
 '
 
@@ -9623,6 +9629,8 @@ Private Sub LoadBank( _
             End If
         Next c
         TableRange(Sheet, FirstRow, 1, FirstRow + Result.RecordCount - 1, Width).Value2 = NewBlock
+    'Every row written or cleared at the template's height (#905)
+        SetInputRowHeights Sheet, FirstRow, LastRow
         If gTestFault = "bank-write" Then
             Err.Raise ERR_INJECTED_FAULT, "M_Main.LoadBank", "Injected bank write failure."
         End If
@@ -11687,7 +11695,9 @@ Private Function CommitStaging( _
 '      left below the committed rows, is a failure.
 '   4. Gives every written row the format of the first data row
 '      (FormatInputRows, #811), so that a portfolio longer than the
-'      template's formatted rows looks the same to its last row.
+'      template's formatted rows looks the same to its last row, and
+'      every row written or cleared the template's height
+'      (SetInputRowHeights, #905).
 '   The status bar shows each step when the caller started a progress
 '   (#814), the formatting column by column.
 '   5. On any failure, writes back the kept cells of every input sheet the
@@ -11709,15 +11719,15 @@ Private Function CommitStaging( _
 '   InputsRecalculated, RecalcRefusedText, StagingValidationCurrent,
 '   CommitRefusedText, ProtectWorkbook, ReadStaging, TypedBlock, GetSheet,
 '   TableFirstRow, LastInputRow, TableRange, FormulasOnly,
-'   FormatInputRows, CheckWritten, StagingMetaCell, RestoreSettings,
-'   CountText, PutLiveBack, PutStatusesBack, ProgressShow
+'   FormatInputRows, SetInputRowHeights, CheckWritten, StagingMetaCell,
+'   RestoreSettings, CountText, PutLiveBack, PutStatusesBack, ProgressShow
 '
 ' NOTES
 '   The formats a failed commit gave to new rows are not taken back: a
 '   format holds no input
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-03
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11839,6 +11849,8 @@ Private Function CommitStaging( _
                 End If
                 ProgressShow 4 * k - 1, 10, "formatting the rows of " & LiveSheet(k).Name, 2
                 FormatInputRows LiveSheet(k), LiveFirst(k), LiveFirst(k) + NewRows(k) - 1, InputWidth(k)
+                SetInputRowHeights LiveSheet(k), LiveFirst(k), _
+                    IIf(OldLast(k) > LiveFirst(k) + NewRows(k) - 1, OldLast(k), LiveFirst(k) + NewRows(k) - 1)
             End If
         Next k
     'Read every sheet back
@@ -12025,6 +12037,36 @@ Private Sub FormatInputRows( _
                 End With
             Next Edge
         Next c
+
+End Sub
+
+
+Private Sub SetInputRowHeights( _
+    ByVal Sheet As Worksheet, _
+    ByVal FirstRow As Long, _
+    ByVal LastRow As Long)
+'
+'------------------------------------------------------------------------------
+'               GIVE THE DATA ROWS THE HEIGHT OF THE TEMPLATE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Sets the rows FirstRow to LastRow of an input or bank sheet to
+'   INPUT_ROW_HEIGHT points (#905)
+'
+' WHY THIS EXISTS
+'   Excel raises a row whose value wraps; after Commit import or a Clear
+'   command the rows had different heights
+'
+' UPDATED
+'   2026-12-03
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' SET THE HEIGHT
+'------------------------------------------------------------------------------
+    'Nothing for an empty range, then the rows at once
+        If LastRow < FirstRow Then Exit Sub
+        Sheet.Range(Sheet.Rows(FirstRow), Sheet.Rows(LastRow)).RowHeight = INPUT_ROW_HEIGHT
 
 End Sub
 

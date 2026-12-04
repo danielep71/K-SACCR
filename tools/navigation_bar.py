@@ -7,13 +7,18 @@ Go to menu (src/workbook/customUI14.xml), with the menu's tooltips:
 
 * column A is widened to 18 and filled with the title band's colour; column B
   is a 2-wide margin (#777), so no table, header or input cell moves;
-* the Start (Home) and Inputs sections form a top block anchored in row 1,
+* the Start (Home) and Inputs sections open a top block anchored in row 1,
   within the frozen rows, so it never scrolls: Home is at the top of the bar
   (owner's request of 2026-11-26). Every sheet freezes at least four rows,
-  which hold the block as they are; the last frozen row would be raised only
-  if a sheet's frozen rows were too short;
+  which hold the two sections as they are; the last frozen row would be
+  raised only if a sheet's frozen rows were too short;
+* the top block takes, in the menu's order, as many more whole sections as
+  the frozen rows of the sheet hold (#905): a sheet that freezes more rows
+  shows more of the bar that never scrolls, and no section is split by the
+  freeze line;
 * the other sections form a second block anchored on the first row below the
-  frozen rows, in the menu's order; it scrolls with the rows;
+  frozen rows, in the menu's order; it scrolls with the rows; it holds one
+  section at least;
 * column A is frozen, so both blocks stay in view when the sheet scrolls
   horizontally;
 * each button carries an internal hyperlink to its sheet, so the bar works
@@ -155,6 +160,15 @@ def blocks(menu: Block) -> tuple[Block, Block]:
     return menu[:2], menu[2:]
 
 
+def fill(menu: Block, room: float) -> tuple[Block, Block]:
+    """The blocks of a sheet whose frozen rows are `room` pixels high (#905): Start and Inputs, then as many
+    more whole sections as fit, in the menu's order; the second block keeps one section at least."""
+    top, rest = blocks(menu)
+    while len(rest) > 1 and visible_height(top + rest[:1]) <= room:
+        top, rest = top + rest[:1], rest[1:]
+    return top, rest
+
+
 # --------------------------------------------------------------- package -----
 class Package:
     def __init__(self, path: Path):
@@ -248,10 +262,17 @@ def shape(shape_id: int, name: str, x: int, y: int, w: int, h: int, fill: str | 
 
 
 def block_height(block: Block) -> int:
+    """The height of the group that draws the block, in pixels, as group() draws it."""
     height = PAD_TOP
     for index, (_, items) in enumerate(block):
-        height += (SECTION_GAP if index else 0) + HEAD_H + len(items) * (BTN_H + BTN_GAP) - BTN_GAP
-    return height + PAD_BOTTOM
+        height += (SECTION_GAP if index else 0) + HEAD_H + len(items) * (BTN_H + BTN_GAP)
+    return height - BTN_GAP + PAD_BOTTOM
+
+
+def visible_height(block: Block) -> int:
+    """The height down to the bottom of the block's last button: the padding below it is transparent, and may
+    cross the freeze line."""
+    return block_height(block) - PAD_BOTTOM
 
 
 def strip_colour(rgb: str) -> str:
@@ -460,8 +481,7 @@ def build(package: Package, contract: str) -> list[str]:
     names = [name for name, _ in sheets]
     if listed != names:
         raise ValueError(f"{CONTRACT}: the Go to menu lists {listed}, the template's sheets are {names}")
-    top, rest = blocks(menu)
-    top_points = math.ceil(block_height(top) * 0.75 * 4) / 4
+    top_points = math.ceil(visible_height(blocks(menu)[0]) * 0.75 * 4) / 4
     place_titles(package, sheets)
 
     styles = package.text("xl/styles.xml")
@@ -519,6 +539,7 @@ def build(package: Package, contract: str) -> list[str]:
         needed = top_points - row_offset_points(xml, frozen - 1)
         xml = raise_row(xml, frozen, needed)
         rest_row = first_visible_row(xml, frozen)
+        top, rest = fill(menu, row_offset_points(xml, frozen) * 4 / 3)
 
         element = re.search(r'<drawing r:id="([^"]+)"/>', xml)
         if element:
@@ -571,7 +592,8 @@ def build(package: Package, contract: str) -> list[str]:
         package.put(part, xml)
         package.put(drawing_part, drawing)
         package.put(drawing_rels_path, state["rels"])
-        report.append("%-20s frozen rows %d, second block from row %d" % (name, frozen, rest_row))
+        report.append("%-20s frozen rows %d, %d sections on top, second block from row %d" % (
+            name, frozen, len(top), rest_row))
     package.put("[Content_Types].xml", types)
     return report
 
