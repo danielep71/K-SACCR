@@ -1965,7 +1965,7 @@ Private Sub CaseCommitSector()
         Sectors = CStr(TableCell(NsSheet, First, NS_SECTOR).Value2) & "|" & _
                   CStr(TableCell(NsSheet, First + 1, NS_SECTOR).Value2) & "|" & _
                   CStr(TableCell(NsSheet, First + 2, NS_SECTOR).Value2)
-        CheckText "committed sectors", Sectors, "CI|NFC|"
+        CheckText "committed sectors", Sectors, "CI|NFC|OFC"
 
 '------------------------------------------------------------------------------
 ' VERSION 1: READ WITH THE SECTOR BLANK
