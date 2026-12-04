@@ -893,7 +893,7 @@ Private Function TotalGap( _
 '   The first violation, naming the column as "(column n)"; "" when none.
 '
 ' UPDATED
-'   2026-10-17
+'   2026-12-04
 '==============================================================================
 '
 
@@ -954,7 +954,7 @@ Private Function TotalGap( _
                     Status = SafeStr(ResultRows(r, RS_STATUS_COL))
                     If Status = "VALID" Then
                         ValidCount = ValidCount + 1
-                        For col = COL_V To COL_EAD
+                        For col = 2 To RS_NCOLS
                             If Len(TotalColumnName(col)) > 0 Then
                                 Sums(col) = Sums(col) + ToDbl(ResultRows(r, col))
                             End If
