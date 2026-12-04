@@ -467,7 +467,7 @@
    "column": "0150",
    "datapoint": "456117",
    "status": "FILLED",
-   "measure": "ead",
+   "measure": "ead_pre_crm",
    "scope": "sa_ccr"
   },
   {
@@ -958,7 +958,7 @@
    "column": "0150",
    "datapoint": "456128",
    "status": "FILLED",
-   "measure": "ead",
+   "measure": "ead_pre_crm",
    "scope": "sa_ccr_excluding_ccp"
   },
   {

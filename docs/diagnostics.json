@@ -891,6 +891,21 @@
       "description": "A counterparty has no name; the name is required (#831).",
       "status": "active"
     },
+    "C34-CODE-MISSING": {
+      "constant": "DIAG_C34_CODE_MISSING",
+      "description": "WARNING: a counterparty among the twenty that COREP C 34.06 ranks by EAD has neither an LEI nor a national code, so its code (column 0020) would be empty; the EAD is unaffected (#903).",
+      "status": "active"
+    },
+    "C34-SECTOR": {
+      "constant": "DIAG_C34_SECTOR",
+      "description": "WARNING: a counterparty among the twenty that COREP C 34.06 ranks has netting sets without a sector or with different sectors, so its sector (column 0040) would be empty; the EAD is unaffected (#903).",
+      "status": "active"
+    },
+    "C34-UNRANKED": {
+      "constant": "DIAG_C34_UNRANKED",
+      "description": "WARNING: VALID CRR netting sets without a counterparty on Counterparties (blank, unknown or an error value) are not ranked in COREP C 34.06; the line gives their number and EAD. Only when at least one VALID CRR netting set is linked (#903).",
+      "status": "active"
+    },
     "CP-CATEGORY": {
       "constant": "DIAG_CP_CATEGORY",
       "description": "A report category outside BANK, NBFI, CORPORATE, CCP and CLEARING_BROKER; blank means not classified (#831).",
@@ -909,6 +924,11 @@
     "CP-LEI": {
       "constant": "DIAG_CP_LEI",
       "description": "An LEI that is not 18 capital letters or digits and 2 digits, or whose ISO 7064 MOD 97-10 check digits fail (#831).",
+      "status": "active"
+    },
+    "CP-LEI-REQUIRED": {
+      "constant": "DIAG_CP_LEI_REQUIRED",
+      "description": "WARNING: a counterparty of report category BANK has no LEI; COREP C 34.06 reports an institution by its LEI. The EAD is unaffected (#903).",
       "status": "active"
     },
     "CP-COUNTRY": {

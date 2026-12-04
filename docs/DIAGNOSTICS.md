@@ -61,12 +61,16 @@ Code/Field alongside its existing origin, cell-link and message contract.
 
 | Code | Status | Meaning / existing message context |
 | --- | --- | --- |
+| `C34-CODE-MISSING` | active | A counterparty in the COREP C 34.06 top twenty with neither an LEI nor a national code (WARNING); its EAD is unaffected (#903). |
+| `C34-SECTOR` | active | A counterparty in the COREP C 34.06 top twenty whose netting sets have no sector or different sectors (WARNING) (#903). |
+| `C34-UNRANKED` | active | VALID CRR netting sets without a counterparty on Counterparties, which COREP C 34.06 cannot rank: their number and EAD (WARNING), when at least one VALID CRR netting set is linked (#903). |
 | `CP-CATEGORY` | active | A report category outside BANK, NBFI, CORPORATE, CCP and CLEARING_BROKER (#831). |
 | `CP-COUNTRY` | active | A country that is not an assigned ISO 3166-1 alpha-2 code, as listed on the hidden Lists sheet (#831, #863). |
 | `CP-ID` | active | A Counterparties row with data but no ID, or an ID longer than 64 characters or holding \| or # (#831). |
 | `CP-ID-DUPLICATE` | active | A counterparty ID repeated on Counterparties, compared case-insensitively (#831). |
 | `CP-INTRAGROUP` | active | Intragroup is not Y or N (#831). |
 | `CP-LEI` | active | An LEI of the wrong form, or whose ISO 7064 MOD 97-10 check digits fail (#831). |
+| `CP-LEI-REQUIRED` | active | A counterparty of report category BANK without an LEI (WARNING): COREP C 34.06 reports an institution by its LEI (#903). |
 | `CP-LIMIT` | active | An internal EAD limit that is not a number, or is negative (#831). |
 | `CP-NAME` | active | A counterparty without a name (#831). |
 | `CSV-ALLOWED` | active | Existing CSV contract diagnostic; meaning unchanged. |

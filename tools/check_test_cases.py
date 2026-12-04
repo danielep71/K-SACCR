@@ -97,7 +97,7 @@ ENUMS = {
 }
 
 NETTING_SET_QUANTITIES = {
-    "exposure_value", "replacement_cost", "potential_future_exposure", "multiplier",
+    "exposure_value", "exposure_value_pre_crm", "replacement_cost", "potential_future_exposure", "multiplier",
     "aggregate_add_on", "margin_period_of_risk", "cap_applied", "netting_set_status",
     *(f"add_on.{name}" for name in ASSET_CLASSES),
 }

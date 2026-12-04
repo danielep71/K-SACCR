@@ -273,6 +273,26 @@ Use only the categories needed by a release.
   Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
   warning (#847).
 
+- **COREP C 34 aligned with the EBA instructions before the writer** (#903, before the third part
+  of #666), on the owner's decisions of 2026-12-04, recorded in `docs/corep/C34.md`:
+  - **Results** gains the column **EAD pre-CRM** (`AD`, before Status in `AE`): alpha times the
+    replacement cost and the PFE computed as if no collateral were held (`C = 0`, with the
+    multiplier recomputed), which C 34.02.a reports in column 0150. Its total follows the regime
+    totals. Every report and filter that lists the Results columns follows.
+  - **C 34.03** takes the notional of each economic trade once (the larger leg in the reporting
+    currency; an FX swap counts one notional), the current market value of a currency or pair from
+    its own hedging set, ranks currencies and pairs by the sum of the absolute MtM, ties by code,
+    and puts a CDO among the multi-name credit derivatives.
+  - **C 34.06** ranks the twenty counterparties by exposure value, writes the national code (0035)
+    only when column 0020 holds the LEI, and keeps the sign of column 0060 negative as the layout
+    defines it. The sheets note that the incurred CVA loss is taken as zero.
+  - **Four new run warnings** (`docs/DIAGNOSTICS.md`): `CP-LEI-REQUIRED` (a BANK counterparty without
+    a LEI), `C34-CODE-MISSING` (a top-20 counterparty without a code), `C34-SECTOR` (a top-20
+    counterparty without one sector) and `C34-UNRANKED` (CRR netting sets without a counterparty,
+    with their exposure value, when at least one is linked). The EAD is unaffected.
+  - `tools/corep.py` computes the same figures and its tests cover the issue's example portfolio.
+    New VBA tests: the pre-CRM EAD of a portfolio with a NICA and the four warnings.
+
 - Add the eight COREP C 34 sheets to the template (#666, second of three parts):
   `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`,
   `C_34.03(0002)`, `C_34.06` and `C_34.10`, after ReconSummary, each laid out as the EBA template with

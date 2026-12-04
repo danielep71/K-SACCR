@@ -261,7 +261,7 @@ Attribute VB_Name = "M_Main"
         Private Const RPT_RESULTS_KINDS       As String = "text|text|text|text|count|count|amount|amount|amount|" & _
                                                           "amount|amount|amount|amount|amount|amount|amount|ratio|" & _
                                                           "amount|ratio|amount|amount|amount|text|amount|amount|" & _
-                                                          "amount|ratio|text"
+                                                          "amount|ratio|amount|text"
         Private Const RPT_CHECKS_KINDS        As String = "text|text|count|text|text|text|text|text"
         Private Const RPT_RECON_KINDS         As String = "text|count|text|text|text|text|measure|measure|measure|" & _
                                                           "ratio|text|text"

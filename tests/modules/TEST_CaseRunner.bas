@@ -1198,6 +1198,8 @@ Private Function OutputColumn( _
                     OutputColumn = 18
                 Case "exposure_value"
                     OutputColumn = 22
+                Case "exposure_value_pre_crm"
+                    OutputColumn = RS_EAD_PRE_CRM
                 Case "cap_applied"
                     OutputColumn = 23
                 Case "netting_set_status"
