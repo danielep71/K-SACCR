@@ -37,7 +37,7 @@ class NavigationBarTests(unittest.TestCase):
         top, rest = bar.blocks(bar.sections(self.contract().read_text(encoding="utf-8")))
         self.assertEqual([[name for name, _ in items] for _, items in top],
                          [["Home"], ["Params", "Counterparties", "NettingSets", "Trades"]])  # #863
-        self.assertEqual([title for title, _ in rest], ["Staging", "Outputs", "Reconciliation", "Reporting", "Reference and tests"])
+        self.assertEqual([title for title, _ in rest], ["Staging", "Outputs", "Reconciliation", "COREP", "Reference and tests"])
 
     def test_top_block_fits_the_frozen_rows_of_every_sheet(self) -> None:
         contract = self.contract().read_text(encoding="utf-8")
@@ -47,7 +47,39 @@ class NavigationBarTests(unittest.TestCase):
             xml = package.text(part)
             frozen = int(re.search(r'<pane [^>]*ySplit="(\d+)"', xml).group(1))  # type: ignore[union-attr]
             room = bar.row_offset_points(xml, frozen) / 0.75
-            self.assertGreaterEqual(room, bar.block_height(top), name)
+            self.assertGreaterEqual(room, bar.visible_height(top), name)
+
+    def test_fill_takes_whole_sections_while_they_fit(self) -> None:
+        # #905: the frozen rows hold as many whole sections as fit, Start and Inputs first.
+        menu = bar.sections(self.contract().read_text(encoding="utf-8"))
+        two = bar.visible_height(menu[:2])
+        self.assertEqual(bar.fill(menu, two), bar.blocks(menu))
+        three = bar.visible_height(menu[:3])
+        self.assertEqual(bar.fill(menu, three - 1), bar.blocks(menu))
+        self.assertEqual(bar.fill(menu, three), (menu[:3], menu[3:]))
+        top, rest = bar.fill(menu, 100000)
+        self.assertEqual((top, rest), (menu[:-1], menu[-1:]))
+
+    def test_the_top_group_fills_the_frozen_rows_of_every_sheet(self) -> None:
+        menu = bar.sections(self.contract().read_text(encoding="utf-8"))
+        package = bar.Package(ROOT / bar.TEMPLATE)
+        for name, part in bar.sheets_of(package):
+            xml = package.text(part)
+            frozen = int(re.search(r'<pane [^>]*ySplit="(\d+)"', xml).group(1))  # type: ignore[union-attr]
+            room = bar.row_offset_points(xml, frozen) * 4 / 3
+            top, rest = bar.fill(menu, room)
+            self.assertLessEqual(bar.visible_height(top), room, name)
+            self.assertTrue(len(rest) == 1 or bar.visible_height(top + rest[:1]) > room, name)
+            rels = package.text(bar.rels_path(part))
+            rid = re.search(r'<drawing r:id="([^"]+)"/>', xml).group(1)  # type: ignore[union-attr]
+            drawing = package.text(posixpath.normpath(posixpath.join(
+                posixpath.dirname(part), bar.relationships(rels)[rid][1])))
+            anchor = next(m.group(0) for m in bar.ANCHOR.finditer(drawing) if 'name="%s"' % bar.GROUP_TOP in m.group(0))
+            titles = re.findall(r'name="Nav_Section_(\w+)"', anchor)
+            self.assertEqual(len(titles), len(top), name)
+            height = int(re.search(r'<xdr:ext cx="\d+" cy="(\d+)"/>', anchor).group(1))  # type: ignore[union-attr]
+            self.assertEqual(height, bar.block_height(top) * bar.PX, name)
+            self.assertLessEqual(height - bar.PAD_BOTTOM * bar.PX, room * bar.PX, name)
 
     def test_drawing_the_bar_raises_no_row(self) -> None:
         # Home fits in the frozen rows as they are: no row of any sheet changes height.

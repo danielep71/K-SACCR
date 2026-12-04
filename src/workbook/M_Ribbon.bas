@@ -694,11 +694,13 @@ Public Function RibbonSheet( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The CodeName of the sheet a Go to entry opens, as the navigation table
-'   of docs/workbook/RIBBON.md gives it; "" for any other control.
+'   of docs/workbook/RIBBON.md gives it; "" for any other control. The
+'   Dashboard button, the Open menu of Reconciliation and the COREP menu
+'   open the sheets of their Go to entries (#905).
 '   tools/test_ribbon_contract.py checks this map against the contract.
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-03
 '==============================================================================
 '
         Select Case ControlId
@@ -720,7 +722,7 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shImportNettingSets"
             Case "ksGoImportTrades"
                 RibbonSheet = "shImportTrades"
-            Case "ksGoDashboard"
+            Case "ksGoDashboard", "ksDashboard"
                 RibbonSheet = "shDashboard"
             Case "ksGoResults"
                 RibbonSheet = "shResults"
@@ -732,31 +734,31 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shTradeCalc"
             Case "ksGoChecks"
                 RibbonSheet = "shChecks"
-            Case "ksGoBankNettingSets"
+            Case "ksGoBankNettingSets", "ksReconBankNettingSets"
                 RibbonSheet = "shBankNettingSets"
-            Case "ksGoReconciliation"
+            Case "ksGoReconciliation", "ksReconReconciliation"
                 RibbonSheet = "shReconciliation"
-            Case "ksGoBankTrades"
+            Case "ksGoBankTrades", "ksReconBankTrades"
                 RibbonSheet = "shBankTrades"
-            Case "ksGoTradeReconciliation"
+            Case "ksGoTradeReconciliation", "ksReconTradeReconciliation"
                 RibbonSheet = "shTradeReconciliation"
-            Case "ksGoReconSummary"
+            Case "ksGoReconSummary", "ksReconReconSummary"
                 RibbonSheet = "shReconSummary"
-            Case "ksGoCorepExposuresAll"
+            Case "ksGoCorepExposuresAll", "ksCorepExposuresAll"
                 RibbonSheet = "shC3402aAll"
-            Case "ksGoCorepExposuresNoCCP"
+            Case "ksGoCorepExposuresNoCCP", "ksCorepExposuresNoCCP"
                 RibbonSheet = "shC3402aNoCCP"
-            Case "ksGoCorepMethodsAll"
+            Case "ksGoCorepMethodsAll", "ksCorepMethodsAll"
                 RibbonSheet = "shC3402bAll"
-            Case "ksGoCorepMethodsNoCCP"
+            Case "ksGoCorepMethodsNoCCP", "ksCorepMethodsNoCCP"
                 RibbonSheet = "shC3402bNoCCP"
-            Case "ksGoCorepRiskSACCR"
+            Case "ksGoCorepRiskSACCR", "ksCorepRiskSACCR"
                 RibbonSheet = "shC3403SACCR"
-            Case "ksGoCorepRiskSimplified"
+            Case "ksGoCorepRiskSimplified", "ksCorepRiskSimplified"
                 RibbonSheet = "shC3403Simple"
-            Case "ksGoCorepTopTwenty"
+            Case "ksGoCorepTopTwenty", "ksCorepTopTwenty"
                 RibbonSheet = "shC3406"
-            Case "ksGoCorepCCPs"
+            Case "ksGoCorepCCPs", "ksCorepCCPs"
                 RibbonSheet = "shC3410"
             Case "ksGoTestCatalogue"
                 RibbonSheet = "shTestCatalogue"

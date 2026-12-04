@@ -127,7 +127,7 @@ class CorepSheetTests(unittest.TestCase):
             xml = self.entries[self.parts[sheet]].decode("utf-8")
             with self.subTest(sheet=sheet):
                 self.assertIn(f'codeName="{code_name}"', xml)
-                self.assertIn('<tabColor rgb="FF2E75B6"/>', xml)
+                self.assertIn('<tabColor rgb="FF008080"/>', xml)  # #905: the COREP tab color
                 self.assertIn('<sheetProtection sheet="1"', xml)
 
     def test_the_codes_and_labels_of_the_layout(self) -> None:

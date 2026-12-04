@@ -183,7 +183,7 @@ Attribute VB_Name = "CORE_Config"
     'column A (#615), drawn into the template by tools/navigation_bar.py:
     'the block in the frozen rows and the block below them. The Ribbon's
     'Navigation bar toggle shows and hides them (#620).
-        Public Const NAV_GROUP_TOP   As String = "NavBarTop"    'Home and the inputs, in the frozen rows
+        Public Const NAV_GROUP_TOP   As String = "NavBarTop"    'Home, the inputs and what fits, frozen
         Public Const NAV_GROUP_REST  As String = "NavBar"       'Block below the frozen rows
     'The two triangles at the far left of B1 of every sheet that hide and
     'show the bar (#777), drawn with it: one is shown at a time, the one
@@ -191,6 +191,15 @@ Attribute VB_Name = "CORE_Config"
     'it is hidden.
         Public Const NAV_TOGGLE_HIDE As String = "NavBarHide"   'Pointing left
         Public Const NAV_TOGGLE_SHOW As String = "NavBarShow"   'Pointing right
+
+'------------------------------------------------------------------------------
+' INPUT ROWS
+'------------------------------------------------------------------------------
+    'The height of every data row of the input and bank sheets, in points,
+    'as the template saves it: Commit import and the Clear commands give it
+    'back to the rows they write or clear, so that no row keeps a height
+    'Excel gave it for a wrapped value (#905).
+        Public Const INPUT_ROW_HEIGHT As Double = 20.1          'Points
 
 '------------------------------------------------------------------------------
 ' REGIMES
