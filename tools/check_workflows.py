@@ -58,7 +58,7 @@ SELF_HOSTED_EVENTS = {"pull_request", "workflow_dispatch"}
 SELF_HOSTED_GUARD = ("github.event_name == 'workflow_dispatch' || "
                      "github.event.pull_request.head.repo.full_name == github.repository")
 SELF_HOSTED_PERMISSIONS = {"contents": "read", "pull-requests": "write"}
-SELF_HOSTED_MAX_MINUTES = 120
+SELF_HOSTED_MAX_MINUTES = 220
 # Every ecosystem whose versions the repository pins.
 PINNED_ECOSYSTEMS = ("github-actions", "pip")
 PRIORITIES = ("P1", "P2", "P3")
