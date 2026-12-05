@@ -409,8 +409,9 @@ Expected summary in Windows Excel 64-bit. The format and counts are those of
 the shared suite lifecycle (#536); the timings, which vary, are from the quick
 run of `feat/165-randomized-formula-tests` at 009a92d on 2026-11-19, and for
 `TEST_Dashboard` from the quick run of `feat/675-dashboard-writer` at c0d1b8f on
-2026-11-23, and for `TEST_Report` from the quick run of `feat/259-report-writer` at
-20ed2af on 2026-11-26:
+2026-11-23, for `TEST_Report` from the quick run of `feat/259-report-writer` at
+20ed2af on 2026-11-26, and for `TEST_Corep` from the quick run of
+`feat/666-corep-writer` at f686780 on 2026-12-05:
 
 ```text
 SACCR TEST SUMMARY 2026-11-19 09:36:50
@@ -426,7 +427,7 @@ SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Import           cases=40; checks=250; failures=0; restore=PASS  (37,2 s)
   PASS  TEST_FormulaRandom    cases=19; checks=47; failures=0; restore=PASS  (3,1 s)
   PASS  TEST_Dashboard        cases=6; checks=65; failures=0; restore=PASS  (6,5 s)
-  PASS  TEST_Corep            cases=6; checks=21; failures=0; restore=PASS  (0,0 s)
+  PASS  TEST_Corep            cases=6; checks=21; failures=0; restore=PASS  (6,1 s)
   PASS  TEST_Report           cases=5; checks=55; failures=0; restore=PASS  (19,8 s)
 RESULT=PASS; suites=14; passed=14; failed=0; seconds=126,6
 ```
