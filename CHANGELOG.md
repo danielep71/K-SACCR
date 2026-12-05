@@ -273,6 +273,23 @@ Use only the categories needed by a release.
   Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
   warning (#847).
 
+- **Investment-firm flag for the detailed C 34.06 sector** (#873). Counterparties gains the optional
+  column **Investment firm** (`G`, after Intragroup; Y, N or blank for not provided), and its CSV
+  file becomes version 2 with the field `investment_firm` after `intragroup`
+  (`K-SACCR_Counterparties_v2.csv`, CSV contract version 5); a version 1 file is still read, with
+  the flag blank. A run checks the flag as it checks Intragroup (`CP-INVESTMENT-FIRM`, ERROR for a
+  value other than Y, N or blank). For a counterparty whose netting sets give the sector OFC, C 34.06
+  column 0040 now reports `eba_qTE:qx2024` Investment firms with Y and `eba_qES:qx2009` Financial
+  corporations other than credit institutions and investment firms with N, instead of the aggregate
+  `eba_qSR:qx2042`; with a blank flag the sector stays empty and a WARNING `C34-INVESTMENT-FIRM` names
+  the counterparty, if it is in the top twenty. The other sectors are unchanged and no SA-CCR rule
+  reads the flag, so every EAD is unchanged. The columns from Internal EAD limit to Comment move one
+  to the right, and the status formulas watch `Counterparties!$C:$L`. The demonstration portfolio and
+  the example files give the flag to their OFC counterparties (the pseudo-real generator draws it
+  without the seed, so a seed still gives the same other files). `docs/corep/C34.md` records the
+  owner's decision of 2026-11-30 as decision 17. `TEST_Corep` has 7 cases and 23 checks,
+  `TEST_InputValidation` 217 and 400, `TEST_CsvReader` 162 and 446.
+
 - **COREP C 34 sheets filled by every run** (#666, third of three parts). After a run that
   completes, the 212 white cells of `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.03(0001)` and
   `C_34.06` hold the figures that `docs/corep/C34.md` defines, computed by the new module

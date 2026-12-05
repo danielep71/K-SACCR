@@ -107,7 +107,7 @@ Attribute VB_Name = "CORE_Engine"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '
 ' AUTHOR
 '   Daniele Penza
@@ -374,6 +374,7 @@ Attribute VB_Name = "CORE_Engine"
         Private mCpIndex      As Collection      'Position of each accepted counterparty ID, upper case (#903)
         Private mCpKeys()     As String          'Accepted counterparty IDs, upper case
         Private mCpCodes()    As Boolean         'The counterparty has an LEI or a national code
+        Private mCpFirm()     As String          'Investment firm: "Y", "N", or "" when blank or not a flag (#873)
         Private mCpCount      As Long            'Accepted counterparties
 
 '------------------------------------------------------------------------------
@@ -1091,6 +1092,7 @@ Private Sub ResetState()
         Set mCpIndex = New Collection
         ReDim mCpKeys(1 To 16)
         ReDim mCpCodes(1 To 16)
+        ReDim mCpFirm(1 To 16)
         ReDim mNS(1 To 16)
         ReDim mSF(1 To 32)
         ReDim mFXRate(1 To 32)
@@ -4696,8 +4698,8 @@ Private Sub CheckCounterparties()
 '   - Each row with data outside the comment column is checked with the
 '     rules of the CSV contract: an ID (required, at most 64 characters,
 '     no | or #, unique compared case-insensitively), a name (required),
-'     the report category, the intragroup flag, the internal EAD limit (a
-'     number, not negative), the LEI (form and ISO 7064 MOD 97-10 check
+'     the report category, the intragroup and investment-firm flags
+'     (#873), the internal EAD limit (a number, not negative), the LEI (form and ISO 7064 MOD 97-10 check
 '     digits) and the country (an assigned ISO code); an Excel error value
 '     in any of them is invalid, never blank; every finding is an ERROR
 '     line
@@ -4708,9 +4710,10 @@ Private Sub CheckCounterparties()
 '     linked and gives none
 '   - A counterparty of report category BANK without an LEI is a WARNING
 '     line, since COREP C 34.06 reports an institution by its LEI (#903)
-'   - Each accepted counterparty, and whether it has an LEI or a national
-'     code, is kept in mCpIndex, mCpKeys and mCpCodes for
-'     CheckCorepInputs
+'   - Each accepted counterparty, whether it has an LEI or a national
+'     code, and its investment-firm flag ("Y", "N", or "" when blank or
+'     not a flag) are kept in mCpIndex, mCpKeys, mCpCodes and mCpFirm
+'     for CheckCorepInputs
 '
 ' ERROR POLICY
 '   None of its own: a sheet or name that cannot be located has stopped
@@ -4728,7 +4731,7 @@ Private Sub CheckCounterparties()
 '   first (Codex on #855)
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4745,7 +4748,7 @@ Private Sub CheckCounterparties()
     Dim CptyId          As String        'Counterparty ID as entered
     Dim CptyKey         As String        'The same, upper case
     Dim NettingSetRef   As String        'Netting-set ID, upper case
-    Dim FlagValue       As Boolean       'Intragroup as read
+    Dim FlagValue       As Boolean       'Intragroup or investment firm as read
     Dim CodeText        As String        'A coded or checked field as text
     Dim CategoryInvalid As Boolean       'The report category is not a code or blank
 
@@ -4796,6 +4799,7 @@ Private Sub CheckCounterparties()
                 If mCpCount > UBound(mCpKeys) Then
                     ReDim Preserve mCpKeys(1 To 2 * UBound(mCpKeys))
                     ReDim Preserve mCpCodes(1 To 2 * UBound(mCpCodes))
+                    ReDim Preserve mCpFirm(1 To 2 * UBound(mCpFirm))
                 End If
                 mCpKeys(mCpCount) = CptyKey
                 mCpCodes(mCpCount) = Len(Trim$(SafeStr(Block(i, CP_LEI)))) > 0 Or _
@@ -4839,6 +4843,17 @@ Private Sub CheckCounterparties()
                     LogMsg DIAG_CP_INTRAGROUP, "Intragroup", SEV_ERROR, SH_CPTY, CptyKey, _
                            "Intragroup must be Y or N, or blank (found " & _
                            DescribeValue(Block(i, CP_INTRAGROUP)) & ").", RowNumber
+                End If
+
+    'The investment-firm flag, blank for not provided; kept for the
+    'detailed sector of COREP C 34.06 (#873)
+                mCpFirm(mCpCount) = vbNullString
+                If Not TryBool(Block(i, CP_INV_FIRM), False, FlagValue) Then
+                    LogMsg DIAG_CP_INV_FIRM, "Investment firm", SEV_ERROR, SH_CPTY, CptyKey, _
+                           "Investment firm must be Y or N, or blank (found " & _
+                           DescribeValue(Block(i, CP_INV_FIRM)) & ").", RowNumber
+                ElseIf Not IsBlankCell(Block(i, CP_INV_FIRM)) Then
+                    mCpFirm(mCpCount) = IIf(FlagValue, "Y", "N")
                 End If
 
     'The internal EAD limit: blank for no limit, 0 for a limit of zero
@@ -4943,25 +4958,28 @@ Private Sub CheckCorepInputs()
 '   - The counterparties are ranked by the sum of the EAD of their
 '     netting sets, largest first, ties by ID; of the first twenty, one
 '     without an LEI or a national code is a WARNING line
-'     (C34-CODE-MISSING), and one whose netting sets have no sector or
-'     disagree on it is a WARNING line (C34-SECTOR)
+'     (C34-CODE-MISSING), one whose netting sets have no sector or
+'     disagree on it is a WARNING line (C34-SECTOR), and one whose sector
+'     is OFC without an investment-firm flag of Y or N is a WARNING line
+'     (C34-INVESTMENT-FIRM, #873), since the detailed sector of column
+'     0040 cannot be chosen
 '
 ' ERROR POLICY
 '   None of its own: it reads the engine's state only
 '
 ' DEPENDENCIES
 '   mNS and mNSCount (LoadNettingSets, ComputeNettingSets); mCpIndex,
-'   mCpKeys, mCpCodes and mCpCount (CheckCounterparties); KeyIndex
+'   mCpKeys, mCpCodes, mCpFirm and mCpCount (CheckCounterparties); KeyIndex
 '   (CORE_Util); LogMsg
 '
 ' NOTES
 '   tools/corep.py (counterparty_rows, run_findings) is the reference of
-'   the ranking and of the three findings; docs/corep/C34.md describes
+'   the ranking and of the four findings; docs/corep/C34.md describes
 '   them. The twenty largest are chosen by a selection over the
 '   counterparties, twenty passes at most, so no sort is needed
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -5050,6 +5068,12 @@ Private Sub CheckCorepInputs()
                 LogMsg DIAG_C34_SECTOR, "Counterparty sector", SEV_WARN, SH_NS, mCpKeys(Best), _
                        "Counterparty ranked " & RankIndex & " in COREP C 34.06 has no single sector on its " & _
                        "netting sets. The EAD is unaffected."
+    'An OFC counterparty is reported as an investment firm or as another
+    'financial corporation, which needs its flag (#873)
+            ElseIf SectorOf(Best) = "OFC" And Len(mCpFirm(Best)) = 0 Then
+                LogMsg DIAG_C34_INV_FIRM, "Investment firm", SEV_WARN, SH_CPTY, mCpKeys(Best), _
+                       "Counterparty ranked " & RankIndex & " in COREP C 34.06 has the sector OFC but " & _
+                       "Investment firm is not Y or N, so its detailed sector is left empty. The EAD is unaffected."
             End If
         Next RankIndex
 

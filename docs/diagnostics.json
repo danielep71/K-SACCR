@@ -896,6 +896,11 @@
       "description": "WARNING: a counterparty among the twenty that COREP C 34.06 ranks by EAD has neither an LEI nor a national code, so its code (column 0020) would be empty; the EAD is unaffected (#903).",
       "status": "active"
     },
+    "C34-INVESTMENT-FIRM": {
+      "constant": "DIAG_C34_INV_FIRM",
+      "description": "WARNING: a counterparty among the twenty that COREP C 34.06 ranks has the sector OFC on its netting sets but Investment firm is not Y or N on Counterparties, so its detailed sector (column 0040) would be empty; the EAD is unaffected (#873).",
+      "status": "active"
+    },
     "C34-SECTOR": {
       "constant": "DIAG_C34_SECTOR",
       "description": "WARNING: a counterparty among the twenty that COREP C 34.06 ranks has netting sets without a sector or with different sectors, so its sector (column 0040) would be empty; the EAD is unaffected (#903).",
@@ -914,6 +919,11 @@
     "CP-INTRAGROUP": {
       "constant": "DIAG_CP_INTRAGROUP",
       "description": "Intragroup is not Y or N; blank means not provided (#831).",
+      "status": "active"
+    },
+    "CP-INVESTMENT-FIRM": {
+      "constant": "DIAG_CP_INV_FIRM",
+      "description": "Investment firm is not Y or N; blank means not provided (#873).",
       "status": "active"
     },
     "CP-LIMIT": {

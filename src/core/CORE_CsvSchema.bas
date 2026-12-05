@@ -36,7 +36,7 @@ Attribute VB_Name = "CORE_CsvSchema"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Public Const CSV_CONTRACT_VERSION As Long = 4    'Contract version
+        Public Const CSV_CONTRACT_VERSION As Long = 5    'Contract version
         Public Const CSV_DELIMITER        As String = ";"    'Field separator
         Public Const CSV_MAX_BYTES        As Long = 134217728    'Largest file, in bytes
         Public Const CSV_MAX_DIGITS       As Long = 15    'Significant digits of a number
@@ -75,8 +75,8 @@ Attribute VB_Name = "CORE_CsvSchema"
             "Underlying price (P)|Strike (K)|Lambda shift|Attachment (A)|Detachment (D)|" & _
             "Economic trade ID|MtM leg|Settlement type|Next reset date|"
         Public Const CP_HEADERS As String = _
-            "CounterpartyID|Counterparty name|Report category|Intragroup|Internal EAD limit|" & _
-            "LEI|National code|Country|"
+            "CounterpartyID|Counterparty name|Report category|Intragroup|Investment firm|" & _
+            "Internal EAD limit|LEI|National code|Country|"
         Public Const BN_HEADERS As String = _
             "NettingSetID|Regime (BCBS / CRR)|EAD|RC|PFE|AddOn aggregate|AddOn IR|AddOn FX|" & _
             "AddOn CR|AddOn EQ|AddOn CO|AddOn OT|Multiplier|"
@@ -230,19 +230,20 @@ Public Function CsvSpecOf( _
                 Spec.Key = "counterparty_id"
                 Spec.ReservedKeys = ""
                 Spec.MaxRecords = 10000
-                Spec.Version = 1
-                Spec.EarlierColumns = ""
-                Spec.ColumnCount = 9
-                ReDim Columns(1 To 9)
+                Spec.Version = 2
+                Spec.EarlierColumns = "counterparty_id|counterparty_name|report_category|intragroup|internal_ead_limit|lei|national_code|country|comment"
+                Spec.ColumnCount = 10
+                ReDim Columns(1 To 10)
                 SetColumn Columns(1), "counterparty_id", "id", True, "", False, 0, False, 0, False, 0
                 SetColumn Columns(2), "counterparty_name", "text", True, "", False, 0, False, 0, False, 0
                 SetColumn Columns(3), "report_category", "code", False, "BANK|NBFI|CORPORATE|CCP|CLEARING_BROKER", False, 0, False, 0, False, 0
                 SetColumn Columns(4), "intragroup", "flag", False, "Y|N", False, 0, False, 0, False, 0
-                SetColumn Columns(5), "internal_ead_limit", "number", False, "", True, 0, False, 0, False, 0
-                SetColumn Columns(6), "lei", "lei", False, "", False, 0, False, 0, False, 0
-                SetColumn Columns(7), "national_code", "text", False, "", False, 0, False, 0, False, 0
-                SetColumn Columns(8), "country", "country", False, "", False, 0, False, 0, False, 0
-                SetColumn Columns(9), "comment", "text", False, "", False, 0, False, 0, False, 0
+                SetColumn Columns(5), "investment_firm", "flag", False, "Y|N", False, 0, False, 0, False, 0
+                SetColumn Columns(6), "internal_ead_limit", "number", False, "", True, 0, False, 0, False, 0
+                SetColumn Columns(7), "lei", "lei", False, "", False, 0, False, 0, False, 0
+                SetColumn Columns(8), "national_code", "text", False, "", False, 0, False, 0, False, 0
+                SetColumn Columns(9), "country", "country", False, "", False, 0, False, 0, False, 0
+                SetColumn Columns(10), "comment", "text", False, "", False, 0, False, 0, False, 0
                 Spec.RuleCount = 0
                 Erase Rules
                 CsvSpecOf = True
