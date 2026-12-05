@@ -134,6 +134,16 @@ session only (the Trust Center is not changed), compiles it, runs
 checks with `Check-SACCR-Protection.ps1 -Unattended`. Its
 `verify-summary.txt` says so in its first line.
 
+A run on a desktop in use is not reliable, and the
+[runner](#automatic-quick-check) is the reference (#869). The sheet review's
+pictures copy what the screen shows, so a window in front of Excel or a locked
+screen can leave one empty; its line in `sheet-review.txt` then says so. Office
+add-ins and dialogs of an interactive session can keep an Excel from exiting:
+the scripts wait for each Excel they close to exit, end it after 30 seconds,
+refuse a workbook that opens read-only, check that every save reached the file,
+and leave no Excel they started behind. A failure on a desktop that passes on
+the runner is a reason to run the check there, not to accept it.
+
 The sheet review (#706), `tools/Review-SACCR-Sheets.ps1`, runs in the same
 Excel session after `Test_RunAll`:
 

@@ -426,6 +426,16 @@ Use only the categories needed by a release.
 
 - Set `release/1.3.5` as the active development branch and the target for
   Dependabot, after release 1.3.0; `release/1.3.0` is retained and takes no new work.
+- **The protection checks on a desktop in use** (#869). On the owner's desktop check 13 failed three
+  times, passing on the runner for the same commits: the edit saved before the last reopen was not in
+  the reopened workbook, and Excel windows stayed open afterwards. `Check-SACCR-Protection.ps1` now
+  waits for each Excel it closes to exit, and ends it after 30 seconds; refuses a workbook that opens
+  read-only; checks that every save reached the file (Excel reports it saved and the file's time
+  stamp moved), stopping with a message that names the problem; and ends every Excel it started when
+  it finishes, on success and on failure. `Verify-SACCR-Branch.ps1` waits the same way for its own
+  Excel before the protection checks start. A sheet-review picture that stays empty says whether a
+  window of another program was in front of Excel or none was, and `EXCEL_EVIDENCE.md` says that a
+  run on a desktop in use is not reliable and the runner is the reference.
 - **A gate for the template's XML attribute types and its macro names** (#856). On #855 a template
   edit wrote a row height, 76.5, into `customHeight`, a boolean, and a private test helper took the
   name of a button's macro. Excel opened the file, then failed with error 1004 "Cannot run Visual

@@ -28,6 +28,10 @@ be run on its own. It:
    check says so;
 4. writes one line per check to OutputDir\protection-checks.txt and returns 0
    only when all 14 pass.
+Between two sessions it waits until the Excel it closed has exited, and ends
+it if it has not; a workbook that opens read-only, or a save that does not
+reach the file, stops the checks with a message naming it; and every Excel
+it started is ended when it finishes, on success and on failure (#869).
 It never changes the macro setting or VBA-project access. Two steps of the
 manual checks stay with a person if one wants them: the confirmation dialog of
 Commit import, which the silent entry point does not show, and the sheet-tab
@@ -77,6 +81,10 @@ $script:stops = New-Object System.Collections.Generic.List[string]
 $script:lastWriteError = ""
 $script:excel = $null
 $script:workbook = $null
+# The Excel processes this script started, ended at the end if still running
+# (#869), and the seconds an Excel is given to exit after Quit.
+$script:excelProcesses = New-Object System.Collections.Generic.List[uint32]
+$ExcelExitSeconds = 30
 
 function Add-Result {
     param([int]$Number, [bool]$Passed, [string]$Detail)
@@ -194,10 +202,49 @@ function Invoke-Macro {
     }
 }
 
+function Register-ExcelProcess {
+    # Remember the process of an Excel this script started (#869).
+    param($Excel)
+    $processId = Get-ExcelProcessId $Excel
+    if ($processId -ne 0 -and -not $script:excelProcesses.Contains($processId)) {
+        $script:excelProcesses.Add($processId)
+    }
+}
+
+function Assert-NotReadOnly {
+    # A workbook opened read-only is still open in an Excel that has not
+    # exited: its saves would not reach the file (#869).
+    param($Workbook)
+    if ([bool]$Workbook.ReadOnly) {
+        throw ("The production workbook opened read-only: another Excel still holds " + $script:workbookPath +
+               ". Close every Excel window and run the checks again.")
+    }
+}
+
+function Save-ProductionWorkbook {
+    # Save the workbook and confirm the save reached the file: Excel reports
+    # it saved and the file's time stamp moved (#869).
+    param($Workbook)
+    Assert-NotReadOnly $Workbook
+    $before = [System.IO.File]::GetLastWriteTimeUtc($script:workbookPath)
+    [void]$Workbook.Save()
+    $after = [System.IO.File]::GetLastWriteTimeUtc($script:workbookPath)
+    if (-not [bool]$Workbook.Saved -or $after -le $before) {
+        throw ("The save did not reach the file " + $script:workbookPath + " (saved: " + [bool]$Workbook.Saved +
+               "; time stamp " + $before.ToString("o") + " before, " + $after.ToString("o") + " after).")
+    }
+}
+
 function Close-Excel {
-    # Close the workbook without saving, quit Excel and release both; a
-    # failure here never hides the outcome of a check.
+    # Close the workbook without saving, quit Excel and release both, then
+    # wait until that Excel has exited, ending it if it has not, so that the
+    # next session finds the file free (#869); a failure here never hides the
+    # outcome of a check.
     param($Excel, $Workbook)
+    $processId = [uint32]0
+    if ($null -ne $Excel) {
+        $processId = Get-ExcelProcessId $Excel
+    }
     foreach ($item in @($Workbook, $Excel)) {
         if ($null -eq $item) {
             continue
@@ -213,13 +260,29 @@ function Close-Excel {
         catch {
         }
         try {
-            [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($item)
+            [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($item)
         }
         catch {
         }
     }
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
+    [GC]::Collect()
+    [GC]::WaitForPendingFinalizers()
+    if (-not (Wait-ExcelExit $processId $ExcelExitSeconds)) {
+        $ended = Stop-ExcelProcess $processId
+        Write-Host ("Excel (process " + $processId + ") had not exited " + $ExcelExitSeconds +
+                    " s after Quit; ended: " + $ended)
+    }
+}
+
+function Stop-StartedExcel {
+    # End every Excel this script started that is still running (#869).
+    foreach ($processId in $script:excelProcesses) {
+        if (Stop-ExcelProcess $processId) {
+            Write-Host ("Excel (process " + $processId + ") was still running at the end; ended")
+        }
+    }
 }
 
 function Open-WithMacros {
@@ -229,6 +292,7 @@ function Open-WithMacros {
     # enabled for this Excel session only, and a workbook whose macros still
     # do not run stops the checks instead of asking.
     $script:excel = New-Object -ComObject Excel.Application
+    Register-ExcelProcess $script:excel
     $script:excel.Visible = $true
     $script:excel.DisplayAlerts = $false
     if ($Unattended) {
@@ -238,6 +302,7 @@ function Open-WithMacros {
         $script:excel.AutomationSecurity = $msoAutomationSecurityByUI
     }
     $script:workbook = $script:excel.Workbooks.Open($script:workbookPath)
+    Assert-NotReadOnly $script:workbook
     $ready = $false
     while (-not $ready) {
         try {
@@ -334,6 +399,7 @@ $excel = $null
 $workbook = $null
 try {
     $excel = New-Object -ComObject Excel.Application
+    Register-ExcelProcess $excel
     $excel.DisplayAlerts = $false
     $excel.AutomationSecurity = $msoAutomationSecurityForceDisable
     $workbook = $excel.Workbooks.Open($script:workbookPath)
@@ -639,7 +705,7 @@ try {
          "unprotected [" + ($open -join ", ") + "]. The commit's confirmation dialog is not shown by the silent entry point")
 
     # 12: save, close and reopen, then Run SA-CCR.
-    [void]$workbook.Save()
+    Save-ProductionWorkbook $workbook
     Close-Workbook
     Open-WithMacros
     $excel = $script:excel
@@ -654,7 +720,7 @@ try {
     $loadedNs = Invoke-Macro $excel $workbook "M_Main.ImportCsv_Silent" @("NettingSets", $nettingSetsCsv, $true)
     $loadedTr = Invoke-Macro $excel $workbook "M_Main.ImportCsv_Silent" @("Trades", $tradesCsv, $true)
     $validated = Invoke-Macro $excel $workbook "M_Main.ValidateStaging_Silent"
-    [void]$workbook.Save()
+    Save-ProductionWorkbook $workbook
     Close-Workbook
     Open-WithMacros
     $excel = $script:excel
@@ -664,7 +730,7 @@ try {
     $current = [bool]$excel.Run("'" + $workbook.Name + "'!M_Main.StagingValidationCurrent")
     $staged = $workbook.Worksheets.Item("Import_Trades")
     $staged.Cells.Item($stagedRow, $commentColumn).Value2 = "Changed before saving"
-    [void]$workbook.Save()
+    Save-ProductionWorkbook $workbook
     Close-Workbook
     Open-WithMacros
     $excel = $script:excel
@@ -682,6 +748,7 @@ catch {
 }
 finally {
     Close-Workbook
+    Stop-StartedExcel
     Unregister-ExcelBusyRetry
 }
 

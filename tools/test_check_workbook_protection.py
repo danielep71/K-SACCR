@@ -158,6 +158,45 @@ class ProtectionGateTests(unittest.TestCase):
         self.assertIn('$alpha = Get-NamedCell $workbook "Alpha"', script)
         self.assertIn("$Book.Names.Item($Name).RefersToRange", script)
 
+    def test_the_excel_script_leaves_no_excel_and_no_stale_file(self) -> None:
+        # #869: on a desktop in use an Excel closed by the script had not exited when the next one
+        # opened the workbook, so it opened read-only, the save before the last reopen did not reach
+        # the file and check 13 failed; four Excel windows stayed open afterwards.
+        script = (ROOT / "tools" / "Check-SACCR-Protection.ps1").read_text(encoding="utf-8")
+        # Every save goes through the checked save, which refuses a read-only workbook and a file
+        # whose time stamp did not move.
+        self.assertNotIn("$workbook.Save()", script.replace("[void]$Workbook.Save()", ""))
+        self.assertEqual(script.count("Save-ProductionWorkbook $workbook"), 3)
+        self.assertIn("if ([bool]$Workbook.ReadOnly) {", script)
+        self.assertIn("if (-not [bool]$Workbook.Saved -or $after -le $before) {", script)
+        # Every workbook opened with the macros is checked for read-only.
+        self.assertIn("$script:workbook = $script:excel.Workbooks.Open($script:workbookPath)\n"
+                      "    Assert-NotReadOnly $script:workbook", script)
+        # Every Excel the script starts is registered, waited for after Quit and ended at the end.
+        self.assertEqual(script.count("New-Object -ComObject Excel.Application"),
+                         len(re.findall(r"New-Object -ComObject Excel\.Application\n\s+Register-ExcelProcess ", script)))
+        self.assertIn("if (-not (Wait-ExcelExit $processId $ExcelExitSeconds)) {", script)
+        self.assertLess(script.rindex("    Close-Workbook\n"), script.index("    Stop-StartedExcel\n"))
+        self.assertLess(script.index("    Stop-StartedExcel\n"), script.index("    Unregister-ExcelBusyRetry"))
+
+    def test_the_branch_check_waits_for_its_excel_before_the_protection_checks(self) -> None:
+        # #869: the development workbook's Excel exits, or is ended, before the protection checks start.
+        script = (ROOT / "tools" / "Verify-SACCR-Branch.ps1").read_text(encoding="utf-8-sig")
+        wait = script.index("if (-not (Wait-ExcelExit $script:excelProcess 30)) {")
+        self.assertLess(script.index("[void]$excel.Quit()"), wait)
+        self.assertLess(wait, script.index("tools\\Check-SACCR-Protection.ps1\") -OutputDir"))
+
+    def test_a_failed_picture_names_a_screen_in_use(self) -> None:
+        # #869: CopyPicture copies the screen, so a failed picture says whether the screen was in use.
+        review = (ROOT / "tools" / "Review-SACCR-Sheets.ps1").read_text(encoding="utf-8-sig")
+        self.assertIn('" stayed empty after every attempt" + (Get-PictureFailureNote $Excel)', review)
+        helper = (ROOT / "tools" / "Excel-BusyRetry.ps1").read_text(encoding="utf-8-sig")
+        for name in ("function Wait-ExcelExit", "function Stop-ExcelProcess", "function Get-ScreenInUseNote",
+                     "public static uint Foreground()"):
+            self.assertIn(name, helper)
+        # Only an EXCEL process is ever ended, never another program that reused its ID.
+        self.assertIn('if ($process.ProcessName -ne "EXCEL") {', helper)
+
     def test_sheet_protection_password(self) -> None:
         protection = PROTECTED.replace("/>", ' algorithmName="SHA-512" hashValue="x" saltValue="y" spinCount="1"/>')
         findings = run(OPEN_COLUMNS + f"<sheetData>{GOOD_ROWS}</sheetData>", protection=protection)
