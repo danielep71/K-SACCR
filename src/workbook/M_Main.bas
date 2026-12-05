@@ -1847,8 +1847,7 @@ Private Sub ClearCorep()
 '   that no COREP figure outlives the results it came from.
 '
 ' ERROR POLICY
-'   Best effort, and never raises: a workbook without the sheets, or whose
-'   names or codes do not locate the cells, is left as it is.
+'   Best effort: clear each available status and each locatable value.
 '
 ' UPDATED
 '   2026-12-04
@@ -1858,15 +1857,14 @@ Private Sub ClearCorep()
     Dim Targets     As Variant    'The cells a run fills
     Dim Index       As Long       'Sheet or cell
         On Error Resume Next
-        If Not CorepSheetsPresent() Then Exit Sub
         SheetPairs = CORE_Engine.CorepSheetNames()
         For Index = 1 To UBound(SheetPairs, 1)
             GetSheet(CStr(SheetPairs(Index, 1))).Range(COREP_STATUS_CELL).ClearContents
         Next Index
-        Targets = CorepCells(CORE_Engine.CorepTargets())
+        Targets = CorepCells(CORE_Engine.CorepTargets(), True)
         If IsArray(Targets) Then
             For Index = LBound(Targets) To UBound(Targets)
-                Targets(Index).ClearContents
+                If Not Targets(Index) Is Nothing Then Targets(Index).ClearContents
             Next Index
         End If
         Err.Clear
@@ -1899,7 +1897,8 @@ End Function
 
 
 Private Function CorepCells( _
-    ByVal Values As Variant) _
+    ByVal Values As Variant, _
+    Optional ByVal SkipMissing As Boolean = False) _
     As Variant
 '
 '==============================================================================
@@ -1919,7 +1918,8 @@ Private Function CorepCells( _
 '
 ' ERROR POLICY
 '   ERR_OUTPUT_LAYOUT when a name is missing or on another sheet, or a
-'   code is not found inside it.
+'   code is not found inside it. During cleanup SkipMissing leaves such
+'   targets unset so that the caller can still clear the other cells.
 '
 ' UPDATED
 '   2026-12-04
@@ -1949,10 +1949,12 @@ Private Function CorepCells( _
             Set Target = ThisWorkbook.Names(CStr(SheetPairs(Index, 2))).RefersToRange
             On Error GoTo 0
             If Target Is Nothing Then
+                If SkipMissing Then GoTo NextSheet
                 Err.Raise ERR_OUTPUT_LAYOUT, PROC_NAME, _
                           "Workbook name '" & SheetPairs(Index, 2) & "' is missing - rebuild the workbook from the template."
             End If
             If Target.Worksheet.Name <> SheetName Or Target.Row < 2 Or Target.Column < 4 Then
+                If SkipMissing Then GoTo NextSheet
                 Err.Raise ERR_OUTPUT_LAYOUT, PROC_NAME, _
                           "Workbook name '" & SheetPairs(Index, 2) & "' is not over the value cells of the " & _
                           SheetName & " sheet - rebuild the workbook from the template."
@@ -1967,6 +1969,7 @@ Private Function CorepCells( _
             For Position = 1 To Target.Columns.Count
                 AddCode ColumnCodes, SheetName, Codes, Position, IIf(Target.Columns.Count = 1, 0, 2)
             Next Position
+NextSheet:
         Next Index
         ReDim Located(1 To UBound(Values, 1))
         For Index = 1 To UBound(Values, 1)
@@ -1974,11 +1977,13 @@ Private Function CorepCells( _
             RowAt = CodePosition(RowCodes, SheetName, CStr(Values(Index, 2)))
             ColumnAt = CodePosition(ColumnCodes, SheetName, CStr(Values(Index, 3)))
             If RowAt = 0 Or ColumnAt = 0 Then
+                If SkipMissing Then GoTo NextValue
                 Err.Raise ERR_OUTPUT_LAYOUT, PROC_NAME, _
                           "Row " & Values(Index, 2) & ", column " & Values(Index, 3) & " of the " & SheetName & _
                           " sheet is not in its workbook name - rebuild the workbook from the template."
             End If
             Set Located(Index) = NameRanges(SheetName).Cells(RowAt, ColumnAt)
+NextValue:
         Next Index
         CorepCells = Located
 
