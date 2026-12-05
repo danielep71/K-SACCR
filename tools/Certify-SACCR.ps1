@@ -232,7 +232,11 @@ if ($env:GITHUB_ACTIONS -ne "true") {
     # they name the certification, for whoever reads the lock meanwhile.
     $env:GITHUB_REPOSITORY = "K-SACCR certification (Certify-SACCR.ps1)"
     $env:GITHUB_RUN_ID = "local " + $sha.Substring(0, 7)
-    & $lockScript -Acquire -OwnerProcessId $PID | ForEach-Object { Write-Session ("  lock: " + $_) }
+    # Strict mode is off in the lock's own scope: the shared script is written
+    # for a job, where nothing turns it on, and reads properties that a lock
+    # file may not have.
+    & { Set-StrictMode -Off; & $lockScript -Acquire -OwnerProcessId $PID } |
+        ForEach-Object { Write-Session ("  lock: " + $_) }
     $lockCode = $LASTEXITCODE
     Remove-Item Env:GITHUB_REPOSITORY, Env:GITHUB_RUN_ID -ErrorAction SilentlyContinue
     if ($lockCode -ne 0) {
@@ -461,7 +465,7 @@ try {
 }
 finally {
     if ($lockTaken) {
-        foreach ($line in @(& $lockScript -Release -OwnerProcessId $PID)) {
+        foreach ($line in @(& { Set-StrictMode -Off; & $lockScript -Release -OwnerProcessId $PID })) {
             Write-Session ("  lock: " + $line)
         }
     }
