@@ -407,9 +407,11 @@ Use only the categories needed by a release.
 
 ### Documentation
 
-- The README roadmap follows the plan of 2026-11-28: v1.3.0 was released three months early, so v1.3.5,
-  v1.3.6 and v1.4.0 are each released by 31 December 2026 and v1.5.0, v1.6.0 and v2.0.0 by 31 March
-  2027. The rows name what was added: the COREP C 34 sheets and the counterparty input in v1.3.5
+- The README roadmap follows the plan of 2026-12-05: the planned versions run one after another,
+  v1.3.5 by 13 December 2026, v1.3.6 by 23 December, v1.4.0 by 31 January 2027, v1.5.0 by 28
+  February, v1.6.0 by 31 March and v2.0.0 by 30 June 2027. It replaces the plan of 2026-11-28, made
+  when v1.3.0 was released three months early, in which v1.4.0 ran beside v1.3.5 and v1.3.6 and
+  v2.0.0 beside v1.5.0 and v1.6.0. The rows name what was added: the COREP C 34 sheets and the counterparty input in v1.3.5
   (#666, #831), example portfolios from sanitized real data (#847), a single-trade calculator (#848,
   #849) and the COREP cells of the simplified SA-CCR and of the original exposure method (#850, #851).
   The audit report of v1.3.0 records that the owner handled the notifications and renamed the
