@@ -469,7 +469,10 @@ Use only the categories needed by a release.
   opens the development workbook with its macros enabled for its own Excel session only (the Trust
   Center is not changed) and runs the protection checks with `-Unattended`, so that the production
   workbook no longer asks to enable content; a compile command that does not turn grey fails the run
-  instead of asking. `-Attended` keeps the earlier behaviour.
+  instead of asking. `-Attended` keeps the earlier behaviour. It also takes the machine's Excel runner
+  lock (`tools/ExcelRunnerLock.ps1`, tied to its own PowerShell process) before it uses Excel and
+  releases it after the protection checks, so a certification and a runner job never drive Excel at
+  the same time; inside a workflow job, which holds the lock already, it does not take it again.
 - **A gate for the template's XML attribute types and its macro names** (#856). On #855 a template
   edit wrote a row height, 76.5, into `customHeight`, a boolean, and a private test helper took the
   name of a button's macro. Excel opened the file, then failed with error 1004 "Cannot run Visual
