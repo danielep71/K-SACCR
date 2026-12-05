@@ -464,7 +464,11 @@ Use only the categories needed by a release.
   runner. `Verify-SACCR-Branch.ps1` waits up to 30 seconds for its own Excel to exit before the
   protection checks start. A sheet-review picture that stays empty says whether a window of another
   program was in front of Excel or none was, and `EXCEL_EVIDENCE.md` says that a run on a desktop in
-  use is not reliable and the runner is the reference.
+  use is not reliable and the runner is the reference. `Certify-SACCR.ps1` now runs unattended: it
+  opens the development workbook with its macros enabled for its own Excel session only (the Trust
+  Center is not changed) and runs the protection checks with `-Unattended`, so that the production
+  workbook no longer asks to enable content; a compile command that does not turn grey fails the run
+  instead of asking. `-Attended` keeps the earlier behaviour.
 - **A gate for the template's XML attribute types and its macro names** (#856). On #855 a template
   edit wrote a row height, 76.5, into `customHeight`, a boolean, and a private test helper took the
   name of a button's macro. Excel opened the file, then failed with error 1004 "Cannot run Visual

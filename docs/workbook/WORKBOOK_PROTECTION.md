@@ -147,7 +147,7 @@ The Excel suites run every operation with the protection active, and
 `TEST_MainState` checks the protection itself, but they act through the
 macros, which protection does not restrict. These checks act as a user does.
 For release evidence (#212), `tools/Certify-SACCR.ps1` runs them through
-`tools/Check-SACCR-Protection.ps1` on a production workbook built from the
+`tools/Check-SACCR-Protection.ps1 -Unattended` on a production workbook built from the
 candidate, and writes each outcome to `protection-checks.txt` in the bundle
 ([one-command certification](../EXCEL_EVIDENCE.md#one-command-certification)).
 The script can also be run on its own, or unattended with `-Unattended`,

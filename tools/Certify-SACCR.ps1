@@ -12,9 +12,12 @@ For the commit checked out in this repository, with a clean working tree:
 3. builds a development workbook in the bundle from the template and the
    source of the checkout (tools\Sync-SACCR-VBA.ps1 -Mode Development
    -FromTemplate);
-4. opens it in a visible Excel that follows the Trust Center macro setting
-   (AutomationSecurity "by UI"). When the macros are disabled, it asks the
-   operator to click Enable Content and waits;
+4. opens it in a visible Excel with its macros enabled for that Excel
+   session only (AutomationSecurity Low; the Trust Center is not changed),
+   so that no one has to click Enable Content (#869). With -Attended it
+   follows the Trust Center macro setting instead (AutomationSecurity
+   "by UI") and, when the macros are disabled, asks the operator to click
+   Enable Content and waits;
 5. compiles the project (Debug > Compile VBAProject) and runs
    TEST_Suite.Certify, which runs the harness and every suite once each, on
    its own, writing each report to its own log with the commit's SHA as its
@@ -22,14 +25,17 @@ For the commit checked out in this repository, with a clean working tree:
    designed (harness-injected.log and harness-skipped.log), and then
    Test_RunAll into summary.log;
 6. closes the workbook without saving and runs
-   tools\Check-SACCR-Protection.ps1: the 14 manual protection checks on a
-   production workbook built from the same checkout, written to
-   protection-checks.txt in the bundle;
+   tools\Check-SACCR-Protection.ps1 (-Unattended, unless -Attended): the 14
+   manual protection checks on a production workbook built from the same
+   checkout, written to protection-checks.txt in the bundle;
 7. writes session.json and runs tools\write_excel_evidence.py, which writes
    host.json from the logs and validates the bundle with
    tools\check_excel_evidence.py.
 The exit code is 0 only when the bundle validates as PASS and the 14
-protection checks pass. The manual procedure of
+protection checks pass. Without -Attended the run asks nothing: a workbook
+whose macros do not run, or a compile command that does not turn grey,
+stops it with a FAIL and the reason, and -Attended asks the operator
+instead. The manual procedure of
 docs\EXCEL_EVIDENCE.md stays available as a fallback.
 .REQUIREMENTS
 - Windows desktop Excel, and Python 3.10 or later on the PATH (or -Python).
@@ -50,7 +56,9 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$Python = "python",
     [Parameter(Mandatory = $false)]
-    [string]$RepoRoot
+    [string]$RepoRoot,
+    [Parameter(Mandatory = $false)]
+    [switch]$Attended
 )
 
 Set-StrictMode -Version Latest
@@ -70,6 +78,7 @@ if ([string]::IsNullOrWhiteSpace($RepoRoot)) {
 }
 $RepoRoot = (Resolve-Path -LiteralPath $RepoRoot).Path
 
+$msoAutomationSecurityLow = 1
 $msoAutomationSecurityByUI = 2
 $compileControlId = 578
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -253,11 +262,18 @@ try {
     }
 
     # ------------------------------------------------------------------------
-    # Open with the Trust Center macro setting and wait for enabled content
+    # Open with the macros enabled for this Excel session (or, with
+    # -Attended, with the Trust Center setting) and wait for enabled content
     # ------------------------------------------------------------------------
     $excel = New-Object -ComObject Excel.Application
     $excel.Visible = $true
-    $excel.AutomationSecurity = $msoAutomationSecurityByUI
+    if ($Attended) {
+        $excel.AutomationSecurity = $msoAutomationSecurityByUI
+    }
+    else {
+        # This Excel session only; the Trust Center setting is not changed.
+        $excel.AutomationSecurity = $msoAutomationSecurityLow
+    }
     $workbook = $excel.Workbooks.Open($workbookPath)
     $qualified = "'" + $workbook.Name + "'!"
     $ready = $false
@@ -267,6 +283,10 @@ try {
         }
         catch {
             $ready = $false
+        }
+        if (-not $ready -and -not $Attended) {
+            throw ("The workbook's macros did not run although they were enabled for this Excel " +
+                   "session; run with -Attended to enable them by hand.")
         }
         if (-not $ready) {
             Write-Host ""
@@ -278,7 +298,8 @@ try {
             }
         }
     }
-    Write-Session "Macros enabled; the workbook answered READY"
+    Write-Session ("Macros enabled" + $(if ($Attended) { " by the operator" } else { " for this Excel session only" }) +
+                   "; the workbook answered READY")
     # Read by the project itself: before the macros run, the VBProject of a
     # workbook opened "by UI" may not be readable from PowerShell.
     $referenceText = [string]$excel.Run($qualified + "TEST_Suite.CertificationReferences")
@@ -313,6 +334,13 @@ try {
         $compiled = -not $vbe.CommandBars.FindControl(1, $compileControlId).Enabled
     }
     $compileDetail = "Debug > Compile VBAProject completed with no error"
+    if (-not $compiled -and -not $Attended) {
+        $session.compile = [ordered]@{
+            status = "FAIL"
+            detail = "Debug > Compile VBAProject still looked enabled; run with -Attended to check it in the VBE"
+        }
+        throw "Debug > Compile VBAProject did not turn grey; see the VBE, or run with -Attended."
+    }
     if (-not $compiled) {
         # The command can stay enabled without a compile error, so the
         # operator looks at the VBE instead of the run stopping on a guess.
@@ -376,7 +404,13 @@ $protectionCode = 1
 if ($session.compile.status -eq "PASS") {
     Write-Session "Running the protection checks on a production workbook: tools\Check-SACCR-Protection.ps1"
     try {
-        & (Join-Path $RepoRoot "tools\Check-SACCR-Protection.ps1") -OutputDir $BundleDir -Python $Python -RepoRoot $RepoRoot
+        $protectionScript = Join-Path $RepoRoot "tools\Check-SACCR-Protection.ps1"
+        if ($Attended) {
+            & $protectionScript -OutputDir $BundleDir -Python $Python -RepoRoot $RepoRoot
+        }
+        else {
+            & $protectionScript -OutputDir $BundleDir -Python $Python -RepoRoot $RepoRoot -Unattended
+        }
         $protectionCode = $LASTEXITCODE
     }
     catch {
