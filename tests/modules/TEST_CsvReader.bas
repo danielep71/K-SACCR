@@ -43,8 +43,8 @@ Attribute VB_Name = "TEST_CsvReader"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES    As Long = 159    'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 435    'Checks in a complete run
+        Private Const EXPECTED_CASES    As Long = 162    'Cases in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 446    'Checks in a complete run
         Private Const ROUND_TRIP_LAST_LINE As Long = 11    'Line of the last record of valid/trades.csv
         Private Const ROUND_TRIP_RESULT As String = "RESULT=ACCEPTED; records=9"    'ReadCsv_Silent on it
         Private Const REJECTED_RESULT   As String = "RESULT=REJECTED; findings=16; first=CSV-RANGE|2|1|attachment_rate"    'ReadCsv_Silent on invalid/trades-fields-and-rules.csv
@@ -79,6 +79,7 @@ Public Sub RunCsvReaderTests()
         Fixture17
         Fixture18
         Fixture19
+        Fixture20
         Case01
         Case02
         Case03
@@ -800,14 +801,16 @@ Private Sub Fixture03()
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings
     Dim Values      As String    'Its values
-        HexText = "636F756E74657270617274795F69643B636F756E74657270617274795F6E616D653B7265706F72745F63617465676F72793B696E74726167726F75703B696E7465726E616C5F6561645F6C696D69743B"
-        HexText = HexText & "6C65693B6E6174696F6E616C5F636F64653B636F756E7472793B636F6D6D656E740A43502D3030313B42616E6B20413B42414E4B533B793B2D313B353439333030314B4A54494947433859315231333B"
-        HexText = HexText & "3B67623B0A43502D3030323B3B4343503B4E3B313030303B353439333030316B6A74696967633879317231323B3D48595045524C494E4B2831293B4954413B0A63702D3030313B4475706C6963617465"
-        HexText = HexText & "3B434C454152494E475F42524F4B45523B4E3B303B353439333030314B4A544949474338593152313B3B49543B3D53554D2831290A3B4E6F2049443B4E4246493B3B3B3B3B3B0A"
+        HexText = "636F756E74657270617274795F69643B636F756E74657270617274795F6E616D653B7265706F72745F63617465676F72793B696E74726167726F75703B696E766573746D656E745F6669726D3B696E74"
+        HexText = HexText & "65726E616C5F6561645F6C696D69743B6C65693B6E6174696F6E616C5F636F64653B636F756E7472793B636F6D6D656E740A43502D3030313B42616E6B20413B42414E4B533B793B583B2D313B353439"
+        HexText = HexText & "333030314B4A54494947433859315231333B3B67623B0A43502D3030323B3B4343503B4E3B4E3B313030303B353439333030316B6A74696967633879317231323B3D48595045524C494E4B2831293B49"
+        HexText = HexText & "54413B0A63702D3030313B4475706C69636174653B434C454152494E475F42524F4B45523B4E3B3B303B353439333030314B4A544949474338593152313B3B49543B3D53554D2831290A3B4E6F204944"
+        HexText = HexText & "3B4E4246493B3B3B3B3B3B3B0A"
         Expected = ""
         Expected = "CSV-TYPE|2|1|country"
         Expected = Expected & vbLf & "CSV-RANGE|2|1|internal_ead_limit"
         Expected = Expected & vbLf & "CSV-ALLOWED|2|1|intragroup"
+        Expected = Expected & vbLf & "CSV-ALLOWED|2|1|investment_firm"
         Expected = Expected & vbLf & "CSV-TYPE|2|1|lei"
         Expected = Expected & vbLf & "CSV-ALLOWED|2|1|report_category"
         Expected = Expected & vbLf & "CSV-REQUIRED|3|2|counterparty_name"
@@ -1149,7 +1152,7 @@ End Sub
 
 
 Private Sub Fixture13()
-    'Fixture valid/counterparties.csv.
+    'Fixture valid/counterparties-v1.csv.
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings
     Dim Values      As String    'Its values
@@ -1169,6 +1172,7 @@ Private Sub Fixture13()
         Values = Values & ChrW(31)
         Values = Values & "N"
         Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
         Values = Values & "25000000"
         Values = Values & ChrW(31)
         Values = Values & "5493001KJTIIGC8Y1R12"
@@ -1182,6 +1186,7 @@ Private Sub Fixture13()
         Values = Values & "M" & ChrW(252) & "ller & S" & ChrW(248) & "n ""Nord""; AG"
         Values = Values & ChrW(31)
         Values = Values & "CORPORATE"
+        Values = Values & ChrW(31)
         Values = Values & ChrW(31)
         Values = Values & ChrW(31)
         Values = Values & "0"
@@ -1204,6 +1209,7 @@ Private Sub Fixture13()
         Values = Values & ChrW(31)
         Values = Values & ChrW(31)
         Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
         Values = Values & ChrW(30)
         Values = Values & "CP-004"
         Values = Values & ChrW(31)
@@ -1212,6 +1218,7 @@ Private Sub Fixture13()
         Values = Values & "BANK"
         Values = Values & ChrW(31)
         Values = Values & "Y"
+        Values = Values & ChrW(31)
         Values = Values & ChrW(31)
         Values = Values & "1.5e8"
         Values = Values & ChrW(31)
@@ -1233,12 +1240,110 @@ Private Sub Fixture13()
         Values = Values & ChrW(31)
         Values = Values & ChrW(31)
         Values = Values & ChrW(31)
-        RunFixture "valid/counterparties.csv", "Counterparties", HexText, Expected, 5, Values, True, 5
+        Values = Values & ChrW(31)
+        RunFixture "valid/counterparties-v1.csv", "Counterparties", HexText, Expected, 5, Values, True, 5
 
 End Sub
 
 
 Private Sub Fixture14()
+    'Fixture valid/counterparties.csv.
+    Dim HexText     As String    'The file
+    Dim Expected    As String    'Its findings
+    Dim Values      As String    'Its values
+        HexText = "636F756E74657270617274795F69643B636F756E74657270617274795F6E616D653B7265706F72745F63617465676F72793B696E74726167726F75703B696E766573746D656E745F6669726D3B696E74"
+        HexText = HexText & "65726E616C5F6561645F6C696D69743B6C65693B6E6174696F6E616C5F636F64653B636F756E7472793B636F6D6D656E740A43502D3030313B2253796E7468657469632042616E6B2C204C6F6E646F6E"
+        HexText = HexText & "223B42414E4B3B4E3B3B32353030303030303B353439333030314B4A54494947433859315231323B3B47423B0A30303733313B224DC3BC6C6C657220262053C3B86E2022224E6F726422223B20414722"
+        HexText = HexText & "3B434F52504F524154453B3B3B303B3B44453132333435363738393B44453B224C696D69742077697468647261776E220A43502D3030333B4578616D706C652046756E643B4E4246493B3B593B3B3B3B"
+        HexText = HexText & "3B0A43502D3030343B47726F75702042616E6B205370413B42414E4B3B593B3B312E3565383B3532393930305438424D343941555253444F35353B3B49543B496E74726167726F75700A63702D303035"
+        HexText = HexText & "3B556E636C6173736966696564204C74643B3B4E3B4E3B3B3B3B3B0A"
+        Expected = ""
+        Values = ""
+        Values = Values & "CP-001"
+        Values = Values & ChrW(31)
+        Values = Values & "Synthetic Bank, London"
+        Values = Values & ChrW(31)
+        Values = Values & "BANK"
+        Values = Values & ChrW(31)
+        Values = Values & "N"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "25000000"
+        Values = Values & ChrW(31)
+        Values = Values & "5493001KJTIIGC8Y1R12"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "GB"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(30)
+        Values = Values & "00731"
+        Values = Values & ChrW(31)
+        Values = Values & "M" & ChrW(252) & "ller & S" & ChrW(248) & "n ""Nord""; AG"
+        Values = Values & ChrW(31)
+        Values = Values & "CORPORATE"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "0"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "DE123456789"
+        Values = Values & ChrW(31)
+        Values = Values & "DE"
+        Values = Values & ChrW(31)
+        Values = Values & "Limit withdrawn"
+        Values = Values & ChrW(30)
+        Values = Values & "CP-003"
+        Values = Values & ChrW(31)
+        Values = Values & "Example Fund"
+        Values = Values & ChrW(31)
+        Values = Values & "NBFI"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "Y"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(30)
+        Values = Values & "CP-004"
+        Values = Values & ChrW(31)
+        Values = Values & "Group Bank SpA"
+        Values = Values & ChrW(31)
+        Values = Values & "BANK"
+        Values = Values & ChrW(31)
+        Values = Values & "Y"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "1.5e8"
+        Values = Values & ChrW(31)
+        Values = Values & "529900T8BM49AURSDO55"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "IT"
+        Values = Values & ChrW(31)
+        Values = Values & "Intragroup"
+        Values = Values & ChrW(30)
+        Values = Values & "cp-005"
+        Values = Values & ChrW(31)
+        Values = Values & "Unclassified Ltd"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & "N"
+        Values = Values & ChrW(31)
+        Values = Values & "N"
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        Values = Values & ChrW(31)
+        RunFixture "valid/counterparties.csv", "Counterparties", HexText, Expected, 5, Values, True, 5
+
+End Sub
+
+
+Private Sub Fixture15()
     'Fixture valid/netting-sets-reordered.csv.
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings
@@ -1311,7 +1416,7 @@ Private Sub Fixture14()
 End Sub
 
 
-Private Sub Fixture15()
+Private Sub Fixture16()
     'Fixture valid/netting-sets-v1.csv.
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings
@@ -1561,7 +1666,7 @@ Private Sub Fixture15()
 End Sub
 
 
-Private Sub Fixture16()
+Private Sub Fixture17()
     'Fixture valid/netting-sets-v2.csv.
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings
@@ -1817,7 +1922,7 @@ Private Sub Fixture16()
 End Sub
 
 
-Private Sub Fixture17()
+Private Sub Fixture18()
     'Fixture valid/netting-sets.csv.
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings
@@ -2078,7 +2183,7 @@ Private Sub Fixture17()
 End Sub
 
 
-Private Sub Fixture18()
+Private Sub Fixture19()
     'Fixture valid/trades-header-only.csv.
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings
@@ -2095,7 +2200,7 @@ Private Sub Fixture18()
 End Sub
 
 
-Private Sub Fixture19()
+Private Sub Fixture20()
     'Fixture valid/trades.csv.
     Dim HexText     As String    'The file
     Dim Expected    As String    'Its findings

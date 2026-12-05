@@ -61,15 +61,24 @@ MEASURES = {"C_34.02.a": NETTING_SET_MEASURES, "C_34.03": LEG_MEASURES, "C_34.06
 # them with their hierarchy and source (owner's decision of 2026-11-28; docs/corep/C34.md).
 CODE_TYPE_LEI = "eba_qCO:qx2000"
 CODE_TYPE_NATIONAL = "eba_qCO:qx2001"
+# OFC is reported by its detailed member, from the counterparty's investment-firm flag (#873): qTE:qx2024 Investment
+# firms (Y) or qES:qx2009 Financial corporations other than credit institutions and investment firms (N); a blank
+# flag leaves the sector empty. The aggregate qSR:qx2042 is not written.
 SECTOR_CODES = {"CB": "eba_qSR:qx2012", "GG": "eba_qSR:qx2001", "CI": "eba_qSR:qx2023",
-                "OFC": "eba_qSR:qx2042", "NFC": "eba_qSR:qx2040", "HH": "eba_qSR:qx2043"}
+                "NFC": "eba_qSR:qx2040", "HH": "eba_qSR:qx2043"}
+OFC = "OFC"
+OFC_MEMBERS = {"Y": "eba_qTE:qx2024", "N": "eba_qES:qx2009"}
+SECTOR_MEMBERS = {**SECTOR_CODES, "OFC_INVESTMENT_FIRM": OFC_MEMBERS["Y"], "OFC_OTHER": OFC_MEMBERS["N"]}
+# The text that CORE_Util.TryBool reads as Y or N; anything else is no flag.
+FLAG_TEXT = {"Y": "Y", "YES": "Y", "TRUE": "Y", "1": "Y", "VERO": "Y", "SI": "Y",
+             "N": "N", "NO": "N", "FALSE": "N", "0": "N", "FALSO": "N"}
 CCP_QUALIFYING = "eba_qTE:qx2057"
 CCP_NON_QUALIFYING = "eba_qTE:qx2058"
 CCP_NONE = "eba_qTE:qx2059"
 RESIDENCY_PREFIX = "eba_GA:"
 ENUMERATION_MEMBERS = {
     "C_34.06/0030": {"LEI": CODE_TYPE_LEI, "NATIONAL": CODE_TYPE_NATIONAL},
-    "C_34.06/0040": SECTOR_CODES,
+    "C_34.06/0040": SECTOR_MEMBERS,
     "C_34.06/0050": {"QCCP": CCP_QUALIFYING, "NON_QCCP": CCP_NON_QUALIFYING, "NO_CCP": CCP_NONE},
 }
 
@@ -89,6 +98,7 @@ CDO = "CDO"
 # Run checks of the C 34 inputs (#903): codes of docs/diagnostics.json, all WARNING.
 FINDING_CODE_MISSING = "C34-CODE-MISSING"
 FINDING_SECTOR = "C34-SECTOR"
+FINDING_INVESTMENT_FIRM = "C34-INVESTMENT-FIRM"
 FINDING_UNRANKED = "C34-UNRANKED"
 FINDING_BANK_LEI = "CP-LEI-REQUIRED"
 BANK = "BANK"
@@ -159,7 +169,8 @@ class HedgingSet:
 
 @dataclass
 class Counterparty:
-    """One row of Counterparties (#831); ``category`` is its report category (BANK, NBFI, ...)."""
+    """One row of Counterparties (#831); ``category`` is its report category (BANK, NBFI, ...) and
+    ``investment_firm`` its flag (#873), Y, N or blank."""
 
     id: str
     name: str
@@ -167,6 +178,7 @@ class Counterparty:
     category: str = ""
     national_code: str = ""
     country: str = ""
+    investment_firm: str = ""
 
 
 @dataclass
@@ -544,7 +556,7 @@ def counterparty_rows(run: Run) -> list[dict[str, Any]]:
     for key, members in groups.items():
         cp = known[key]
         legs = used_legs(run, members)
-        sectors = {n.sector for n in members}
+        sectors = {n.sector.upper() for n in members}
         roles = {(n.clearing_role, n.qccp.upper()) for n in members}
         if roles == {("CCP", "Y")}:
             ccp_type = CCP_QUALIFYING
@@ -560,7 +572,8 @@ def counterparty_rows(run: Run) -> list[dict[str, Any]]:
             "code": cp.lei or cp.national_code or None,
             "code_type": CODE_TYPE_LEI if cp.lei else (CODE_TYPE_NATIONAL if cp.national_code else None),
             "national_code": (cp.national_code or None) if cp.lei else None,
-            "sector": SECTOR_CODES.get(next(iter(sectors)).upper()) if len(sectors) == 1 and "" not in sectors else None,
+            "sector": sector_member(sectors, cp),
+            "ofc_without_flag": sectors == {OFC} and firm_flag(cp) is None,
             "ccp_type": ccp_type, "residency": RESIDENCY_PREFIX + cp.country.strip().upper() if cp.country.strip() else None,
             "transactions": transactions(legs), "notional": notional(legs),
             "cmv_positive": float(sum(max(n.v, 0.0) for n in members)),
@@ -568,6 +581,23 @@ def counterparty_rows(run: Run) -> list[dict[str, Any]]:
             "ead": ead})
     rows.sort(key=lambda r: (-r["ead"], r["id"].upper()))
     return rows[:TOP_COUNTERPARTIES]
+
+
+def firm_flag(cp: Counterparty) -> str | None:
+    """The investment-firm flag of a counterparty, Y or N, as the run reads it; None when blank or not a flag."""
+    return FLAG_TEXT.get(cp.investment_firm.strip().upper())
+
+
+def sector_member(sectors: set[str], cp: Counterparty) -> str | None:
+    """The C 34.06 sector (0040) of a counterparty whose netting sets give these sectors: one sector, OFC by the
+    investment-firm flag (#873); None when they disagree or give none, or OFC has no flag."""
+    if len(sectors) != 1 or "" in sectors:
+        return None
+    sector = next(iter(sectors))
+    if sector == OFC:
+        flag = firm_flag(cp)
+        return OFC_MEMBERS[flag] if flag else None
+    return SECTOR_CODES.get(sector)
 
 
 def ranked_netting_sets(run: Run) -> tuple[list[NettingSet], list[NettingSet]]:
@@ -590,7 +620,7 @@ def completeness(run: Run) -> dict[str, Any]:
 
 def run_findings(run: Run) -> list[dict[str, str]]:
     """The run checks of the C 34 inputs (#903), all WARNING: a top-20 counterparty without a code (C 34.06 0020)
-    or without a single sector (0040); exposure that the ranking leaves out, when at least one netting set is linked;
+    or without a single sector (0040), or of sector OFC without an investment-firm flag (#873); exposure that the ranking leaves out, when at least one netting set is linked;
     a BANK counterparty without an LEI.
     The references and messages are those CORE_Engine.CheckCorepInputs and CheckCounterparties write."""
     findings: list[dict[str, str]] = []
@@ -604,7 +634,12 @@ def run_findings(run: Run) -> list[dict[str, str]]:
             findings.append({"code": FINDING_CODE_MISSING, "reference": row["id"].upper(),
                              "message": f"Counterparty ranked {rank} in COREP C 34.06 has neither an LEI nor a "
                                         "national code. The EAD is unaffected."})
-        if row["sector"] is None:
+        if row["ofc_without_flag"]:
+            findings.append({"code": FINDING_INVESTMENT_FIRM, "reference": row["id"].upper(),
+                             "message": f"Counterparty ranked {rank} in COREP C 34.06 has the sector OFC but "
+                                        "Investment firm is not Y or N, so its detailed sector is left empty. "
+                                        "The EAD is unaffected."})
+        elif row["sector"] is None:
             findings.append({"code": FINDING_SECTOR, "reference": row["id"].upper(),
                              "message": f"Counterparty ranked {rank} in COREP C 34.06 has no single sector on its "
                                         "netting sets. The EAD is unaffected."})

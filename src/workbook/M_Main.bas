@@ -172,7 +172,7 @@ Attribute VB_Name = "M_Main"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '
 ' AUTHOR
 '   Daniele Penza
@@ -954,7 +954,7 @@ Public Function ResultsStatusText( _
 '   Worksheet function for the status cell in Results C5 (#36), and the
 '   Dashboard's:
 '     =ResultsStatusText(SACCR_RunInputs, NettingSets!$C:$U, Trades!$C:$AC,
-'                        Params!$1:$1048576, Counterparties!$C:$K)
+'                        Params!$1:$1048576, Counterparties!$C:$L)
 '
 ' WHY THIS EXISTS
 '   Its arguments are what Excel watches: a run changes the hidden name
@@ -1051,7 +1051,7 @@ Public Function ReconciliationStatusText( _
 '   Worksheet function for the status cell in Reconciliation C5 (#45):
 '     =ReconciliationStatusText(SACCR_ReconInputs, SACCR_RunInputs,
 '        BankNettingSets!$1:$1048576, NettingSets!$C:$U, Trades!$C:$AC,
-'        Params!$1:$1048576, Counterparties!$C:$K)
+'        Params!$1:$1048576, Counterparties!$C:$L)
 '
 ' WHY THIS EXISTS
 '   As ResultsStatusText: a run changes the hidden names and an edit
@@ -1112,7 +1112,7 @@ Public Function TradeReconciliationStatusText( _
 '   (#45), as ReconciliationStatusText:
 '     =TradeReconciliationStatusText(SACCR_TradeReconInputs,
 '        SACCR_RunInputs, BankTrades!$1:$1048576, NettingSets!$C:$U,
-'        Trades!$C:$AC, Params!$1:$1048576, Counterparties!$C:$K)
+'        Trades!$C:$AC, Params!$1:$1048576, Counterparties!$C:$L)
 '
 ' WHY THIS EXISTS
 '   As ReconciliationStatusText, for the trade reconciliation.
@@ -8393,7 +8393,7 @@ Private Function SheetHelpText( _
 '   with the Help buttons of the template
 '
 ' UPDATED
-'   2026-12-03
+'   2026-12-05
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -8415,7 +8415,8 @@ Private Function SheetHelpText( _
                     "counterparties empties the table. Rows can also be typed."
                 Text = Text & vbLf & vbLf & "- Counterparty ID: required, unique, at most 64 characters."
                 Text = Text & vbLf & "- Report category: BANK, NBFI, CORPORATE, CCP or CLEARING_BROKER; " & _
-                    "blank is not classified, never inferred from the name."
+                    "blank is not classified, never inferred."
+                Text = Text & vbLf & "- Investment firm: Y or N, the C 34.06 sector of an OFC counterparty."
                 Text = Text & vbLf & "- Internal EAD limit: blank is no limit; 0 is a limit of zero."
                 Text = Text & vbLf & "- LEI: 20 capital letters or digits; Run SA-CCR checks its " & _
                     "check digits. Without one, give the national code."

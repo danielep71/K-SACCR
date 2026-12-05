@@ -47,7 +47,7 @@ def portfolio() -> Run:
                HedgingSet("N4", "IR", "EUR", 900.0)]
     counterparties = [Counterparty("CP-A", "Bank A", lei="529900T8BM49AURSDO55", country="IT"),
                       Counterparty("CP-B", "Corp B", national_code="NAT-1", country="DE"),
-                      Counterparty("CP-C", "CCP C", lei="5299000J2N45DDNE4Y28", country="FR")]
+                      Counterparty("CP-C", "CCP C", lei="5299000J2N45DDNE4Y28", country="FR", investment_firm="N")]
     return Run(sets, legs, hedging, counterparties)
 
 
@@ -83,7 +83,8 @@ class LayoutAndMapping(unittest.TestCase):
     def test_the_enumerated_cells_of_c_34_06_name_their_dpm_members(self) -> None:
         enumerations = self.mapping["enumerations"]
         self.assertEqual(enumerations["C_34.06/0050"]["hierarchy"], "qTE_5")
-        self.assertEqual(enumerations["C_34.06/0040"]["members"], cp.SECTOR_CODES)
+        self.assertEqual(enumerations["C_34.06/0040"]["members"], cp.SECTOR_MEMBERS)
+        self.assertNotIn("eba_qSR:qx2042", enumerations["C_34.06/0040"]["members"].values())   # #873
         mapping = copy.deepcopy(self.mapping)
         mapping["enumerations"]["C_34.06/0030"]["members"]["LEI"] = "LEI"
         del mapping["enumerations"]["C_34.06/0060"]
@@ -184,6 +185,18 @@ class Figures(unittest.TestCase):
         self.assertEqual((rows[1]["national_code"], rows[1]["notional"]), (None, 1500.0))  # 0035 only beside an LEI
         self.assertEqual(rows[0]["notional"], 6000.0)         # T1 1000 + T2 3000 + X1 2000 once
 
+    def test_an_ofc_counterparty_takes_the_member_of_its_investment_firm_flag(self) -> None:
+        # #873: Y is qTE:qx2024 Investment firms, N qES:qx2009, read as TryBool reads a flag; blank or not a
+        # flag leaves the sector empty.
+        for flag, member in (("N", "eba_qES:qx2009"), ("Y", "eba_qTE:qx2024"), (" y ", "eba_qTE:qx2024"),
+                             ("YES", "eba_qTE:qx2024"), ("0", "eba_qES:qx2009"), ("", None), ("X", None)):
+            run = portfolio()
+            run.counterparties[2].investment_firm = flag
+            self.assertEqual(cp.counterparty_rows(run)[2]["sector"], member, flag)
+        run = portfolio()
+        run.counterparties[1].investment_firm = "Y"                 # CP-B is NFC: the flag is not read
+        self.assertEqual(cp.counterparty_rows(run)[1]["sector"], "eba_qSR:qx2040")
+
     def test_a_netting_set_without_an_identifier_is_not_ranked(self) -> None:
         run = portfolio()
         run.netting_sets[0].counterparty_id = ""
@@ -274,6 +287,16 @@ class RunFindings(unittest.TestCase):
         run = portfolio()
         run.netting_sets[2].sector = ""
         self.assertIn((cp.FINDING_SECTOR, "CP-C"), [(f["code"], f["reference"]) for f in cp.run_findings(run)])
+
+    def test_a_top_twenty_ofc_counterparty_without_an_investment_firm_flag(self) -> None:
+        run = portfolio()
+        run.counterparties[2].investment_firm = ""
+        findings = [(f["code"], f["reference"], f["message"]) for f in cp.run_findings(run)]
+        self.assertEqual(findings, [(cp.FINDING_INVESTMENT_FIRM, "CP-C",
+                                     "Counterparty ranked 3 in COREP C 34.06 has the sector OFC but Investment firm "
+                                     "is not Y or N, so its detailed sector is left empty. The EAD is unaffected.")])
+        run.netting_sets[2].sector = ""                             # no single sector: C34-SECTOR only
+        self.assertEqual([f["code"] for f in cp.run_findings(run)], [cp.FINDING_SECTOR])
 
     def test_exposure_left_out_of_the_ranking_is_named(self) -> None:
         run = portfolio()

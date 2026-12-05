@@ -34,6 +34,7 @@
         ["CSV-TYPE", 2, 1, "country"],
         ["CSV-RANGE", 2, 1, "internal_ead_limit"],
         ["CSV-ALLOWED", 2, 1, "intragroup"],
+        ["CSV-ALLOWED", 2, 1, "investment_firm"],
         ["CSV-TYPE", 2, 1, "lei"],
         ["CSV-ALLOWED", 2, 1, "report_category"],
         ["CSV-REQUIRED", 3, 2, "counterparty_name"],
@@ -144,6 +145,11 @@
     "valid/bank-trades.csv": {
       "kind": "BankTrades",
       "records": 3,
+      "findings": []
+    },
+    "valid/counterparties-v1.csv": {
+      "kind": "Counterparties",
+      "records": 5,
       "findings": []
     },
     "valid/counterparties.csv": {

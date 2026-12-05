@@ -40,7 +40,7 @@ Attribute VB_Name = "CORE_Corep"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '
 ' AUTHOR
 '   Daniele Penza
@@ -89,9 +89,14 @@ Attribute VB_Name = "CORE_Corep"
     'C 34.06: the EBA DPM 4.2 members written (docs/corep/C34.md).
         Private Const CODE_TYPE_LEI      As String = "eba_qCO:qx2000"    'Legal Entity Identifier
         Private Const CODE_TYPE_NATIONAL As String = "eba_qCO:qx2001"    'National code
-        Private Const SECTOR_CODES       As String = "CB|GG|CI|OFC|NFC|HH"
+        Private Const SECTOR_CODES       As String = "CB|GG|CI|NFC|HH"
         Private Const SECTOR_MEMBERS     As String = "eba_qSR:qx2012|eba_qSR:qx2001|eba_qSR:qx2023|" & _
-            "eba_qSR:qx2042|eba_qSR:qx2040|eba_qSR:qx2043"
+            "eba_qSR:qx2040|eba_qSR:qx2043"
+    'OFC is reported by its detailed member, from the investment-firm flag
+    'of Counterparties (#873); a blank flag leaves the sector empty.
+        Private Const SECTOR_OFC         As String = "OFC"               'Other financial corporations
+        Private Const SECTOR_INV_FIRM    As String = "eba_qTE:qx2024"    'Investment firms
+        Private Const SECTOR_OTHER_FIN   As String = "eba_qES:qx2009"    'Other than CIs and investment firms
         Private Const CCP_QUALIFYING     As String = "eba_qTE:qx2057"    'QCCP
         Private Const CCP_NON_QUALIFYING As String = "eba_qTE:qx2058"    'Non-QCCP
         Private Const CCP_NONE           As String = "eba_qTE:qx2059"    'No CCP
@@ -147,6 +152,7 @@ Attribute VB_Name = "CORE_Corep"
         Private mCpLei()       As String        'LEI
         Private mCpNational()  As String        'National code
         Private mCpCountry()   As String        'Country, upper case
+        Private mCpFirm()      As String        'Investment firm: "Y", "N", or "" when blank or not a flag (#873)
         Private mCpIndex       As Collection    'Position of each counterparty by ID
     'The largest currencies (IR) and currency pairs (FX), ranked once.
         Private mRankIR        As Variant       'Currencies, largest first; Empty when none
@@ -510,12 +516,14 @@ Private Sub LoadRun( _
                 ReDim Preserve mCpLei(1 To mCpCount)
                 ReDim Preserve mCpNational(1 To mCpCount)
                 ReDim Preserve mCpCountry(1 To mCpCount)
+                ReDim Preserve mCpFirm(1 To mCpCount)
                 KeyAdd mCpIndex, Key, mCpCount
                 mCpId(mCpCount) = Key
                 mCpName(mCpCount) = Trim$(SafeStr(CounterpartyRows(RowIndex, CP_NAME)))
                 mCpLei(mCpCount) = Trim$(SafeStr(CounterpartyRows(RowIndex, CP_LEI)))
                 mCpNational(mCpCount) = Trim$(SafeStr(CounterpartyRows(RowIndex, CP_NATIONAL)))
                 mCpCountry(mCpCount) = UCase$(Trim$(SafeStr(CounterpartyRows(RowIndex, CP_COUNTRY))))
+                mCpFirm(mCpCount) = FirmFlag(CounterpartyRows(RowIndex, CP_INV_FIRM))
             End If
         Next RowIndex
 
@@ -548,7 +556,7 @@ Private Sub ReleaseRun()
         mHsCount = 0
         Erase mHsAC, mHsKey, mHsAddOn
         mCpCount = 0
-        Erase mCpId, mCpName, mCpLei, mCpNational, mCpCountry
+        Erase mCpId, mCpName, mCpLei, mCpNational, mCpCountry, mCpFirm
         Set mCpIndex = Nothing
         mRankIR = Empty
         mRankFX = Empty
@@ -1578,10 +1586,12 @@ Private Sub FillCounterparty( _
 '   The row of one ranked counterparty: its name and codes from
 '   Counterparties, its sector and counterparty type from its netting sets
 '   when they agree, and the transactions, notional, CMV and exposure value
-'   of its netting sets.
+'   of its netting sets. The sector OFC is reported as investment firms or
+'   as other financial corporations, by the counterparty's investment-firm
+'   flag, and left empty without one (#873).
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '==============================================================================
 '
     Dim Legs()      As Boolean    'Legs of its netting sets
@@ -1622,7 +1632,10 @@ Private Sub FillCounterparty( _
             Figures(Rank, 2) = mCpNational(Cp)
             Figures(Rank, 3) = CODE_TYPE_NATIONAL
         End If
-        If OneSector And Len(Sector) > 0 Then
+        If OneSector And Sector = SECTOR_OFC Then
+            If mCpFirm(Cp) = "Y" Then Figures(Rank, 5) = SECTOR_INV_FIRM
+            If mCpFirm(Cp) = "N" Then Figures(Rank, 5) = SECTOR_OTHER_FIN
+        ElseIf OneSector And Len(Sector) > 0 Then
             If Len(PairValue(SectorPairs(), Sector)) > 0 Then Figures(Rank, 5) = PairValue(SectorPairs(), Sector)
         End If
         If Ccp = 0 Then
@@ -1674,6 +1687,29 @@ Private Function SectorPairs() As String
             Text = Text & Codes(Index) & "=" & Members(Index)
         Next Index
         SectorPairs = Text
+
+End Function
+
+
+Private Function FirmFlag(ByVal Content As Variant) As String
+'
+'==============================================================================
+'                                   FirmFlag
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The investment-firm flag of a counterparty as "Y" or "N", read as the
+'   run reads it (TryBool); "" when it is blank, an error value or not a
+'   flag, which leaves the detailed OFC sector empty (#873).
+'
+' UPDATED
+'   2026-12-05
+'==============================================================================
+'
+    Dim Value     As Boolean    'The flag as read
+        If IsError(Content) Then Exit Function
+        If IsBlankCell(Content) Then Exit Function
+        If Not TryBool(Content, False, Value) Then Exit Function
+        FirmFlag = IIf(Value, "Y", "N")
 
 End Function
 

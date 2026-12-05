@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>K-SACCR CSV import specification, contract version 4</title>
+<title>K-SACCR CSV import specification, contract version 5</title>
 <style>
 :root { --ink: #1b2733; --muted: #4a5a68; --line: #c9d3dd; --head: #e8f0fa; --accent: #1f5aa6; --code: #f4f6f8; }
 * { box-sizing: border-box; }
@@ -43,7 +43,7 @@ footer { color: var(--muted); font-size: 13px; padding-top: 24px; padding-bottom
 <body>
 <header>
 <h1>K-SACCR CSV import specification</h1>
-<p class="lead">CSV contract version 4, for NettingSets files of version 3, whose blank template is <code>K-SACCR_NettingSets_v3.csv</code>, and Trades files of version 1, whose blank template is <code>K-SACCR_Trades_v1.csv</code>, and Counterparties files of version 1, whose blank template is <code>K-SACCR_Counterparties_v1.csv</code>, and BankNettingSets files of version 1, whose blank template is <code>K-SACCR_BankNettingSets_v1.csv</code>, and BankTrades files of version 1, whose blank template is <code>K-SACCR_BankTrades_v1.csv</code>. A file's version changes only when a column is added, removed or renamed, not with each K-SACCR release.</p>
+<p class="lead">CSV contract version 5, for NettingSets files of version 3, whose blank template is <code>K-SACCR_NettingSets_v3.csv</code>, and Trades files of version 1, whose blank template is <code>K-SACCR_Trades_v1.csv</code>, and Counterparties files of version 2, whose blank template is <code>K-SACCR_Counterparties_v2.csv</code>, and BankNettingSets files of version 1, whose blank template is <code>K-SACCR_BankNettingSets_v1.csv</code>, and BankTrades files of version 1, whose blank template is <code>K-SACCR_BankTrades_v1.csv</code>. A file's version changes only when a column is added, removed or renamed, not with each K-SACCR release.</p>
 </header>
 <nav><ol><li><a href="#files">Files</a></li><li><a href="#format">File format</a></li><li><a href="#header">Header</a></li><li><a href="#types">Value types</a></li><li><a href="#blanks">Blank fields, empty files and limits</a></li><li><a href="#nettingsets">NettingSets file</a></li><li><a href="#trades">Trades file</a></li><li><a href="#counterparties">Counterparties file</a></li><li><a href="#banknettingsets">BankNettingSets file</a></li><li><a href="#banktrades">BankTrades file</a></li><li><a href="#examples">Using the examples</a></li><li><a href="#findings">Findings</a></li></ol></nav>
 <main>
@@ -57,7 +57,7 @@ footer { color: var(--muted); font-size: 13px; padding-top: 24px; padding-bottom
 <tbody>
 <tr><td>NettingSets</td><td class="num">3</td><td>NettingSets</td><td><code>netting_set_id</code></td><td class="num">10,000</td><td><code>K-SACCR_NettingSets_v3.csv</code></td></tr>
 <tr><td>Trades</td><td class="num">1</td><td>Trades</td><td><code>trade_id</code></td><td class="num">100,000</td><td><code>K-SACCR_Trades_v1.csv</code></td></tr>
-<tr><td>Counterparties</td><td class="num">1</td><td>Counterparties</td><td><code>counterparty_id</code></td><td class="num">10,000</td><td><code>K-SACCR_Counterparties_v1.csv</code></td></tr>
+<tr><td>Counterparties</td><td class="num">2</td><td>Counterparties</td><td><code>counterparty_id</code></td><td class="num">10,000</td><td><code>K-SACCR_Counterparties_v2.csv</code></td></tr>
 <tr><td>BankNettingSets</td><td class="num">1</td><td>BankNettingSets</td><td><code>netting_set_id</code></td><td class="num">10,000</td><td><code>K-SACCR_BankNettingSets_v1.csv</code></td></tr>
 <tr><td>BankTrades</td><td class="num">1</td><td>BankTrades</td><td><code>trade_id</code></td><td class="num">50,000</td><td><code>K-SACCR_BankTrades_v1.csv</code></td></tr>
 </tbody>
@@ -83,6 +83,7 @@ footer { color: var(--muted); font-size: 13px; padding-top: 24px; padding-bottom
 <p>The first record is the header. It names every column of the file exactly once, in any order, with the exact lower-case names below; names are case-sensitive. A missing, unknown or repeated column rejects the file before any record is read. There are no optional columns: an optional field is a column whose value may be blank. The column set is the file's version: a file is never mapped to a version by guessing what a column means.</p>
 <p>A NettingSets file whose header is exactly the column set of version 2, the template <code>K-SACCR_NettingSets_v2.csv</code>, is still read: <code>counterparty_id</code> is blank in each of its records.</p>
 <p>A NettingSets file whose header is exactly the column set of version 1, the template <code>K-SACCR_NettingSets_v1.csv</code>, is still read: <code>counterparty_sector</code>, <code>counterparty_id</code> are blank in each of its records.</p>
+<p>A Counterparties file whose header is exactly the column set of version 1, the template <code>K-SACCR_Counterparties_v1.csv</code>, is still read: <code>investment_firm</code> is blank in each of its records.</p>
 </section>
 <section id="types">
 <h2>Value types</h2>
@@ -245,18 +246,19 @@ TRD-CCP-1;NS-CCP;IR;;GBP;Linear;Long;;;;2000000;GBP;-15000;;;;2028-06-30;;;;;;;;
 <tr><td class="num">2</td><td><code>counterparty_name</code></td><td>Counterparty name</td><td>Name of the counterparty.</td><td>text (at most 500 characters)</td><td>yes</td><td></td><td></td><td><code>Synthetic Bank, London</code></td></tr>
 <tr><td class="num">3</td><td><code>report_category</code></td><td>Report category</td><td>Category of the counterparty in the report views: bank, non-bank financial institution, corporate, central counterparty or clearing broker. Never inferred from the name or the FINREP sector.</td><td>code</td><td>no</td><td><code>BANK</code>, <code>NBFI</code>, <code>CORPORATE</code>, <code>CCP</code>, <code>CLEARING_BROKER</code></td><td>not classified</td><td><code>BANK</code></td></tr>
 <tr><td class="num">4</td><td><code>intragroup</code></td><td>Intragroup</td><td>Y for a counterparty of the reporting bank&#x27;s own group.</td><td>flag</td><td>no</td><td><code>Y</code>, <code>N</code></td><td>not provided</td><td><code>N</code></td></tr>
-<tr><td class="num">5</td><td><code>internal_ead_limit</code></td><td>Internal EAD limit</td><td>Internal limit on the counterparty&#x27;s EAD, in the reporting currency; 0 is a limit of zero, not a missing limit.</td><td>number (&ge; 0)</td><td>no</td><td></td><td>no limit</td><td><code>25000000</code></td></tr>
-<tr><td class="num">6</td><td><code>lei</code></td><td>LEI</td><td>Legal Entity Identifier (ISO 17442): 20 upper-case letters and digits whose check digits pass ISO 7064 MOD 97-10.</td><td>lei</td><td>no</td><td>20 capital letters or digits, the last 2 check digits, such as <code>5493001KJTIIGC8Y1R12</code></td><td>not provided</td><td><code>5493001KJTIIGC8Y1R12</code></td></tr>
-<tr><td class="num">7</td><td><code>national_code</code></td><td>National code</td><td>National identification code of the counterparty, used when it has no LEI: COREP C 34.06 reports the type of code, LEI or national code.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td>not provided</td><td><code>GB01234567</code></td></tr>
-<tr><td class="num">8</td><td><code>country</code></td><td>Country</td><td>Country of residence of the counterparty, as an assigned ISO 3166-1 alpha-2 code in upper case, one of docs/csv/iso3166-1.csv (the Lists sheet).</td><td>country</td><td>no</td><td>two capital letters, such as <code>IT</code></td><td>not provided</td><td><code>GB</code></td></tr>
-<tr><td class="num">9</td><td><code>comment</code></td><td>Comment</td><td>Free text, not read by the workbook.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td></td><td><code>Limit withdrawn</code></td></tr>
+<tr><td class="num">5</td><td><code>investment_firm</code></td><td>Investment firm</td><td>Y for an investment firm, N for another financial corporation; read only for a counterparty whose netting sets give the sector OFC, to report the detailed sector of COREP C 34.06.</td><td>flag</td><td>no</td><td><code>Y</code>, <code>N</code></td><td>not provided</td><td><code>N</code></td></tr>
+<tr><td class="num">6</td><td><code>internal_ead_limit</code></td><td>Internal EAD limit</td><td>Internal limit on the counterparty&#x27;s EAD, in the reporting currency; 0 is a limit of zero, not a missing limit.</td><td>number (&ge; 0)</td><td>no</td><td></td><td>no limit</td><td><code>25000000</code></td></tr>
+<tr><td class="num">7</td><td><code>lei</code></td><td>LEI</td><td>Legal Entity Identifier (ISO 17442): 20 upper-case letters and digits whose check digits pass ISO 7064 MOD 97-10.</td><td>lei</td><td>no</td><td>20 capital letters or digits, the last 2 check digits, such as <code>5493001KJTIIGC8Y1R12</code></td><td>not provided</td><td><code>5493001KJTIIGC8Y1R12</code></td></tr>
+<tr><td class="num">8</td><td><code>national_code</code></td><td>National code</td><td>National identification code of the counterparty, used when it has no LEI: COREP C 34.06 reports the type of code, LEI or national code.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td>not provided</td><td><code>GB01234567</code></td></tr>
+<tr><td class="num">9</td><td><code>country</code></td><td>Country</td><td>Country of residence of the counterparty, as an assigned ISO 3166-1 alpha-2 code in upper case, one of docs/csv/iso3166-1.csv (the Lists sheet).</td><td>country</td><td>no</td><td>two capital letters, such as <code>IT</code></td><td>not provided</td><td><code>GB</code></td></tr>
+<tr><td class="num">10</td><td><code>comment</code></td><td>Comment</td><td>Free text, not read by the workbook.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td></td><td><code>Limit withdrawn</code></td></tr>
 </tbody>
 </table></div>
 <h3>Example</h3>
-<pre class="csv" id="example-counterparties">counterparty_id;counterparty_name;report_category;intragroup;internal_ead_limit;lei;national_code;country;comment
-CP-ALPHA;Alpha Bank plc, London;BANK;N;50000000;K5ACCR0ALPHA0BANK057;;GB;
-CP-DELTA;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;0;;GB01234567;;Limit withdrawn
-CP-CCP;Example CCP;CCP;;;K5ACCR0EXAMPLE0CCP74;;DE;
+<pre class="csv" id="example-counterparties">counterparty_id;counterparty_name;report_category;intragroup;investment_firm;internal_ead_limit;lei;national_code;country;comment
+CP-ALPHA;Alpha Bank plc, London;BANK;N;;50000000;K5ACCR0ALPHA0BANK057;;GB;
+CP-DELTA;&quot;Example Corp &quot;&quot;North&quot;&quot;; Ltd&quot;;CORPORATE;;;0;;GB01234567;;Limit withdrawn
+CP-CCP;Example CCP;CCP;;N;;K5ACCR0EXAMPLE0CCP74;;DE;
 </pre>
 </section>
 <section id="banknettingsets">

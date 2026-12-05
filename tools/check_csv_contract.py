@@ -269,7 +269,13 @@ def check_country_list(root: Path, contract: dict[str, Any]) -> list[str]:
     country = workbook.defined_name("Lists_Country")
     if country != f"Lists!$C${number + 1}:$C${number + len(expected)}":
         findings.append(f"Lists_Country is {country}, not the alpha-2 codes of the Lists sheet")
-    validation = re.search(r'<dataValidation [^>]*type="list"[^>]*sqref="J\d+:J\d+"[^>]*>\s*<formula1>([^<]*)</formula1>',
+    # The Country column, from the header cell's name and the contract's column order (#873 moved it to K).
+    header_cell = re.fullmatch(r"Counterparties!\$([A-Z]+)\$\d+", workbook.defined_name("Counterparties_Header") or "")
+    names = [column["name"] for column in contract["files"]["Counterparties"]["columns"]]
+    letter = column_letters(sum((ord(ch) - 64) * 26 ** i for i, ch in enumerate(reversed(header_cell.group(1))))
+                            + names.index("country")) if header_cell else "?"
+    validation = re.search(rf'<dataValidation [^>]*type="list"[^>]*sqref="{letter}\d+:{letter}\d+"[^>]*>\s*'
+                           r'<formula1>([^<]*)</formula1>',
                            workbook.package.read(workbook_part(workbook, "Counterparties")).decode("utf-8"))
     if validation is None or validation.group(1) != "Lists_Country":
         findings.append("Counterparties: the Country column has no drop-down of Lists_Country")

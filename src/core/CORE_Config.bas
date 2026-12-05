@@ -36,7 +36,7 @@ Attribute VB_Name = "CORE_Config"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '
 ' AUTHOR
 '   Daniele Penza
@@ -442,9 +442,9 @@ Attribute VB_Name = "CORE_Config"
             "start_date;end_date;maturity_date;option_expiry_date;underlying_price;" & _
             "strike_price;lambda_price;attachment_rate;detachment_rate;economic_trade_id;" & _
             "mtm_leg;settlement_type;next_reset_date;comment"
-        Public Const CSV_CP_FILE As String = "K-SACCR_Counterparties_v1.csv"
+        Public Const CSV_CP_FILE As String = "K-SACCR_Counterparties_v2.csv"
         Public Const CSV_CP_HEADER As String = "counterparty_id;counterparty_name;report_category;" & _
-            "intragroup;internal_ead_limit;lei;national_code;country;comment"
+            "intragroup;investment_firm;internal_ead_limit;lei;national_code;country;comment"
         Public Const CSV_BN_FILE As String = "K-SACCR_BankNettingSets_v1.csv"
         Public Const CSV_BN_HEADER As String = "netting_set_id;regime;ead;rc;pfe;addon_aggregate;addon_ir;" & _
             "addon_fx;addon_cr;addon_eq;addon_co;addon_ot;multiplier;comment"
@@ -559,12 +559,13 @@ Attribute VB_Name = "CORE_Config"
         Public Const CP_NAME        As Long = 2     'Counterparty name
         Public Const CP_CATEGORY    As Long = 3     'Report category: blank, BANK, NBFI, CORPORATE, CCP or CLEARING_BROKER
         Public Const CP_INTRAGROUP  As Long = 4     'Intragroup (Y/N); blank = not provided
-        Public Const CP_LIMIT       As Long = 5     'Internal EAD limit; blank = no limit, 0 = a limit of zero
-        Public Const CP_LEI         As Long = 6     'LEI (ISO 17442)
-        Public Const CP_NATIONAL    As Long = 7     'National code, used when there is no LEI (COREP C 34.06)
-        Public Const CP_COUNTRY     As Long = 8     'Country, ISO 3166-1 alpha-2
-        Public Const CP_COMMENT     As Long = 9     'Free-text comment, not read
-        Public Const CP_NCOLS       As Long = 9     'Number of columns
+        Public Const CP_INV_FIRM    As Long = 5     'Investment firm (Y/N): the detailed OFC sector of C 34.06 (#873)
+        Public Const CP_LIMIT       As Long = 6     'Internal EAD limit; blank = no limit, 0 = a limit of zero
+        Public Const CP_LEI         As Long = 7     'LEI (ISO 17442)
+        Public Const CP_NATIONAL    As Long = 8     'National code, used when there is no LEI (COREP C 34.06)
+        Public Const CP_COUNTRY     As Long = 9     'Country, ISO 3166-1 alpha-2
+        Public Const CP_COMMENT     As Long = 10    'Free-text comment, not read
+        Public Const CP_NCOLS       As Long = 10    'Number of columns
 
 '------------------------------------------------------------------------------
 ' BANK FIGURES
@@ -749,6 +750,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const CSV_TOO_MANY_RECORDS As String = "CSV-TOO-MANY-RECORDS"    'active
         Public Const CSV_TYPE As String = "CSV-TYPE"    'active
         Public Const DIAG_C34_CODE_MISSING As String = "C34-CODE-MISSING"    'active
+        Public Const DIAG_C34_INV_FIRM As String = "C34-INVESTMENT-FIRM"    'active
         Public Const DIAG_C34_SECTOR As String = "C34-SECTOR"    'active
         Public Const DIAG_C34_UNRANKED As String = "C34-UNRANKED"    'active
         Public Const DIAG_CP_CATEGORY As String = "CP-CATEGORY"    'active
@@ -756,6 +758,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_CP_DUP_ID As String = "CP-ID-DUPLICATE"    'active
         Public Const DIAG_CP_ID As String = "CP-ID"    'active
         Public Const DIAG_CP_INTRAGROUP As String = "CP-INTRAGROUP"    'active
+        Public Const DIAG_CP_INV_FIRM As String = "CP-INVESTMENT-FIRM"    'active
         Public Const DIAG_CP_LEI As String = "CP-LEI"    'active
         Public Const DIAG_CP_LEI_REQUIRED As String = "CP-LEI-REQUIRED"    'active
         Public Const DIAG_CP_LIMIT As String = "CP-LIMIT"    'active

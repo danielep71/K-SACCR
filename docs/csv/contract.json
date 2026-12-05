@@ -1,7 +1,7 @@
 {
   "schema": "ksaccr-csv-contract",
-  "contract_version": 4,
-  "description": "Field-level contract of the K-SACCR CSV files, version 4: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 1) and the BankNettingSets and BankTrades files of the bank's own figures (version 1). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
+  "contract_version": 5,
+  "description": "Field-level contract of the K-SACCR CSV files, version 5: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 2, which still reads its version 1 files) and the BankNettingSets and BankTrades files of the bank's own figures (version 1). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
   "format": {
     "encoding": "UTF-8, with or without a byte-order mark",
     "delimiter": ";",
@@ -191,8 +191,12 @@
       ]
     },
     "Counterparties": {
-      "version": 1,
-      "template": "K-SACCR_Counterparties_v1.csv",
+      "version": 2,
+      "template": "K-SACCR_Counterparties_v2.csv",
+      "earlier_versions": [
+        {"version": 1, "template": "K-SACCR_Counterparties_v1.csv",
+         "columns": ["counterparty_id", "counterparty_name", "report_category", "intragroup", "internal_ead_limit", "lei", "national_code", "country", "comment"]}
+      ],
       "sheet": "Counterparties",
       "key": "counterparty_id",
       "reserved_keys": [],
@@ -200,13 +204,14 @@
       "examples": [
         {"counterparty_id": "CP-ALPHA", "counterparty_name": "Alpha Bank plc, London", "report_category": "BANK", "intragroup": "N", "internal_ead_limit": "50000000", "lei": "K5ACCR0ALPHA0BANK057", "country": "GB"},
         {"counterparty_id": "CP-DELTA", "counterparty_name": "Example Corp \"North\"; Ltd", "report_category": "CORPORATE", "internal_ead_limit": "0", "national_code": "GB01234567", "comment": "Limit withdrawn"},
-        {"counterparty_id": "CP-CCP", "counterparty_name": "Example CCP", "report_category": "CCP", "lei": "K5ACCR0EXAMPLE0CCP74", "country": "DE"}
+        {"counterparty_id": "CP-CCP", "counterparty_name": "Example CCP", "report_category": "CCP", "investment_firm": "N", "lei": "K5ACCR0EXAMPLE0CCP74", "country": "DE"}
       ],
       "columns": [
         {"name": "counterparty_id", "sheet_header": "CounterpartyID", "type": "id", "required": true, "description": "Unique counterparty ID, compared case-insensitively; NettingSets refers to it in its Counterparty ID column.", "example": "CP-001"},
         {"name": "counterparty_name", "sheet_header": "Counterparty name", "type": "text", "required": true, "description": "Name of the counterparty.", "example": "Synthetic Bank, London"},
         {"name": "report_category", "sheet_header": "Report category", "type": "code", "allowed": ["BANK", "NBFI", "CORPORATE", "CCP", "CLEARING_BROKER"], "required": false, "blank": "not classified", "description": "Category of the counterparty in the report views: bank, non-bank financial institution, corporate, central counterparty or clearing broker. Never inferred from the name or the FINREP sector.", "example": "BANK"},
         {"name": "intragroup", "sheet_header": "Intragroup", "type": "flag", "required": false, "blank": "not provided", "description": "Y for a counterparty of the reporting bank's own group.", "example": "N"},
+        {"name": "investment_firm", "sheet_header": "Investment firm", "type": "flag", "required": false, "blank": "not provided", "description": "Y for an investment firm, N for another financial corporation; read only for a counterparty whose netting sets give the sector OFC, to report the detailed sector of COREP C 34.06.", "example": "N"},
         {"name": "internal_ead_limit", "sheet_header": "Internal EAD limit", "type": "number", "min": 0, "required": false, "blank": "no limit", "description": "Internal limit on the counterparty's EAD, in the reporting currency; 0 is a limit of zero, not a missing limit.", "example": "25000000"},
         {"name": "lei", "sheet_header": "LEI", "type": "lei", "required": false, "blank": "not provided", "description": "Legal Entity Identifier (ISO 17442): 20 upper-case letters and digits whose check digits pass ISO 7064 MOD 97-10.", "example": "5493001KJTIIGC8Y1R12"},
         {"name": "national_code", "sheet_header": "National code", "type": "text", "required": false, "blank": "not provided", "description": "National identification code of the counterparty, used when it has no LEI: COREP C 34.06 reports the type of code, LEI or national code.", "example": "GB01234567"},

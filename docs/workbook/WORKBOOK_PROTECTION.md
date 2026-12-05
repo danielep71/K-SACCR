@@ -63,7 +63,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `Home` | Instructions | — | — |
 | `README` | Instructions | — | Opening and closing row groups |
 | `Params` | Configuration and reference regulatory parameters | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask` (the weekend mask, #892), `FX_Source` (the source of the rates Download prices writes), the 200 rows below the header of `FX_Table` (the FX table and the rows below it for added currencies), the 100 rows below the header of `Holiday_Table` (the table of closing days of the calendar) | — |
-| `Counterparties` | Input | Columns `C:K` below `Counterparties_Header` | Sorting, inserting rows |
+| `Counterparties` | Input | Columns `C:L` below `Counterparties_Header` | Sorting, inserting rows |
 | `NettingSets` | Input | Columns `C:U` below `NettingSets_Header` | Sorting, inserting rows |
 | `Trades` | Input | Columns `C:AD` below `Trades_Header` | Sorting, filtering, inserting rows |
 | `Import_NettingSets` | Staging | Columns `D:V` below `ImportNettingSets_Header` | Inserting rows |

@@ -7,7 +7,8 @@ Attribute VB_Name = "TEST_Corep"
 '   portfolios of tools/test_corep.py, returns the figures that the Python
 '   reference expects there: C 34.02.a on both z-axes, the rows of
 '   C 34.03 and the ranking of C 34.06, a transaction with legs in two
-'   asset classes and the independent portfolio of #903. After a run of
+'   asset classes, the independent portfolio of #903 and the detailed OFC
+'   sector of C 34.06 by the investment-firm flag (#873). After a run of
 '   the demonstration portfolio, every cell the run fills holds the value
 '   computed from the sheets, at the cell its row and column codes name;
 '   C 34.02.a and C 34.03 agree with the netting sets of Results; C 34.06
@@ -37,7 +38,7 @@ Attribute VB_Name = "TEST_Corep"
 '   Run TEST_Corep.RunCorepTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '
 ' AUTHOR
 '   Daniele Penza
@@ -53,8 +54,8 @@ Attribute VB_Name = "TEST_Corep"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION     As String = "2026-09-30"                        'Valuation date of the built cases
-        Private Const CASES         As Long = 6                                     'Cases in a complete run
-        Private Const CHECKS        As Long = 21                                    'Checks in a complete run
+        Private Const CASES         As Long = 7                                     'Cases in a complete run
+        Private Const CHECKS        As Long = 23                                    'Checks in a complete run
         Private Const REL_TOL       As Double = 0.000000001                         'Relative tolerance of a figure
         Private Const CLASS_TAG     As String = "illustrative"                      'Reference class of every check
     'The sheets and the layout of their codes (docs/corep/C34.md).
@@ -101,7 +102,7 @@ Public Sub RunCorepTests()
 '   Run every case and report through TEST_CaseRunner.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '==============================================================================
 '
     Dim Result        As String    'Result line of a run
@@ -139,6 +140,21 @@ Public Sub RunCorepTests()
         Build903
         ComputeReference
         Check903
+
+    'The detailed OFC sector of CP-C by its investment-firm flag (#873):
+    'N in the reference, Y here, and blank, which leaves the sector empty.
+        TEST_CaseRunner.BeginCase "corep-investment-firm", "CRR", VALUATION, "EUR"
+        BuildReference False
+        SetInvestmentFirm "Y"
+        ComputeReference
+        Want SHEET_TOP, "3", "0040", "eba_qTE:qx2024"
+        Want SHEET_TOP, "1", "0040", "eba_qSR:qx2023"
+        Verdict "flag-y"
+        SetInvestmentFirm vbNullString
+        ComputeReference
+        Want SHEET_TOP, "3", "0040", Empty
+        Want SHEET_TOP, "3", "0050", "eba_qTE:qx2057"
+        Verdict "flag-blank"
 
     'The demonstration portfolio, run as the Ribbon does.
         TEST_CaseRunner.BeginCase "corep-demo", "CRR", VALUATION, "EUR"
@@ -201,7 +217,7 @@ Private Sub BuildReference( _
 '   leg of the economic trade X1, as in its multi-class test.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '==============================================================================
 '
         NewPortfolio
@@ -232,7 +248,7 @@ Private Sub BuildReference( _
         AddHedgingSet "N4", "IR", "EUR", 900#
         AddCounterparty "CP-A", "Bank A", "529900T8BM49AURSDO55", "", "IT"
         AddCounterparty "CP-B", "Corp B", "", "NAT-1", "DE"
-        AddCounterparty "CP-C", "CCP C", "5299000J2N45DDNE4Y28", "", "FR"
+        AddCounterparty "CP-C", "CCP C", "5299000J2N45DDNE4Y28", "", "FR", "N"
 
 End Sub
 
@@ -442,26 +458,49 @@ Private Sub AddCounterparty( _
     ByVal CounterpartyName As String, _
     ByVal LeiCode As String, _
     ByVal NationalCode As String, _
-    ByVal CountryCode As String)
+    ByVal CountryCode As String, _
+    Optional ByVal InvestmentFirm As String = vbNullString)
 '
 '==============================================================================
 '                               AddCounterparty
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   A Counterparties row of a reference portfolio.
+'   A Counterparties row of a reference portfolio, with its investment-firm
+'   flag (#873).
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '==============================================================================
 '
     Dim CounterpartyRow   As Variant    'The row
         ReDim CounterpartyRow(1 To CP_NCOLS)
         CounterpartyRow(CP_ID) = CounterpartyKey
         CounterpartyRow(CP_NAME) = CounterpartyName
+        CounterpartyRow(CP_INV_FIRM) = InvestmentFirm
         CounterpartyRow(CP_LEI) = LeiCode
         CounterpartyRow(CP_NATIONAL) = NationalCode
         CounterpartyRow(CP_COUNTRY) = CountryCode
         mCpty.Add CounterpartyRow
+
+End Sub
+
+
+Private Sub SetInvestmentFirm( _
+    ByVal InvestmentFirm As String)
+'
+'==============================================================================
+'                              SetInvestmentFirm
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Gives CP-C, the last counterparty of the reference portfolio, another
+'   investment-firm flag (#873).
+'
+' UPDATED
+'   2026-12-05
+'==============================================================================
+'
+        mCpty.Remove mCpty.Count
+        AddCounterparty "CP-C", "CCP C", "5299000J2N45DDNE4Y28", "", "FR", InvestmentFirm
 
 End Sub
 
@@ -561,7 +600,7 @@ Private Sub CheckReference()
 '   targets and completeness indicator of the same portfolio.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '==============================================================================
 '
     Dim Targets   As Variant    'CORE_Engine.CorepTargets
@@ -630,6 +669,7 @@ Private Sub CheckReference()
         Want SHEET_TOP, "2", "0040", "eba_qSR:qx2040"
         Want SHEET_TOP, "2", "0080", 1500#
         Want SHEET_TOP, "2", "0100", 200#
+        Want SHEET_TOP, "3", "0040", "eba_qES:qx2009"
         Want SHEET_TOP, "3", "0050", "eba_qTE:qx2057"
         Want SHEET_TOP, "3", "0060", "eba_GA:FR"
         Want SHEET_TOP, "4", "0010", Empty
