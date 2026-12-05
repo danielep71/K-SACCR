@@ -319,7 +319,7 @@ class QuickCheckRunnerTests(unittest.TestCase):
     """tools/Run-SACCR-QuickCheck.ps1 end to end, with a fake Verify-SACCR-Branch.ps1 in place of Excel."""
 
     def run_runner(self, folder: Path, branch: str, **env: str) -> tuple[subprocess.CompletedProcess[str], Path, str]:
-        repo, sha = make_repo(folder, "Run-SACCR-QuickCheck.ps1", "QuickCheck-Report.ps1", "Excel-MachineLock.ps1")
+        repo, sha = make_repo(folder, "Run-SACCR-QuickCheck.ps1", "QuickCheck-Report.ps1")
         (repo / "tools" / "Verify-SACCR-Branch.ps1").write_text(FAKE_VERIFY, encoding="utf-8")
         subprocess.run(["git", "-C", str(repo), "update-index", "--assume-unchanged", "tools/Verify-SACCR-Branch.ps1"],
                        check=False, capture_output=True)
@@ -327,7 +327,7 @@ class QuickCheckRunnerTests(unittest.TestCase):
         head_sha = env.pop("HEAD_SHA", sha)
         completed = run_script(
             repo / "tools" / "Run-SACCR-QuickCheck.ps1",
-            ["-Branch", branch, "-Shell", str(PWSH), "-MutexName", "Local\\SACCR-Test-" + folder.name, "-WaitMinutes", "1"],
+            ["-Branch", branch, "-Shell", str(PWSH)],
             {**os.environ, "GITHUB_STEP_SUMMARY": str(summary), "GITHUB_TOKEN": "", "GITHUB_WORKSPACE": str(repo),
              "RUN_URL": "https://example.test/run/7", "ARTIFACT_NAME": "excel-quick-check-7-1",
              "REPOSITORY": "danielep71/K-SACCR", "USERNAME": "", "HEAD_SHA": head_sha, **env})
