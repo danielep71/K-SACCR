@@ -228,8 +228,13 @@ if ($env:GITHUB_ACTIONS -ne "true") {
     Write-Session "Taking the Excel runner lock: tools\ExcelRunnerLock.ps1 -Acquire"
     # Each line is written as it comes, so that a wait shows who holds the
     # lock instead of a silent console.
+    # The lock names its holder from these variables, which a job sets; here
+    # they name the certification, for whoever reads the lock meanwhile.
+    $env:GITHUB_REPOSITORY = "K-SACCR certification (Certify-SACCR.ps1)"
+    $env:GITHUB_RUN_ID = "local " + $sha.Substring(0, 7)
     & $lockScript -Acquire -OwnerProcessId $PID | ForEach-Object { Write-Session ("  lock: " + $_) }
     $lockCode = $LASTEXITCODE
+    Remove-Item Env:GITHUB_REPOSITORY, Env:GITHUB_RUN_ID -ErrorAction SilentlyContinue
     if ($lockCode -ne 0) {
         throw "The Excel runner lock was not taken; see session.log. Nothing was run in Excel."
     }
