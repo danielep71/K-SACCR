@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import copy
 import math
+import tempfile
 import unittest
+from pathlib import Path
 
 import corep as cp
 from corep import Counterparty, HedgingSet, Leg, NettingSet, Run
@@ -308,6 +310,38 @@ class Classification(unittest.TestCase):
         self.assertEqual(cp.leg_hedging_set(Leg("b", "N", "CO", "OK", sub_class="OIL_GAS")), "CO|ENERGY|STD")
         self.assertEqual(cp.leg_hedging_set(Leg("c", "N", "CR", "OK", risk_factor="X")), "CR|STD")
         self.assertEqual(cp.leg_hedging_set(Leg("d", "N", "IR", "OK", hedging_set="ir|eur|basis")), "IR|EUR|BASIS")
+
+
+
+class VbaWriter(unittest.TestCase):
+    """The cell list of CORE_Corep.bas, which the VBA writer fills (#666 part C)."""
+
+    def test_the_module_holds_the_cell_list_the_mapping_generates(self) -> None:
+        self.assertEqual(cp.vba_findings(), [])
+
+    def test_a_stale_or_unmarked_cell_list_is_found(self) -> None:
+        current = cp.VBA_MODULE.read_bytes().decode("cp1252")
+        with tempfile.TemporaryDirectory() as folder:
+            stale = Path(folder) / "CORE_Corep.bas"
+            stale.write_bytes(current.replace('|0170|ead|+;"', '|0170|ead|;"', 1).encode("cp1252"))
+            self.assertEqual(len(cp.vba_findings(stale)), 1)
+            stale.write_bytes(current.replace(cp.VBA_END, "'END", 1).encode("cp1252"))
+            self.assertIn("markers", cp.vba_findings(stale)[0])
+
+    def test_every_filled_cell_is_one_entry_with_its_sign(self) -> None:
+        mapping, layout = cp.load(cp.MAPPING), cp.load(cp.LAYOUT)
+        lines = cp.vba_cell_lines(mapping, layout)
+        self.assertEqual(len(lines), sum(1 for e in mapping["cells"] if e["status"] == "FILLED"))
+        self.assertTrue(all(line.endswith(';"') for line in lines[:-1]))
+        self.assertFalse(lines[-1].endswith(';"'))
+        self.assertIn(f'"{C3}|0010|0060|cmv_negative|-;"', "\n".join(lines))
+
+    def test_a_rank_beyond_the_currencies_leaves_its_whole_row_empty(self) -> None:
+        v = cp.compute(portfolio())
+        for column in ("0010", "0030", "0040", "0050", "0060", "0070"):
+            self.assertIsNone(v[(C3, "0090", column)], column)
+        for column in ("0010", "0020", "0030", "0040", "0050", "0060", "0070"):
+            self.assertIsNone(v[(C3, "0150", column)], column)
 
 
 if __name__ == "__main__":

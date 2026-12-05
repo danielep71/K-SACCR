@@ -287,6 +287,12 @@ Attribute VB_Name = "CORE_Config"
     'Counterparties that COREP C 34.06 reports, the largest by exposure
     'value (#903).
         Public Const C34_TOP_COUNTERPARTIES As Long = 20
+    'Cell of each COREP C 34 sheet that shows which netting sets a run
+    'read and withheld (#903, decision 16), written with the sheet (#666).
+        Public Const COREP_STATUS_CELL As String = "C8"
+    'Cell of each COREP C 34 sheet whose formula shows the status of the
+    'results (ResultsStatusText).
+        Public Const COREP_RESULTS_STATUS_CELL As String = "C5"
     'Trades in a netting set above which the 20-day MPOR floor applies in the
     'following quarter [CRE52.51(1); CRR Art. 285(3)(a)].
         Public Const LARGE_NS_TRADES As Long = 5000

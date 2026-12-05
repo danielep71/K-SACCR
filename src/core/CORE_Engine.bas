@@ -62,7 +62,10 @@ Attribute VB_Name = "CORE_Engine"
 '   for its result line (#81), are Public for M_Main and the tests; so are
 '   LoadRunContext, the RunContext it fills, NormalizePair and the rules
 '   shared with the staging validation (FactorKey and the *Text
-'   functions, #209), which M_Main and CORE_CsvReader use. The test seam
+'   functions, #209), which M_Main and CORE_CsvReader use, and the facades
+'   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames) and to
+'   CORE_Corep (CorepValues, CorepTargets, CorepCompleteness,
+'   CorepSheetNames, #666), which M_Main uses. The test seam
 '   gEngineFault is Public for the tests. Option Private Module keeps them
 '   off the supported external surface.
 '
@@ -104,7 +107,7 @@ Attribute VB_Name = "CORE_Engine"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-11-22
+'   2026-12-04
 '
 ' AUTHOR
 '   Daniele Penza
@@ -9036,6 +9039,89 @@ Public Function DashboardBlockNames() As Variant
 '==============================================================================
 '
         DashboardBlockNames = CORE_Dashboard.BlockNames()
+
+End Function
+
+
+Public Function CorepValues( _
+    ByVal ResultsRows As Variant, _
+    ByVal LegRows As Variant, _
+    ByVal HedgingRows As Variant, _
+    ByVal NettingSetRows As Variant, _
+    ByVal TradeRows As Variant, _
+    ByVal CounterpartyRows As Variant) _
+    As Variant
+'
+'==============================================================================
+'                                 CorepValues
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Corep (#666): every cell of the COREP C 34
+'   sheets that a run fills, computed from the rows M_Main read, as
+'   (sheet, row code, column code, value). See CORE_Corep.CorepValues.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+        CorepValues = CORE_Corep.CorepValues(ResultsRows, LegRows, HedgingRows, NettingSetRows, _
+                                             TradeRows, CounterpartyRows)
+
+End Function
+
+
+Public Function CorepTargets() As Variant
+'
+'==============================================================================
+'                                 CorepTargets
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The COREP C 34 cells a run fills, with Empty values
+'   (CORE_Corep.CorepTargets): what every operation and Clear outputs empty.
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+        CorepTargets = CORE_Corep.CorepTargets()
+
+End Function
+
+
+Public Function CorepCompleteness( _
+    ByVal ResultsRows As Variant) _
+    As String
+'
+'==============================================================================
+'                              CorepCompleteness
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The completeness indicator of the COREP sheets
+'   (CORE_Corep.CorepCompleteness).
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+        CorepCompleteness = CORE_Corep.CorepCompleteness(ResultsRows)
+
+End Function
+
+
+Public Function CorepSheetNames() As Variant
+'
+'==============================================================================
+'                               CorepSheetNames
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The eight COREP sheets and the workbook name over the value cells of
+'   each (CORE_Corep.CorepSheetNames).
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+        CorepSheetNames = CORE_Corep.CorepSheetNames()
 
 End Function
 

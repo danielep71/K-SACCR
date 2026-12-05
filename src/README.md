@@ -9,6 +9,9 @@ Current source:
 
 - `core/CORE_Config.bas`: sheet names, the workbook names of the tables,
   column numbers, parameter codes and error numbers;
+- `core/CORE_Corep.bas`: the cells of the COREP C 34 sheets that a run
+  fills, computed from the rows of the output and input sheets that `M_Main`
+  reads (#666); it reads no sheet;
 - `core/CORE_CsvReader.bas`: the reading of a Trades or NettingSets CSV file
   under the [CSV input contract](../docs/csv/CSV_CONTRACT.md); it writes no
   sheet;

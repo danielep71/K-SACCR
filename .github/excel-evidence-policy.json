@@ -75,6 +75,11 @@
       "checks": {"32-bit": 65, "64-bit": 65}
     },
     {
+      "entry_point": "TEST_Corep.RunCorepTests",
+      "cases": 6,
+      "checks": {"32-bit": 21, "64-bit": 21}
+    },
+    {
       "entry_point": "TEST_Report.RunReportTests",
       "cases": 5,
       "checks": {"32-bit": 55, "64-bit": 55}
