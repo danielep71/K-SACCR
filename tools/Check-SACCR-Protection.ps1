@@ -28,6 +28,11 @@ be run on its own. It:
    check says so;
 4. writes one line per check to OutputDir\protection-checks.txt and returns 0
    only when all 14 pass.
+Between two sessions it releases every Excel object it holds and waits until
+the Excel it closed has exited; a workbook that opens read-only, or a save
+that does not reach the file, stops the checks with a message naming it; and
+every Excel it started that still runs is ended when it finishes, on success
+and on failure (#869).
 It never changes the macro setting or VBA-project access. Two steps of the
 manual checks stay with a person if one wants them: the confirmation dialog of
 Commit import, which the silent entry point does not show, and the sheet-tab
@@ -77,6 +82,10 @@ $script:stops = New-Object System.Collections.Generic.List[string]
 $script:lastWriteError = ""
 $script:excel = $null
 $script:workbook = $null
+# The Excel processes this script started, ended at the end if still running
+# (#869), and the seconds an Excel is given to exit after Quit.
+$script:excelProcesses = New-Object System.Collections.Generic.List[uint32]
+$ExcelExitSeconds = 30
 
 function Add-Result {
     param([int]$Number, [bool]$Passed, [string]$Detail)
@@ -194,32 +203,154 @@ function Invoke-Macro {
     }
 }
 
-function Close-Excel {
-    # Close the workbook without saving, quit Excel and release both; a
-    # failure here never hides the outcome of a check.
-    param($Excel, $Workbook)
-    foreach ($item in @($Workbook, $Excel)) {
-        if ($null -eq $item) {
-            continue
-        }
+function Register-ExcelProcess {
+    # Remember the process of an Excel this script started (#869).
+    param($Excel)
+    $processId = Get-ExcelProcessId $Excel
+    if ($processId -ne 0 -and -not $script:excelProcesses.Contains($processId)) {
+        $script:excelProcesses.Add($processId)
+    }
+}
+
+function Assert-NotReadOnly {
+    # A workbook opened read-only is still open in an Excel that has not
+    # exited: its saves would not reach the file (#869).
+    param($Workbook)
+    if ([bool]$Workbook.ReadOnly) {
+        throw ("The production workbook opened read-only: another Excel still holds " + $script:workbookPath +
+               ". Close every Excel window and run the checks again.")
+    }
+}
+
+function Save-ProductionWorkbook {
+    # Save the workbook and confirm the save reached the file: Excel reports
+    # it saved and the file's time stamp moved (#869).
+    param($Workbook)
+    Assert-NotReadOnly $Workbook
+    $before = [System.IO.File]::GetLastWriteTimeUtc($script:workbookPath)
+    [void]$Workbook.Save()
+    $after = [System.IO.File]::GetLastWriteTimeUtc($script:workbookPath)
+    if (-not [bool]$Workbook.Saved -or $after -le $before) {
+        throw ("The save did not reach the file " + $script:workbookPath + " (saved: " + [bool]$Workbook.Saved +
+               "; time stamp " + $before.ToString("o") + " before, " + $after.ToString("o") + " after).")
+    }
+}
+
+function Clear-ComReferences {
+    # Set to $null every script variable that holds an Excel object, directly
+    # or in an array or list (two levels deep), and clear the error records,
+    # whose target can be one: Excel does not exit while PowerShell still
+    # holds one of its objects (#869). Every check takes its objects again
+    # from the workbook it opens. The values are only tested with -is: a COM
+    # object is never enumerated (a Range would yield its cells) nor passed
+    # to a function.
+    $fixed = [System.Management.Automation.ScopedItemOptions]::ReadOnly -bor
+             [System.Management.Automation.ScopedItemOptions]::Constant
+    foreach ($variable in @(Get-Variable -Scope Script)) {
         try {
-            if ($item -eq $Workbook) {
-                [void]$item.Close($false)
+            if (($variable.Options -band $fixed) -ne 0) {
+                continue
             }
-            else {
-                [void]$item.Quit()
+            $value = $variable.Value
+            $holds = $value -is [System.__ComObject]
+            if (-not $holds -and $value -is [System.Collections.IList]) {
+                foreach ($item in $value) {
+                    if ($item -is [System.__ComObject]) {
+                        $holds = $true
+                    }
+                    elseif ($item -is [System.Collections.IList]) {
+                        foreach ($inner in $item) {
+                            if ($inner -is [System.__ComObject]) {
+                                $holds = $true
+                            }
+                        }
+                    }
+                }
+            }
+            $value = $null
+            $item = $null
+            $inner = $null
+            if ($holds) {
+                Set-Variable -Scope Script -Name $variable.Name -Value $null
             }
         }
         catch {
-        }
-        try {
-            [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($item)
-        }
-        catch {
+            Write-Host ("The variable " + $variable.Name + " could not be cleared: " + $_.Exception.Message)
         }
     }
-    [GC]::Collect()
-    [GC]::WaitForPendingFinalizers()
+    $Error.Clear()
+}
+
+function Close-Excel {
+    # Close the workbook without saving and quit Excel; then drop every
+    # reference the script holds to Excel's objects, release both and wait
+    # until that Excel has exited, so that the next session opens a free file
+    # (#869). An Excel that does not exit is left running and ended only when
+    # the script finishes: ending it during the run made the next
+    # Workbooks.Open fail. A failure here never hides the outcome of a check
+    # and never stops the script; it is written to the log.
+    param($Excel, $Workbook)
+    try {
+        $processId = [uint32]0
+        if ($null -ne $Excel) {
+            $processId = Get-ExcelProcessId $Excel
+        }
+        if ($null -ne $Workbook) {
+            try {
+                [void]$Workbook.Close($false)
+            }
+            catch {
+                Write-Host ("Excel (process " + $processId + "): the workbook could not be closed: " + $_.Exception.Message)
+            }
+        }
+        if ($null -ne $Excel) {
+            try {
+                [void]$Excel.Quit()
+            }
+            catch {
+                Write-Host ("Excel (process " + $processId + "): Quit failed: " + $_.Exception.Message)
+            }
+        }
+        # The script's own references go first, so that no variable is left
+        # pointing to a released object.
+        Clear-ComReferences
+        foreach ($item in @($Workbook, $Excel)) {
+            if ($null -ne $item) {
+                try {
+                    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($item)
+                }
+                catch {
+                }
+            }
+        }
+        $item = $null
+        $Workbook = $null
+        $Excel = $null
+        [GC]::Collect()
+        [GC]::WaitForPendingFinalizers()
+        [GC]::Collect()
+        [GC]::WaitForPendingFinalizers()
+        if (-not (Wait-ExcelExit $processId $ExcelExitSeconds)) {
+            Write-Host ("Excel (process " + $processId + ") had not exited " + $ExcelExitSeconds +
+                        " s after Quit; it is ended when the checks finish")
+        }
+    }
+    catch {
+        Write-Host ("Closing Excel failed: " + $_.Exception.Message)
+    }
+}
+
+function Stop-StartedExcel {
+    # End every Excel this script started that is still running once every
+    # check has finished (#869).
+    foreach ($processId in $script:excelProcesses) {
+        if (Wait-ExcelExit $processId $ExcelExitSeconds) {
+            continue
+        }
+        if (Stop-ExcelProcess $processId) {
+            Write-Host ("Excel (process " + $processId + ") was still running at the end; ended")
+        }
+    }
 }
 
 function Open-WithMacros {
@@ -229,6 +360,7 @@ function Open-WithMacros {
     # enabled for this Excel session only, and a workbook whose macros still
     # do not run stops the checks instead of asking.
     $script:excel = New-Object -ComObject Excel.Application
+    Register-ExcelProcess $script:excel
     $script:excel.Visible = $true
     $script:excel.DisplayAlerts = $false
     if ($Unattended) {
@@ -238,6 +370,7 @@ function Open-WithMacros {
         $script:excel.AutomationSecurity = $msoAutomationSecurityByUI
     }
     $script:workbook = $script:excel.Workbooks.Open($script:workbookPath)
+    Assert-NotReadOnly $script:workbook
     $ready = $false
     while (-not $ready) {
         try {
@@ -334,6 +467,7 @@ $excel = $null
 $workbook = $null
 try {
     $excel = New-Object -ComObject Excel.Application
+    Register-ExcelProcess $excel
     $excel.DisplayAlerts = $false
     $excel.AutomationSecurity = $msoAutomationSecurityForceDisable
     $workbook = $excel.Workbooks.Open($script:workbookPath)
@@ -639,7 +773,7 @@ try {
          "unprotected [" + ($open -join ", ") + "]. The commit's confirmation dialog is not shown by the silent entry point")
 
     # 12: save, close and reopen, then Run SA-CCR.
-    [void]$workbook.Save()
+    Save-ProductionWorkbook $workbook
     Close-Workbook
     Open-WithMacros
     $excel = $script:excel
@@ -654,7 +788,7 @@ try {
     $loadedNs = Invoke-Macro $excel $workbook "M_Main.ImportCsv_Silent" @("NettingSets", $nettingSetsCsv, $true)
     $loadedTr = Invoke-Macro $excel $workbook "M_Main.ImportCsv_Silent" @("Trades", $tradesCsv, $true)
     $validated = Invoke-Macro $excel $workbook "M_Main.ValidateStaging_Silent"
-    [void]$workbook.Save()
+    Save-ProductionWorkbook $workbook
     Close-Workbook
     Open-WithMacros
     $excel = $script:excel
@@ -664,7 +798,7 @@ try {
     $current = [bool]$excel.Run("'" + $workbook.Name + "'!M_Main.StagingValidationCurrent")
     $staged = $workbook.Worksheets.Item("Import_Trades")
     $staged.Cells.Item($stagedRow, $commentColumn).Value2 = "Changed before saving"
-    [void]$workbook.Save()
+    Save-ProductionWorkbook $workbook
     Close-Workbook
     Open-WithMacros
     $excel = $script:excel
@@ -682,6 +816,7 @@ catch {
 }
 finally {
     Close-Workbook
+    Stop-StartedExcel
     Unregister-ExcelBusyRetry
 }
 

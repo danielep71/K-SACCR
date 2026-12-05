@@ -520,6 +520,12 @@ function Invoke-QuickRun {
         }
         [GC]::Collect()
         [GC]::WaitForPendingFinalizers()
+        # The protection checks start their own Excel next: let this one exit
+        # first (#869). It is not ended: ending an Excel during a run made the
+        # next Workbooks.Open fail.
+        if (-not (Wait-ExcelExit $script:excelProcess 30)) {
+            Write-Log ("Excel (process " + $script:excelProcess + ") had not exited 30 s after Quit")
+        }
         Unregister-ExcelBusyRetry
     }
 
