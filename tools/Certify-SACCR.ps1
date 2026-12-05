@@ -226,11 +226,10 @@ $lockScript = Join-Path $RepoRoot "tools\ExcelRunnerLock.ps1"
 $lockTaken = $false
 if ($env:GITHUB_ACTIONS -ne "true") {
     Write-Session "Taking the Excel runner lock: tools\ExcelRunnerLock.ps1 -Acquire"
-    $lockOutput = @(& $lockScript -Acquire -OwnerProcessId $PID)
+    # Each line is written as it comes, so that a wait shows who holds the
+    # lock instead of a silent console.
+    & $lockScript -Acquire -OwnerProcessId $PID | ForEach-Object { Write-Session ("  lock: " + $_) }
     $lockCode = $LASTEXITCODE
-    foreach ($line in $lockOutput) {
-        Write-Session ("  lock: " + $line)
-    }
     if ($lockCode -ne 0) {
         throw "The Excel runner lock was not taken; see session.log. Nothing was run in Excel."
     }
