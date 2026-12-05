@@ -407,15 +407,24 @@ Use only the categories needed by a release.
 
 ### Documentation
 
-- The README roadmap follows the plan of 2026-12-05: the planned versions run one after another,
-  v1.3.5 by 13 December 2026, v1.3.6 by 23 December, v1.4.0 by 31 January 2027, v1.5.0 by 28
-  February, v1.6.0 by 31 March and v2.0.0 by 30 June 2027. It replaces the plan of 2026-11-28, made
-  when v1.3.0 was released three months early, in which v1.4.0 ran beside v1.3.5 and v1.3.6 and
-  v2.0.0 beside v1.5.0 and v1.6.0. The rows name what was added: the COREP C 34 sheets and the counterparty input in v1.3.5
-  (#666, #831), example portfolios from sanitized real data (#847), a single-trade calculator (#848,
-  #849) and the COREP cells of the simplified SA-CCR and of the original exposure method (#850, #851).
-  The audit report of v1.3.0 records that the owner handled the notifications and renamed the
-  milestone of the desktop application and the Python engine.
+- The README roadmap follows the client readiness plan of 2026-12-05, made for a bank demonstration
+  in January or February 2027: v1.3.5 by 13 December 2026; v1.3.6 by 23 December; two new
+  milestones, v1.3.7 Client Ready by 22 January 2027 (the completed pseudo-real portfolio #916, the
+  benchmark #917, the demonstration package #918 and the calculator sheet #848) and v2.0.0-preview
+  by 29 January (the desktop application run on the Excel/VBA engine: #694, #695, #696, #698); then
+  v1.4.0 by 31 March, with #220 first and the web calculator #849, v1.5.0 by 30 April, v1.6.0 by 31
+  May and v2.0.0 by 30 June 2027, with the Python engine (#450) starting in February. It replaces
+  the plan made earlier the same day, in which the versions ran one after another and the desktop
+  application started in March, and the plan of 2026-11-28. The rows name what was added: the COREP
+  C 34 sheets and the counterparty input in v1.3.5 (#666, #831), example portfolios from sanitized
+  real data (#847), a single-trade calculator (#848, #849) and the COREP cells of the simplified
+  SA-CCR and of the original exposure method (#850, #851). The audit report of v1.3.0 records that
+  the owner handled the notifications and renamed the milestone of the desktop application and the
+  Python engine.
+- `SECURITY.md` states the two owner-approved exceptions to the rule that workbook macros start no
+  program, create no shell object and call no Windows API: `RtlMoveMemory` of `kernel32` in
+  `M_Ribbon` (#216) and the `MSXML2.XMLHTTP.6.0` request for the ECB reference rates in `M_Main`
+  (#745), kept by owner decision on 2026-12-05. No other exception is allowed without a new decision.
 - The milestone of the Python desktop application and the standalone Python engine is v2.0.0, renamed
   from v1.7.0 by the owner on 2026-11-30: the README roadmap, the Ribbon's tip of Desktop preview,
   RIBBON.md and the open issues say v2.0.0; released entries and the v1.3.0 audit keep the name they

@@ -143,6 +143,12 @@ exposure figure, which are reported as issues.
   in that session, and removed before every save, so no file carries it.
   Nothing is installed, registered or loaded beyond `kernel32`, which every
   Windows process has.
+- **Owner-approved exceptions.** Workbook macros start no program, create no
+  shell object and call no Windows API, with two exceptions the owner approved
+  on 2026-12-05: the `RtlMoveMemory` declaration of `M_Ribbon` and the
+  `MSXML2.XMLHTTP.6.0` request for the ECB reference rates in `M_Main`, both
+  described above. Any other exception needs a new owner decision recorded
+  here.
 - **Local tooling.** `tools/Sync-SACCR-VBA.ps1`, `tools/Export-SACCR-VBA.ps1`
   and the scripts that build workbooks through the first
   (`tools/Certify-SACCR.ps1`, `tools/Check-SACCR-Protection.ps1` and
