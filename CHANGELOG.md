@@ -302,8 +302,13 @@ Use only the categories needed by a release.
   `docs/corep/c34-mapping.json` by `python tools/corep.py --vba` and checked by `--check`. New suite
   `TEST_Corep` (6 cases, 21 checks): the figures of the Python reference portfolios, then a run of
   the demonstration portfolio against Results, Clear outputs and a failed run. The sign of C 34.03
-  column 0060 stays negative; no EBA Q&A asks otherwise, and a validation rule on the credit rows
-  of C 34.03 is noted in the specification for a follow-up.
+  column 0060 stays negative; no EBA Q&A asks otherwise. On the owner's decision of 2026-12-05
+  (#912, decision 18 of `docs/corep/C34.md`), the CMV of C 34.03 nets credit and equity legs per
+  single-name or multi-name sub-set of each hedging set, so that rows 0190 and 0230 equal the sums
+  of rows 0210 and 0220, and of 0250 and 0260, as EBA rule v09821_m requires; a hedging set that
+  mixes single-name and index legs of opposite sign now shows both, not their net. `TEST_Corep`
+  gains the portfolio of #912 and the additive check after a run of the demonstration portfolio
+  (8 cases, 25 checks).
 
 - **COREP C 34 aligned with the EBA instructions before the writer** (#903, before the third part
   of #666), on the owner's decisions of 2026-12-04, recorded in `docs/corep/C34.md`:

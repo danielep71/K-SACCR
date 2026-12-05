@@ -203,6 +203,27 @@ class Figures(unittest.TestCase):
         self.assertEqual([r["id"] for r in cp.counterparty_rows(run)], ["CP-B", "CP-C"])
 
 
+def issue_912() -> Run:
+    """The portfolio of #912: one credit hedging set in NS-C with a single-name leg (notional 100, MtM +10) and an
+    index leg (800, -5); one equity hedging set in NS-E with a single-name leg (500, -150) and an index leg
+    (700, +50). Netted per hedging set, the credit row would show +5 and the equity row -100."""
+    sets = [
+        NettingSet("NS-C", "CRR", "VALID", v=5.0, rc=5.0, pfe=40.0, ead=63.0, ead_pre_crm=63.0, add_ons={"CR": 40.0},
+                   sector="NFC", counterparty_id="CP1"),
+        NettingSet("NS-E", "CRR", "VALID", v=-100.0, rc=0.0, pfe=200.0, ead=280.0, ead_pre_crm=280.0,
+                   add_ons={"EQ": 250.0}, sector="NFC", counterparty_id="CP2"),
+    ]
+    legs = [
+        Leg("C1", "NS-C", "CR", "OK", sub_class="SINGLE", notional=100.0, mtm=10.0),
+        Leg("C2", "NS-C", "CR", "OK", sub_class="IG_INDEX", notional=800.0, mtm=-5.0),
+        Leg("E1", "NS-E", "EQ", "OK", sub_class="SINGLE", notional=500.0, mtm=-150.0),
+        Leg("E2", "NS-E", "EQ", "OK", sub_class="INDEX", notional=700.0, mtm=50.0),
+    ]
+    counterparties = [Counterparty("CP1", "Counterparty one", category="CORPORATE"),
+                      Counterparty("CP2", "Counterparty two", category="CORPORATE")]
+    return Run(sets, legs, [], counterparties)
+
+
 def issue_903() -> Run:
     """The independent portfolio of #903. NS-A (CP1, no code; unmargined, NICA received 100, V 10, add-on 200):
     the economic trade CCS1, an IR EUR leg (notional 100, MtM +30), an IR USD leg (110, 0) and an FX EUR/USD leg
@@ -327,6 +348,23 @@ class Classification(unittest.TestCase):
         run.legs[7].sub_class, run.legs[7].instrument = "SINGLE", "CDO"
         v = cp.compute(run)
         self.assertEqual((v[(C3, "0220", "0030")], v[(C3, "0210", "0030")]), (1, 0))
+
+    def test_credit_and_equity_cmv_nets_per_single_and_multi_name_sub_set(self) -> None:
+        # #912, decision 18 (option b): the single-name and multi-name legs of one hedging set net apart.
+        v = cp.compute(issue_912())
+        cells = {row: (v[(C3, row, "0050")], v[(C3, row, "0060")]) for row in ("0190", "0210", "0220")}
+        self.assertEqual(cells, {"0190": (10.0, -5.0), "0210": (10.0, 0.0), "0220": (0.0, -5.0)})
+        cells = {row: (v[(C3, row, "0050")], v[(C3, row, "0060")]) for row in ("0230", "0250", "0260")}
+        self.assertEqual(cells, {"0230": (50.0, -150.0), "0250": (0.0, -150.0), "0260": (50.0, 0.0)})
+
+    def test_the_additive_rules_of_the_credit_and_equity_rows_hold(self) -> None:
+        # EBA rule v09821_m (Q&A 2022_6393): 0190 = 0210 + 0220 in columns 0030 to 0060; the same for equity.
+        for run in (issue_912(), portfolio()):
+            v = cp.compute(run)
+            for total, single, multi in (("0190", "0210", "0220"), ("0230", "0250", "0260")):
+                for col in ("0030", "0040", "0050", "0060"):
+                    parts = [v[(C3, r, col)] or 0 for r in (single, multi)]
+                    self.assertAlmostEqual(v[(C3, total, col)] or 0, sum(parts), places=10, msg=f"{total} {col}")
 
     def test_hedging_set_keys_without_tradecalc(self) -> None:
         self.assertEqual(cp.leg_hedging_set(Leg("a", "N", "FX", "OK", risk_factor="usd/eur")), "FX|EUR/USD|STD")
