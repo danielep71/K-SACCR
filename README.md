@@ -936,13 +936,13 @@ produces it.
 The plan below shows each released version on its release date and each
 planned one up to its
 [milestone](https://github.com/danielep71/K-SACCR/milestones)'s due date as
-of 2026-11-28; a planned bar starts the day after the previous version's
+of 2026-12-05; a planned bar starts the day after the previous version's
 release or due date. The due dates are planning targets, not release
 commitments.
 
 ```mermaid
 gantt
-    title K-SACCR release plan (release dates; planned due dates as of 2026-11-28)
+    title K-SACCR release plan (release dates; planned due dates as of 2026-12-05)
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     todayMarker on
@@ -956,10 +956,10 @@ gantt
     section Planned
     v1.3.5 COREP C 34 sheets, examples       :v135, 2026-11-30, 2026-12-13
     v1.3.6 Limits, report views, calculator  :v136, after v135, 2026-12-23
-    v1.4.0 Advanced products, FX provenance  :v14, 2026-11-30, 2026-12-31
-    v1.5.0 Simplified SA-CCR                 :v15, 2027-01-04, 2027-01-31
-    v1.6.0 Original exposure method          :v16, after v15, 2027-02-28
-    v2.0.0 Python desktop app and engine     :v20, 2027-01-04, 2027-03-31
+    v1.4.0 Advanced products, FX provenance  :v14, after v136, 2027-01-31
+    v1.5.0 Simplified SA-CCR                 :v15, after v14, 2027-02-28
+    v1.6.0 Original exposure method          :v16, after v15, 2027-03-31
+    v2.0.0 Python desktop app and engine     :v20, after v16, 2027-06-30
 ```
 
 | Milestone | Scope |
