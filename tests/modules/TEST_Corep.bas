@@ -54,8 +54,8 @@ Attribute VB_Name = "TEST_Corep"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION     As String = "2026-09-30"                        'Valuation date of the built cases
-        Private Const CASES         As Long = 7                                     'Cases in a complete run
-        Private Const CHECKS        As Long = 23                                    'Checks in a complete run
+        Private Const CASES         As Long = 8                                     'Cases in a complete run
+        Private Const CHECKS        As Long = 25                                    'Checks in a complete run
         Private Const REL_TOL       As Double = 0.000000001                         'Relative tolerance of a figure
         Private Const CLASS_TAG     As String = "illustrative"                      'Reference class of every check
     'The sheets and the layout of their codes (docs/corep/C34.md).
@@ -140,6 +140,13 @@ Public Sub RunCorepTests()
         Build903
         ComputeReference
         Check903
+
+    'The portfolio of #912: the CMV of credit and equity netted per
+    'single-name or multi-name sub-set of each hedging set.
+        TEST_CaseRunner.BeginCase "corep-912", "CRR", VALUATION, "EUR"
+        Build912
+        ComputeReference
+        Check912
 
     'The detailed OFC sector of CP-C by its investment-firm flag (#873):
     'N in the reference, Y here, and blank, which leaves the sector empty.
@@ -700,6 +707,67 @@ Private Sub CheckReference()
 End Sub
 
 
+Private Sub Build912()
+'
+'==============================================================================
+'                                   Build912
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The rows of issue_912() of tools/test_corep.py. NS-C (CP1): one credit
+'   hedging set with a single-name leg C1 (notional 100, MtM +10) and an
+'   index leg C2 (800, -5). NS-E (CP2): one equity hedging set with a
+'   single-name leg E1 (500, -150) and an index leg E2 (700, +50).
+'
+' UPDATED
+'   2026-12-05
+'==============================================================================
+'
+        NewPortfolio
+        AddResult "NS-C", RG_CRR, "VALID", 5#, 5#, 40#, 63#, 63#, "CR=40", _
+                  0#, 0#, "N", "", "NFC", "CP1"
+        AddResult "NS-E", RG_CRR, "VALID", -100#, 0#, 200#, 280#, 280#, "EQ=250", _
+                  0#, 0#, "N", "", "NFC", "CP2"
+        AddLeg "C1", "NS-C", "CR", "OK", "SINGLE", "", 100#, 10#, ""
+        AddLeg "C2", "NS-C", "CR", "OK", "IG_INDEX", "", 800#, -5#, ""
+        AddLeg "E1", "NS-E", "EQ", "OK", "SINGLE", "", 500#, -150#, ""
+        AddLeg "E2", "NS-E", "EQ", "OK", "INDEX", "", 700#, 50#, ""
+        AddCounterparty "CP1", "Counterparty one", "", "", ""
+        AddCounterparty "CP2", "Counterparty two", "", "IT-123", ""
+
+End Sub
+
+
+Private Sub Check912()
+'
+'==============================================================================
+'                                   Check912
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The figures that tools/test_corep.py expects of issue_912(): rows 0210
+'   and 0220 (0250 and 0260) net only their own legs, and rows 0190 and
+'   0230 are their sums (#912, decision 18; EBA rule v09821_m).
+'
+' UPDATED
+'   2026-12-05
+'==============================================================================
+'
+        Want SHEET_RISK, "0190", "0050", 10#
+        Want SHEET_RISK, "0190", "0060", -5#
+        Want SHEET_RISK, "0210", "0050", 10#
+        Want SHEET_RISK, "0210", "0060", 0#
+        Want SHEET_RISK, "0220", "0050", 0#
+        Want SHEET_RISK, "0220", "0060", -5#
+        Want SHEET_RISK, "0230", "0050", 50#
+        Want SHEET_RISK, "0230", "0060", -150#
+        Want SHEET_RISK, "0250", "0050", 0#
+        Want SHEET_RISK, "0250", "0060", -150#
+        Want SHEET_RISK, "0260", "0050", 50#
+        Want SHEET_RISK, "0260", "0060", 0#
+        Verdict "cmv-sub-sets"
+
+End Sub
+
+
 Private Sub Check903()
 '
 '==============================================================================
@@ -810,6 +878,18 @@ Private Sub CheckDemo()
             Detail = "C 34.03 row 0010 add-on " & SheetNumber(SHEET_RISK, "0010", "0070") & ", Results " & Total
         End If
         TEST_CaseRunner.ExpectTrue "c3-add-ons", Len(Detail) = 0, Detail, CLASS_TAG
+
+'------------------------------------------------------------------------------
+' THE ADDITIVE RULES OF THE CREDIT AND EQUITY ROWS
+'------------------------------------------------------------------------------
+    'EBA rule v09821_m: in C 34.03, columns 0030 to 0060, row 0190 equals
+    'rows 0210 plus 0220; the same for equity, 0230 and 0250 plus 0260.
+        Detail = vbNullString
+        For Index = 0 To 3
+            AdditiveRow Detail, "0190", "0210", "0220", CStr(Choose(Index + 1, "0030", "0040", "0050", "0060"))
+            AdditiveRow Detail, "0230", "0250", "0260", CStr(Choose(Index + 1, "0030", "0040", "0050", "0060"))
+        Next Index
+        TEST_CaseRunner.ExpectTrue "c3-additive", Len(Detail) = 0, Detail, CLASS_TAG
 
 '------------------------------------------------------------------------------
 ' THE RANKING OF C 34.06
@@ -1102,6 +1182,36 @@ Private Sub CompareSum( _
         If Not Near(SheetNumber(SheetName, RowCode, ColumnCode), Expected) Then
             Detail = SheetName & " row " & RowCode & ", column " & ColumnCode & ": " & _
                      SheetNumber(SheetName, RowCode, ColumnCode) & ", Results " & Expected
+        End If
+
+End Sub
+
+
+Private Sub AdditiveRow( _
+    ByRef Detail As String, _
+    ByVal TotalRow As String, _
+    ByVal SingleRow As String, _
+    ByVal MultiRow As String, _
+    ByVal ColumnCode As String)
+'
+'==============================================================================
+'                                 AdditiveRow
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Record, as the first difference, a total row of C 34.03 that differs
+'   from the sum of its single-name and multi-name rows in one column.
+'
+' UPDATED
+'   2026-12-05
+'==============================================================================
+'
+    Dim Parts   As Double    'Single-name plus multi-name
+        If Len(Detail) > 0 Then Exit Sub
+        Parts = SheetNumber(SHEET_RISK, SingleRow, ColumnCode) + SheetNumber(SHEET_RISK, MultiRow, ColumnCode)
+        If Not Near(SheetNumber(SHEET_RISK, TotalRow, ColumnCode), Parts) Then
+            Detail = "C 34.03 column " & ColumnCode & ": row " & TotalRow & " " & _
+                     SheetNumber(SHEET_RISK, TotalRow, ColumnCode) & ", rows " & SingleRow & " + " & _
+                     MultiRow & " " & Parts
         End If
 
 End Sub

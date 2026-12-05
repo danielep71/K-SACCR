@@ -1106,28 +1106,30 @@ Private Function HedgingSetCmv( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The CMV of the hedging sets of the chosen legs (#903, decision 3): the
-'   MtM netted per netting set and hedging set, gross of collateral.
+'   MtM netted per netting set and hedging set and, for credit and equity,
+'   per single-name or multi-name sub-set (#912, decision 18), so that rows
+'   0190 and 0230 equal the sums of their sub-rows; gross of collateral.
 '
 ' RETURNS
-'   Array(sum of the positive hedging sets, sum of the negative ones).
+'   Array(sum of the positive nets, sum of the negative ones).
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-05
 '==============================================================================
 '
-    Dim Lookup       As Collection   'Position of each (netting set, hedging set)
+    Dim Lookup       As Collection   'Position of each (netting set, hedging set, sub-set)
     Dim Net()        As Double       'Net MtM of each
     Dim Count        As Long         'Hedging sets met
     Dim Leg          As Long         'Leg
     Dim Position     As Long         'A lookup's result
-    Dim Key          As String       'netting set|hedging set
+    Dim Key          As String       'netting set|hedging set|sub-set
     Dim Positive     As Double       'Sum of the positive ones
     Dim Negative     As Double       'Sum of the negative ones
         Set Lookup = New Collection
         ReDim Net(1 To mLegCount)
         For Leg = 1 To mLegCount
             If Legs(Leg) Then
-                Key = mLegSet(Leg) & "|" & mLegHs(Leg)
+                Key = mLegSet(Leg) & "|" & mLegHs(Leg) & "|" & NameSubset(Leg)
                 Position = KeyIndex(Lookup, Key)
                 If Position = 0 Then
                     Count = Count + 1
@@ -1372,6 +1374,32 @@ Private Function CommodityGroup( _
             Case Else
                 CommodityGroup = vbNullString
         End Select
+
+End Function
+
+
+Private Function NameSubset( _
+    ByVal Leg As Long) _
+    As String
+'
+'==============================================================================
+'                                  NameSubset
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The single-name or multi-name sub-set of a credit or equity leg, in which
+'   its CMV is netted (#912, decision 18); empty for the other classes.
+'
+' UPDATED
+'   2026-12-05
+'==============================================================================
+'
+        If mLegAC(Leg) <> "CR" And mLegAC(Leg) <> "EQ" Then
+            NameSubset = vbNullString
+        ElseIf IsMultiName(Leg) Then
+            NameSubset = "MULTI"
+        Else
+            NameSubset = "SINGLE"
+        End If
 
 End Function
 

@@ -397,12 +397,20 @@ def leg_hedging_set(leg: Leg) -> str:
     return "|".join(part for part in (leg.asset_class, factor, "STD") if part)
 
 
+def name_subset(leg: Leg) -> str:
+    """The single-name or multi-name sub-set of a credit or equity leg (#912, decision 18); empty for other classes."""
+    if leg.asset_class not in ("CR", "EQ"):
+        return ""
+    return "MULTI" if multi_name(leg) else "SINGLE"
+
+
 def hedging_set_cmv(legs: list[Leg]) -> tuple[float, float]:
-    """The CMV of the hedging sets of these legs (#903, decision 3): MtM netted per (netting set, hedging set),
-    gross of collateral; the sum of the positive hedging sets and the sum of the negative ones."""
-    net: dict[tuple[str, str], float] = {}
+    """The CMV of the hedging sets of these legs (#903, decision 3; #912, decision 18): MtM netted per (netting set,
+    hedging set) and, for credit and equity, per single-name or multi-name sub-set, so that rows 0190 and 0230 equal
+    the sums of their sub-rows; gross of collateral; the sum of the positive nets and the sum of the negative ones."""
+    net: dict[tuple[str, str, str], float] = {}
     for t in legs:
-        key = (t.netting_set.upper(), leg_hedging_set(t))
+        key = (t.netting_set.upper(), leg_hedging_set(t), name_subset(t))
         net[key] = net.get(key, 0.0) + t.mtm
     return (float(sum(v for v in net.values() if v > 0.0)), float(sum(v for v in net.values() if v < 0.0)))
 
