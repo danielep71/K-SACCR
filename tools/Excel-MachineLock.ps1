@@ -67,7 +67,8 @@ function Enter-ExcelMachineLock {
     if ($WaitForOtherExcel) {
         $told = $false
         while ($true) {
-            $running = Get-OtherExcelProcess
+            # @() again: a function returns an empty array as $null, which has no Count under StrictMode.
+            $running = @(Get-OtherExcelProcess)
             if ($running.Count -eq 0) {
                 break
             }

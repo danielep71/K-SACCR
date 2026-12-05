@@ -73,7 +73,7 @@ class LockTests(unittest.TestCase):
             holder.kill()
             holder.wait()
         self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-        self.assertIn("held by another run; nothing was run", done.stderr)
+        self.assertIn("held by another run); nothing was run.", done.stderr)
 
     def test_a_killed_holder_leaves_no_stale_lock(self) -> None:
         lock = name()
