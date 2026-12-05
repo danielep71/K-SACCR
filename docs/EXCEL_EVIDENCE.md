@@ -139,8 +139,8 @@ A run on a desktop in use is not reliable, and the
 pictures copy what the screen shows, so a window in front of Excel or a locked
 screen can leave one empty; its line in `sheet-review.txt` then says so. Office
 add-ins and dialogs of an interactive session can keep an Excel from exiting:
-the scripts wait for each Excel they close to exit, end it after 30 seconds,
-refuse a workbook that opens read-only, check that every save reached the file,
+the scripts release every Excel object they hold and wait for each Excel they
+close to exit, refuse a workbook that opens read-only, check that every save reached the file,
 and leave no Excel they started behind. A failure on a desktop that passes on
 the runner is a reason to run the check there, not to accept it.
 

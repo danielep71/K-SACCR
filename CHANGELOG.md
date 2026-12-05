@@ -429,10 +429,11 @@ Use only the categories needed by a release.
 - **The protection checks on a desktop in use** (#869). On the owner's desktop check 13 failed three
   times, passing on the runner for the same commits: the edit saved before the last reopen was not in
   the reopened workbook, and Excel windows stayed open afterwards. `Check-SACCR-Protection.ps1` now
-  waits for each Excel it closes to exit, and ends it after 30 seconds; refuses a workbook that opens
-  read-only; checks that every save reached the file (Excel reports it saved and the file's time
-  stamp moved), stopping with a message that names the problem; and ends every Excel it started when
-  it finishes, on success and on failure. `Verify-SACCR-Branch.ps1` waits the same way for its own
+  releases every Excel object it holds when it closes a workbook, so that Excel can exit, and waits up
+  to 30 seconds for it; refuses a workbook that opens read-only; checks that every save reached the file (Excel reports it saved and the file's time
+  stamp moved), stopping with a message that names the problem; and ends every Excel it started that
+  still runs when it finishes, on success and on failure, never during the run: ending one during
+  the run made the next `Workbooks.Open` fail on the runner. `Verify-SACCR-Branch.ps1` waits the same way for its own
   Excel before the protection checks start. A sheet-review picture that stays empty says whether a
   window of another program was in front of Excel or none was, and `EXCEL_EVIDENCE.md` says that a
   run on a desktop in use is not reliable and the runner is the reference.

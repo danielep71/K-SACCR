@@ -176,6 +176,13 @@ class ProtectionGateTests(unittest.TestCase):
         self.assertEqual(script.count("New-Object -ComObject Excel.Application"),
                          len(re.findall(r"New-Object -ComObject Excel\.Application\n\s+Register-ExcelProcess ", script)))
         self.assertIn("if (-not (Wait-ExcelExit $processId $ExcelExitSeconds)) {", script)
+        # The objects PowerShell holds are released first, and no Excel is ended during the run: on the
+        # runner none exited after Quit while they were held, and ending one made the next
+        # Workbooks.Open fail.
+        close = script[script.index("function Close-Excel {"):script.index("function Stop-StartedExcel {")]
+        self.assertLess(close.index("Clear-ComReferences"), close.index("Wait-ExcelExit"))
+        self.assertNotIn("Stop-ExcelProcess", close)
+        self.assertIn("if ($Value -is [System.__ComObject]) {", script)
         self.assertLess(script.rindex("    Close-Workbook\n"), script.index("    Stop-StartedExcel\n"))
         self.assertLess(script.index("    Stop-StartedExcel\n"), script.index("    Unregister-ExcelBusyRetry"))
 

@@ -28,10 +28,11 @@ be run on its own. It:
    check says so;
 4. writes one line per check to OutputDir\protection-checks.txt and returns 0
    only when all 14 pass.
-Between two sessions it waits until the Excel it closed has exited, and ends
-it if it has not; a workbook that opens read-only, or a save that does not
-reach the file, stops the checks with a message naming it; and every Excel
-it started is ended when it finishes, on success and on failure (#869).
+Between two sessions it releases every Excel object it holds and waits until
+the Excel it closed has exited; a workbook that opens read-only, or a save
+that does not reach the file, stops the checks with a message naming it; and
+every Excel it started that still runs is ended when it finishes, on success
+and on failure (#869).
 It never changes the macro setting or VBA-project access. Two steps of the
 manual checks stay with a person if one wants them: the confirmation dialog of
 Commit import, which the silent entry point does not show, and the sheet-tab
@@ -235,50 +236,102 @@ function Save-ProductionWorkbook {
     }
 }
 
+function Test-HoldsComObject {
+    # True when a value is an Excel object, or an array or list holding one
+    # (two levels deep). A COM object is never enumerated: a Range would
+    # yield its cells.
+    param($Value, [int]$Depth = 0)
+    if ($null -eq $Value) {
+        return $false
+    }
+    if ($Value -is [System.__ComObject]) {
+        return $true
+    }
+    if ($Depth -lt 2 -and $Value -is [System.Collections.IList]) {
+        foreach ($item in $Value) {
+            if (Test-HoldsComObject $item ($Depth + 1)) {
+                return $true
+            }
+        }
+    }
+    return $false
+}
+
+function Clear-ComReferences {
+    # Drop every script variable that holds an Excel object, and the error
+    # records, whose target can be one: Excel does not exit while PowerShell
+    # still holds one of its objects (#869). Every check takes its objects
+    # again from the workbook it opens.
+    $fixed = [System.Management.Automation.ScopedItemOptions]::ReadOnly -bor
+             [System.Management.Automation.ScopedItemOptions]::Constant
+    foreach ($variable in @(Get-Variable -Scope Script)) {
+        if (($variable.Options -band $fixed) -ne 0) {
+            continue
+        }
+        if (Test-HoldsComObject $variable.Value) {
+            Set-Variable -Scope Script -Name $variable.Name -Value $null
+        }
+    }
+    $Error.Clear()
+}
+
 function Close-Excel {
-    # Close the workbook without saving, quit Excel and release both, then
-    # wait until that Excel has exited, ending it if it has not, so that the
-    # next session finds the file free (#869); a failure here never hides the
-    # outcome of a check.
+    # Close the workbook without saving, quit Excel and release every object
+    # of it, then wait until that Excel has exited, so that the next session
+    # opens a free file (#869). An Excel that does not exit is left running
+    # and ended only when the script finishes: ending it during the run made
+    # the next Workbooks.Open fail. A failure here never hides the outcome of
+    # a check; it is written to the log.
     param($Excel, $Workbook)
     $processId = [uint32]0
     if ($null -ne $Excel) {
         $processId = Get-ExcelProcessId $Excel
     }
-    foreach ($item in @($Workbook, $Excel)) {
-        if ($null -eq $item) {
-            continue
-        }
+    if ($null -ne $Workbook) {
         try {
-            if ($item -eq $Workbook) {
-                [void]$item.Close($false)
-            }
-            else {
-                [void]$item.Quit()
-            }
+            [void]$Workbook.Close($false)
         }
         catch {
-        }
-        try {
-            [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($item)
-        }
-        catch {
+            Write-Host ("Excel (process " + $processId + "): the workbook could not be closed: " + $_.Exception.Message)
         }
     }
+    if ($null -ne $Excel) {
+        try {
+            [void]$Excel.Quit()
+        }
+        catch {
+            Write-Host ("Excel (process " + $processId + "): Quit failed: " + $_.Exception.Message)
+        }
+    }
+    foreach ($item in @($Workbook, $Excel)) {
+        if ($null -ne $item) {
+            try {
+                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($item)
+            }
+            catch {
+            }
+        }
+    }
+    $Workbook = $null
+    $Excel = $null
+    Clear-ComReferences
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
     if (-not (Wait-ExcelExit $processId $ExcelExitSeconds)) {
-        $ended = Stop-ExcelProcess $processId
         Write-Host ("Excel (process " + $processId + ") had not exited " + $ExcelExitSeconds +
-                    " s after Quit; ended: " + $ended)
+                    " s after Quit; it is ended when the checks finish")
     }
 }
 
 function Stop-StartedExcel {
-    # End every Excel this script started that is still running (#869).
+    # End every Excel this script started that is still running once every
+    # check has finished (#869).
     foreach ($processId in $script:excelProcesses) {
+        if (Wait-ExcelExit $processId $ExcelExitSeconds) {
+            continue
+        }
         if (Stop-ExcelProcess $processId) {
             Write-Host ("Excel (process " + $processId + ") was still running at the end; ended")
         }
