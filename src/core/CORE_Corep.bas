@@ -369,6 +369,7 @@ Private Sub LoadRun( _
 '
     Dim Inputs       As Collection   'NettingSets row of each ID, first one kept
     Dim Trades       As Collection   'Trades row of each ID, first one kept
+    Dim LegCapacity  As Long         'Maximum legs and distinct transactions
     Dim TradeKeys    As Collection   'Position of each transaction by key
     Dim RowIndex     As Long         'Row in a block
     Dim ClassIndex   As Long         'Asset class
@@ -433,19 +434,24 @@ Private Sub LoadRun( _
 
     'TradeCalc: the legs that are OK in a netting set read, with their
     'transaction: the economic trade, or the leg itself without one.
-        For RowIndex = 1 To RowCount(LegRows)
+        LegCapacity = RowCount(LegRows)
+        If LegCapacity > 0 Then
+            ReDim mLegSet(1 To LegCapacity)
+            ReDim mLegAC(1 To LegCapacity)
+            ReDim mLegSub(1 To LegCapacity)
+            ReDim mLegFactor(1 To LegCapacity)
+            ReDim mLegInstr(1 To LegCapacity)
+            ReDim mLegHs(1 To LegCapacity)
+            ReDim mLegNotional(1 To LegCapacity)
+            ReDim mLegMtm(1 To LegCapacity)
+            ReDim mLegTrade(1 To LegCapacity)
+            ReDim mTradeClasses(1 To LegCapacity)
+            ReDim mTradeClassCount(1 To LegCapacity)
+        End If
+        For RowIndex = 1 To LegCapacity
             Position = KeyIndex(mNsIndex, Trim$(SafeStr(LegRows(RowIndex, TC_NS))))
             If Position > 0 And UTxt(LegRows(RowIndex, TC_STATUS)) = "OK" Then
                 mLegCount = mLegCount + 1
-                ReDim Preserve mLegSet(1 To mLegCount)
-                ReDim Preserve mLegAC(1 To mLegCount)
-                ReDim Preserve mLegSub(1 To mLegCount)
-                ReDim Preserve mLegFactor(1 To mLegCount)
-                ReDim Preserve mLegInstr(1 To mLegCount)
-                ReDim Preserve mLegHs(1 To mLegCount)
-                ReDim Preserve mLegNotional(1 To mLegCount)
-                ReDim Preserve mLegMtm(1 To mLegCount)
-                ReDim Preserve mLegTrade(1 To mLegCount)
                 mLegSet(mLegCount) = Position
                 mLegAC(mLegCount) = UCase$(Trim$(SafeStr(LegRows(RowIndex, TC_AC))))
                 mLegNotional(mLegCount) = ToDbl(LegRows(RowIndex, TC_NOTIONAL), 0#)
@@ -469,8 +475,6 @@ Private Sub LoadRun( _
                 Position = KeyIndex(TradeKeys, Key)
                 If Position = 0 Then
                     mTradeCount = mTradeCount + 1
-                    ReDim Preserve mTradeClasses(1 To mTradeCount)
-                    ReDim Preserve mTradeClassCount(1 To mTradeCount)
                     mTradeClasses(mTradeCount) = "|"
                     KeyAdd TradeKeys, Key, mTradeCount
                     Position = mTradeCount
