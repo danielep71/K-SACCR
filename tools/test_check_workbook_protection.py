@@ -182,7 +182,12 @@ class ProtectionGateTests(unittest.TestCase):
         close = script[script.index("function Close-Excel {"):script.index("function Stop-StartedExcel {")]
         self.assertLess(close.index("Clear-ComReferences"), close.index("Wait-ExcelExit"))
         self.assertNotIn("Stop-ExcelProcess", close)
-        self.assertIn("if ($Value -is [System.__ComObject]) {", script)
+        # The script's references are dropped before the release, so none points to a released object
+        # (the second quick check stopped on "COM object separated from its RCW"), and a COM value is
+        # only tested with -is, never passed to a function or enumerated.
+        self.assertLess(close.index("Clear-ComReferences"), close.index("ReleaseComObject($item)"))
+        self.assertNotIn("FinalReleaseComObject", script)
+        self.assertIn("$holds = $value -is [System.__ComObject]", script)
         self.assertLess(script.rindex("    Close-Workbook\n"), script.index("    Stop-StartedExcel\n"))
         self.assertLess(script.index("    Stop-StartedExcel\n"), script.index("    Unregister-ExcelBusyRetry"))
 

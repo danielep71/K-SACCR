@@ -236,92 +236,107 @@ function Save-ProductionWorkbook {
     }
 }
 
-function Test-HoldsComObject {
-    # True when a value is an Excel object, or an array or list holding one
-    # (two levels deep). A COM object is never enumerated: a Range would
-    # yield its cells.
-    param($Value, [int]$Depth = 0)
-    if ($null -eq $Value) {
-        return $false
-    }
-    if ($Value -is [System.__ComObject]) {
-        return $true
-    }
-    if ($Depth -lt 2 -and $Value -is [System.Collections.IList]) {
-        foreach ($item in $Value) {
-            if (Test-HoldsComObject $item ($Depth + 1)) {
-                return $true
-            }
-        }
-    }
-    return $false
-}
-
 function Clear-ComReferences {
-    # Drop every script variable that holds an Excel object, and the error
-    # records, whose target can be one: Excel does not exit while PowerShell
-    # still holds one of its objects (#869). Every check takes its objects
-    # again from the workbook it opens.
+    # Set to $null every script variable that holds an Excel object, directly
+    # or in an array or list (two levels deep), and clear the error records,
+    # whose target can be one: Excel does not exit while PowerShell still
+    # holds one of its objects (#869). Every check takes its objects again
+    # from the workbook it opens. The values are only tested with -is: a COM
+    # object is never enumerated (a Range would yield its cells) nor passed
+    # to a function.
     $fixed = [System.Management.Automation.ScopedItemOptions]::ReadOnly -bor
              [System.Management.Automation.ScopedItemOptions]::Constant
     foreach ($variable in @(Get-Variable -Scope Script)) {
-        if (($variable.Options -band $fixed) -ne 0) {
-            continue
+        try {
+            if (($variable.Options -band $fixed) -ne 0) {
+                continue
+            }
+            $value = $variable.Value
+            $holds = $value -is [System.__ComObject]
+            if (-not $holds -and $value -is [System.Collections.IList]) {
+                foreach ($item in $value) {
+                    if ($item -is [System.__ComObject]) {
+                        $holds = $true
+                    }
+                    elseif ($item -is [System.Collections.IList]) {
+                        foreach ($inner in $item) {
+                            if ($inner -is [System.__ComObject]) {
+                                $holds = $true
+                            }
+                        }
+                    }
+                }
+            }
+            $value = $null
+            $item = $null
+            $inner = $null
+            if ($holds) {
+                Set-Variable -Scope Script -Name $variable.Name -Value $null
+            }
         }
-        if (Test-HoldsComObject $variable.Value) {
-            Set-Variable -Scope Script -Name $variable.Name -Value $null
+        catch {
+            Write-Host ("The variable " + $variable.Name + " could not be cleared: " + $_.Exception.Message)
         }
     }
     $Error.Clear()
 }
 
 function Close-Excel {
-    # Close the workbook without saving, quit Excel and release every object
-    # of it, then wait until that Excel has exited, so that the next session
-    # opens a free file (#869). An Excel that does not exit is left running
-    # and ended only when the script finishes: ending it during the run made
-    # the next Workbooks.Open fail. A failure here never hides the outcome of
-    # a check; it is written to the log.
+    # Close the workbook without saving and quit Excel; then drop every
+    # reference the script holds to Excel's objects, release both and wait
+    # until that Excel has exited, so that the next session opens a free file
+    # (#869). An Excel that does not exit is left running and ended only when
+    # the script finishes: ending it during the run made the next
+    # Workbooks.Open fail. A failure here never hides the outcome of a check
+    # and never stops the script; it is written to the log.
     param($Excel, $Workbook)
-    $processId = [uint32]0
-    if ($null -ne $Excel) {
-        $processId = Get-ExcelProcessId $Excel
-    }
-    if ($null -ne $Workbook) {
-        try {
-            [void]$Workbook.Close($false)
+    try {
+        $processId = [uint32]0
+        if ($null -ne $Excel) {
+            $processId = Get-ExcelProcessId $Excel
         }
-        catch {
-            Write-Host ("Excel (process " + $processId + "): the workbook could not be closed: " + $_.Exception.Message)
-        }
-    }
-    if ($null -ne $Excel) {
-        try {
-            [void]$Excel.Quit()
-        }
-        catch {
-            Write-Host ("Excel (process " + $processId + "): Quit failed: " + $_.Exception.Message)
-        }
-    }
-    foreach ($item in @($Workbook, $Excel)) {
-        if ($null -ne $item) {
+        if ($null -ne $Workbook) {
             try {
-                [void][System.Runtime.InteropServices.Marshal]::FinalReleaseComObject($item)
+                [void]$Workbook.Close($false)
             }
             catch {
+                Write-Host ("Excel (process " + $processId + "): the workbook could not be closed: " + $_.Exception.Message)
             }
         }
+        if ($null -ne $Excel) {
+            try {
+                [void]$Excel.Quit()
+            }
+            catch {
+                Write-Host ("Excel (process " + $processId + "): Quit failed: " + $_.Exception.Message)
+            }
+        }
+        # The script's own references go first, so that no variable is left
+        # pointing to a released object.
+        Clear-ComReferences
+        foreach ($item in @($Workbook, $Excel)) {
+            if ($null -ne $item) {
+                try {
+                    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($item)
+                }
+                catch {
+                }
+            }
+        }
+        $item = $null
+        $Workbook = $null
+        $Excel = $null
+        [GC]::Collect()
+        [GC]::WaitForPendingFinalizers()
+        [GC]::Collect()
+        [GC]::WaitForPendingFinalizers()
+        if (-not (Wait-ExcelExit $processId $ExcelExitSeconds)) {
+            Write-Host ("Excel (process " + $processId + ") had not exited " + $ExcelExitSeconds +
+                        " s after Quit; it is ended when the checks finish")
+        }
     }
-    $Workbook = $null
-    $Excel = $null
-    Clear-ComReferences
-    [GC]::Collect()
-    [GC]::WaitForPendingFinalizers()
-    [GC]::Collect()
-    [GC]::WaitForPendingFinalizers()
-    if (-not (Wait-ExcelExit $processId $ExcelExitSeconds)) {
-        Write-Host ("Excel (process " + $processId + ") had not exited " + $ExcelExitSeconds +
-                    " s after Quit; it is ended when the checks finish")
+    catch {
+        Write-Host ("Closing Excel failed: " + $_.Exception.Message)
     }
 }
 
