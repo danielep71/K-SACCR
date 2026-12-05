@@ -308,7 +308,10 @@ Use only the categories needed by a release.
   of rows 0210 and 0220, and of 0250 and 0260, as EBA rule v09821_m requires; a hedging set that
   mixes single-name and index legs of opposite sign now shows both, not their net. `TEST_Corep`
   gains the portfolio of #912 and the additive check after a run of the demonstration portfolio
-  (8 cases, 25 checks).
+  (8 cases, 25 checks). The EBA list of validation rules of framework 4.2 (checked on 2026-12-05) has
+  no active rule on the sign of column 0060, so it stays negative; `docs/corep/C34.md` lists the
+  rules on C 34.03 and two known gaps that can raise warnings: column 0050 of the rows of trades in
+  one or several categories, and the transaction count and notional of the currency rows.
 
 - **COREP C 34 aligned with the EBA instructions before the writer** (#903, before the third part
   of #666), on the owner's decisions of 2026-12-04, recorded in `docs/corep/C34.md`:
