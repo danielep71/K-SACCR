@@ -319,7 +319,7 @@ class QuickCheckRunnerTests(unittest.TestCase):
     """tools/Run-SACCR-QuickCheck.ps1 end to end, with a fake Verify-SACCR-Branch.ps1 in place of Excel."""
 
     def run_runner(self, folder: Path, branch: str, **env: str) -> tuple[subprocess.CompletedProcess[str], Path, str]:
-        repo, sha = make_repo(folder, "Run-SACCR-QuickCheck.ps1", "QuickCheck-Report.ps1")
+        repo, sha = make_repo(folder, "Run-SACCR-QuickCheck.ps1", "QuickCheck-Report.ps1", "Excel-MachineLock.ps1")
         (repo / "tools" / "Verify-SACCR-Branch.ps1").write_text(FAKE_VERIFY, encoding="utf-8")
         subprocess.run(["git", "-C", str(repo), "update-index", "--assume-unchanged", "tools/Verify-SACCR-Branch.ps1"],
                        check=False, capture_output=True)

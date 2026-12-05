@@ -8,12 +8,13 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
    hand (Test-QuickRunAllowed), so no code of a fork runs on the machine, and
    a checkout that is not at the commit of the event;
 2. removes the bundles of runs older than 14 days next to the checkout;
-3. takes the machine's Excel mutex, so that two runs never drive Excel at once,
-   and waits for it up to -WaitMinutes;
+3. takes the machine's Excel lock (tools\Excel-MachineLock.ps1): the mutex
+   that every repository's runner takes, then no other EXCEL.EXE running, so
+   that two runs never drive Excel at once; it waits up to -WaitMinutes;
 4. runs tools\Verify-SACCR-Branch.ps1 -Smoke -Commit (a pull request, or a
    run by hand with CHECK_MODE smoke; #801) or -Quick -Commit (a run by hand
    with CHECK_MODE full) on the commit the
-   workflow checked out, in its own PowerShell, and releases the mutex. The
+   workflow checked out, in its own PowerShell, and releases the lock. The
    commit is fixed before the wait: a push that moves the branch while the run
    waits changes nothing, so a result is never attached to a commit whose
    workbook was not tested;
@@ -41,7 +42,7 @@ param(
     [Parameter(Mandatory = $false)]
     [string]$ArtifactDir,
     [Parameter(Mandatory = $false)]
-    [string]$MutexName = "Local\SACCR-ExcelAutomation",
+    [string]$MutexName = "Global\ExcelRunners-ExcelAutomation",
     [Parameter(Mandatory = $false)]
     [int]$WaitMinutes = 40,
     [Parameter(Mandatory = $false)]
@@ -55,6 +56,7 @@ $ErrorActionPreference = "Stop"
 
 $repoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 . (Join-Path $PSScriptRoot "QuickCheck-Report.ps1")
+. (Join-Path $PSScriptRoot "Excel-MachineLock.ps1")
 
 function Get-EnvText {
     param([string]$Name)
@@ -94,25 +96,14 @@ if ($removed.Count -gt 0) {
 }
 
 # 3 and 4. One Excel at a time, then the quick check.
-$mutex = New-Object System.Threading.Mutex($false, $MutexName)
-$held = $false
+$lock = $null
 $code = 1
 $output = @()
 # A pull request gets the smoke check; the full quick check runs only by hand (#801). The mode is known
 # before anything runs, so that a report without a summary still carries the marker of its mode (#828).
 $checkMode = Get-QuickCheckMode -EventName (Get-EnvText "EVENT_NAME") -Mode (Get-EnvText "CHECK_MODE")
 try {
-    try {
-        $held = $mutex.WaitOne([TimeSpan]::FromMinutes($WaitMinutes))
-    }
-    catch [System.Threading.AbandonedMutexException] {
-        # The holder stopped without releasing it; the mutex is ours now.
-        $held = $true
-    }
-    if (-not $held) {
-        throw "Excel stayed busy for $WaitMinutes minutes ($MutexName); nothing was run."
-    }
-    Write-Host "Excel mutex taken: $MutexName"
+    $lock = Enter-ExcelMachineLock -Name $MutexName -WaitMinutes $WaitMinutes
     $verify = Join-Path $repoRoot "tools\Verify-SACCR-Branch.ps1"
     # Windows PowerShell 5.1 turns a child's stderr line into an error record under "Stop".
     $ErrorActionPreference = "Continue"
@@ -140,10 +131,7 @@ try {
     $output | ForEach-Object { Write-Host $_ }
 }
 finally {
-    if ($held) {
-        $mutex.ReleaseMutex()
-    }
-    $mutex.Dispose()
+    Exit-ExcelMachineLock -Lock $lock
 }
 
 # 5. The report.

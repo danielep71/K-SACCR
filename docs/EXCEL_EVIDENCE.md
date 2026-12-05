@@ -214,8 +214,9 @@ the thorough tests belong at the end, before a release: the full quick check by
 hand when a change calls for it, and certification on the release candidate.
 
 It never starts for the branch of a fork. `tools/Run-SACCR-QuickCheck.ps1` takes the
-machine's Excel mutex (`Local\SACCR-ExcelAutomation`, so that two runs never drive
-Excel at once; other Excel automation on the machine should take the same one), runs
+machine's Excel lock (`tools/Excel-MachineLock.ps1`: the mutex
+`Global\ExcelRunners-ExcelAutomation`, then no other `EXCEL.EXE` running, so that two runs never
+drive Excel at once; the runners of the owner's other repositories copy the same file), runs
 `Verify-SACCR-Branch.ps1 -Smoke -Commit` or `-Quick -Commit` on the commit the workflow checked out (the
 pull request's head, or the branch tip when a run by hand starts), then:
 
