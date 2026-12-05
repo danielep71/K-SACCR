@@ -447,12 +447,13 @@ Use only the categories needed by a release.
   Dependabot, after release 1.3.0; `release/1.3.0` is retained and takes no new work.
 - **One Excel at a time across the owner's runners.** The owner's PC hosts the self-hosted runners
   of more than one repository; an Excel quick check crashed with RPC 0x800706BE after 3 minutes while
-  another runner drove Excel. The quick check now takes a machine-wide lock from the new, reusable
-  `tools/Excel-MachineLock.ps1`: a named mutex shared by every repository's runner
-  (`Global\ExcelRunners-ExcelAutomation`, replacing `Local\SACCR-ExcelAutomation`), which Windows
-  releases when a job is killed, then a wait until no other `EXCEL.EXE` runs, for runners that do not
-  take the mutex yet. Both share the 40-minute budget; after it nothing is run. No administrator
-  rights, no new program or setting. Tested with the script tests only; no Excel run yet.
+  another runner drove Excel. The quick check job now takes the machine-wide Excel runner lock right
+  after its checkout and releases it in a last step that always runs (`tools/ExcelRunnerLock.ps1`, a
+  byte-for-byte copy of the script the owner's other repositories use; it replaces the mutex
+  `Local\SACCR-ExcelAutomation`). A job waits up to 90 minutes while another holds the lock, takes
+  over a lock whose job is gone, then waits up to 10 minutes for an Excel already open and fails
+  without closing it; the job's time limit grows from 120 to 220 minutes. No administrator rights, no
+  new program or setting. Script tests only so far.
 - **The protection checks on a desktop in use** (#869). On the owner's desktop check 13 failed three
   times, passing on the runner for the same commits: the edit saved before the last reopen was not in
   the reopened workbook, and Excel windows stayed open afterwards. `Check-SACCR-Protection.ps1` now

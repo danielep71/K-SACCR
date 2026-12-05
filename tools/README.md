@@ -137,7 +137,7 @@ as the Ribbon's labels, stay with the operator.
 
 `Run-SACCR-QuickCheck.ps1` is what the workflow `excel-quick.yml` runs on the
 self-hosted runner (#713): it refuses a run that is not a branch of this
-repository, takes the machine's Excel lock (`Excel-MachineLock.ps1`, below), runs `Verify-SACCR-Branch.ps1 -Smoke
+repository, runs `Verify-SACCR-Branch.ps1 -Smoke
 -Commit SHA` (a pull request, or a run by hand in mode `smoke`), `-Screenshots -Commit SHA`
 (mode `screenshots`; #616) or `-Quick -Commit SHA`
 (a run by hand in mode `full`; #801) on the commit the workflow checked out (that switch fetches and checks
@@ -147,15 +147,15 @@ Excel are in `QuickCheck-Report.ps1`; `test_quick_check_script.py` tests them an
 runs the script end to end against a fake verification; see the
 [automatic quick check](../docs/EXCEL_EVIDENCE.md#automatic-quick-check).
 
-`Excel-MachineLock.ps1` keeps the self-hosted runners of all the owner's repositories from
-driving Excel at once: a check of one repository crashed with RPC 0x800706BE while another
-runner had Excel open. `Enter-ExcelMachineLock` takes the named mutex
-`Global\ExcelRunners-ExcelAutomation`, which Windows releases when its holder dies (no stale
-lock after a cancelled job), then waits until no `EXCEL.EXE` runs, so that a repository that
-does not take the mutex yet, or an Excel opened by hand, is waited for; both share one budget
-(`-WaitMinutes`), after which nothing is run. It needs no administrator rights and starts no
-program. The other repositories copy the file unchanged and wrap their Excel run in
-`Enter-ExcelMachineLock` / `Exit-ExcelMachineLock`; `test_excel_machine_lock.py` tests it.
+`ExcelRunnerLock.ps1` keeps the Excel jobs of the owner's repositories, whose self-hosted
+runners share one machine, from driving Excel at once: a check of one repository crashed with
+RPC 0x800706BE while another runner had Excel open. `excel-quick.yml` runs it with `-Acquire`
+right after the checkout and with `-Release` in a last step that always runs. The lock is the
+file `C:\ProgramData\excel-runner-lock\excel.lock`, which names the job's `Runner.Worker`; a
+job waits up to 90 minutes while another holds it, takes over a lock whose job is gone, then
+waits up to 10 minutes for an Excel already open and fails without closing it. The file is a
+byte-for-byte copy of `ci/ExcelRunnerLock.ps1` in VBA-PROBABILITY-DISTRIBUTIONS, the reference;
+`test_excel_runner_lock.py` tests it.
 
 Every script that starts Excel (`Verify-SACCR-Branch.ps1`, `Check-SACCR-Protection.ps1`,
 `Sync-SACCR-VBA.ps1`, `Certify-SACCR.ps1`, `Export-SACCR-VBA.ps1`) first loads
