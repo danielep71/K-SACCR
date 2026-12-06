@@ -107,7 +107,7 @@ class ButtonMacroTests(unittest.TestCase):
 
     def test_click_deferred_runs_the_macro_of_this_workbook_once(self) -> None:
         body = procedure(read(MODULES["M_Main"]), "Function", "ClickDeferred")
-        self.assertIn("Application.OnTime VBA.Now", body)
+        self.assertIn("Application.OnTime VBA.Date + (VBA.Timer + CLICK_DELAY_SECONDS) / 86400#", body)
         self.assertIn("ThisWorkbook.Name", body)
         lines = code_lines(body)
         self.assertLess(lines.index("If VBA.LenB(mDeferredMacro) > 0 Then"), lines.index("mDeferredMacro = MacroName"))

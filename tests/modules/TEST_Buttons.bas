@@ -299,6 +299,7 @@ Private Sub CasePressRelease()
     Dim NotBack     As String    'Buttons not back at their place
     Dim FillNotBack As String    'Buttons without their fill back
     Dim Label       As String    'Sheet!shape
+    Dim ErrorText   As String    'An unexpected error, kept before the release
 
         TEST_Kit.BeginCase "buttons.press"
         On Error GoTo Failed
@@ -330,10 +331,11 @@ Private Sub CasePressRelease()
         Exit Sub
 
 Failed:
+        ErrorText = "unexpected error " & Err.Number & " after" & Label & ": " & Err.Description
         On Error Resume Next
         M_Main.ReleaseShape
         On Error GoTo 0
-        TEST_Kit.Fail TEST_Kit.CurrentCase(), "unexpected error " & Err.Number & " at" & Label & ": " & Err.Description
+        TEST_Kit.Fail TEST_Kit.CurrentCase(), ErrorText
 
 End Sub
 
@@ -739,13 +741,33 @@ Private Function MacroShapes( _
         For Each Item In Sheet.Shapes
             If Item.Type = msoGroup Then
                 For Each Member In Item.GroupItems
-                    If Len(Member.OnAction) > 0 Then AddByLeft Found, Member
+                    If Len(ActionOf(Member)) > 0 Then AddByLeft Found, Member
                 Next Member
-            ElseIf Len(Item.OnAction) > 0 Then
+            ElseIf Len(ActionOf(Item)) > 0 Then
                 AddByLeft Found, Item
             End If
         Next Item
         Set MacroShapes = Found
+
+End Function
+
+
+Private Function ActionOf( _
+    ByVal Item As Object) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The OnAction of a shape; "" for a shape that has none or cannot give
+'   one, as a cell note, whose OnAction raises error 1004.
+'
+' UPDATED
+'   2026-12-06
+'==============================================================================
+'
+        On Error Resume Next
+        ActionOf = Item.OnAction
+        On Error GoTo 0
 
 End Function
 

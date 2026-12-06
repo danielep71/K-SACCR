@@ -378,6 +378,7 @@ Attribute VB_Name = "M_Main"
         Private Const PRESS_OFFSET_POINTS  As Double = 1.5     '2 px at 96 dpi
         Private Const PRESS_HOLD_SECONDS   As Double = 0.12    'How long the shape stays pressed
         Private Const PRESS_REDRAW_SECONDS As Double = 0.08    'Time to draw it back before the command
+        Private Const CLICK_DELAY_SECONDS  As Double = 0.25    'Idle time before the deferred command: Excel redraws then
         Private mPressedShape      As Object  'The pressed shape; Nothing for none
         Private mPressedLeft       As Double  'Its Left before the press
         Private mPressedTop        As Double  'Its Top before the press
@@ -19001,9 +19002,10 @@ Public Function ClickDeferred( _
 '
 ' WHY THIS EXISTS
 '   Excel draws the shapes of a sheet again only once the macro that
-'   moved them has returned: a message box, a file dialog or a question
-'   opened by the same macro left the button drawn pressed behind it,
-'   whatever redraw was asked for before it
+'   moved them has returned and Excel has been idle: a message box, a
+'   file dialog or a question opened by the same macro, or by a macro
+'   scheduled for at once, left the button drawn pressed behind it,
+'   whatever redraw was asked for before it (owner's check, 2026-12-06)
 '
 ' INPUTS
 '   MacroName
@@ -19018,8 +19020,9 @@ Public Function ClickDeferred( _
 ' BEHAVIOR
 '   - In the scheduled run, forgets the schedule and returns False
 '   - Otherwise, when a shape was pressed, schedules MacroName in this
-'     workbook with Application.OnTime and notes it, so that the scheduled
-'     run neither presses nor schedules again
+'     workbook with Application.OnTime CLICK_DELAY_SECONDS later, which
+'     leaves Excel idle long enough to draw the button back, and notes
+'     it, so that the scheduled run neither presses nor schedules again
 '
 ' ERROR POLICY
 '   Never raises: a schedule that fails runs the command now
@@ -19063,8 +19066,8 @@ Public Function ClickDeferred( _
         mClickPressed = False
     'Run the macro again once this one has returned
         mDeferredMacro = MacroName
-        Application.OnTime VBA.Now, "'" & VBA.Replace(ThisWorkbook.Name, "'", "''", 1, -1, vbBinaryCompare) & _
-            "'!" & MacroName
+        Application.OnTime VBA.Date + (VBA.Timer + CLICK_DELAY_SECONDS) / 86400#, "'" & _
+            VBA.Replace(ThisWorkbook.Name, "'", "''", 1, -1, vbBinaryCompare) & "'!" & MacroName
         ClickDeferred = True
 
 '------------------------------------------------------------------------------

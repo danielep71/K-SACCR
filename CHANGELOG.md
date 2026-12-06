@@ -265,8 +265,8 @@ Use only the categories needed by a release.
   if it is dark, a darker one if it is light, for 0.12 s; it then goes back, Excel draws it again,
   and only then does the command run, so that a long run, a question, a file dialog or the Help
   message never shows the button pressed. `M_Main.PressFeedback` and `M_Main.ClickDeferred` start
-  every button macro: the second runs the command once more through `Application.OnTime`, right
-  after the click has returned. The Ribbon, the Macros dialog, automation and silent mode press
+  every button macro: the second runs the command once more through `Application.OnTime`, a quarter
+  of a second after the click has returned, so that Excel has drawn the button back. The Ribbon, the Macros dialog, automation and silent mode press
   nothing and run at once. Help prints its text in silent mode instead of opening a message box.
   - **Tests.** The new Excel suite `TEST_Buttons` (9 cases, 27 checks) checks the place and macro of
     every button, bound to this workbook, the press and release of every button, and simulated
