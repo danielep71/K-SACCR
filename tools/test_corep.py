@@ -197,6 +197,15 @@ class Figures(unittest.TestCase):
         run.counterparties[1].investment_firm = "Y"                 # CP-B is NFC: the flag is not read
         self.assertEqual(cp.counterparty_rows(run)[1]["sector"], "eba_qSR:qx2040")
 
+    def test_the_qccp_flag_is_read_as_the_run_reads_it(self) -> None:
+        # #933: TRUE, YES or 0 is a valid QCCP flag for the engine (TryBool), so 0050 is filled for it too.
+        for flag, member in (("TRUE", cp.CCP_QUALIFYING), (" yes ", cp.CCP_QUALIFYING), ("1", cp.CCP_QUALIFYING),
+                             ("FALSE", cp.CCP_NON_QUALIFYING), ("no", cp.CCP_NON_QUALIFYING),
+                             ("0", cp.CCP_NON_QUALIFYING), ("X", None)):
+            run = portfolio()
+            run.netting_sets[2].qccp = flag
+            self.assertEqual(cp.counterparty_rows(run)[2]["ccp_type"], member, flag)
+
     def test_a_netting_set_without_an_identifier_is_not_ranked(self) -> None:
         run = portfolio()
         run.netting_sets[0].counterparty_id = ""

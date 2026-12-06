@@ -35,6 +35,8 @@ KINDS = {"date", "datetime", "text", "scale", "exposure", "notional", "count", "
 VALID = "VALID"
 RECON_COUNTED = ("MATCH", "DIFFERENCE", "MISSING IN CALCULATOR")
 CLEAN_CODE = "RUN-CLEAN"
+# The QCCP text that CORE_Util.TryBool reads as Y (#933).
+QCCP_YES = {"Y", "YES", "TRUE", "1", "VERO", "SI"}
 
 Cell = Any
 Block = list[list[Cell]]
@@ -201,7 +203,7 @@ def clearing_role(netting_input: NettingSetInput) -> str:
     if role in ("", "N"):
         return "N"
     if role == "CCP":
-        return "CCP_Q" if netting_input.qccp.strip().upper() == "Y" else "CCP_NQ"
+        return "CCP_Q" if netting_input.qccp.strip().upper() in QCCP_YES else "CCP_NQ"
     return role
 
 
