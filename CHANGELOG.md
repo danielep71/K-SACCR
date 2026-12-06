@@ -430,6 +430,16 @@ Use only the categories needed by a release.
   - **Test.** `test_desktop_preview.py` opens every page and checks the bars, the labels, the
     alternating rows and the main buttons.
 
+### Fixed
+
+- **Export evidence and Export report no longer refuse right after a run** (#930). Both refused as soon
+  as Excel reported its calculation unfinished, which Excel can do just after a run with nothing left
+  to calculate. In the owner's certification of 833d219, `TEST_Report` run on its own was refused the
+  PDF export ("Excel has not finished recalculating") and failed 6 checks, while the same suite passed
+  inside `Test_RunAll`, so the evidence was `EVIDENCE_INVALID`. The export now recalculates every dirty
+  cell first, as a run does, and refuses only a recalculation that never reports done.
+  `TEST_Report` checks that refusal through a new test seam (56 checks).
+
 ### Documentation
 
 - The README roadmap follows the client readiness plan of 2026-12-05, made for a bank demonstration

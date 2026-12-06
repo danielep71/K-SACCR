@@ -140,7 +140,9 @@ Attribute VB_Name = "M_Main"
 '   gTestFault = "evidence-open", "evidence-write" and "evidence-replace"
 '   raise ERR_INJECTED_FAULT in WriteTextFile, which writes the evidence
 '   report, the CSV templates and the import specification, before the new file is opened, while it
-'   is written and while the older file is replaced (#312).
+'   is written and while the older file is replaced (#312);
+'   gTestFault = "evidence-recalc" makes EvidenceProblem refuse as if the
+'   recalculation did not finish (#930).
 '   gTestFault = "staging-write" raises ERR_INJECTED_FAULT in LoadStaging
 '   once the new staging block has been written (#208).
 '   gTestFault = "bank-write" raises ERR_INJECTED_FAULT in LoadBank once
@@ -172,7 +174,7 @@ Attribute VB_Name = "M_Main"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-06
 '
 ' AUTHOR
 '   Daniele Penza
@@ -5841,7 +5843,9 @@ Private Function EvidenceProblem() As String
 '   inputs, an output cell was changed after the run,
 '   or a sheet of bank figures holds figures whose reconciliation is
 '   missing or out of date. An evidence report must never describe
-'   results that do not match the inputs.
+'   results that do not match the inputs. It first recalculates every
+'   dirty cell, as a run does (InputsRecalculated), and refuses only a
+'   recalculation that never reports done (#930).
 '
 ' RETURNS
 '   "" when the report may be written; otherwise the reason.
@@ -5849,8 +5853,12 @@ Private Function EvidenceProblem() As String
 ' ERROR POLICY
 '   Never raises: an error is itself the reason.
 '
+' TEST SEAM
+'   gTestFault = "evidence-recalc" takes the path of a recalculation that
+'   did not finish (#930).
+'
 ' UPDATED
-'   2026-11-04
+'   2026-12-06
 '==============================================================================
 '
 
@@ -5868,8 +5876,11 @@ Private Function EvidenceProblem() As String
         On Error GoTo Failed
     'In manual calculation a formula input may still show the value from
     'before its precedents changed, and the fingerprints would read it as
-    'current.
-        If Application.CalculationState <> xlDone Then
+    'current. So bring every dirty cell up to date first, as a run does;
+    'Excel can report the calculation unfinished just after a run with
+    'nothing left to do, so only a recalculation that never reports done is
+    'refused (#930)
+        If Not InputsRecalculated() Or gTestFault = "evidence-recalc" Then
             EvidenceProblem = "Excel has not finished recalculating; press F9, then Run SA-CCR if the results " & _
                               "are out of date"
             Exit Function
