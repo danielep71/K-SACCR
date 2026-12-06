@@ -192,7 +192,7 @@ and the save ([progress](RIBBON.md#progress), #807).
   keeps.
 - `tools/test_report_spec.py`: the specification against the template and the
   evidence export.
-- `TEST_Report` (5 cases, 55 checks): the text of the examples, Checks by code,
+- `TEST_Report` (5 cases, 56 checks): the text of the examples, Checks by code,
   the refusals, an XLSX read back from the file (sheets, values only, no link and
   no macro, the run's figures), a PDF with the charts, the results still current,
   and the failures `report-save`, `report-replace` and a read-only file, each

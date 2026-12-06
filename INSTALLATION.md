@@ -283,7 +283,7 @@ The layout and file conventions are defined in
    | ---: | --- | --- | --- |
    | 1 | `src/core/CORE_Config.bas` | `CORE_Config` | Internal; sheet names, the workbook names of the tables, column numbers, parameter codes and error numbers |
    | 2 | `src/core/CORE_Corep.bas` | `CORE_Corep` | Internal; computes the cells of the COREP C 34 sheets a run fills from the rows of the output and input sheets (#666); reads no sheet |
-   | 3 | `src/core/CORE_CsvReader.bas` | `CORE_CsvReader` | Internal; reads a Trades or NettingSets CSV file under the [CSV input contract](docs/csv/CSV_CONTRACT.md) and reports its findings; writes nothing |
+   | 3 | `src/core/CORE_CsvReader.bas` | `CORE_CsvReader` | Internal; reads a CSV file of the contract (Trades, NettingSets, Counterparties, BankNettingSets or BankTrades) under the [CSV input contract](docs/csv/CSV_CONTRACT.md) and reports its findings; writes nothing |
    | 4 | `src/core/CORE_CsvSchema.bas` | `CORE_CsvSchema` | Internal; the CSV input contract for `CORE_CsvReader`, generated from `docs/csv/contract.json` |
    | 5 | `src/core/CORE_Dashboard.bas` | `CORE_Dashboard` | Internal; computes the blocks of the Dashboard from the rows of the output sheets; reads no sheet |
    | 6 | `src/core/CORE_Engine.bas` | `CORE_Engine` | Internal; calculates EAD per netting set and writes the output sheets |
@@ -293,7 +293,7 @@ The layout and file conventions are defined in
    | 10 | `src/core/CORE_Util.bas` | `CORE_Util` | Internal; value conversions, keyed lookups and sheet helpers |
    | 11 | `src/modules/SACCR_Formulas.bas` | `SACCR_Formulas` | Public worksheet functions `SACCR_*` (`docs/PUBLIC_API.txt`) |
    | 12 | `src/workbook/M_FormulaTest.bas` | `M_FormulaTest` | The macros of the Randomize inputs and Restore defaults buttons of the FormulaTest sheet and the generator behind them: reproducible random inputs within the sheet's range table, and the shipped inputs back (#165) |
-   | 13 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`; the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ClearBank_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
+   | 13 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (the Help button of every sheet) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`; the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
    | 14 | `src/workbook/M_Ribbon.bas` | `M_Ribbon` | The callbacks of the K-SACCR Ribbon tab ([contract](docs/workbook/RIBBON.md)): `RibbonOnLoad` keeps the Ribbon object and selects the K-SACCR tab, once more 3 seconds later for an add-in that took it (`ActivateRibbonTab`, #726), `RibbonAction` runs the `M_Main` macro of a command, `RibbonGoTo` opens a sheet, `RibbonToggle` answers the Navigation bar toggle, `RibbonGetEnabled`, `RibbonGetLabel` and `RibbonGetPressed` give the state of the controls; keeps the Ribbon's pointer in a hidden name and recovers it after a VBA state reset with `RtlMoveMemory` of `kernel32` (#216) |
    | 15 | `tests/modules/TEST_Aggregation.bas` | `TEST_Aggregation` | Test suite; row-order independence and offsets; development workbook only |
    | 16 | `tests/modules/TEST_Benchmark.bas` | `TEST_Benchmark` | Benchmark of the engine on large synthetic portfolios; not a suite; development workbook only |
@@ -316,10 +316,10 @@ The layout and file conventions are defined in
    | 33 | `tests/modules/TEST_Suite.bas` | `TEST_Suite` | Runs every suite and prints a summary (`Test_RunAll`); print routine of the suites; development workbook only |
 
    The K-SACCR Ribbon tab of the template calls every command through
-   `M_Ribbon`, and the buttons of the two staging sheets call
-   `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`,
-   `CommitImport` and `ExportImportSpecification`, and the two buttons of the
-   FormulaTest sheet call `RandomizeFormulaTestInputs` and
+   `M_Ribbon`. The sheet buttons call `M_Main` macros: the commands of the
+   staging, bank, Counterparties and Params sheets, Clear outputs on the
+   output sheets, and `ShowSheetHelp` and `ToggleNavigationBar` on every
+   sheet. The two buttons of the FormulaTest sheet call `RandomizeFormulaTestInputs` and
    `RestoreFormulaTestDefaults` of `M_FormulaTest`, so they work once
    `M_Main`, `M_Ribbon` and `M_FormulaTest` are imported; until then a click shows that Excel
    cannot find the macro.
@@ -807,7 +807,7 @@ screenshot, entered on the bank sheets, which the template ships empty
 (#815):
 
 ```text
-RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48696280.320911; total_ead_bcbs=40784020.3398879; inputs=6423AAF0; run_class=REGULATORY; reconciliation=DONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
+RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48696280.320911; total_ead_bcbs=40784020.3398879; inputs=6423AAF0; run_class=REGULATORY; reconciliation=DONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; weekend_mask=96; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
 ```
 
 `RESULT=STOPPED` means the inputs could not be loaded; see Checks. `errors`
@@ -820,9 +820,10 @@ without the two sheets; `trade_reconciliation` says the same for BankTrades
 and TradeReconciliation. `total_ead_crr` and `total_ead_bcbs` are the totals
 of each regime's `VALID` netting sets, never added together. `inputs` is the
 fingerprint of the inputs the results were calculated from, also shown in the
-run summary on Results C4. `year_convention`, `calendar` and `holiday_table`
-say how the dates became years (#721): the days of the conventional year, the
-calendar, and the table of closing days (`unused` with `TARGET`, `empty`, or
+run summary on Results C4. `year_convention`, `calendar`, `weekend_mask` and
+`holiday_table` say how the dates became years (#721, #892): the days of the
+conventional year, the calendar, the days of the weekend, and the table of
+closing days (`unused` with `TARGET`, `empty`, or
 its number of entries and fingerprint, such as `3 days, 1A2B3C4D`).
 `fx_source` says where the FX rates came from (#745): `ECB reference rate of
 2026-09-30` or `Closing price of 2026-09-30` while the table is as
@@ -898,8 +899,9 @@ without a byte-order mark; the first field of every line names its section
 `RUN;format;K-SACCR evidence 1`. `RUN;reference_parameter_set` names the set
 the template ships; whether the run used it unchanged (`REGULATORY`) or not
 (`WHAT-IF`) is in `RUN;run_summary`. `RUN;year_convention`, `RUN;calendar`,
-`RUN;holiday_table` and `RUN;fx_source` are the run's day count, calendar,
-table of closing days and source of the FX rates, as in the result line of
+`RUN;weekend_mask`, `RUN;holiday_table` and `RUN;fx_source` are the run's day
+count, calendar, weekend days, table of closing days and source of the FX
+rates, as in the result line of
 `RunSACCR_Silent` (#721, #745): results of two day counts or two sources of
 rates are different results. A reconciliation reads `CURRENT` or
 `NOT MADE`; its summary says why one was not made. The workbook's file name
@@ -1229,8 +1231,9 @@ Suspected security problems follow [`SECURITY.md`](SECURITY.md), not issues.
 
 ## 🖥️ Desktop preview (optional)
 
-**Desktop preview** on the Ribbon (#861) shows how to start a Python mock-up
-of the planned desktop application: `desktop\preview\Start-Desktop-Preview.cmd`
+**K-SACCR Desktop** on the Ribbon (Python app group, #861, #905) copies to the
+clipboard the path of the launcher of a Python mock-up of the planned desktop
+application: `desktop\preview\Start-Desktop-Preview.cmd`
 in the repository checkout, which needs a Python 3.10+ environment with PySide6
 in `.venv`. The workbook starts no program, and nothing else of it depends on
 the preview. Setup, how the workbook finds the checkout (`KSACCR_HOME`) and

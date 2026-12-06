@@ -47,7 +47,7 @@ docs/               contracts, architecture, governance, evidence record
   licenses/         notices for files adapted from software under other licenses
   assets/           images and diagrams of the documentation, with their sources
     screenshots/    pictures of a quick Excel run, named after its commit
-  excel-runs/       dated records of quick Excel runs (pull-request checks)
+  excel-runs/       dated records of full quick Excel runs (not certifications)
   release-audits/   dated reports of the maintenance audit before a release
   corep/            COREP C 34 layouts, the mapping of their cells and its specification (#666)
   csv/              CSV input contract, its specification and blank templates
@@ -58,7 +58,8 @@ docs/               contracts, architecture, governance, evidence record
 src/                production VBA source: the only input to the workbook
   core/             calculation engine (internal)
   modules/          public worksheet functions
-  workbook/         template, Ribbon source, M_Main, M_Ribbon and the document modules
+  workbook/         template, Ribbon source and its icons (ribbon-icons/), M_Main,
+                    M_Ribbon, M_FormulaTest and the document modules
 tests/              verification source and test data
   modules/          harness, shared suite kit, case runner, suites and Test_RunAll
   fixtures/         synthetic case inputs
@@ -69,26 +70,31 @@ tests/              verification source and test data
 tools/              static checks, case generator, VBA synchronizer and
                     exporter, one-command Excel certification, Excel
                     evidence writer and validator
+examples/           example portfolios as CSV files
+  pseudo-real/      the pseudo-real example portfolio built from sanitized data (#847)
+desktop/            Python desktop preview of the planned v2.0.0 application
+  preview/          the preview and its launcher (#861)
 ```
 
 The root holds the project documents (`README.md`, `INSTALLATION.md`,
 `CONTRIBUTING.md`, `RELEASING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`,
 `CHANGELOG.md`, `LICENSE`), the released version in `VERSION`, and the
 repository configuration (`.editorconfig`, `.gitattributes`, `.gitignore`,
-`pyproject.toml`). `src/classes/`,
-`src/forms/` and `examples/` are reserved locations: none exists yet, and each
-is created with its first file.
+`pyproject.toml`). `src/classes/` and `src/forms/` are reserved locations:
+neither exists yet, and each is created with its first file.
 
 | Directory | Owns | Must not own |
 | --- | --- | --- |
 | `src/` | Production components that go into the workbook, and the workbook template | Tests, examples, built workbooks |
 | `tests/` | Test modules, synthetic fixtures, reviewed expected values | Production entry points, run output |
-| `examples/` | Examples that use only the public API; created with the first example | Tests, real data |
+| `examples/` | Example portfolios as CSV files, and examples that use only the public API | Tests, real data |
+| `desktop/` | The Python desktop preview and its launcher (#861) | Calculation logic of the workbook, real data |
 | `docs/` | Contracts, architecture, [methodology](methodology/README.md) | Copies of root documents, Wiki pages |
 | `tools/` | Deterministic checks, build and evidence scripts | Calculation logic |
 
 `src/`, `tests/` and `tools/` each have a `README.md`, as do `docs/assets/`,
-`docs/excel-runs/`, `docs/release-audits/`, `docs/methodology/`, `docs/methodology/sources/` and each version folder of
+`docs/excel-runs/`, `docs/release-audits/`, `docs/methodology/`, `docs/methodology/sources/`,
+`examples/pseudo-real/`, `desktop/preview/` and each version folder of
 `docs/user-manual/`.
 Subdirectories are created with their first real file, never empty.
 
@@ -99,7 +105,7 @@ Subdirectories are created with their first real file, never empty.
 | `src/core/` | Calculation engine: configuration, validation, parsing, aggregation, reconciliation, evidence encoding, shared helpers | In-project only. Every module declares `Option Private Module`. |
 | `src/modules/` | Public facade: the supported entry points, constants and enums | Supported API, listed in [`PUBLIC_API.txt`](PUBLIC_API.txt) |
 | `src/classes/` | Class modules, e.g. trade or netting-set objects, state managers; reserved, none yet | Status stated in each class header |
-| `src/workbook/` | Exported document modules: `ThisWorkbook` and sheet modules, the macro-free template `SACCR_Template.xlsx` and the Ribbon source `customUI14.xml` ([contract](workbook/RIBBON.md)); also `M_Main` and `M_Ribbon` (a [known deviation](#known-deviations)) | Host glue only; no calculation logic |
+| `src/workbook/` | Exported document modules: `ThisWorkbook` and sheet modules, the macro-free template `SACCR_Template.xlsx` and the Ribbon source `customUI14.xml` ([contract](workbook/RIBBON.md)); also `M_Main`, `M_Ribbon` and `M_FormulaTest` (a [known deviation](#known-deviations)) and the Ribbon icons in `ribbon-icons/` | Host glue only; no calculation logic |
 | `src/forms/` | UserForms, `.frm` beside its `.frx`, only if a form is ever needed; reserved, none yet | — |
 
 ### Wiki
@@ -158,7 +164,7 @@ A VBA `Public` declaration is not automatically supported API.
 - **Never supported:** test and example modules. They are not part of the
   workbook.
 
-The manifest lists the ten `SACCR_*` worksheet functions in `SACCR_Formulas`.
+The manifest lists the twelve `SACCR_*` worksheet functions in `SACCR_Formulas`.
 
 <a id="known-deviations"></a>
 
@@ -170,7 +176,7 @@ its original structure until it is refactored:
 | Rule | Deviation |
 | --- | --- |
 | `src/core` never touches Excel | `CORE_Engine` and `CORE_Util` read the input sheets and write the output sheets |
-| `src/workbook` holds document modules | `M_Main`, a standard module, holds the command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification`, `RestoreRegulatoryParameters`, `CheckTradesCsv`, `CheckNettingSetsCsv` and `ToggleNavigationBar`, and reads and writes the reconciliation and staging sheets; `M_Ribbon`, a standard module, holds the Ribbon callbacks, which call `M_Main` |
+| `src/workbook` holds document modules | `M_Main`, a standard module, holds the command macros of the Ribbon and of the sheet buttons ([list](../INSTALLATION.md)), and reads and writes the reconciliation and staging sheets; `M_Ribbon`, a standard module, holds the Ribbon callbacks, which call `M_Main`; `M_FormulaTest`, a standard module, holds the macros of the FormulaTest buttons |
 | Naming rules in `VBA_HOUSE_STYLE.md` | `M_Main` keeps the prototype's `M_` prefix, and `M_Ribbon` follows it; they have no role prefix of their own until they move out of the standard modules |
 | Dependency direction | `CORE_Engine` calls `SACCR_*` worksheet functions in `src/modules` |
 | Facade holds no formulas | `SACCR_Formulas` implements the SA-CCR formulas itself |
@@ -189,7 +195,7 @@ core; forms on the facade/classes/host. Dynamic or late-bound targets still need
 review, so this gate does not certify complete host independence.
 
 Each deviation is removed by a reviewed change, not by reformatting. Their
-removal is planned in #220 (v1.3.0).
+removal is planned in #220 (v1.4.0).
 
 ## 🚦 Placement rules
 
@@ -228,6 +234,8 @@ enforced by `tools/check_source.py`; the others by review.
 - [`user-manual/v1.2.0/README.md`](user-manual/v1.2.0/README.md)
 - [`user-manual/v1.3.0/README.md`](user-manual/v1.3.0/README.md)
 - [`../tools/README.md`](../tools/README.md)
+- [`../examples/pseudo-real/README.md`](../examples/pseudo-real/README.md)
+- [`../desktop/preview/README.md`](../desktop/preview/README.md)
 
 ---
 

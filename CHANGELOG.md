@@ -465,6 +465,12 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- The Markdown files were reviewed against the release branch and brought up to date:
+  - README: twelve `SACCR_*` functions, the CSV contract version 5, the v1.3.6 Limits and Dashboard row, the latest Excel run, and the ECB request among the owner-approved exceptions;
+  - RELEASING, INSTALLATION and the Ribbon contract: the nine Ribbon groups, the full command list, the sheet buttons, the Templates menu and the K-SACCR Desktop command;
+  - SECURITY and the assurance case: the bank and counterparty files, the temporary files of the suites, and the ECB answer as its own trust boundary;
+  - the CSV contract, the evidence guide, the repository structure, the methodology support matrix and test-case format (`Calendar`, `WeekendMask`, `ACTUAL`, `exposure_value_pre_crm`), the tools guide (the lock of a local certification, the benchmark of a quick run, the helper scripts, every tool test), and the FX step of the pseudo-real example.
+
 - The v1.3.5 row of the README roadmap lists what the release delivers:
   - the COREP C 34 sheets, with the sheets a run fills, those waiting for #850 and #851, and those K-SACCR cannot fill;
   - the EBA alignment;

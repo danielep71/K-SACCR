@@ -19,12 +19,12 @@ What a user can expect from the workbook and its releases:
 
 | # | Requirement |
 | --- | --- |
-| R1 | **Confidentiality.** The workbook sends no data anywhere: it has no network access, and it writes files only where the user chooses in a save dialog. |
+| R1 | **Confidentiality.** The workbook sends no portfolio data anywhere. Its only network access is the ECB request of **Download prices** (#745), made after a confirmation, over HTTPS, carrying only currency codes and two dates. It writes files only where the user chooses in a save dialog. |
 | R2 | **No code from data.** Nothing the workbook reads (a CSV file, a cell, a parameter) is executed as code or as an Excel formula. |
 | R3 | **Input integrity.** A CSV file is accepted or rejected as a whole against a published contract, and staged rows reach the input sheets only after a validation that still holds and an explicit confirmation. |
 | R4 | **Result integrity.** Results that no longer match their inputs are shown as out of date, and the evidence export refuses them, so stale or hand-edited results are not exported as a run. |
 | R5 | **Bounded resources.** A malformed or oversized file is rejected before it can exhaust memory or time. |
-| R6 | **Host settings.** The workbook changes no Excel Trust Center setting, installs nothing and loads no library beyond the one Windows function it declares. |
+| R6 | **Host settings.** The workbook changes no Excel Trust Center setting, installs nothing, and goes beyond Excel only through the two owner-approved exceptions of [`SECURITY.md`](../SECURITY.md): the Windows function `RtlMoveMemory` and the `MSXML2.XMLHTTP.6.0` request of Download prices. |
 | R7 | **Delivery integrity.** Releases are delivered over HTTPS with published SHA-256 sums and a Sigstore signature of every file; the source is public and every change reaches it through a reviewed pull request with required checks. |
 | R8 | **No secrets in the repository.** The repository and the releases hold no credentials and no real portfolio data. |
 
@@ -66,7 +66,12 @@ model is the boundary there, and K-SACCR does not try to replace it.
    read-only token and no secrets. The one workflow that runs with write
    access to pull requests (`pr-milestones.yml`, `pull_request_target`) never
    checks out or runs the pull request's code.
-5. **Release to user.** Releases leave the repository through GitHub over
+5. **ECB answer to Params.** The answer to the request of **Download
+   prices** is untrusted data, never code: it is read as the text of a CSV
+   file, and only the rates it gives for the currencies asked are written to
+   the FX table (#745). A non-HTTPS address, an HTTP error or a time-out
+   writes nothing.
+6. **Release to user.** Releases leave the repository through GitHub over
    HTTPS, with `SHA256SUMS.txt` and a Sigstore signature of each file, which
    the release workflow makes only after checking the files against the
    sums.
@@ -94,7 +99,7 @@ The principles of Saltzer and Schroeder, as applied here:
 | Improper input validation (CWE-20) | Every CSV field is checked against its type, an allowlist of codes, its range and its length; rules between fields, between records and against Params follow; the engine validates the sheets again at every run | [CSV contract](csv/CSV_CONTRACT.md); `TEST_CsvReader` (every fixture and case the Python reference pins); `TEST_InputValidation` |
 | Encoding errors (CWE-172, CWE-838) | Strict UTF-8 decoding: invalid, overlong and surrogate sequences and NUL characters reject the file | CSV cases `utf8-*`, `nul-on-line-3` |
 | Uncontrolled resource consumption (CWE-400, CWE-770) | The file size is checked against 128 MiB before the file is read; record counts are capped per file; at most 10,000 findings are listed and marked | CSV cases `too-large`, `too-many-records`, `too-many-empty-lines`; `CSV-TOO-LARGE` |
-| Code or command injection (CWE-78, CWE-94) | The sources contain no `Shell`, no `CreateObject`, no network access and no evaluation of text as code; the only file opened in another application is the import specification the workbook itself wrote, and only after the user agrees | [`SECURITY.md`](../SECURITY.md#runtime-risk-surface) |
+| Code or command injection (CWE-78, CWE-94) | The sources contain no `Shell` and no evaluation of text as code; `CreateObject` appears once, for the ECB request described in `SECURITY.md`, which sends only currency codes and dates; the only file opened in another application is the import specification the workbook itself wrote, and only after the user agrees | [`SECURITY.md`](../SECURITY.md#runtime-risk-surface) |
 | Path manipulation (CWE-22, CWE-73) | No file path comes from data: every file is chosen in an Excel open or save dialog; the test suites write their own files to `%TEMP%` under names they choose | [`SECURITY.md`](../SECURITY.md#runtime-risk-surface) |
 | Memory safety (CWE-119) | VBA and Python are memory-safe. The one Windows call, `RtlMoveMemory`, copies only a pointer the same Excel session stored, checked against that session's window handle | `M_Ribbon.CurrentRibbon`; `TEST_MainState` case `ribbon.pointer` |
 | Integrity of results (CWE-345) | An input fingerprint binds results to their inputs; out-of-date or edited results are flagged and refused by the evidence export; the evidence record binds logs to a commit with SHA-256 digests | `CORE_Engine.InputFingerprint`, `M_Main.ResultsStatus`; [`docs/EXCEL_EVIDENCE.md`](EXCEL_EVIDENCE.md) |
@@ -120,13 +125,13 @@ The principles of Saltzer and Schroeder, as applied here:
   signed only when the workflow is run for it by hand.
 - **One maintainer.** Every change is reviewed by automated checks and by
   the owner, not by a second person.
-- **No dynamic analysis tool.** There is no fuzzer; the CSV cases and the
-  input-validation suite cover malformed input, and randomized inputs are
-  planned in #165.
+- **No dynamic analysis tool.** There is no fuzzer; the CSV cases, the
+  input-validation suite and the randomized FormulaTest inputs of #165
+  (`TEST_FormulaRandom`) cover malformed and random input.
 
 ## 🔁 Maintenance
 
 This case is reviewed with every change to [`SECURITY.md`](../SECURITY.md), to
 a trust boundary above (a new way data enters the workbook, a new file
 written, a new workflow with write access or a secret) and before each
-release. Last reviewed: 2026-11-12, on `release/1.3.0`.
+release. Last reviewed: 2026-12-06, on `release/1.3.5`.

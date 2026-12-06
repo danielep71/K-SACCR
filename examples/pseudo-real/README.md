@@ -27,15 +27,18 @@ price is changed, and synthetic trades fill what the portfolio lacked.
 
 All files follow the [CSV contract](../../docs/csv/CSV_CONTRACT.md): UTF-8,
 `;` as delimiter, a point as decimal separator, dates as `yyyy-mm-dd`. The FX
-file has no import: its rates are those of the template's FX table, so a
-workbook made from the template needs no change. The key is for the reader,
-not for the workbook.
+file has no import: its rates were those of the template's FX table until
+#887 replaced that table with the ECB currencies, so copy them onto Params by
+hand before a run of the example. The key is for the reader, not for the
+workbook.
 
 ## ▶️ How to use them
 
 On a workbook made from the template, with its reporting date
-(**2026-09-30**), regime (**CRR**) and FX table unchanged:
+(**2026-09-30**) and regime (**CRR**) unchanged:
 
+1. **FX rates:** copy the rates of `K-SACCR_FX_rates_example.csv` into the
+   FX table of `Params`.
 1. **Counterparties:** Import CSV on the `Counterparties` sheet.
 2. **Netting sets and trades:** Import CSV on `Import_NettingSets` and on
    `Import_Trades`, **Validate staging**, then **Commit import**.

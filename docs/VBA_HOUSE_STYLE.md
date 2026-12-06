@@ -35,8 +35,9 @@ prefixes for core, facade and test modules.
 | Constant | UPPER_SNAKE_CASE | `ALPHA_FACTOR` |
 | Enum type / member | `Saccr` + noun / short prefix + PascalCase | `SaccrAssetClass` / `acInterestRate` |
 
-The project has no class or example modules yet: `src/classes/` and
-`examples/` do not exist. Their rows apply when such modules are introduced.
+The project has no class or example modules yet: `src/classes/` does not
+exist, and `examples/` holds only CSV files so far. Their rows apply when such
+modules are introduced.
 
 Names are English and spelled out; avoid abbreviations other than established
 SA-CCR terms (`EAD`, `RC`, `PFE`, `MPOR`), written in full in the procedure's
@@ -63,8 +64,8 @@ convention.
 - No global mutable state in `src/core/`. Core procedures depend only on their
   arguments, except the engine imported from the prototype; see the
   [known deviations](REPOSITORY_STRUCTURE.md#known-deviations).
-- A `Declare` statement, if ever needed, uses `PtrSafe` and `LongPtr`, because
-  64-bit Excel is the primary target.
+- A `Declare` statement (the one today is `RtlMoveMemory` in `M_Ribbon`) uses
+  `PtrSafe` and `LongPtr`, because 64-bit Excel is the primary target.
 
 <a id="procedure-contracts"></a>
 
