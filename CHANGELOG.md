@@ -260,6 +260,18 @@ Use only the categories needed by a release.
   - **Unchanged.** The explanation rows of the other sheets stay where they are.
   - **Tests.** `test_sheet_help.py` checks that every visible sheet has a button and a text, and
     `test_template_buttons.py` checks the place of each button, and the fixed place of Help (#926).
+- **The sheet buttons show a click** (#928). A click on a button of a sheet (the commands, Help and
+  the two triangles of the navigation bar) moves it 2 px right and down and gives it a lighter fill
+  if it is dark, a darker one if it is light, for 0.12 s; it then goes back, Excel draws it again,
+  and only then does the command run, so that a long run, a question, a file dialog or the Help
+  message never shows the button pressed. `M_Main.PressFeedback` and `M_Main.ClickDeferred` start
+  every button macro: the second runs the command once more through `Application.OnTime`, a quarter
+  of a second after the click has returned, so that Excel has drawn the button back. The Ribbon, the Macros dialog, automation and silent mode press
+  nothing and run at once. Help prints its text in silent mode instead of opening a message box.
+  - **Tests.** The new Excel suite `TEST_Buttons` (9 cases, 27 checks) checks the place and macro of
+    every button, bound to this workbook, the press and release of every button, and simulated
+    clicks of the commands that open no file dialog. `test_button_press.py` checks that every
+    button macro starts with the press, and the rules of the press and of the simulated click.
 - Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
   netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
   (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets

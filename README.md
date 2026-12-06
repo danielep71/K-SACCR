@@ -12,8 +12,8 @@
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requirements)
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
 [![Release](https://img.shields.io/badge/Release-1.3.0-2ea44f?style=for-the-badge)](#status)
-[![Excel suites](https://img.shields.io/badge/Excel_suites-14%2F14_PASS-2ea44f?style=for-the-badge)](#validation)
-[![Regression](https://img.shields.io/badge/Regression-605_cases_%C2%B7_2749_checks-2ea44f?style=for-the-badge)](#test-suites)
+[![Excel suites](https://img.shields.io/badge/Excel_suites-15%2F15_PASS-2ea44f?style=for-the-badge)](#validation)
+[![Regression](https://img.shields.io/badge/Regression-614_cases_%C2%B7_2776_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
 
@@ -176,7 +176,7 @@ inspected. This toolkit is the opposite:
 | Evidence export | One CSV file per run, refused while anything is out of date ([how](#3-run)) |
 | Worksheet functions | Eleven `SACCR_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, COM component, DLL or extra VBA reference |
-| Testing | Fourteen Excel suites (605 cases, 2749 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
+| Testing | Fifteen Excel suites (614 cases, 2776 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
 | Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)) |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
@@ -411,7 +411,8 @@ run of `feat/165-randomized-formula-tests` at 009a92d on 2026-11-19, and for
 `TEST_Dashboard` from the quick run of `feat/675-dashboard-writer` at c0d1b8f on
 2026-11-23, for `TEST_Report` from the quick run of `feat/259-report-writer` at
 20ed2af on 2026-11-26, and for `TEST_Corep` from the quick run of
-`feat/666-corep-writer` at f686780 on 2026-12-05:
+`feat/666-corep-writer` at f686780 on 2026-12-05, and for `TEST_Buttons` from the quick
+run of `feat/928-button-press-look` at 88cc85e on 2026-12-06:
 
 ```text
 SACCR TEST SUMMARY 2026-11-19 09:36:50
@@ -429,7 +430,8 @@ SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Dashboard        cases=6; checks=65; failures=0; restore=PASS  (6,5 s)
   PASS  TEST_Corep            cases=8; checks=25; failures=0; restore=PASS  (6,1 s)
   PASS  TEST_Report           cases=5; checks=55; failures=0; restore=PASS  (19,8 s)
-RESULT=PASS; suites=14; passed=14; failed=0; seconds=126,6
+  PASS  TEST_Buttons          cases=9; checks=27; failures=0; restore=PASS  (16,2 s)
+RESULT=PASS; suites=15; passed=15; failed=0; seconds=126,6
 ```
 
 The suites assert the [stable diagnostic codes](docs/DIAGNOSTICS.md) of #81
@@ -787,7 +789,8 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_Dashboard` | The Dashboard after a run: every block against the figures computed from Results, TradeCalc, Checks, NettingSets and the reconciliation sheets, on the demonstration portfolio, on both regimes with netting sets in and out of the money, holding collateral and invalid, and on a netting set with no trade; the reading of the path from notional to EAD; Clear outputs, a failed run and an edited input | 6 | 65 |
 | `TEST_Corep` | The COREP C 34 sheets: the figures of the reference portfolios of `tools/test_corep.py` (C 34.02.a on both z-axes, the rows of C 34.03, the ranking and codes of C 34.06, a transaction with legs in two asset classes, the independent portfolio of #903, the detailed OFC sector of C 34.06 by the investment-firm flag of #873, the CMV of credit and equity netted per single-name or multi-name sub-set of #912), the targets and the completeness indicator; after a run of the demonstration portfolio, every filled cell at the cell its codes name, C 34.02.a and C 34.03 against Results, the credit and equity rows of C 34.03 equal to the sums of their sub-rows, C 34.06 ranked and covering every linked netting set, the cells waiting for #850 and #851 untouched, the indicator and the status formula; Clear outputs and a failed run | 8 | 25 |
 | `TEST_Report` | The formatted run report: the text a PDF writes for amounts, ratios, counts and dates, the examples of `docs/workbook/report.json`, whatever the regional settings; a reconciled figure in the format of its measure; a value in the format of its cell; Checks by code; the refusals of Export evidence and a Dashboard changed after the run; an XLSX read back from its file with its sheets in order, values only, no link and no macro, and the figures of the run; a PDF with the Dashboard's charts; a failure before the save, during the replacement and on a read-only file, each leaving the older report as it was; the results still current afterwards | 5 | 55 |
-| **Total** | | **605** | **2749** |
+| `TEST_Buttons` | The sheet buttons (#928): the Help button of every visible sheet at its fixed place, the command buttons of each sheet with their macros, all bound to this workbook; the pressed look of every button and its release; simulated clicks, in silent mode, of Clear outputs, of the commands that ask first, which refuse and change nothing, of Validate staging, of the navigation-bar triangles, of the FormulaTest buttons and of Help on every sheet, each leaving the Excel settings as they were | 9 | 27 |
+| **Total** | | **614** | **2776** |
 
 The harness counts assertions as its checks. The counts are those of 64-bit
 Excel; on 32-bit, `TEST_Formulas` skips two `LongLong` checks (147).

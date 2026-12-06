@@ -150,7 +150,7 @@ Public Sub RandomizeFormulaTestInputs()
 '   the draw is refused.
 '
 ' UPDATED
-'   2026-11-19
+'   2026-12-06
 '==============================================================================
 '
 
@@ -158,6 +158,13 @@ Public Sub RandomizeFormulaTestInputs()
 ' DECLARE
 '------------------------------------------------------------------------------
     Dim ResultLine  As String    'What the draw returned
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If M_Main.ClickDeferred("M_FormulaTest.RandomizeFormulaTestInputs") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' DRAW AND REPORT
@@ -195,7 +202,7 @@ Public Sub RestoreFormulaTestDefaults()
 '   Reports an error in a message; never raises.
 '
 ' UPDATED
-'   2026-11-19
+'   2026-12-06
 '==============================================================================
 '
 
@@ -203,6 +210,13 @@ Public Sub RestoreFormulaTestDefaults()
 ' DECLARE
 '------------------------------------------------------------------------------
     Dim ResultLine  As String    'What the restore returned
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If M_Main.ClickDeferred("M_FormulaTest.RestoreFormulaTestDefaults") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' RESTORE AND REPORT

@@ -371,6 +371,20 @@ Attribute VB_Name = "M_Main"
         Private mProgressTo        As Double  'Where it ends, 0 to 1
         Private mProgressDetail    As String  'What the current step does
         Private Const PROGRESS_PAINT_SECONDS As Single = 0.25  'Shortest time between two writes of a new detail alone
+    'The pressed look of a sheet button (#928): the shape PressShape moved,
+    'with its place and fill before, so that ReleaseShape puts it back; that
+    'PressFeedback pressed a shape in this click; and the button macro
+    'ClickDeferred scheduled, whose run neither presses nor schedules.
+        Private Const PRESS_OFFSET_POINTS  As Double = 1.5     '2 px at 96 dpi
+        Private Const PRESS_HOLD_SECONDS   As Double = 0.12    'How long the shape stays pressed
+        Private Const PRESS_REDRAW_SECONDS As Double = 0.08    'Time to draw it back before the command
+        Private Const CLICK_DELAY_SECONDS  As Double = 0.25    'Idle time before the deferred command: Excel redraws then
+        Private mPressedShape      As Object  'The pressed shape; Nothing for none
+        Private mPressedLeft       As Double  'Its Left before the press
+        Private mPressedTop        As Double  'Its Top before the press
+        Private mPressedFill       As Long    'Its fill before the press
+        Private mClickPressed      As Boolean 'PressFeedback pressed a shape in this click
+        Private mDeferredMacro     As String  'The button macro scheduled by ClickDeferred; "" for none
 
 
 '
@@ -864,9 +878,16 @@ Public Sub ClearOutputs()
 '   button of an output sheet, or the Macros dialog.
 '
 ' UPDATED
-'   2026-10-17
+'   2026-12-06
 '==============================================================================
 '
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ClearOutputs") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' CLEAR
@@ -6948,8 +6969,15 @@ Public Sub ExportCounterpartiesCsvTemplate()
 '   or the Macros dialog
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-06
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ExportCounterpartiesCsvTemplate") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' EXPORT
@@ -6977,9 +7005,20 @@ Public Sub ExportBankNettingSetsCsvTemplate()
 '   As ExportCsvTemplate; never raises.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-06
 '==============================================================================
 '
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ExportBankNettingSetsCsvTemplate") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
         ExportCsvTemplate "BankNettingSets"
 
 End Sub
@@ -7002,9 +7041,20 @@ Public Sub ExportBankTradesCsvTemplate()
 '   As ExportCsvTemplate; never raises.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-06
 '==============================================================================
 '
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ExportBankTradesCsvTemplate") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
         ExportCsvTemplate "BankTrades"
 
 End Sub
@@ -7193,7 +7243,7 @@ Public Sub ExportImportSpecification()
 '   with the protection on and whatever the inputs hold.
 '
 ' UPDATED
-'   2026-11-03
+'   2026-12-06
 '==============================================================================
 '
 
@@ -7202,6 +7252,13 @@ Public Sub ExportImportSpecification()
 '------------------------------------------------------------------------------
     Dim ChosenFile   As Variant    'Chosen file, or False when cancelled
     Dim FilePath     As String     'Its path
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ExportImportSpecification") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' ASK, CONFIRM AND WRITE
@@ -7663,9 +7720,20 @@ Public Sub ImportNettingSetsCsv()
 '   As ImportCsv; never raises.
 '
 ' UPDATED
-'   2026-10-26
+'   2026-12-06
 '==============================================================================
 '
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ImportNettingSetsCsv") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
         ImportCsv "NettingSets"
         RibbonStateChanged
 
@@ -7689,9 +7757,20 @@ Public Sub ImportTradesCsv()
 '   As ImportCsv; never raises.
 '
 ' UPDATED
-'   2026-10-26
+'   2026-12-06
 '==============================================================================
 '
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ImportTradesCsv") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
         ImportCsv "Trades"
         RibbonStateChanged
 
@@ -7735,8 +7814,15 @@ Public Sub ImportCounterpartiesCsv()
 '   dialog
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-06
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ImportCounterpartiesCsv") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' IMPORT
@@ -7767,9 +7853,20 @@ Public Sub ImportBankNettingSetsCsv()
 '   As ImportBankCsv; never raises.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-06
 '==============================================================================
 '
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ImportBankNettingSetsCsv") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
         ImportBankCsv "BankNettingSets"
         RibbonStateChanged
 
@@ -7793,9 +7890,20 @@ Public Sub ImportBankTradesCsv()
 '   As ImportBankCsv; never raises.
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-06
 '==============================================================================
 '
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ImportBankTradesCsv") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
         ImportBankCsv "BankTrades"
         RibbonStateChanged
 
@@ -7908,8 +8016,15 @@ Public Sub ClearCounterparties()
 '   menu of the K-SACCR Ribbon tab, or the Macros dialog
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-06
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ClearCounterparties") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' CLEAR
@@ -8287,15 +8402,18 @@ Public Sub ShowSheetHelp()
 ' BEHAVIOR
 '   - Reads the help text of the active sheet, found by its code name, from
 '     SheetHelpText
+'   - Shows the pressed button first and runs again once Excel has drawn
+'     it back (PressFeedback, ClickDeferred, #928), so that the button is
+'     not drawn pressed behind the message box
 '   - Shows it with the sheet's name in the title, or says that the sheet
-'     has no help yet
+'     has no help yet; in silent mode prints it instead (Notify)
 '
 ' ERROR POLICY
-'   An error is reported in a message box, never raised: the macro runs
-'   from a button
+'   An error is reported in a message box (Notify), never raised: the
+'   macro runs from a button
 '
 ' DEPENDENCIES
-'   SheetHelpText
+'   SheetHelpText, PressFeedback, ClickDeferred, Notify
 '
 ' NOTES
 '   The Help button of a sheet; one macro for every sheet, which a sheet
@@ -8303,7 +8421,7 @@ Public Sub ShowSheetHelp()
 '   characters, which tools/test_sheet_help.py checks
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-06
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -8323,6 +8441,13 @@ Public Sub ShowSheetHelp()
         On Error GoTo ErrorHandler
 
 '------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ShowSheetHelp") Then Exit Sub
+
+'------------------------------------------------------------------------------
 ' SHOW THE HELP
 '------------------------------------------------------------------------------
     'The help of the active sheet, by its code name
@@ -8331,8 +8456,12 @@ Public Sub ShowSheetHelp()
         If VBA.Len(HelpText) = 0 Then
             HelpText = "There is no help for this sheet yet."
         End If
-    'Show it with the sheet's name
-        MsgBox HelpText, vbInformation, MSG_TITLE & " - " & Sheet.Name
+    'Show it with the sheet's name; silent mode prints it (the tests)
+        If gSilent Then
+            Notify HelpText, vbInformation
+        Else
+            MsgBox HelpText, vbInformation, MSG_TITLE & " - " & Sheet.Name
+        End If
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8349,8 +8478,8 @@ ErrorHandler:
     'Release the sheet
         Set Sheet = Nothing
     'Report it, as a button's macro must not stop with an error
-        MsgBox "The help could not be shown (" & PROC_NAME & ", error " & ErrorNumber & "): " & _
-            ErrorDescription, vbExclamation, MSG_TITLE
+        Notify "The help could not be shown (" & PROC_NAME & ", error " & ErrorNumber & "): " & _
+            ErrorDescription, vbExclamation
 
 End Sub
 
@@ -8754,8 +8883,15 @@ Public Sub ClearBankNettingSets()
 '   figures menu of the K-SACCR Ribbon tab, or the Macros dialog
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-06
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ClearBankNettingSets") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' CLEAR
@@ -8801,8 +8937,15 @@ Public Sub ClearBankTrades()
 '   menu of the K-SACCR Ribbon tab, or the Macros dialog
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-06
 '------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ClearBankTrades") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' CLEAR
@@ -10909,7 +11052,7 @@ Public Sub ValidateStaging()
 '   button on Import_NettingSets and Import_Trades, or the Macros dialog
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-06
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -10924,6 +11067,13 @@ Public Sub ValidateStaging()
 ' INITIALIZE
 '------------------------------------------------------------------------------
         On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ValidateStaging") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' VALIDATE AND REPORT
@@ -11709,7 +11859,7 @@ Public Sub CommitImport()
 '   calls CommitStaging_Silent
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-06
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11724,6 +11874,13 @@ Public Sub CommitImport()
 ' INITIALIZE
 '------------------------------------------------------------------------------
         On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.CommitImport") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' REFUSE
@@ -13709,7 +13866,7 @@ Public Sub DownloadClosingPrices()
 '   looked up.
 '
 ' UPDATED
-'   2026-11-22
+'   2026-12-06
 '==============================================================================
 '
 
@@ -13722,6 +13879,13 @@ Public Sub DownloadClosingPrices()
     Dim Priced      As Long      'Rates an ECB lookup wrote
     Dim Without     As String    'Currencies the ECB gave no rate for
     Dim Fixing      As String    'The day of the ECB rates, when not the reporting date
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.DownloadClosingPrices") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' CONFIRM AND START THE LOOKUP
@@ -17060,13 +17224,20 @@ Public Sub ToggleNavigationBar()
 '   [0]!ToggleNavigationBar; renaming it would break them
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-06
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_Main.ToggleNavigationBar"
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ToggleNavigationBar") Then Exit Sub
 
 '------------------------------------------------------------------------------
 ' TOGGLE
@@ -18708,5 +18879,434 @@ Private Sub ProgressEnd()
         Application.Interactive = True
         VBA.DoEvents
         On Error GoTo 0
+
+End Sub
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                                 BUTTON PRESS
+'
+'------------------------------------------------------------------------------
+'
+
+Public Sub PressFeedback()
+'
+'------------------------------------------------------------------------------
+'                       SHOW THAT A BUTTON WAS PRESSED
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows a short pressed look on the sheet button that was clicked (#928):
+'   the shape moves 2 px right and down and changes its fill for an
+'   instant, goes back and is redrawn, before the command starts
+'
+' WHY THIS EXISTS
+'   A flat shape gave no sign that a click had been taken, so a user
+'   clicked again or waited without knowing
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - The first statement of every button macro, followed by
+'     ClickDeferred
+'   - Finds the clicked shape through Application.Caller, also a member
+'     of a group (ClickedShape); does nothing for a ribbon command, the
+'     Macros dialog, another macro, Application.Run or Application.OnTime,
+'     whose caller is no shape of the active sheet, in silent mode, and in
+'     the run ClickDeferred scheduled
+'   - Presses the shape (PressShape), holds it PRESS_HOLD_SECONDS,
+'     releases it (ReleaseShape), asks Excel to redraw and waits
+'     PRESS_REDRAW_SECONDS, so that a long command never leaves it pressed
+'   - Notes that a shape was pressed, for ClickDeferred
+'
+' ERROR POLICY
+'   Never raises: an error puts the shape back and the command goes on
+'   without the deferral
+'
+' DEPENDENCIES
+'   ClickedShape, PressShape, ReleaseShape, HoldFor, gSilent,
+'   Application.ScreenRefresh
+'
+' NOTES
+'   The sheets are protected with UserInterfaceOnly (ProtectWorkbook), so
+'   the macro may move and recolour their shapes
+'
+' UPDATED
+'   2026-12-06
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Main.PressFeedback"
+
+    Dim Target          As Object    'The clicked shape; Nothing for none
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Put the shape back and go on, whatever fails
+        On Error GoTo ErrorHandler
+    'Nothing pressed yet in this call
+        mClickPressed = False
+
+'------------------------------------------------------------------------------
+' PRESS AND RELEASE
+'------------------------------------------------------------------------------
+    'Only a real click, outside silent mode and the deferred run
+        If Not gSilent And VBA.LenB(mDeferredMacro) = 0 Then
+            Set Target = ClickedShape()
+            If Not Target Is Nothing Then
+                PressShape Target
+                HoldFor PRESS_HOLD_SECONDS
+                ReleaseShape
+                Application.ScreenRefresh
+                HoldFor PRESS_REDRAW_SECONDS
+                mClickPressed = True
+            End If
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Release the shape
+        Set Target = Nothing
+        Exit Sub
+
+ErrorHandler:
+    'Put the shape back and let the command run at once
+        On Error Resume Next
+        ReleaseShape
+        mClickPressed = False
+        Set Target = Nothing
+
+End Sub
+
+
+Public Function ClickDeferred( _
+    ByVal MacroName As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                     RUN A CLICKED COMMAND ONCE EXCEL IS IDLE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Asks Excel to run the button macro MacroName again as soon as the
+'   clicked one has returned, when PressFeedback has just pressed its
+'   shape (#928)
+'
+' WHY THIS EXISTS
+'   Excel draws the shapes of a sheet again only once the macro that
+'   moved them has returned and Excel has been idle: a message box, a
+'   file dialog or a question opened by the same macro, or by a macro
+'   scheduled for at once, left the button drawn pressed behind it,
+'   whatever redraw was asked for before it (owner's check, 2026-12-06)
+'
+' INPUTS
+'   MacroName
+'     The button macro, qualified by its module, as M_Main.ClearOutputs
+'
+' RETURNS
+'   True when the macro has been scheduled: the caller exits at once.
+'   False when the caller runs its command now: no shape was pressed
+'   (silent mode, ribbon, Macros dialog, tests), this is the scheduled
+'   run, or the schedule failed
+'
+' BEHAVIOR
+'   - In the scheduled run, forgets the schedule and returns False
+'   - Otherwise, when a shape was pressed, schedules MacroName in this
+'     workbook with Application.OnTime CLICK_DELAY_SECONDS later, which
+'     leaves Excel idle long enough to draw the button back, and notes
+'     it, so that the scheduled run neither presses nor schedules again
+'
+' ERROR POLICY
+'   Never raises: a schedule that fails runs the command now
+'
+' DEPENDENCIES
+'   PressFeedback, Application.OnTime
+'
+' NOTES
+'   Every button macro starts with:
+'       PressFeedback
+'       If ClickDeferred("M_Main.ClearOutputs") Then Exit Sub
+'   A schedule that never runs leaves the note behind: the next button
+'   click then runs at once, without the pressed look, and forgets it
+'
+' UPDATED
+'   2026-12-06
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Main.ClickDeferred"
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'A schedule that fails runs the command now
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' SCHEDULE
+'------------------------------------------------------------------------------
+    'The scheduled run, or a note left behind, runs now
+        If VBA.LenB(mDeferredMacro) > 0 Then
+            mDeferredMacro = vbNullString
+            mClickPressed = False
+            Exit Function
+        End If
+    'Nothing pressed: run now
+        If Not mClickPressed Then Exit Function
+        mClickPressed = False
+    'Run the macro again once this one has returned
+        mDeferredMacro = MacroName
+        Application.OnTime VBA.Date + (VBA.Timer + CLICK_DELAY_SECONDS) / 86400#, "'" & _
+            VBA.Replace(ThisWorkbook.Name, "'", "''", 1, -1, vbBinaryCompare) & "'!" & MacroName
+        ClickDeferred = True
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Scheduled, or running now
+        Exit Function
+
+ErrorHandler:
+    'Run the command now
+        mDeferredMacro = vbNullString
+        ClickDeferred = False
+
+End Function
+
+
+Public Sub PressShape( _
+    ByVal Target As Object)
+'
+'------------------------------------------------------------------------------
+'                            DRAW A SHAPE PRESSED
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Moves Target PRESS_OFFSET_POINTS right and down and gives it the
+'   pressed fill (PressedColor), after putting back any shape pressed
+'   before (#928)
+'
+' WHY THIS EXISTS
+'   The pressed look of PressFeedback; public so that TEST_Buttons can
+'   look at a pressed shape
+'
+' INPUTS
+'   Target
+'     The shape of the button
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Only one shape is pressed at a time: ReleaseShape first
+'   - Remembers the place and fill of Target before changing them
+'
+' ERROR POLICY
+'   Raises to the caller; PressFeedback puts the shape back
+'
+' DEPENDENCIES
+'   ReleaseShape, PressedColor
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-06
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS
+'------------------------------------------------------------------------------
+    'Put back the shape pressed before
+        ReleaseShape
+    'Remember the place and the fill of this one
+        Set mPressedShape = Target
+        mPressedLeft = Target.Left
+        mPressedTop = Target.Top
+        mPressedFill = Target.Fill.ForeColor.RGB
+    'Move it and change its fill
+        Target.Left = mPressedLeft + PRESS_OFFSET_POINTS
+        Target.Top = mPressedTop + PRESS_OFFSET_POINTS
+        Target.Fill.ForeColor.RGB = PressedColor(mPressedFill)
+
+End Sub
+
+
+Public Sub ReleaseShape()
+'
+'------------------------------------------------------------------------------
+'                         PUT A PRESSED SHAPE BACK
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Puts the pressed shape back at its place with its fill (#928)
+'
+' WHY THIS EXISTS
+'   The release of PressFeedback; public so that TEST_Buttons can put a
+'   shape back, also when a case fails
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Does nothing when no shape is pressed
+'   - Forgets the shape before restoring it, so that a failed restoration
+'     is never tried twice
+'
+' ERROR POLICY
+'   Raises to the caller
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-06
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Target          As Object    'The pressed shape
+
+'------------------------------------------------------------------------------
+' RELEASE
+'------------------------------------------------------------------------------
+    'Only a pressed shape
+        If mPressedShape Is Nothing Then Exit Sub
+    'Forget it, then put it back
+        Set Target = mPressedShape
+        Set mPressedShape = Nothing
+        Target.Left = mPressedLeft
+        Target.Top = mPressedTop
+        Target.Fill.ForeColor.RGB = mPressedFill
+        Set Target = Nothing
+
+End Sub
+
+
+Private Function ClickedShape() As Object
+'
+'------------------------------------------------------------------------------
+'                          FIND THE CLICKED SHAPE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The shape of the active sheet named by Application.Caller, also a
+'   member of a group; Nothing for no shape
+'
+' RETURNS
+'   Nothing when the caller is not a name (ribbon, Macros dialog,
+'   Application.Run, Application.OnTime), names no shape of the active
+'   sheet, or names a whole group, which is not a button
+'
+' NOTES
+'   For a shape inside a group, Application.Caller is the member's name,
+'   which Shapes does not find: the groups of the sheet are searched
+'
+' UPDATED
+'   2026-12-06
+'------------------------------------------------------------------------------
+'
+    Dim ShapeName       As String    'The caller's name
+    Dim Item            As Object    'A shape of the sheet
+    Dim Found           As Object    'The shape found
+
+    'The caller, when it is a name
+        On Error Resume Next
+        ShapeName = VBA.CStr(Application.Caller)
+        On Error GoTo 0
+        If VBA.LenB(ShapeName) = 0 Then Exit Function
+    'A shape of the sheet, or a member of one of its groups
+        On Error Resume Next
+        Set Found = ActiveSheet.Shapes(ShapeName)
+        On Error GoTo 0
+        If Found Is Nothing Then
+            For Each Item In ActiveSheet.Shapes
+                If Item.Type = msoGroup Then
+                    On Error Resume Next
+                    Set Found = Item.GroupItems(ShapeName)
+                    On Error GoTo 0
+                    If Not Found Is Nothing Then Exit For
+                End If
+            Next Item
+        End If
+    'A whole group is not a button
+        If Not Found Is Nothing Then
+            If Found.Type <> msoGroup Then Set ClickedShape = Found
+        End If
+
+End Function
+
+
+Private Function PressedColor( _
+    ByVal FillColor As Long) _
+    As Long
+'
+'------------------------------------------------------------------------------
+'                         GIVE THE FILL OF A PRESSED SHAPE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   A dark fill 30% towards white, a light one 18% towards black, by the
+'   perceived brightness of FillColor
+'
+' UPDATED
+'   2026-12-06
+'------------------------------------------------------------------------------
+'
+    Dim Red             As Long      'Red of the fill
+    Dim Green           As Long      'Green of the fill
+    Dim Blue            As Long      'Blue of the fill
+
+    'The three channels of the fill
+        Red = FillColor And &HFF&
+        Green = (FillColor \ &H100&) And &HFF&
+        Blue = (FillColor \ &H10000) And &HFF&
+    'Lighter when dark, darker when light
+        If (Red * 299 + Green * 587 + Blue * 114) \ 1000 < 128 Then
+            PressedColor = VBA.RGB(Red + (255 - Red) * 3 \ 10, Green + (255 - Green) * 3 \ 10, _
+                Blue + (255 - Blue) * 3 \ 10)
+        Else
+            PressedColor = VBA.RGB(Red * 82 \ 100, Green * 82 \ 100, Blue * 82 \ 100)
+        End If
+
+End Function
+
+
+Private Sub HoldFor( _
+    ByVal Seconds As Double)
+'
+'------------------------------------------------------------------------------
+'                         WAIT A FRACTION OF A SECOND
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Waits Seconds, letting Excel draw meanwhile
+'
+' NOTES
+'   Timer restarts at midnight, which ends the wait
+'
+' UPDATED
+'   2026-12-06
+'------------------------------------------------------------------------------
+'
+    Dim StartTime       As Double    'Timer when the wait began
+
+    'Wait, letting Excel draw
+        StartTime = VBA.Timer
+        Do While VBA.Timer >= StartTime And VBA.Timer - StartTime < Seconds
+            VBA.DoEvents
+        Loop
 
 End Sub

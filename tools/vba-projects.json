@@ -85,6 +85,7 @@
         "src/workbook/M_Ribbon.bas",
         "tests/modules/TEST_Aggregation.bas",
         "tests/modules/TEST_Benchmark.bas",
+        "tests/modules/TEST_Buttons.bas",
         "tests/modules/TEST_CaseRunner.bas",
         "tests/modules/TEST_Cases.bas",
         "tests/modules/TEST_Corep.bas",
