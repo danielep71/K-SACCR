@@ -147,7 +147,7 @@ The Excel suites run every operation with the protection active, and
 `TEST_MainState` checks the protection itself, but they act through the
 macros, which protection does not restrict. These checks act as a user does.
 For release evidence (#212), `tools/Certify-SACCR.ps1` runs them through
-`tools/Check-SACCR-Protection.ps1` on a production workbook built from the
+`tools/Check-SACCR-Protection.ps1 -Unattended` on a production workbook built from the
 candidate, and writes each outcome to `protection-checks.txt` in the bundle
 ([one-command certification](../EXCEL_EVIDENCE.md#one-command-certification)).
 The script can also be run on its own, or unattended with `-Unattended`,
@@ -169,12 +169,17 @@ How the script checks them:
   Center setting, runs `Auto_Open`, and runs the operations through the silent
   entry points of `M_Main`. It saves, closes and reopens the workbook where a
   check says so. Check 8 imports the import specification's example files.
-- **Between sessions (#869).** After closing a workbook it releases every
-  Excel object it holds and waits up to 30 seconds for that Excel to exit;
-  one that has not is ended only when the checks finish. A workbook that opens
-  read-only, or a save whose file keeps its old time stamp, stops the checks
-  with a message naming it instead of passing a stale file on. Every Excel the
-  script started is ended when it finishes, on success and on failure.
+- **Between sessions (#869).** Before closing a workbook it leaves Excel idle
+  for five seconds, so that what a written cell scheduled with
+  `Application.OnTime` (a refresh of the K-SACCR tab) runs while the workbook
+  is open: closed first, Excel reopened it under the Trust Center setting,
+  asked to enable macros and held the file. After closing a workbook it
+  releases every Excel object it holds and waits up to 30 seconds for that
+  Excel to exit; one that has not is ended only when the checks finish. A
+  workbook that opens read-only, or a save whose file keeps its old time
+  stamp, stops the checks with a message naming it instead of passing a stale
+  file on. Every Excel the script started is ended when it finishes, on
+  success and on failure.
 - **Not automated.** The confirmation dialog of **Commit import** (checks 8
   and 13), which the silent entry point does not show: check 13 tests
   instead that the validation is still current after the reopen

@@ -80,18 +80,26 @@ or double-click `tools\Certify-SACCR.cmd`. The script:
 2. creates the bundle folder `saccr-evidence-SHORTSHA` next to the checkout
    (`-BundleDir` names another; a folder that is not empty is refused) and
    starts `session.log`;
-3. records Windows, the Excel version and build, Office bitness, the macro
+3. takes the machine's Excel runner lock (`tools/ExcelRunnerLock.ps1`, the
+   same lock as the [automatic quick check](#automatic-quick-check)): it
+   waits while a job or another certification holds it, then for any open
+   Excel to close, and releases it after the protection checks. Inside a
+   workflow job, which holds the lock already, it is not taken again;
+4. records Windows, the Excel version and build, Office bitness, the macro
    setting and VBA-project access as found, and stops if VBA-project access
    is off; it never changes either setting;
-4. builds a development workbook in the bundle from the template and the
+5. builds a development workbook in the bundle from the template and the
    source (`Sync-SACCR-VBA.ps1 -Mode Development -FromTemplate`);
-5. opens it in a visible Excel that follows the Trust Center macro setting.
-   When the macros are disabled, it asks the operator to click **Enable
-   Content** and waits;
-6. compiles the project (**Debug → Compile VBAProject**, with the VBE window
-   shown). If the command does not turn grey, the script asks the operator to
-   compile in the VBE and say whether it completed with no error, and the
-   compile result records that the operator saw it. It then runs
+6. opens it in a visible Excel with its macros enabled for that Excel
+   session only, so that nobody clicks **Enable Content** (#869). The Trust
+   Center setting is not changed. With `-Attended` it follows the Trust
+   Center macro setting instead and, when the macros are disabled, asks the
+   operator to click **Enable Content** and waits;
+7. compiles the project (**Debug → Compile VBAProject**, with the VBE window
+   shown). If the command does not turn grey, the run fails with that
+   reason; with `-Attended` the script asks the operator to compile in the
+   VBE and say whether it completed with no error, and the compile result
+   records that the operator saw it. It then runs
    `TEST_Suite.Certify`. That runs the harness and every suite of the policy
    once each, on its own, each into its own log (`harness.log`,
    `TEST_Formulas.log`, …), then the harness's two
@@ -100,13 +108,14 @@ or double-click `tools\Certify-SACCR.cmd`. The script:
    starts with `CANDIDATE=` and the SHA, written by the workbook, followed by
    every line the run printed, as UTF-8; the Immediate window's 200-line limit
    no longer applies. An existing log is never replaced;
-7. closes the workbook without saving and runs
-   `tools/Check-SACCR-Protection.ps1`, the
+8. closes the workbook without saving and runs
+   `tools/Check-SACCR-Protection.ps1 -Unattended` (without `-Unattended`
+   when the run is `-Attended`), the
    [manual protection checks](workbook/WORKBOOK_PROTECTION.md#manual-checks)
    on a production workbook built from the same checkout in the bundle's
    `protection` folder. It writes one line per check, and a final `RESULT=`
    line, to `protection-checks.txt`, and the summary to `session.log`;
-8. writes `session.json` (the observed environment, the import and compile
+9. writes `session.json` (the observed environment, the import and compile
    results, whether the workbook closed) and runs
    `tools/write_excel_evidence.py`. That writes `host.json` from the logs, as
    the [record template](#record-template) describes, and validates the
@@ -114,9 +123,11 @@ or double-click `tools\Certify-SACCR.cmd`. The script:
    `PASS` and the 14 protection checks pass.
 
 `-Operator` sets the record's operator (by default "Repository owner, local
-Windows workstation"), and `-Python` the Python command. The operator enables
-content once for the development workbook and, unless Excel trusts the file
-from then on, again for the production workbook each time it is reopened.
+Windows workstation"), and `-Python` the Python command. The run asks
+nothing and needs no one at the keyboard. With `-Attended`, the operator
+enables content once for the development workbook and, unless Excel trusts
+the file from then on, again for the production workbook each time it is
+reopened.
 Keep a non-passing bundle as it is. When the script
 cannot be used, follow the manual procedure.
 

@@ -86,6 +86,9 @@ $script:workbook = $null
 # (#869), and the seconds an Excel is given to exit after Quit.
 $script:excelProcesses = New-Object System.Collections.Generic.List[uint32]
 $ExcelExitSeconds = 30
+# Seconds Excel is left idle before a workbook is closed, so that what it has
+# scheduled with Application.OnTime runs first (#869).
+$IdleSecondsBeforeClose = 5
 
 function Add-Result {
     param([int]$Number, [bool]$Passed, [string]$Detail)
@@ -217,8 +220,16 @@ function Assert-NotReadOnly {
     # exited: its saves would not reach the file (#869).
     param($Workbook)
     if ([bool]$Workbook.ReadOnly) {
+        # Name what the Excel sessions this script started still show: a
+        # dialog there is what holds the file.
+        $windows = @(foreach ($processId in $script:excelProcesses) {
+            if ($null -ne (Get-Process -Id $processId -ErrorAction SilentlyContinue)) {
+                "process " + $processId + ": " + (Get-ExcelWindowsSummary $processId)
+            }
+        })
         throw ("The production workbook opened read-only: another Excel still holds " + $script:workbookPath +
-               ". Close every Excel window and run the checks again.")
+               ". Close every Excel window and run the checks again. Earlier Excel sessions still running: [" +
+               ($windows -join "; ") + "]")
     }
 }
 
@@ -296,6 +307,13 @@ function Close-Excel {
             $processId = Get-ExcelProcessId $Excel
         }
         if ($null -ne $Workbook) {
+            # Let Excel run, while the workbook is still open, what it has
+            # scheduled with Application.OnTime: a cell written by the checks
+            # schedules a refresh of the K-SACCR tab (Workbook_SheetChange).
+            # Closed first, the workbook was reopened by Excel to run it,
+            # under the Trust Center setting, which asked to enable macros on
+            # the owner's desktop and kept the file open (#869).
+            Start-Sleep -Seconds $IdleSecondsBeforeClose
             try {
                 [void]$Workbook.Close($false)
             }
