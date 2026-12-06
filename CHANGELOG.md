@@ -432,6 +432,13 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **A sheet button no longer runs its command while still drawn pressed** (#928). `ClickDeferred` scheduled
+  the command for `Timer + 0.25` seconds, but `Application.OnTime` rounds its time to the nearest second, so
+  a click in the first quarter of a second ran the command at once, and its message could cover the button
+  still drawn pressed. The command now runs at the first whole second at least 0.25 seconds ahead, which
+  OnTime does not round: the wait is between 0.25 and 1.25 seconds. `tools/test_button_press.py` checks
+  the expression.
+
 - **Export evidence and Export report no longer refuse right after a run** (#930). Both refused as soon
   as Excel reported its calculation unfinished, which Excel can do just after a run with nothing left
   to calculate. In the owner's certification of 833d219, `TEST_Report` run on its own was refused the
