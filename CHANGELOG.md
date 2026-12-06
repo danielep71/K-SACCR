@@ -438,7 +438,9 @@ Use only the categories needed by a release.
   PDF export ("Excel has not finished recalculating") and failed 6 checks, while the same suite passed
   inside `Test_RunAll`, so the evidence was `EVIDENCE_INVALID`. The export now recalculates every dirty
   cell first, as a run does, and refuses only a recalculation that never reports done.
-  `TEST_Report` checks that refusal through a new test seam (56 checks).
+  `TEST_Report` checks that refusal through a new test seam (56 checks). `TEST_Reconcile` now expects
+  an export in manual calculation with a recalculation pending to succeed, and `INSTALLATION.md`
+  describes the new behaviour; the full quick check of bd87311 had failed on the old expectation.
 
 ### Documentation
 

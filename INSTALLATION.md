@@ -880,7 +880,8 @@ or no current results. TradeReconciliation C5 does the same through
 
 `ExportEvidence_Silent(filePath)` writes the evidence report without a dialog
 and returns `RESULT=OK; lines=...; file=...`, or `RESULT=REFUSED; reason=...`
-while Excel has a recalculation pending (manual calculation: press F9), while
+when Excel does not finish recalculating (in manual calculation the export
+first brings the cells left to recalculate up to date, as a run does), while
 Checks shows a staging validation instead of the run's checks, when
 `ResultsStatus()` is not `CURRENT`, when a reconciliation does not match its
 bank figures, settings and inputs as they are now (also after every bank
