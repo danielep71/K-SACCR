@@ -565,7 +565,7 @@ def counterparty_rows(run: Run) -> list[dict[str, Any]]:
         cp = known[key]
         legs = used_legs(run, members)
         sectors = {n.sector.upper() for n in members}
-        roles = {(n.clearing_role, n.qccp.upper()) for n in members}
+        roles = {(n.clearing_role, FLAG_TEXT.get(n.qccp.strip().upper())) for n in members}   # QCCP as TryBool reads it
         if roles == {("CCP", "Y")}:
             ccp_type = CCP_QUALIFYING
         elif roles == {("CCP", "N")}:

@@ -40,7 +40,7 @@ Attribute VB_Name = "CORE_Corep"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-06
 '
 ' AUTHOR
 '   Daniele Penza
@@ -120,7 +120,7 @@ Attribute VB_Name = "CORE_Corep"
         Private mNsVM()        As Double        'Net VM held (+) or posted (-)
         Private mNsNica()      As Double        'NICA
         Private mNsRole()      As String        'Clearing role, upper case
-        Private mNsQccp()      As String        'QCCP flag, upper case
+        Private mNsQccp()      As String        'QCCP flag, Y, N or blank
         Private mNsSector()    As String        'Counterparty sector, upper case
         Private mNsCpty()      As String        'Counterparty ID, as entered and trimmed
         Private mNsIndex       As Collection    'Position of each netting set by ID
@@ -367,10 +367,11 @@ Private Sub LoadRun( _
 ' PURPOSE
 '   Keep the CRR VALID netting sets with their inputs, the legs that are OK
 '   in them with their Trades inputs and transactions, their hedging sets,
-'   the counterparties, and the ranking of currencies and pairs.
+'   the counterparties, and the ranking of currencies and pairs. The QCCP
+'   flag is read as the run reads it, so TRUE or YES counts as Y (#933).
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-06
 '==============================================================================
 '
     Dim Inputs       As Collection   'NettingSets row of each ID, first one kept
@@ -419,7 +420,7 @@ Private Sub LoadRun( _
                         mNsVM(mNsCount) = ToDbl(NettingSetRows(Position, NS_VM), 0#)
                         mNsNica(mNsCount) = ToDbl(NettingSetRows(Position, NS_NICA), 0#)
                         mNsRole(mNsCount) = UCase$(Trim$(SafeStr(NettingSetRows(Position, NS_CLEARED))))
-                        mNsQccp(mNsCount) = UCase$(Trim$(SafeStr(NettingSetRows(Position, NS_QCCP))))
+                        mNsQccp(mNsCount) = YesNoFlag(NettingSetRows(Position, NS_QCCP))
                         mNsSector(mNsCount) = UCase$(Trim$(SafeStr(NettingSetRows(Position, NS_SECTOR))))
                         mNsCpty(mNsCount) = Trim$(SafeStr(NettingSetRows(Position, NS_CPTY_ID)))
                     End If
@@ -523,7 +524,7 @@ Private Sub LoadRun( _
                 mCpLei(mCpCount) = Trim$(SafeStr(CounterpartyRows(RowIndex, CP_LEI)))
                 mCpNational(mCpCount) = Trim$(SafeStr(CounterpartyRows(RowIndex, CP_NATIONAL)))
                 mCpCountry(mCpCount) = UCase$(Trim$(SafeStr(CounterpartyRows(RowIndex, CP_COUNTRY))))
-                mCpFirm(mCpCount) = FirmFlag(CounterpartyRows(RowIndex, CP_INV_FIRM))
+                mCpFirm(mCpCount) = YesNoFlag(CounterpartyRows(RowIndex, CP_INV_FIRM))
             End If
         Next RowIndex
 
@@ -1719,25 +1720,27 @@ Private Function SectorPairs() As String
 End Function
 
 
-Private Function FirmFlag(ByVal Content As Variant) As String
+Private Function YesNoFlag(ByVal Content As Variant) As String
 '
 '==============================================================================
-'                                   FirmFlag
+'                                  YesNoFlag
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The investment-firm flag of a counterparty as "Y" or "N", read as the
-'   run reads it (TryBool); "" when it is blank, an error value or not a
-'   flag, which leaves the detailed OFC sector empty (#873).
+'   A Y/N input as "Y" or "N", read as the run reads it (TryBool), so TRUE,
+'   YES, 1 and the Italian words count too; "" when it is blank, an error
+'   value or not a flag. Used for the investment-firm flag of a
+'   counterparty, where "" leaves the detailed OFC sector empty (#873),
+'   and for the QCCP flag of a netting set (#933).
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-06
 '==============================================================================
 '
     Dim Value     As Boolean    'The flag as read
         If IsError(Content) Then Exit Function
         If IsBlankCell(Content) Then Exit Function
         If Not TryBool(Content, False, Value) Then Exit Function
-        FirmFlag = IIf(Value, "Y", "N")
+        YesNoFlag = IIf(Value, "Y", "N")
 
 End Function
 

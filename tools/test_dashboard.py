@@ -136,6 +136,12 @@ class FigureTest(unittest.TestCase):
         self.assertEqual(self.row("Dashboard_AddOn", "EQ"), [400.0, 0.0])
         self.assertEqual(self.blocks["Dashboard_Composition"], [[300.0, 1000.0], [1100.0, 1000.0], [1400.0, 0.0], [560.0, 2800.0]])
 
+    def test_the_qccp_flag_is_read_as_the_run_reads_it(self) -> None:
+        # #933: TRUE or YES is a QCCP for the engine (TryBool), FALSE or 0 is not.
+        for flag, role in (("TRUE", "CCP_Q"), (" yes ", "CCP_Q"), ("1", "CCP_Q"), ("Y", "CCP_Q"),
+                           ("FALSE", "CCP_NQ"), ("0", "CCP_NQ"), ("N", "CCP_NQ")):
+            self.assertEqual(db.clearing_role(NettingSetInput(clearing_role="CCP", qccp=flag)), role, flag)
+
     def test_ranking_and_concentration(self) -> None:
         top = self.blocks["Dashboard_TopCRR"]
         self.assertEqual(top[0][:3], ["A1", "Bank X", 1400.0])

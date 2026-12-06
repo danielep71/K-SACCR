@@ -439,6 +439,14 @@ Use only the categories needed by a release.
   OnTime does not round: the wait is between 0.25 and 1.25 seconds. `tools/test_button_press.py` checks
   the expression.
 
+- **COREP C 34.06 and the Dashboard read the QCCP flag as the run does.** The run accepts a CCP's QCCP flag
+  written as `TRUE`, `YES`, `1`, `FALSE`, `NO` or `0`, and so on. C 34.06 counted only the letters `Y` and `N`,
+  so column 0050 was left blank for such a flag. The Dashboard counted every flag other than `Y` as a
+  non-qualifying CCP. Both now use `CORE_Util.TryBool`, as the investment-firm flag already did; the Python
+  references `tools/corep.py` and `tools/dashboard.py` do the same. The EAD is unaffected. `TEST_Corep` adds
+  the case `corep-qccp-flag` (9 cases, 27 checks). The automated review of the integration PR #933 found the
+  issue.
+
 - **Export evidence and Export report no longer refuse right after a run** (#930). Both refused as soon
   as Excel reported its calculation unfinished, which Excel can do just after a run with nothing left
   to calculate. In the owner's certification of 833d219, `TEST_Report` run on its own was refused the
