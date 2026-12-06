@@ -1362,9 +1362,9 @@ Private Sub CaseExportWorkbook()
 '   sections, and a second export of the same run is identical byte for
 '   byte, also over a longer hidden file of that name; an edited input,
 '   bank figures entered after the run, bank figures removed after a
-'   reconciliation and an edited output cell each make the export refuse,
-'   as does a recalculation pending in manual calculation; undoing them,
-'   or a new run, allows it again. A currency added below the FX table's
+'   reconciliation and an edited output cell each make the export refuse;
+'   undoing them, or a new run, allows it again. A recalculation pending
+'   in manual calculation is brought up to date by the export (#930). A currency added below the FX table's
 '   named range is in the report. The day count, the calendar, the table
 '   of closing days and the source of the FX rates are in the run's result
 '   line, its summary on Results and the report (#721, #745). The edited
@@ -1372,7 +1372,7 @@ Private Sub CaseExportWorkbook()
 '   the sample bank figures of the template, which it puts back at the end.
 '
 ' UPDATED
-'   2026-11-22
+'   2026-12-06
 '==============================================================================
 '
 
@@ -1480,11 +1480,12 @@ Private Sub CaseExportWorkbook()
         ResultLine = M_Main.ExportEvidence_Silent(SecondFile)
         TEST_Kit.Check Left$(ResultLine, 9) = "RESULT=OK", "export after undoing the edit: " & ResultLine
     'In manual calculation the same value written again leaves the status
-    'formulas to recalculate: the export waits for F9.
+    'formulas to recalculate: the export brings them up to date itself, as a
+    'run does, and writes the report (#930)
         Application.Calculation = xlCalculationManual
         MtmCell.Formula = SavedMtm
         ResultLine = M_Main.ExportEvidence_Silent(SecondFile)
-        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED" And InStr(ResultLine, "recalculating") > 0, _
+        TEST_Kit.Check Left$(ResultLine, 9) = "RESULT=OK", _
                        "export with a recalculation pending: " & ResultLine
         Application.Calculate
         Application.Calculation = xlCalculationAutomatic
