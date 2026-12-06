@@ -83,6 +83,11 @@
       "entry_point": "TEST_Report.RunReportTests",
       "cases": 5,
       "checks": {"32-bit": 55, "64-bit": 55}
+    },
+    {
+      "entry_point": "TEST_Buttons.RunButtonTests",
+      "cases": 9,
+      "checks": {"32-bit": 27, "64-bit": 27}
     }
   ],
   "negative_runs": [
