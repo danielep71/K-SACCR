@@ -465,6 +465,14 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- The v1.3.5 row of the README roadmap lists what the release delivers:
+  - the COREP C 34 sheets, with the sheets a run fills, those waiting for #850 and #851, and those K-SACCR cannot fill;
+  - the EBA alignment;
+  - the counterparty input;
+  - the day-count conventions and the ECB FX table;
+  - the example portfolios and the sheet buttons.
+  The milestone description now covers all 17 issues.
+
 - The README roadmap follows the client readiness plan of 2026-12-05, made for a bank demonstration
   in January or February 2027: v1.3.5 by 13 December 2026; v1.3.6 by 23 December; two new
   milestones, v1.3.7 Client Ready by 22 January 2027 (the completed pseudo-real portfolio #916, the
