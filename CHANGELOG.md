@@ -432,6 +432,12 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **Help and the navigation triangles no longer ask to save on closing** (#928). The pressed look of a sheet
+  button moves and recolours the shape, which marks the workbook as changed, and putting the shape back
+  does not clear the mark: clicking Help in a saved workbook made Excel ask to save on closing.
+  `PressFeedback` now gives the workbook back the saved state it had before the press; a change the command
+  makes afterwards still marks it. Found by the automated review of #929.
+
 - **A sheet button no longer runs its command while still drawn pressed** (#928). `ClickDeferred` scheduled
   the command for `Timer + 0.25` seconds, but `Application.OnTime` rounds its time to the nearest second, so
   a click in the first quarter of a second ran the command at once, and its message could cover the button
