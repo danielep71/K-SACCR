@@ -472,7 +472,12 @@ Use only the categories needed by a release.
   instead of asking. `-Attended` keeps the earlier behaviour. It also takes the machine's Excel runner
   lock (`tools/ExcelRunnerLock.ps1`, tied to its own PowerShell process) before it uses Excel and
   releases it after the protection checks, so a certification and a runner job never drive Excel at
-  the same time; inside a workflow job, which holds the lock already, it does not take it again.
+  the same time; inside a workflow job, which holds the lock already, it does not take it again. On
+  the owner's desktop the certification of 833d219 still asked to enable macros and stopped check 13
+  on a read-only reopen: a cell written by the checks schedules a refresh of the K-SACCR tab with
+  `Application.OnTime`, and the workbook closed at once was reopened by Excel to run it, under the
+  Trust Center setting. The protection checks now leave Excel idle for five seconds before each close,
+  and a read-only reopen names the windows of the Excel sessions still running.
 - **A gate for the template's XML attribute types and its macro names** (#856). On #855 a template
   edit wrote a row height, 76.5, into `customHeight`, a boolean, and a private test helper took the
   name of a button's macro. Excel opened the file, then failed with error 1004 "Cannot run Visual

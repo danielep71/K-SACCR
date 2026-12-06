@@ -187,6 +187,11 @@ class ProtectionGateTests(unittest.TestCase):
         # only tested with -is, never passed to a function or enumerated.
         self.assertLess(close.index("Clear-ComReferences"), close.index("ReleaseComObject($item)"))
         self.assertNotIn("FinalReleaseComObject", script)
+        # Excel is left idle before the close, so that a refresh scheduled with Application.OnTime runs
+        # while the workbook is open: closed first, Excel reopened it under the Trust Center setting and
+        # asked the owner to enable macros, then held the file.
+        self.assertLess(close.index("Start-Sleep -Seconds $IdleSecondsBeforeClose"), close.index("$Workbook.Close($false)"))
+        self.assertIn("Earlier Excel sessions still running: [", script)
         self.assertIn("$holds = $value -is [System.__ComObject]", script)
         self.assertLess(script.rindex("    Close-Workbook\n"), script.index("    Stop-StartedExcel\n"))
         self.assertLess(script.index("    Stop-StartedExcel\n"), script.index("    Unregister-ExcelBusyRetry"))
