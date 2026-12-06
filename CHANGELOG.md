@@ -432,6 +432,13 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **A sheet button no longer runs its command while still drawn pressed** (#928). `ClickDeferred` scheduled
+  the command for `Timer + 0.25` seconds, but `Application.OnTime` rounds its time to the nearest second, so
+  a click in the first quarter of a second ran the command at once, and its message could cover the button
+  still drawn pressed. The command now runs at the first whole second at least 0.25 seconds ahead, which
+  OnTime does not round: the wait is between 0.25 and 1.25 seconds. `tools/test_button_press.py` checks
+  the expression.
+
 - **COREP C 34.06 and the Dashboard read the QCCP flag as the run does.** The run accepts a CCP's QCCP flag
   written as `TRUE`, `YES`, `1`, `FALSE`, `NO` or `0`, and so on. C 34.06 counted only the letters `Y` and `N`,
   so column 0050 was left blank for such a flag. The Dashboard counted every flag other than `Y` as a

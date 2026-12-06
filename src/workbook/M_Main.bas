@@ -19031,9 +19031,10 @@ Public Function ClickDeferred( _
 ' BEHAVIOR
 '   - In the scheduled run, forgets the schedule and returns False
 '   - Otherwise, when a shape was pressed, schedules MacroName in this
-'     workbook with Application.OnTime CLICK_DELAY_SECONDS later, which
-'     leaves Excel idle long enough to draw the button back, and notes
-'     it, so that the scheduled run neither presses nor schedules again
+'     workbook with Application.OnTime at the first whole second at least
+'     CLICK_DELAY_SECONDS later, which leaves Excel idle long enough to
+'     draw the button back, and notes it, so that the scheduled run
+'     neither presses nor schedules again
 '
 ' ERROR POLICY
 '   Never raises: a schedule that fails runs the command now
@@ -19046,7 +19047,11 @@ Public Function ClickDeferred( _
 '       PressFeedback
 '       If ClickDeferred("M_Main.ClearOutputs") Then Exit Sub
 '   A schedule that never runs leaves the note behind: the next button
-'   click then runs at once, without the pressed look, and forgets it
+'   click then runs at once, without the pressed look, and forgets it.
+'   Application.OnTime rounds its time to the nearest second, so a click
+'   in the first quarter of a second scheduled for Timer + 0.25 ran at
+'   once, with the button still drawn pressed; a whole second is not
+'   rounded, and the wait is always between 0.25 and 1.25 seconds
 '
 ' UPDATED
 '   2026-12-06
@@ -19056,6 +19061,8 @@ Public Function ClickDeferred( _
 ' DECLARE
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_Main.ClickDeferred"
+
+    Dim RunSecond       As Double     'Second of the day the macro runs at, whole
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -19075,9 +19082,11 @@ Public Function ClickDeferred( _
     'Nothing pressed: run now
         If Not mClickPressed Then Exit Function
         mClickPressed = False
-    'Run the macro again once this one has returned
+    'Run the macro again once this one has returned, at the first whole
+    'second at least CLICK_DELAY_SECONDS ahead, which OnTime does not round
         mDeferredMacro = MacroName
-        Application.OnTime VBA.Date + (VBA.Timer + CLICK_DELAY_SECONDS) / 86400#, "'" & _
+        RunSecond = -VBA.Int(-(VBA.Timer + CLICK_DELAY_SECONDS))
+        Application.OnTime VBA.Date + RunSecond / 86400#, "'" & _
             VBA.Replace(ThisWorkbook.Name, "'", "''", 1, -1, vbBinaryCompare) & "'!" & MacroName
         ClickDeferred = True
 
