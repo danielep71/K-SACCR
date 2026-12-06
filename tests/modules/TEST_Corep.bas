@@ -7,8 +7,9 @@ Attribute VB_Name = "TEST_Corep"
 '   portfolios of tools/test_corep.py, returns the figures that the Python
 '   reference expects there: C 34.02.a on both z-axes, the rows of
 '   C 34.03 and the ranking of C 34.06, a transaction with legs in two
-'   asset classes, the independent portfolio of #903 and the detailed OFC
-'   sector of C 34.06 by the investment-firm flag (#873). After a run of
+'   asset classes, the independent portfolio of #903, the detailed OFC
+'   sector of C 34.06 by the investment-firm flag (#873) and its CCP type
+'   by a QCCP flag written as TRUE or 0 (#933). After a run of
 '   the demonstration portfolio, every cell the run fills holds the value
 '   computed from the sheets, at the cell its row and column codes name;
 '   C 34.02.a and C 34.03 agree with the netting sets of Results; C 34.06
@@ -38,7 +39,7 @@ Attribute VB_Name = "TEST_Corep"
 '   Run TEST_Corep.RunCorepTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-06
 '
 ' AUTHOR
 '   Daniele Penza
@@ -54,8 +55,8 @@ Attribute VB_Name = "TEST_Corep"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION     As String = "2026-09-30"                        'Valuation date of the built cases
-        Private Const CASES         As Long = 8                                     'Cases in a complete run
-        Private Const CHECKS        As Long = 25                                    'Checks in a complete run
+        Private Const CASES         As Long = 9                                     'Cases in a complete run
+        Private Const CHECKS        As Long = 27                                    'Checks in a complete run
         Private Const REL_TOL       As Double = 0.000000001                         'Relative tolerance of a figure
         Private Const CLASS_TAG     As String = "illustrative"                      'Reference class of every check
     'The sheets and the layout of their codes (docs/corep/C34.md).
@@ -102,7 +103,7 @@ Public Sub RunCorepTests()
 '   Run every case and report through TEST_CaseRunner.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-06
 '==============================================================================
 '
     Dim Result        As String    'Result line of a run
@@ -162,6 +163,19 @@ Public Sub RunCorepTests()
         Want SHEET_TOP, "3", "0040", Empty
         Want SHEET_TOP, "3", "0050", "eba_qTE:qx2057"
         Verdict "flag-blank"
+
+    'The CCP type of CP-C by the QCCP flag of N3, read as the run reads it
+    '(#933): the logical TRUE is a QCCP and the text 0 is not, as Y and N.
+        TEST_CaseRunner.BeginCase "corep-qccp-flag", "CRR", VALUATION, "EUR"
+        BuildReference False
+        SetQccp True
+        ComputeReference
+        Want SHEET_TOP, "3", "0050", "eba_qTE:qx2057"
+        Verdict "flag-true"
+        SetQccp "0"
+        ComputeReference
+        Want SHEET_TOP, "3", "0050", "eba_qTE:qx2058"
+        Verdict "flag-zero"
 
     'The demonstration portfolio, run as the Ribbon does.
         TEST_CaseRunner.BeginCase "corep-demo", "CRR", VALUATION, "EUR"
@@ -508,6 +522,32 @@ Private Sub SetInvestmentFirm( _
 '
         mCpty.Remove mCpty.Count
         AddCounterparty "CP-C", "CCP C", "5299000J2N45DDNE4Y28", "", "FR", InvestmentFirm
+
+End Sub
+
+
+Private Sub SetQccp( _
+    ByVal QccpFlag As Variant)
+'
+'==============================================================================
+'                                   SetQccp
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Gives N3, the CCP netting set of the reference portfolio, another QCCP
+'   flag (#933).
+'
+' UPDATED
+'   2026-12-06
+'==============================================================================
+'
+    Dim Rebuilt    As Collection    'The NettingSets rows with the new flag
+    Dim InputRow   As Variant       'A NettingSets row
+        Set Rebuilt = New Collection
+        For Each InputRow In mInputs
+            If InputRow(NS_ID) = "N3" Then InputRow(NS_QCCP) = QccpFlag
+            Rebuilt.Add InputRow
+        Next InputRow
+        Set mInputs = Rebuilt
 
 End Sub
 

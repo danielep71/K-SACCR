@@ -38,7 +38,7 @@ Attribute VB_Name = "CORE_Dashboard"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-11-23
+'   2026-12-06
 '
 ' AUTHOR
 '   Daniele Penza
@@ -452,13 +452,15 @@ Private Function RoleOf( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The clearing role of a NettingSets row: N for a blank or N role, CCP_Q
-'   or CCP_NQ for a CCP by its QCCP flag, else the role entered.
+'   or CCP_NQ for a CCP by its QCCP flag, else the role entered. The flag
+'   is read as the run reads it (TryBool), so TRUE or YES is a QCCP (#933).
 '
 ' UPDATED
-'   2026-11-23
+'   2026-12-06
 '==============================================================================
 '
-    Dim Code   As String    'The role entered
+    Dim Code        As String     'The role entered
+    Dim Qualifying  As Boolean    'The QCCP flag as the run reads it
         RoleOf = "N"
         If InputRow = 0 Then Exit Function
         Code = UTxt(mInputs(InputRow, NS_CLEARED))
@@ -466,7 +468,10 @@ Private Function RoleOf( _
             Case "", "N"
                 RoleOf = "N"
             Case "CCP"
-                RoleOf = IIf(UTxt(mInputs(InputRow, NS_QCCP)) = "Y", "CCP_Q", "CCP_NQ")
+                RoleOf = "CCP_NQ"
+                If TryBool(mInputs(InputRow, NS_QCCP), False, Qualifying) Then
+                    If Qualifying Then RoleOf = "CCP_Q"
+                End If
             Case Else
                 RoleOf = Code
         End Select

@@ -76,8 +76,8 @@
     },
     {
       "entry_point": "TEST_Corep.RunCorepTests",
-      "cases": 8,
-      "checks": {"32-bit": 25, "64-bit": 25}
+      "cases": 9,
+      "checks": {"32-bit": 27, "64-bit": 27}
     },
     {
       "entry_point": "TEST_Report.RunReportTests",
