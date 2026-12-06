@@ -63,6 +63,14 @@ COREP_NOTES = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02
 LATEST_START_PX = 480
 EMU = 9525
 GAP_PX = 8
+# #926: the Help button is a shape of its own with a fixed anchor, at the same place on every sheet: in the
+# title row, 8 px right of the widest row of the other buttons (Import_NettingSets), and still on screen at
+# 100% zoom on a 1920 px display at 125% scaling.
+HELP_LEFT_PX = 1256
+HELP_TOP_PX = 33  # 1 px into row 2, under the 24 pt (32 px) row 1
+TITLE_ROW_TOP_PX, TITLE_ROW_BOTTOM_PX = 32, 32 + 35  # row 2 is 26.1 pt
+EXCEL_PX_PER_UNIT = 8  # the column metrics Excel draws the template with: Aptos 11, 8 px a width unit
+TITLE_PX_PER_CHARACTER = 16  # the 16 pt bold title, rounded up so that a wide title still counts as covered
 
 
 def sheet_parts(package: zipfile.ZipFile) -> dict[str, str]:
@@ -88,6 +96,22 @@ def anchor_column(anchor: ElementTree.Element) -> int:
 def shape_name(shape: ElementTree.Element) -> str:
     properties = shape.find(f"{XDR}nvSpPr/{XDR}cNvPr")
     return properties.attrib.get("name", "") if properties is not None else ""
+
+
+def excel_column_lefts(sheet: str, count: int = 60) -> list[int]:
+    """The left edge in pixels of columns 1 to count (index 0 is column A), as Excel draws them at 100% zoom."""
+    match = re.search(r'<sheetFormatPr[^>]*defaultColWidth="([\d.]+)"', sheet)
+    default = int(float(match.group(1)) * EXCEL_PX_PER_UNIT) if match else 72
+    widths: dict[int, int] = {}
+    for low, high, attributes in re.findall(r'<col min="(\d+)" max="(\d+)"([^>]*)/>', sheet):
+        width = re.search(r'width="([\d.]+)"', attributes)
+        pixels = 0 if 'hidden="1"' in attributes or width is None else int(float(width.group(1)) * EXCEL_PX_PER_UNIT)
+        for column in range(int(low), int(high) + 1):
+            widths[column] = pixels
+    lefts = [0]
+    for column in range(1, count):
+        lefts.append(lefts[-1] + widths.get(column, default))
+    return lefts
 
 
 def column_widths(sheet: str) -> dict[int, int]:
@@ -201,7 +225,7 @@ class ShapeButtonTests(unittest.TestCase):
     def test_shapes_sit_in_the_title_row_left_of_the_old_buttons_and_clear_of_the_title(self) -> None:
         strings = [re.sub("<[^>]+>", "", item) for item in
                    re.findall(r"<si>(.*?)</si>", self.package.read("xl/sharedStrings.xml").decode("utf-8"), re.S)]
-        for name in (sheet for sheet in EXPECTED if sheet != "Params"):
+        for name in (sheet for sheet in EXPECTED if sheet != "Params" and EXPECTED[sheet] != (HELP,)):
             sheet = self.package.read(self.parts[name]).decode("utf-8")
             title = strings[int(re.search(r'<c r="C2"[^>]*t="s"[^>]*><v>(\d+)</v>', sheet).group(1))]  # type: ignore[union-attr]
             widths = column_widths(sheet)
@@ -212,8 +236,13 @@ class ShapeButtonTests(unittest.TestCase):
             self.assertEqual(len(groups), 1, name)
             anchor = groups[0]
             self.assertEqual(anchor.findtext(f"{XDR}from/{XDR}row"), "1", name)
+            self.assertNotIn("btn_Help", [shape_name(item) for item in anchor.iter(XDR + "sp")], name)  # #926
             column = int(anchor.findtext(f"{XDR}from/{XDR}col") or "0")
             offset = int(anchor.findtext(f"{XDR}from/{XDR}colOff") or "0") // EMU
+            # #926: Excel cuts an offset wider than its column to the next column's edge, which put the Help
+            # button of TestCatalogue on the title.
+            lefts = excel_column_lefts(sheet)
+            self.assertLessEqual(offset, lefts[column + 1] - lefts[column], f"{name}: offset wider than its column")
             start = sum(widths.get(index, 64) for index in range(3, column + 1)) + offset
             # They start after the frozen columns: a group across the freeze would be cut when the sheet scrolls.
             frozen = int(re.search(r'<pane xSplit="(\d+)"', sheet).group(1))  # type: ignore[union-attr]
@@ -230,6 +259,58 @@ class ShapeButtonTests(unittest.TestCase):
                 if edge is not None:
                     self.assertEqual(left - edge, GAP_PX, name)
                 edge = left + int(size.attrib["cx"]) // EMU
+
+    def test_the_help_button_has_the_same_fixed_place_on_every_sheet(self) -> None:
+        # #926: a shape of its own, not moving with the cells, at the same distance from the left edge of every
+        # sheet, clear of the title, of the other buttons and of every value of the title row.
+        strings = [re.sub("<[^>]+>", "", item) for item in
+                   re.findall(r"<si>(.*?)</si>", self.package.read("xl/sharedStrings.xml").decode("utf-8"), re.S)]
+        for name in EXPECTED:
+            sheet = self.package.read(self.parts[name]).decode("utf-8")
+            drawing = ElementTree.fromstring(self.package.read(drawing_of(self.package, self.parts[name])))
+            anchors = [anchor for anchor in drawing if "btn_Help" in [shape_name(item) for item in anchor.iter(XDR + "sp")]]
+            self.assertEqual(len(anchors), 1, name)
+            anchor = anchors[0]
+            self.assertEqual(anchor.tag, XDR + "absoluteAnchor", name)
+            self.assertEqual(len(list(anchor.iter(XDR + "sp"))), 1, name)
+            position, size = anchor.find(XDR + "pos"), anchor.find(XDR + "ext")
+            assert position is not None and size is not None
+            left, top = int(position.attrib["x"]) // EMU, int(position.attrib["y"]) // EMU
+            right, bottom = left + int(size.attrib["cx"]) // EMU, top + int(size.attrib["cy"]) // EMU
+            self.assertEqual((left, top), (HELP_LEFT_PX, HELP_TOP_PX), name)
+            self.assertLessEqual(bottom, TITLE_ROW_BOTTOM_PX, name)
+            shape_position = anchor.find(f"{XDR}sp/{XDR}spPr/{A}xfrm/{A}off")
+            assert shape_position is not None
+            self.assertEqual((shape_position.attrib["x"], shape_position.attrib["y"]),
+                             (position.attrib["x"], position.attrib["y"]), name)
+            lefts = excel_column_lefts(sheet)
+            # The title in C2 ends left of the button.
+            title = strings[int(re.search(r'<c r="C2"[^>]*t="s"[^>]*><v>(\d+)</v>', sheet).group(1))]  # type: ignore[union-attr]
+            self.assertLess(lefts[2] + TITLE_PX_PER_CHARACTER * len(title), left, f"{name}: the Help button covers the title")
+            # No other value of row 2 lies under the button.
+            row = re.search(r'<row r="2"[^>]*>(.*?)</row>', sheet, re.S)
+            for letters, body in re.findall(r'<c r="([A-Z]+)2"[^>]*?(?:/>|>(.*?)</c>)', row.group(1) if row else ""):
+                index = 0
+                for letter in letters:
+                    index = index * 26 + ord(letter) - 64
+                if body and letters != "C":
+                    self.assertFalse(lefts[index - 1] < right and left < lefts[index], f"{name}: Help covers {letters}2")
+            # The other buttons of the row end at least GAP_PX left of it.
+            for other in drawing:
+                group = other.find(f"{XDR}grpSp/{XDR}nvGrpSpPr/{XDR}cNvPr")
+                if other is anchor or group is None or group.attrib["name"] != "btn_Group":
+                    continue
+                column = int(other.findtext(f"{XDR}from/{XDR}col") or "0")
+                if other.findtext(f"{XDR}from/{XDR}row") != "1":
+                    continue  # the Download prices button of Params, beside the FX table
+                origin = lefts[column] + min(int(other.findtext(f"{XDR}from/{XDR}colOff") or "0") // EMU,
+                                             lefts[column + 1] - lefts[column])
+                for shape in other.iter(XDR + "sp"):
+                    offset = shape.find(f"{XDR}spPr/{A}xfrm/{A}off")
+                    extent = shape.find(f"{XDR}spPr/{A}xfrm/{A}ext")
+                    assert offset is not None and extent is not None
+                    end = origin + (int(offset.attrib["x"]) + int(extent.attrib["cx"])) // EMU
+                    self.assertLessEqual(end + GAP_PX, left, (name, shape_name(shape)))
 
     def test_shape_identifiers_are_unique_in_each_drawing(self) -> None:
         for name in EXPECTED:

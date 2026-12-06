@@ -244,9 +244,14 @@ Use only the categories needed by a release.
   `docs/csv/iso3166-1.csv` (249 codes, from `pycountry` 26.2.16), which the gate keeps equal to the
   `Lists` sheet and to the generated `CSV_COUNTRY_CODES`. The quick-check scripts and the tests leave
   the hidden sheet out of the navigation bar, the Home links and the sheet review.
-- **A Help button on every sheet** (#863, second part). Every visible sheet has a **Help** button,
-  the last of its buttons in the title row, or alone there on a sheet without buttons. It runs
-  `ShowSheetHelp`, which shows the sheet's text in a message box. The hidden `Lists` sheet has none.
+- **A Help button on every sheet** (#863, second part). Every visible sheet has a **Help** button
+  in the title row, right of its other buttons. It runs `ShowSheetHelp`, which shows the sheet's
+  text in a message box. The hidden `Lists` sheet has none.
+  - **Place** (#926). The button has the same fixed place on every sheet: 1,256 px from the left
+    edge of the sheet, 8 px right of the widest row of buttons (Import_NettingSets), so that it
+    shows at 100% zoom on a 1920 px screen at 125% scaling. It no longer moves with the cells, and
+    it no longer covers the title of TestCatalogue, where Excel had cut the column offset of the old
+    button row to the edge of column E.
   - **Contents.** Each text says what the sheet is for, how to fill or read it and its rules, drawn
     from the sheet's own explanation and from its description on README.
   - **Length.** Each text stays under 1,000 characters, so that a message box shows it whole.
@@ -254,7 +259,7 @@ Use only the categories needed by a release.
     with #666.
   - **Unchanged.** The explanation rows of the other sheets stay where they are.
   - **Tests.** `test_sheet_help.py` checks that every visible sheet has a button and a text, and
-    `test_template_buttons.py` checks the place of each button.
+    `test_template_buttons.py` checks the place of each button, and the fixed place of Help (#926).
 - Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
   netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
   (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets
