@@ -90,7 +90,8 @@ class ButtonMacroTests(unittest.TestCase):
         self.assertIn("ReleaseShape", handler)
         self.assertNotIn("Err.Raise", body)
         press = lines.index("PressShape Target")
-        self.assertEqual(lines[press:press + 5], ["PressShape Target", "HoldFor PRESS_HOLD_SECONDS", "ReleaseShape",
+        self.assertEqual(lines[press:press + 6], ["PressShape Target", "HoldFor PRESS_HOLD_SECONDS", "ReleaseShape",
+                                                  "If WasSaved Then ThisWorkbook.Saved = True",
                                                   "Application.ScreenRefresh", "HoldFor PRESS_REDRAW_SECONDS"])
 
     def test_release_forgets_the_shape_before_restoring_it(self) -> None:
@@ -104,6 +105,15 @@ class ButtonMacroTests(unittest.TestCase):
         self.assertIn("Item.GroupItems(ShapeName)", body)
         self.assertIn("If Found.Type <> msoGroup Then Set ClickedShape = Found", body)
         self.assertIn("If VBA.LenB(ShapeName) = 0 Then Exit Function", body)
+
+    def test_press_feedback_keeps_the_saved_state(self) -> None:
+        # Moving the shape marks the workbook as changed; the press gives back the state it had before.
+        lines = code_lines(procedure(read(MODULES["M_Main"]), "Sub", "PressFeedback"))
+        self.assertLess(lines.index("WasSaved = ThisWorkbook.Saved"), lines.index("PressShape Target"))
+        restores = [index for index, line in enumerate(lines) if line == "If WasSaved Then ThisWorkbook.Saved = True"]
+        self.assertEqual(len(restores), 2)
+        self.assertEqual(lines[restores[0] - 1], "ReleaseShape")
+        self.assertEqual(lines[restores[1] - 1], "ReleaseShape")
 
     def test_click_deferred_runs_the_macro_of_this_workbook_once(self) -> None:
         body = procedure(read(MODULES["M_Main"]), "Function", "ClickDeferred")

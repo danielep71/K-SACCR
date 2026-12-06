@@ -18933,11 +18933,16 @@ Public Sub PressFeedback()
 '   - Presses the shape (PressShape), holds it PRESS_HOLD_SECONDS,
 '     releases it (ReleaseShape), asks Excel to redraw and waits
 '     PRESS_REDRAW_SECONDS, so that a long command never leaves it pressed
+'   - Gives the workbook back the saved state it had before the press:
+'     moving and recolouring a shape marks the workbook as changed, and
+'     putting it back does not clear the mark, so Help or a navigation
+'     triangle asked to save on closing (#929 review); a change the
+'     command makes afterwards still marks it
 '   - Notes that a shape was pressed, for ClickDeferred
 '
 ' ERROR POLICY
-'   Never raises: an error puts the shape back and the command goes on
-'   without the deferral
+'   Never raises: an error puts the shape back, with the saved state, and
+'   the command goes on without the deferral
 '
 ' DEPENDENCIES
 '   ClickedShape, PressShape, ReleaseShape, HoldFor, gSilent,
@@ -18956,7 +18961,8 @@ Public Sub PressFeedback()
 '------------------------------------------------------------------------------
     Const PROC_NAME     As String = "M_Main.PressFeedback"
 
-    Dim Target          As Object    'The clicked shape; Nothing for none
+    Dim Target          As Object     'The clicked shape; Nothing for none
+    Dim WasSaved        As Boolean    'ThisWorkbook.Saved before the press
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -18973,9 +18979,11 @@ Public Sub PressFeedback()
         If Not gSilent And VBA.LenB(mDeferredMacro) = 0 Then
             Set Target = ClickedShape()
             If Not Target Is Nothing Then
+                WasSaved = ThisWorkbook.Saved
                 PressShape Target
                 HoldFor PRESS_HOLD_SECONDS
                 ReleaseShape
+                If WasSaved Then ThisWorkbook.Saved = True
                 Application.ScreenRefresh
                 HoldFor PRESS_REDRAW_SECONDS
                 mClickPressed = True
@@ -18990,9 +18998,10 @@ Public Sub PressFeedback()
         Exit Sub
 
 ErrorHandler:
-    'Put the shape back and let the command run at once
+    'Put the shape back, with the saved state, and let the command run at once
         On Error Resume Next
         ReleaseShape
+        If WasSaved Then ThisWorkbook.Saved = True
         mClickPressed = False
         Set Target = Nothing
 
