@@ -246,6 +246,23 @@ class WindowTest(unittest.TestCase):
         self.assertIsNone(window.handle)
         self.assertIn("No Excel here.", window.problem.text())
 
+    def test_the_amount_units_scale_the_display_only(self) -> None:
+        assert QT is not None
+        shell = QT[2]
+        self.assertEqual(shell.amount(1_234_567.0), "1,234,567.00")
+        self.assertEqual(shell.amount(1_234_567.0, "Thousands"), "1,234.57")
+        self.assertEqual(shell.amount(1_234_567.0, "Millions"), "1.23")
+        self.assertEqual(shell.amount(None, "Millions"), "n/a")
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        before = window.board.totals[0].figures.ead
+        window.settings.application.amount_units = "Thousands"
+        window.save_settings()
+        self.assertEqual(window.board.totals[0].figures.ead, before)
+        self.assertEqual(window.views["Dashboard"].mode, "content")
+        self.assertEqual(window._shown[2], "Thousands")
+
     def test_a_failed_run_shows_an_error_in_words(self) -> None:
         class Failing(demo.DemoEngine):
             def run(self, request: RunRequest, **_: Any) -> Any:

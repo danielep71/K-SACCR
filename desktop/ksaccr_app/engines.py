@@ -46,12 +46,15 @@ def build_excel_engine(settings: Settings, factory: Any = None, tools: Any = Non
     except Exception as error:    # pywin32 or ctypes' Windows API is missing: not Windows, or not installed
         return None, f"The Excel engine cannot start here ({type(error).__name__}: {error})."
     work = data_dir(settings)
-    engine = ExcelVBAEngine(Path(settings.application.workbook), work, factory, tools,
-                            macro_security=settings.application.macro_security, evidence_dir=work / "evidence")
-    available = engine.check_available()
-    if not available.available:
-        return None, available.reason
-    engine.clean_stale_processes()
+    try:
+        engine = ExcelVBAEngine(Path(settings.application.workbook), work, factory, tools,
+                                macro_security=settings.application.macro_security, evidence_dir=work / "evidence")
+        available = engine.check_available()
+        if not available.available:
+            return None, available.reason
+        engine.clean_stale_processes()
+    except OSError as error:    # the data folder is a file, or cannot be written
+        return None, f"The data folder cannot be used ({error.strerror or error}): {work}"
     return engine, ""
 
 

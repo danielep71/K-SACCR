@@ -63,6 +63,13 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(settings.run.weekend_mask, cfg.WEEKEND_DEFAULT)
         self.assertGreaterEqual(len(notes), 4)
 
+    def test_a_file_that_is_not_utf8_gives_the_defaults_and_says_so(self) -> None:
+        path = self.dir / "s.json"
+        path.write_bytes(b'{"version": 1, "application": {"workbook": "\xff\xfe"}}')
+        settings, notes = cfg.load_settings(path)
+        self.assertEqual(settings, cfg.Settings())
+        self.assertIn("UTF-8", notes[0])
+
     def test_a_broken_file_gives_the_defaults_and_says_so(self) -> None:
         path = self.dir / "s.json"
         path.write_text("{not json", encoding="utf-8")
@@ -129,6 +136,36 @@ class BuilderTest(unittest.TestCase):
         engine, why = engines.build_excel_engine(settings)
         self.assertIsNone(engine)
         self.assertIn("cannot start", why)
+
+    def test_an_unusable_data_folder_is_told_in_words_not_raised(self) -> None:
+        class Tools:
+            def alive(self, pid: int) -> bool:
+                return False
+
+            def is_excel(self, pid: int) -> bool:
+                return False
+
+            def kill(self, pid: int) -> None:
+                return None
+
+        class Factory:
+            def availability(self) -> Any:
+                from ksaccr_engine.contract import Availability
+                return Availability(True)
+
+        (self.dir / "a.xlsm").write_bytes(b"x")
+        blocker = self.dir / "a-file"
+        blocker.write_text("not a folder", encoding="utf-8")
+        settings = cfg.Settings()
+        settings.application.workbook = str(self.dir / "a.xlsm")
+        settings.application.data_folder = str(blocker)
+        engine, why = engines.build_excel_engine(settings, Factory(), Tools())
+        self.assertIsNone(engine)
+        self.assertIn("data folder cannot be used", why)
+        settings.application.data_folder = str(self.dir / "good")
+        engine, why = engines.build_excel_engine(settings, Factory(), Tools())
+        self.assertEqual(why, "")
+        self.assertIsNotNone(engine)
 
     def test_the_request_carries_the_inputs_and_the_settings(self) -> None:
         settings = cfg.Settings()

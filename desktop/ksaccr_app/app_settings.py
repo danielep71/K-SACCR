@@ -175,6 +175,8 @@ def load_settings(path: Path, currencies: tuple[str, ...] | None = None) -> tupl
         text = Path(path).read_text(encoding="utf-8")
     except FileNotFoundError:
         return Settings(), []
+    except UnicodeDecodeError:
+        return Settings(), ["The settings file is not valid UTF-8 text; the template's values are used."]
     except OSError as error:
         return Settings(), [f"The settings file could not be read ({error.strerror or error}); "
                             "the template's values are used."]

@@ -60,8 +60,12 @@ SECTIONS = (
 WIDE_PX, NARROW_PX, COMPACT_BELOW = 220, 160, 900
 
 
-def amount(value: float | None) -> str:
-    return "n/a" if value is None else f"{value:,.2f}"
+UNIT_DIVISORS = {"Units": 1.0, "Thousands": 1_000.0, "Millions": 1_000_000.0}
+
+
+def amount(value: float | None, units: str = "Units") -> str:
+    """A figure for display in the chosen units; the engine's value and the exports stay unscaled."""
+    return "n/a" if value is None else f"{value / UNIT_DIVISORS.get(units, 1.0):,.2f}"
 
 
 class RunRelay(QObject):
@@ -88,25 +92,27 @@ def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
     return widget
 
 
-def figures_cards(title: str, figures: Figures) -> QFrame:
+def figures_cards(title: str, figures: Figures, units: str = "Units") -> QFrame:
     row = QWidget()
     layout = QHBoxLayout(row)
     layout.setContentsMargins(0, 0, 0, 0)
     for name, value in (("RC", figures.rc), ("PFE", figures.pfe), ("EAD", figures.ead)):
         column = QVBoxLayout()
         column.addWidget(label(name, "kpilabel"))
-        column.addWidget(label(amount(value), "kpi"))
+        column.addWidget(label(amount(value, units), "kpi"))
         layout.addLayout(column)
     return card(label(title, "formlabel"), row)
 
 
-def netting_set_table(board: Dashboard) -> QTableView:
-    headers = ["Netting set", "Counterparty", "Regime", "Status", "RC", "PFE", "EAD"]
+def netting_set_table(board: Dashboard, units: str = "Units") -> QTableView:
+    suffix = "" if units == "Units" else f" ({units.lower()})"
+    headers = ["Netting set", "Counterparty", "Regime", "Status", "RC" + suffix, "PFE" + suffix, "EAD" + suffix]
     model = QStandardItemModel(0, len(headers))
     model.setHorizontalHeaderLabels(headers)
     for line in board.top(len(board.netting_sets)):
         values = [line.netting_set_id, line.counterparty, line.regime, line.status,
-                  amount(line.figures.rc), amount(line.figures.pfe), amount(line.figures.ead)]
+                  amount(line.figures.rc, units), amount(line.figures.pfe, units),
+                  amount(line.figures.ead, units)]
         items = [QStandardItem(text) for text in values]
         for item in items[4:]:
             item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
@@ -285,6 +291,9 @@ class MainWindow(QMainWindow):
 
     def save_settings(self) -> None:
         """Save the settings at every change; a failure is told, never raised."""
+        shown = getattr(self, "_shown", None)
+        if shown is not None and shown[2] != self.settings.application.amount_units:
+            self.show_result(shown[0], shown[1])    # the figures are shown again in the new units
         folder = getattr(self, "input_folder", None)
         if folder is not None and folder.text() != self.settings.application.input_folder:
             folder.setText(self.settings.application.input_folder)    # after a reset of the settings
@@ -393,6 +402,8 @@ class MainWindow(QMainWindow):
         """Fill the Dashboard from a result."""
         board = build_dashboard(result, record.settings, record.fingerprint)
         self.board = board
+        units = self.settings.application.amount_units
+        self._shown = (result, record, units)
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -400,11 +411,12 @@ class MainWindow(QMainWindow):
             layout.addWidget(label("Demo mode: the figures are invented and are not an SA-CCR calculation.",
                                    "warn", wrap=True))
         for total in board.totals:
-            layout.addWidget(figures_cards(total.label, total.figures))
+            title = total.label if units == "Units" else f"{total.label} ({units.lower()})"
+            layout.addWidget(figures_cards(title, total.figures, units))
         if board.missing_columns:
             layout.addWidget(label("Missing from the engine's result: " + ", ".join(board.missing_columns),
                                    "warn", wrap=True))
-        layout.addWidget(netting_set_table(board), 1)
+        layout.addWidget(netting_set_table(board, units), 1)
         counts = ", ".join(f"{k} {v}" for k, v in board.diagnostics.counts.items())
         p = board.provenance
         layout.addWidget(label(f"Checks: {counts}.  Engine {p.engine} {p.engine_version} ({p.host}); "

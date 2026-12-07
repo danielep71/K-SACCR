@@ -108,7 +108,9 @@ Use only the categories needed by a release.
   - Run without `--demo` builds the Excel/VBA engine of the chosen workbook and the request of the input folder;
     a missing workbook, folder, Excel or file is told in words and nothing is started. The macro trust mode is
     the existing one (Trust Center by default; the session-only mode is an explicit choice with a warning);
-  - `tools/test_desktop_settings.py` and 2 window tests.
+  - the amount units (Units, Thousands, Millions) scale the figures of the Dashboard and name the unit in its
+    headings; the engine's values and the exports stay unscaled;
+  - `tools/test_desktop_settings.py` and 3 window tests.
 - Desktop application shell (#695, `desktop/ksaccr_desktop`, started with `python -m ksaccr_desktop --demo`):
   - a sidebar with the eight sections (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results,
     Reports, Settings), keyboard navigation (arrows, Ctrl+1 to Ctrl+8, F5 to run, Ctrl+B for the sidebar), a
