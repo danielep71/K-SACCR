@@ -34,8 +34,7 @@ from .contract import EngineError, RunRequest
 from .excel_com import ComExcelFactory
 from .excel_engine import MACRO_MODES, MACRO_TRUST_CENTER, ExcelVBAEngine
 
-REPO = Path(__file__).resolve().parents[2]
-FIXTURES = REPO / "tests" / "csv" / "valid"
+FIXTURES = Path(__file__).resolve().parent / "live_fixtures"    # synthetic, valid for the template's factor table
 
 
 def excel_pids() -> set[int]:

@@ -463,9 +463,10 @@ class ExcelVBAEngine:
         if exc.kind == "macros-disabled":
             return EngineError(
                 ENGINE_UNAVAILABLE,
-                "Excel did not run the workbook's macros. Put the engine workbook in a trusted location "
-                "of Excel, or let your administrator allow its macros; the application does not change "
-                "security settings.", str(exc))
+                "Excel did not run the workbook's macros (Excel may call this a warning about Excel 4.0 "
+                "or XLM macros: it means the same, that macros are disabled). Put the engine workbook in "
+                "a trusted location of Excel, or let your administrator allow its macros; the application "
+                "does not change security settings.", str(exc))
         return EngineError(ENGINE_FAILED, "Excel stopped the run with an error.", str(exc))
 
     def _close(self, host: ExcelHost | None) -> None:

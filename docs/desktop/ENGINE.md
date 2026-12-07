@@ -56,6 +56,9 @@ The trusted location is the folder of the **run copy**. Add the application's da
 Trust Center Settings > Trusted Locations, or ask your administrator to. The application
 never adds one.
 
+Excel reports disabled macros in different words; one of them is a warning about "Excel 4.0 (XLM)
+macros". The adapter treats it as the same case and says so in the message.
+
 Where a policy blocks Office automation or macros, the run stops with
 `ENGINE-UNAVAILABLE` and says so. The adapter does not try another route: a managed
 endpoint's block is a decision of the organisation.
@@ -104,7 +107,7 @@ python -m unittest tools.test_desktop_engine
 ```
 
 Exit code 0: every step passed. 1: a step failed. 2: the engine is unavailable here.
-The check uses the synthetic files of `tests/csv/valid`.
+The check uses the synthetic files of `desktop/ksaccr_engine/live_fixtures` (six trades, two netting sets, two counterparties), chosen so that every trade has a row in the template's supervisory-factor table; a test keeps them valid.
 
 ## 🚧 Limits
 

@@ -1,0 +1,7 @@
+trade_id;netting_set_id;asset_class;sub_class;risk_factor;instrument;direction;option_type;nature;hedging_set_label;notional_amount;notional_currency;market_value_amount;market_value_currency;start_date;end_date;maturity_date;option_expiry_date;underlying_price;strike_price;lambda_price;attachment_rate;detachment_rate;economic_trade_id;mtm_leg;settlement_type;next_reset_date;comment
+T-IR-1;NS-A;IR;;EUR;Linear;Long;;;;10000000;EUR;250000;;2026-10-01;2031-10-01;2031-10-01;;;;;;;;;;;
+T-IR-2;NS-A;IR;;USD;Linear;Short;;;;5000000;USD;-120000;;2026-10-01;2029-10-01;2029-10-01;;;;;;;;;;;
+T-FX-1;NS-A;FX;;EUR/USD;Linear;Long;;;;4000000;USD;15000;;;;2027-06-30;;;;;;;;;;;
+T-EQ-1;NS-B;EQ;SINGLE;ACME;Option;Long;Call;;;2500000;EUR;60000;;;;2027-12-17;2027-12-17;100;110;;;;;;;;
+T-CO-1;NS-B;CO;OIL_GAS;BRENT;Linear;Short;;;;1000000;USD;-2500;;;;2027-06-30;;;;;;;;;;;
+T-CR-1;NS-B;CR;IG_INDEX;IG-INDEX-1;Linear;Long;;;;3000000;EUR;0;;2026-10-01;2031-12-20;2031-12-20;;;;;;;;;;;
