@@ -9,7 +9,7 @@ controls, callbacks and targets.
 
 The Ribbon reaches the existing macros; it is not a new implementation.
 Since #217 it is the only place for the calculation and export commands: the
-sheet buttons left are the rounded shapes of the staging sheets, of FormulaTest, of the two bank sheets (Import CSV and Export CSV template, #718) and the Clear outputs shapes of the output sheets (#727). Every command runs an `M_Main` macro, and that macro keeps
+sheet buttons left are the rounded shapes of the staging sheets, of FormulaTest, of Counterparties and the two bank sheets (Import CSV, Export CSV template and Clear; #718, #831), **Download prices** on Params (#745), the Clear outputs shapes of the output sheets (#727), and the Help button and navigation triangle of every sheet (#863, #926). Every command runs an `M_Main` macro, and that macro keeps
 its protection, busy guard, error handling and every gate: staging
 validation, commit and export eligibility. The Ribbon's enabled states help
 the user. They never replace those gates.
@@ -53,12 +53,12 @@ the user. They never replace those gates.
 | Group | Controls |
 | --- | --- |
 | Calculation | Split button **Run SA-CCR** (#905): the primary click runs SA-CCR; the menu holds Run SA-CCR and Validate inputs · **Clear outputs**, a button of its own beside it (#719) |
-| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Import specification) |
+| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, Import specification) |
 | Reconciliation | The bank's figures and their comparison with the results (#905): menu **Import bank figures** (BankNettingSets file, BankTrades file) · menu **Clear bank figures** (BankNettingSets, BankTrades) · menu **Open** (BankNettingSets, Reconciliation, BankTrades, TradeReconciliation, ReconSummary). The bank templates stay in Templates. |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
-| Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in six titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
+| Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in seven titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
 | COREP | Menu **COREP**: the eight COREP C 34 sheets, as in the COREP section of Go to (#905) |
 | Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
 
@@ -327,7 +327,7 @@ step, for example `K-SACCR - Import Trades  ███████░░░░░
 | Command | Steps |
 | --- | --- |
 | **Run** (and Validate inputs) | Withdrawing the previous outputs; the engine, 80% of the bar: loading the inputs, each trade, the hedging sets, the netting sets, Buckets and HedgingSets, Checks; then the reconciliations and the Dashboard |
-| **Import CSV** (all four files) | Reading and checking the file, 90% of the bar, record by record; then writing its records to the sheet |
+| **Import CSV** (all five files) | Reading and checking the file, 90% of the bar, record by record; then writing its records to the sheet |
 | **Commit import** | Reading the staged rows; writing each input sheet; formatting its rows, column by column (#811); reading them back (#814) |
 | **Export evidence** | Checking the run, then writing the evidence, with screen updating off so that the sheets do not flicker (#814) |
 | **Validate staging** | The rows of Import_NettingSets, then of Import_Trades, row by row; the legs against their netting sets; Params; writing Checks and marking the cells |

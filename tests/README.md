@@ -20,8 +20,9 @@ summary. In the order it runs them, the entry points of the single suites are
 `TEST_Aggregation.RunAggregationTests`, `TEST_Invariants.RunInvariantTests`,
 `TEST_Reconcile.RunReconcileTests`, `TEST_CsvReader.RunCsvReaderTests`,
 `TEST_Import.RunImportTests`, `TEST_FormulaRandom.RunFormulaRandomTests`, `TEST_Dashboard.RunDashboardTests`, `TEST_Corep.RunCorepTests`, `TEST_Report.RunReportTests` and `TEST_Buttons.RunButtonTests`;
-`TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation` and `TEST_Invariants`
-need `TEST_CaseRunner`. How to run them and what a passing log looks like is in
+`TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`,
+`TEST_Dashboard`, `TEST_Corep`, `TEST_Report` and `TEST_Benchmark` need
+`TEST_CaseRunner`. How to run them and what a passing log looks like is in
 [`INSTALLATION.md`](../INSTALLATION.md#running-the-harness).
 
 `TEST_Benchmark.RunBenchmark` is not a suite: it times the engine on large

@@ -1,15 +1,19 @@
 # CSV input contract
 
-This document specifies version 3 of the contract for the CSV files of the
+This document specifies version 5 of the contract for the CSV files of the
 workbook: the two files that carry the inputs of the `NettingSets` and `Trades`
-sheets, and the two that carry a bank's own figures for the `BankNettingSets` and
-`BankTrades` sheets. It says what a file must contain, how each field is written
-and read, and how a file is rejected. It covers NettingSets files of version 2,
-which still reads version 1 files, Trades files of version 1, and BankNettingSets
-and BankTrades files of version 1. The contract came with the CSV import of v1.1.0
-(#206); parsing, staging, validation and commit are built on it in #207 to
-#211, NettingSets version 2 adds the counterparty sector (#674), and the two
-bank files are the contract of the import of the reconciliation inputs (#718).
+sheets, the `Counterparties` file of the counterparty input, and the two that
+carry a bank's own figures for the `BankNettingSets` and `BankTrades` sheets. It
+says what a file must contain, how each field is written and read, and how a
+file is rejected. It covers NettingSets files of version 3, which still reads
+versions 1 and 2, Trades files of version 1, Counterparties files of version 2,
+which still reads version 1, and BankNettingSets and BankTrades files of
+version 1. The contract came with the CSV import of v1.1.0 (#206); parsing,
+staging, validation and commit are built on it in #207 to #211, NettingSets
+version 2 adds the counterparty sector (#674) and version 3 the counterparty ID
+(#831), the Counterparties file comes with the counterparty input (#831) and its
+version 2 adds the investment-firm flag (#873), and the two bank files are the
+contract of the import of the reconciliation inputs (#718).
 
 The machine-readable contract is [`contract.json`](contract.json). The field
 tables below are generated from it, and
@@ -166,6 +170,7 @@ negative `number` or `integer` is a value, not a formula.
 | --- | --- |
 | NettingSets | 10,000 |
 | Trades | 100,000 |
+| Counterparties | 10,000 |
 | BankNettingSets | 10,000 |
 | BankTrades | 50,000 |
 

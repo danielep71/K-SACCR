@@ -21,7 +21,7 @@ in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 | Active branch | See [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md#branches) |
 | Version file | `VERSION`, holding `1.3.0` ([versioning](#versioning)) |
 | Release evidence tooling | Static checks (`tools/check.py`) and the Excel evidence validator (`tools/check_excel_evidence.py`) |
-| Excel certification | The harness and the nine suites listed in `.github/excel-evidence-policy.json`, recorded and validated as described in [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md) |
+| Excel certification | The harness and every suite listed in `.github/excel-evidence-policy.json`, recorded and validated as described in [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md) |
 
 
 <a id="versioning"></a>
@@ -52,7 +52,7 @@ A release is valid only when:
 2. the changelog entry for the version is dated and matches the scope;
 3. `python tools/check.py --ci` passes on that candidate, and the hosted
    **Repository integrity** check is green;
-4. VBA compiles and the harness and the nine suites listed in
+4. VBA compiles and the harness and every suite listed in
    `.github/excel-evidence-policy.json` pass in Excel on that candidate,
    recorded and validated as described in
    [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md);
@@ -194,7 +194,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Certify-SACCR.ps
 ```
 
 It builds a development workbook from the candidate, compiles it, runs the
-harness and the nine suites listed in `.github/excel-evidence-policy.json`,
+harness and every suite listed in `.github/excel-evidence-policy.json`,
 each on its own, and `Test_RunAll`, writing every log into a new bundle next
 to the checkout. It then runs the
 [manual protection checks](docs/workbook/WORKBOOK_PROTECTION.md#manual-checks)
@@ -230,16 +230,19 @@ the following and record each result with the release evidence
 
 1. **Packaging.** The workbook opens on Home with no repair prompt and no
    prompt beyond Excel's own macro notification. The K-SACCR tab (**Alt, K,
-   S**) shows its six groups: Calculation, CSV import, Evidence, Parameters,
-   Status and Navigate.
+   S**) shows its nine groups: Calculation, CSV import, Reconciliation,
+   Evidence, Parameters, Status, Navigate, COREP and Python app.
 2. **Commands.** Each command runs its macro: Run, and Run SA-CCR and Validate
-   inputs in its menu; Clear outputs; Import CSV > NettingSets file... and
-   Trades file...; Validate staging; Commit import; Templates >
-   NettingSets template..., Trades template... and Import specification...;
-   Export evidence; Restore parameters. A completed run opens Results,
+   inputs in its menu; Clear outputs; Import CSV > NettingSets file...,
+   Trades file..., Counterparties file... and Clear Counterparties...;
+   Validate staging; Commit import; Templates > NettingSets, Trades,
+   Counterparties, BankNettingSets and BankTrades templates and Import
+   specification...; Reconciliation > Import bank figures, Clear bank figures
+   and Open; Export evidence and Export report; Restore parameters;
+   Dashboard; the COREP menu; K-SACCR Desktop. A completed run opens Results,
    Validate inputs opens Checks, Clear outputs keeps the sheet.
 3. **Go to.** The primary click opens Home, and every menu entry opens its
-   sheet, in six sections in tab order, README last.
+   sheet, in seven sections in tab order, README last.
 4. **Navigation bar.** The toggle hides column A and the bar on every sheet,
    and shows them again, without marking the workbook changed; a save while
    the bar is hidden still saves it shown.
@@ -261,8 +264,9 @@ the following and record each result with the release evidence
    `VALID`, commit and run: the run uses all 5 legs of the 3 netting sets.
    Commit import refuses after a staged edit, from the tab and from the
    staging button.
-9. **Buttons.** Only the 8 buttons of `Import_NettingSets` and
-   `Import_Trades` remain on the sheets.
+9. **Buttons.** Every sheet has its Help button and navigation triangle, and
+   each command button on a sheet, the ones `TEST_Buttons` lists, runs its
+   macro after a short pressed look.
 10. **Saving.** Open the workbook and close it without changes: Excel asks
     nothing, apart from the prompt outside K-SACCR that the CHANGELOG records
     under #620. Save it and close it: the saved file holds no name
@@ -413,7 +417,7 @@ it does not replace it.
 | 4 | Release branch merged into `main` with a merge commit, and level with `main` again | ☐ |
 | 5 | Candidate frozen: the merge commit's SHA, diff reviewed | ☐ |
 | 6 | Static checks pass locally and in CI on the candidate | ☐ |
-| 7 | Excel certification passes for the harness and the nine policy suites on the candidate, and the manual protection checks pass | ☐ |
+| 7 | Excel certification passes for the harness and every policy suite on the candidate, and the manual protection checks pass | ☐ |
 | 7a | [Ribbon walk-through](#ribbon-walk-through) done on the certified development workbook and recorded | ☐ |
 | 8 | Artifacts built from the candidate, tested and hashed; production and development round trips `PASS` with `binding=VERIFIED` | ☐ |
 | 9 | Annotated tag targets the candidate | ☐ |

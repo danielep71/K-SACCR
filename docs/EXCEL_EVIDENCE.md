@@ -488,7 +488,7 @@ Replace every value with what was observed. This shape is not evidence.
     ]
   },
   "suites": [
-    {"entry_point": "TEST_Formulas.RunFormulaTests", "status": "PASS", "cases": 9, "checks": 82, "failures": 0,
+    {"entry_point": "TEST_Formulas.RunFormulaTests", "status": "PASS", "cases": 12, "checks": 149, "failures": 0,
      "log": {"path": "TEST_Formulas.log", "sha256": "FORMULAS_LOG_DIGEST"}},
     "... one object for each suite in .github/excel-evidence-policy.json, in its order ..."
   ],
@@ -661,9 +661,11 @@ Keep non-passing bundles too until the finding is resolved.
   except under `TEST_Suite.Certify`, nowhere else. A run that prints
   more loses its first lines, starting with the header and the first `CASE`
   lines, and its log fails validation (`EVIDENCE_INVALID`).
-  `TEST_InputValidation` prints 187 lines on a pass (header, `MODE`, 181
-  `CASE` lines and four result lines), so a failing run with more than about
-  11 `FAILURE=` lines overflows; other suites can too when many checks fail.
+  `TEST_InputValidation` prints about 220 lines on a pass (`SUITE`, `MODE`,
+  217 `CASE` lines and its result lines), more than the window keeps: its log
+  cannot be copied whole by hand, so run it through the one-command
+  certification, whose `TEST_Suite.Certify` writes each log to a file; other
+  suites can overflow too when many checks fail.
   `TEST_MainState` and `TEST_Reconcile` run the workbook macros, whose run
   messages would overflow the window on their own; both suites set
   `M_Main.gQuietLog` for their run, as `Test_RunAll` does, so their report

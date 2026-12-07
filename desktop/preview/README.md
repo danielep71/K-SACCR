@@ -88,7 +88,8 @@ missing and 3 when the demo data is.
 
 ## From the workbook
 
-**Desktop preview**, the last group of the K-SACCR tab of the Ribbon (#861),
+**K-SACCR Desktop**, in **Python app**, the last group of the K-SACCR tab of the
+Ribbon (#861, named Desktop preview until #905),
 copies the launcher's full path to the clipboard and says to paste it in the
 File Explorer address bar or in Run (Windows+R) and press Enter. Excel copies
 it as it copies a cell, from a cell of its hidden `Lists` sheet, so pressing
