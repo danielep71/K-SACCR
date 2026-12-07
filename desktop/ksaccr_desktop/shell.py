@@ -52,6 +52,11 @@ SECTIONS = (
     ("Reports", "Planned", "#698"),
     ("Settings", "Planned", "#871"),
 )
+# Pages that exist in the desktop preview (desktop/preview) and are not moved into this window yet.
+MOVED_LATER = {
+    "Settings": "The settings pages (Run Settings, Supervisory Parameters, FX Rates and Application) already "
+                "exist in the desktop preview, in desktop/preview, and are not moved into this window yet.",
+}
 WIDE_PX, NARROW_PX, COMPACT_BELOW = 220, 160, 900
 
 
@@ -203,7 +208,10 @@ class MainWindow(QMainWindow):
         for name, _, ticket in SECTIONS:
             view = self.views[name]
             if ticket:
-                view.show_empty(f"{name} is planned", f"This screen is not built yet; it comes with {ticket}.")
+                hint = f"This screen is not built yet; it comes with {ticket}."
+                if name in MOVED_LATER:
+                    hint += " " + MOVED_LATER[name]
+                view.show_empty(f"{name} is planned", hint)
         run = "Start a run on the Calculation page (F5)." if self.service else "No engine is configured."
         self.views["Dashboard"].show_empty("No run yet", run)
         self.views["Calculation"].show_content()

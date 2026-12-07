@@ -14,7 +14,9 @@ Importing the package needs neither Qt nor Excel; only `shell.py` and `states.py
 | `__main__.py` | `python -m ksaccr_desktop`: the entry point |
 
 A page that is not built yet says so and names the issue it comes with; it is never shown as working
-(ADR-001, section 5). Without `--demo` no engine is configured yet: choosing the engine workbook is a Settings
+(ADR-001, section 5). The Settings pages (Run Settings, Supervisory Parameters, FX Rates, Application) are not
+lost: they exist in the desktop preview (`desktop/preview`), which this package does not replace, and the Settings
+page of this window says so. Moving them here is #871. Without `--demo` no engine is configured yet: choosing the engine workbook is a Settings
 page (#871), so Run is disabled and the Dashboard says why.
 
 ## Start

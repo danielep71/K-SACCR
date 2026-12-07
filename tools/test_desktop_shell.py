@@ -231,6 +231,9 @@ class WindowTest(unittest.TestCase):
             self.assertEqual(view.mode, "empty")
             self.assertIn("planned", view.title.text())
             self.assertIn(ticket, view.hint.text())
+        # The Settings pages exist in the preview: the page says so instead of looking like they were dropped.
+        self.assertIn("desktop preview", window.views["Settings"].hint.text())
+        self.assertNotIn("desktop preview", window.views["Results"].hint.text())
 
     def test_the_keyboard_reaches_every_page_and_the_run(self) -> None:
         assert QT is not None

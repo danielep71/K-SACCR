@@ -105,7 +105,8 @@ Use only the categories needed by a release.
     the first font are those of `docs/workbook/sheet-style.json`; the Qt style sheet is built from them and
     writes no colour of its own; a test checks that every text and background pair reaches 4.5:1;
   - empty, loading and error states that are told in words, never by colour alone; a page that is not built
-    yet says it is planned and names its issue;
+    yet says it is planned and names its issue; the Settings page adds that the settings pages of the desktop
+    preview (`desktop/preview`, untouched) are not moved into this window yet;
   - `DemoEngine`: a deterministic demonstration engine with invented figures, so that the application runs
     without a workbook or Excel; the Calculation page starts, follows and cancels a run on it and the Dashboard
     shows its result;
