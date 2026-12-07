@@ -465,6 +465,15 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- The README roadmap follows the milestones as reorganised by the owner on 2026-12-07:
+  - v1.3.7 Client Ready is removed: the pseudo-real portfolio (#916) and its benchmark (#917) move
+    to v1.3.6, which becomes the certified release, due by 22 January 2027; the calculator sheet
+    (#848) moves to v1.4.0; the demonstration package (#918) is kept outside the repository;
+  - v2.0.0 is the Python desktop application on the Excel/VBA engine, from December 2026, and takes
+    in the issues of v2.0.0-preview (#694, #695, #696, #698);
+  - the standalone Python engine (#450–#459) and the switch of the desktop application to it (#700)
+    move to the new v2.1.0.
+
 - The Markdown files were reviewed against the release branch and brought up to date:
   - README: twelve `SACCR_*` functions, the CSV contract version 5, the v1.3.6 Limits and Dashboard row, the latest Excel run, and the ECB request among the owner-approved exceptions;
   - RELEASING, INSTALLATION and the Ribbon contract: the nine Ribbon groups, the full command list, the sheet buttons, the Templates menu and the K-SACCR Desktop command;

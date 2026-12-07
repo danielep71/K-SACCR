@@ -945,7 +945,7 @@ commitments.
 
 ```mermaid
 gantt
-    title K-SACCR release plan (release dates; planned due dates as of 2026-12-05)
+    title K-SACCR release plan (release dates; planned due dates as of 2026-12-07)
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     todayMarker on
@@ -958,13 +958,12 @@ gantt
     v1.3.0 Diagnostics, independent validation :done, v13, 2026-11-28, 1d
     section Planned
     v1.3.5 COREP C 34 sheets, examples       :v135, 2026-11-30, 2026-12-13
-    v1.3.6 Limits and Dashboard              :v136, after v135, 2026-12-23
-    v1.3.7 Client Ready                      :v137, 2027-01-04, 2027-01-22
-    v2.0.0-preview Desktop demo on Excel     :v20p, 2026-12-14, 2027-01-29
+    v1.3.6 Limits, Dashboard, benchmark      :v136, after v135, 2027-01-22
     v1.4.0 Engine separation, products, FX   :v14, 2027-02-01, 2027-03-31
     v1.5.0 Simplified SA-CCR                 :v15, after v14, 2027-04-30
     v1.6.0 Original exposure method          :v16, after v15, 2027-05-31
-    v2.0.0 Python desktop app and engine     :v20, 2027-02-01, 2027-06-30
+    v2.0.0 Python desktop application        :v20, 2026-12-14, 2027-06-30
+    v2.1.0 Standalone Python engine          :v21, 2027-02-01, 2027-06-30
 ```
 
 | Milestone | Scope |
@@ -976,13 +975,12 @@ gantt
 | v1.2.0 | Excel Ribbon interface (#213–#218), Home landing page (#330), sheet navigation from the Ribbon (#329) and a Restore regulatory parameters command (#357) |
 | v1.3.0 | Diagnostics and independent validation: stable Checks codes (#81), independent cross-check (#100, #352), production reconciliation evidence (#667, #668), randomised FormulaTest inputs (#165), counterparty sector (#674), a Dashboard sheet (#675), formatted run report next to the CSV evidence (#259), one shared harness for the suites (#536), accuracy contracts for derived expected values (#537), each regime's credit scale (#659), the FX notional rule in the CSV checks (#678), a navigation bar on every sheet (#615, #620, #664), new screenshots (#616) and the user manual (#686) |
 | v1.3.5 | **COREP C 34 sheets** in the workbook (C 34.03, C 34.02, C 34.06, C 34.10; #666), aligned with the EBA instructions (#903, #912, #873). A run fills C 34.03 SA-CCR, C 34.02.a and C 34.06; the simplified SA-CCR and original-exposure-method cells wait for #850 and #851; C 34.02.b and C 34.10 are carried with the reason K-SACCR cannot fill them. **Inputs:** a counterparty input with identifier, category, intragroup flag, internal EAD limit, LEI and country (#831, #863). **Conventions:** NONE and WEEKENDS calendars, a weekend mask and the ACT/ACT denominator (#884, #885, #892), and a default FX table of the 29 ECB currencies (#887). **Examples:** portfolios built from sanitized real data (#847). **Workbook:** a Help button on every sheet, the COREP section of the Ribbon, and pressed-looking buttons (#905, #926, #928) |
-| v1.3.6 | Limits and Dashboard: a history of recorded run totals (#832), a Reports sheet with five views behind a button bar: Summary, Counterparty type, Top 10, Limits and Netting set (#833–#839), and the referential rules between the input sheets (#864) |
-| v1.3.7 | Client Ready: the release shown to a bank, certified, with the pseudo-real portfolio completed for the demonstration (#916), its benchmark (#917), the demonstration package (#918) and, if time allows, the single-trade calculator sheet (#848) |
-| v2.0.0-preview | Desktop demonstration: the Python desktop application runs the certified workbook in a hidden Excel instance and shows its results (#694, #695, #696, #698); it depends on Excel and has no Python engine |
-| v1.4.0 | After the demonstration: engine separated from Excel I/O first (#220), then the business-day date arithmetic left from #328 (advancing a date, the indicative MPOR end date), FX quote import (#157), digital options (#120) and the single-trade calculator on the website (#849) |
+| v1.3.6 | Limits and Dashboard: a history of recorded run totals (#832), a Reports sheet with five views behind a button bar: Summary, Counterparty type, Top 10, Limits and Netting set (#833–#839), the referential rules between the input sheets (#864), and the certified release: the pseudo-real example portfolio completed (#916) and its run times measured and published (#917) |
+| v1.4.0 | After the demonstration: engine separated from Excel I/O first (#220), then the business-day date arithmetic left from #328 (advancing a date, the indicative MPOR end date), FX quote import (#157), digital options (#120), and the single-trade calculator, as a sheet of the workbook (#848) and on the website (#849) |
 | v1.5.0 | Simplified SA-CCR (#107) and its cells of the COREP C 34 sheets (#850) |
 | v1.6.0 | Original exposure method (#111) and its cells of the COREP C 34 sheets (#851) |
-| v2.0.0 | Two parallel tracks, from February 2027. The standalone Python engine: the full SA-CCR without Excel, with its own reference tests, and a reconciliation of its intermediates and EAD with the workbook's (#450–#459). The desktop application beyond the demonstration: input screens (#697), a database (#865), a Windows package (#699) and the switch to the Python engine (#700) |
+| v2.0.0 | Python desktop application on the certified Excel/VBA engine, from December 2026: the architecture and the versioned engine contract (#694), a hidden, dedicated Excel instance that runs the workbook (#696), the shell with the workbook's style (#695), runs with the dashboard and results (#698), input screens (#697), a database (#865) and a Windows package (#699). It calculates nothing itself |
+| v2.1.0 | Standalone Python engine, from February 2027: the full SA-CCR without Excel, with its own reference tests and a reconciliation of its intermediates and EAD with the workbook's (#450–#459), and the switch of the desktop application to it (#700) |
 
 The [milestones](https://github.com/danielep71/K-SACCR/milestones)
 hold the current scope of each release. Securities financing transactions,
