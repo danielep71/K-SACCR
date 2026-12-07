@@ -97,6 +97,21 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Desktop application shell (#695, `desktop/ksaccr_desktop`, started with `python -m ksaccr_desktop --demo`):
+  - a sidebar with the eight sections (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results,
+    Reports, Settings), keyboard navigation (arrows, Ctrl+1 to Ctrl+8, F5 to run, Ctrl+B for the sidebar), a
+    sidebar that narrows below 900 px, and high-DPI scaling without rounding;
+  - style tokens in one place (`tokens.py`), shared with the workbook where the two meet: the header colour and
+    the first font are those of `docs/workbook/sheet-style.json`; the Qt style sheet is built from them and
+    writes no colour of its own; a test checks that every text and background pair reaches 4.5:1;
+  - empty, loading and error states that are told in words, never by colour alone; a page that is not built
+    yet says it is planned and names its issue;
+  - `DemoEngine`: a deterministic demonstration engine with invented figures, so that the application runs
+    without a workbook or Excel; the Calculation page starts, follows and cancels a run on it and the Dashboard
+    shows its result;
+  - `tools/test_desktop_shell.py` (23 tests; the 10 window tests need PySide6 and run on Qt's offscreen platform);
+  - not in this change: the Counterparties, Trades, Netting Sets, Results, Reports and Settings screens (#697,
+    #698, #871), the dark theme (#944) and the Windows screenshots of the candidate.
 - Run workflow of the desktop application, application layer (#698, `desktop/ksaccr_app`; the screens follow
   #695 and #697):
   - `RunService` runs the engine on a worker thread, reports each step, cancels on request and allows one run

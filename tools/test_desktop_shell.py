@@ -1,0 +1,280 @@
+"""Tests of the desktop application's tokens, style sheet, demonstration engine and window (#695).
+
+The tokens, the style sheet and the demonstration engine are plain Python and always run. The window tests need
+PySide6 and the system libraries Qt loads; where either is missing they are skipped, as the preview's are.
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import unittest
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+
+from ksaccr_app.dashboard import build_dashboard  # noqa: E402
+from ksaccr_app.run_service import (  # noqa: E402
+    STATE_CANCELLED,
+    STATE_DONE,
+    STATE_FAILED,
+    RunService,
+)
+from ksaccr_desktop import demo, stylesheet, tokens  # noqa: E402
+from ksaccr_engine.contract import STEPS, CancelToken, EngineError, RunRequest  # noqa: E402
+
+SHEET_STYLE = json.loads((ROOT / "docs" / "workbook" / "sheet-style.json").read_text(encoding="utf-8"))
+
+
+class TokensTest(unittest.TestCase):
+    def test_contrast_of_known_pairs(self) -> None:
+        self.assertAlmostEqual(tokens.contrast("#000000", "#FFFFFF"), 21.0, places=1)
+        self.assertAlmostEqual(tokens.contrast("#FFFFFF", "#FFFFFF"), 1.0, places=2)
+
+    def test_every_theme_keeps_text_at_4_5_to_1(self) -> None:
+        for name, theme in tokens.THEMES.items():
+            self.assertEqual(tokens.weak_pairs(theme), [], name)
+
+    def test_a_weak_pair_is_found(self) -> None:
+        weak = tokens.Tokens(**{**tokens.LIGHT.__dict__, "text": "#CCCCCC"})
+        self.assertIn("text", {foreground for foreground, _, _ in tokens.weak_pairs(weak)})
+
+    def test_the_header_colour_and_font_are_the_workbooks(self) -> None:
+        self.assertEqual(tokens.LIGHT.header_bg, "#" + SHEET_STYLE["header_fill"])
+        self.assertEqual(tokens.LIGHT.font_families[0], SHEET_STYLE["font"])
+
+    def test_every_colour_is_a_six_digit_hex(self) -> None:
+        colors = tokens.LIGHT.colors()
+        self.assertTrue(colors)
+        for name, value in colors.items():
+            self.assertRegex(value, r"^#[0-9A-F]{6}$", name)
+
+    def test_the_default_theme_exists(self) -> None:
+        self.assertIn(tokens.DEFAULT_THEME, tokens.THEMES)
+
+
+class StylesheetTest(unittest.TestCase):
+    def test_every_colour_comes_from_the_tokens(self) -> None:
+        for theme in tokens.THEMES.values():
+            css = stylesheet.build_stylesheet(theme)
+            used = set(re.findall(r"#[0-9A-Fa-f]{6}", css))
+            self.assertLessEqual(used, set(theme.colors().values()))
+
+    def test_the_sheet_covers_the_objects_the_window_names(self) -> None:
+        css = stylesheet.build_stylesheet(tokens.LIGHT)
+        for name in ("nav", "sidebar", "title", "card", "error", "warn", "primary", "kpi", "log"):
+            self.assertIn(f"#{name}", css)
+        self.assertIn("'Aptos'", css)
+
+
+class DemoEngineTest(unittest.TestCase):
+    def request(self) -> RunRequest:
+        return RunRequest("demo-1", {})
+
+    def test_the_same_run_gives_the_same_tables(self) -> None:
+        first = demo.DemoEngine().run(self.request(), timeout_s=5)
+        second = demo.DemoEngine().run(self.request(), timeout_s=5)
+        self.assertEqual(first.tables, second.tables)
+        self.assertEqual(first.summary, second.summary)
+        self.assertEqual(first.engine.engine, "demo")
+
+    def test_it_reports_every_step_and_honours_cancel(self) -> None:
+        seen = []
+        demo.DemoEngine().run(self.request(), timeout_s=5, progress=lambda p: seen.append(p.message))
+        self.assertEqual(seen, list(STEPS))
+        token = CancelToken()
+        token.cancel()
+        with self.assertRaises(EngineError) as caught:
+            demo.DemoEngine().run(self.request(), timeout_s=5, cancel=token)
+        self.assertEqual(caught.exception.code, "RUN-CANCELLED")
+
+    def test_it_runs_through_the_service_and_the_dashboard_reads_it(self) -> None:
+        handle = RunService(demo.DemoEngine()).start(self.request(), timeout_s=5)
+        self.assertTrue(handle.wait(5))
+        self.assertEqual(handle.state, STATE_DONE)
+        assert handle.result is not None
+        board = build_dashboard(handle.result)
+        self.assertEqual(len(board.netting_sets), 4)
+        self.assertEqual(board.missing_columns, [])
+        self.assertEqual(board.totals[0].label, "TOTAL CRR")
+        incomplete = [n for n in board.netting_sets if n.status == "INCOMPLETE"][0]
+        self.assertIsNone(incomplete.figures.ead)
+        self.assertGreaterEqual(handle.record.duration_s or 0.0, 0.0)
+
+    def test_the_demo_is_not_a_calculation_and_says_so(self) -> None:
+        source = (ROOT / "desktop" / "ksaccr_desktop" / "demo.py").read_text(encoding="utf-8")
+        self.assertIn("not an SA-CCR calculation", source)
+
+    def test_importing_the_package_needs_neither_qt_nor_excel(self) -> None:
+        code = ("import sys; sys.path.insert(0, 'desktop'); import ksaccr_desktop, ksaccr_desktop.tokens, "
+                "ksaccr_desktop.stylesheet, ksaccr_desktop.demo; "
+                "bad = [m for m in sys.modules if m.split('.')[0] in ('PySide6', 'win32com', 'pythoncom') "
+                "or m.endswith('excel_com')]; print(bad)")
+        out = subprocess.run([sys.executable, "-I", "-c", code], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.strip()
+        self.assertEqual(out, "[]")
+
+
+def _qt() -> tuple[Any, Any, Any] | None:
+    """(QtWidgets, QtTest, shell) when Qt can start here, else None."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    try:
+        widgets = importlib.import_module("PySide6.QtWidgets")
+        qtest = importlib.import_module("PySide6.QtTest")
+        shell = importlib.import_module("ksaccr_desktop.shell")
+    except ImportError:
+        return None
+    return widgets, qtest, shell
+
+
+QT = _qt()
+
+
+@unittest.skipIf(QT is None, "PySide6 or its system libraries are not available")
+class WindowTest(unittest.TestCase):
+    app: Any = None
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        assert QT is not None
+        widgets, _, _ = QT
+        cls.app = widgets.QApplication.instance() or widgets.QApplication([])
+        cls.app.setStyleSheet(stylesheet.build_stylesheet(tokens.LIGHT))
+
+    def window(self, engine: Any, demo_mode: bool = True) -> Any:
+        assert QT is not None
+        window = QT[2].MainWindow(engine, demo=demo_mode)
+        self.addCleanup(window.close)
+        window.show()
+        self.app.processEvents()
+        return window
+
+    def finish(self, window: Any) -> None:
+        self.assertIsNotNone(window.handle)
+        self.assertTrue(window.handle.wait(10))
+        for _ in range(5):
+            self.app.processEvents()
+
+    def test_it_starts_and_shuts_down_with_the_eight_sections(self) -> None:
+        window = self.window(demo.DemoEngine())
+        self.assertEqual([window.nav.item(i).text() for i in range(window.nav.count())],
+                         ["Dashboard", "Counterparties", "Trades", "Netting Sets", "Calculation", "Results",
+                          "Reports", "Settings"])
+        self.assertEqual(window.stack.count(), 8)
+        self.assertEqual(window.views["Dashboard"].mode, "empty")
+        self.assertTrue(window.close())
+
+    def test_demo_mode_needs_no_workbook_and_no_excel(self) -> None:
+        # A fresh interpreter: other tests of this suite import the Excel adapter, which would hide the check.
+        code = ("import os, sys; os.environ['QT_QPA_PLATFORM'] = 'offscreen'; sys.path.insert(0, 'desktop'); "
+                "from PySide6.QtWidgets import QApplication; from ksaccr_desktop import demo, shell; "
+                "app = QApplication([]); w = shell.MainWindow(demo.DemoEngine(), demo=True); w.show(); "
+                "w.start_run(); assert w.handle.wait(10); app.processEvents(); app.processEvents(); "
+                "print(w.handle.state, [m for m in sys.modules if m.endswith('excel_com') "
+                "or m.split('.')[0] in ('win32com', 'pythoncom')])")
+        out = subprocess.run([sys.executable, "-I", "-c", code], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.strip()
+        self.assertEqual(out, "DONE []")
+
+    def test_a_demo_run_fills_the_dashboard(self) -> None:
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.views["Dashboard"].mode, "content")
+        self.assertEqual(window.handle.state, STATE_DONE)
+        self.assertEqual(len(window.board.netting_sets), 4)
+        self.assertEqual(window.steps.count(), len(STEPS))
+        self.assertTrue(window.run_state.text().startswith("Done"))
+        self.assertTrue(window.run_button.isEnabled())
+        self.assertIn("run", window.statusBar().currentMessage())
+
+    def test_without_an_engine_run_is_disabled_and_the_dashboard_says_why(self) -> None:
+        window = self.window(None, demo_mode=False)
+        self.assertFalse(window.run_button.isEnabled())
+        window.start_run()
+        self.assertIsNone(window.handle)
+        self.assertIn("No engine", window.views["Dashboard"].hint.text())
+
+    def test_a_failed_run_shows_an_error_in_words(self) -> None:
+        class Failing(demo.DemoEngine):
+            def run(self, request: RunRequest, **_: Any) -> Any:
+                raise EngineError("ENGINE-UNAVAILABLE", "No Excel here.", "detail text")
+
+        window = self.window(Failing())
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_FAILED)
+        self.assertEqual(window.views["Dashboard"].mode, "error")
+        self.assertTrue(window.views["Dashboard"].problem.text().startswith("Error:"))
+        self.assertIn("ENGINE-UNAVAILABLE", window.problem.text())
+        self.assertTrue(window.run_button.isEnabled())
+
+    def test_cancel_stops_a_slow_run(self) -> None:
+        window = self.window(demo.DemoEngine(step_delay_s=0.3))
+        window.start_run()
+        self.assertTrue(window.cancel_button.isEnabled())
+        threading.Timer(0.5, window.handle.cancel).start()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_CANCELLED)
+        self.assertEqual(window.run_state.text(), "Cancelled")
+
+    def test_planned_pages_say_they_are_planned(self) -> None:
+        window = self.window(demo.DemoEngine())
+        for name, ticket in (("Counterparties", "#697"), ("Results", "#698"), ("Settings", "#871")):
+            view = window.views[name]
+            self.assertEqual(view.mode, "empty")
+            self.assertIn("planned", view.title.text())
+            self.assertIn(ticket, view.hint.text())
+
+    def test_the_keyboard_reaches_every_page_and_the_run(self) -> None:
+        assert QT is not None
+        qtest = QT[1]
+        window = self.window(demo.DemoEngine())
+        qtest.QTest.keyClick(window.nav, importlib.import_module("PySide6.QtCore").Qt.Key_Down)
+        self.assertEqual(window.stack.currentIndex(), 1)
+        window.show_page(4)
+        self.assertEqual(window.stack.currentIndex(), 4)
+        self.assertTrue(window.run_button.accessibleName())
+        self.assertTrue(window.nav.accessibleName())
+
+    def test_the_sidebar_follows_the_window_width(self) -> None:
+        window = self.window(demo.DemoEngine())
+        window.resize(1280, 800)
+        self.app.processEvents()
+        self.assertEqual((window.sidebar_mode, window.sidebar.width()), ("wide", 220))
+        window.resize(800, 600)
+        self.app.processEvents()
+        self.assertEqual((window.sidebar_mode, window.sidebar.width()), ("narrow", 160))
+        window.toggle_sidebar()
+        self.assertTrue(window.sidebar.isHidden())
+        window.toggle_sidebar()
+        self.assertFalse(window.sidebar.isHidden())
+
+    def test_state_view_shows_each_state_in_words(self) -> None:
+        assert QT is not None
+        view = importlib.import_module("ksaccr_desktop.states").StateView()
+        view.show_loading("Reading the results")
+        self.assertEqual((view.mode, view.title.text()), ("loading", "Loading"))
+        self.assertFalse(view.bar.isHidden())
+        self.assertTrue(view.retry.isHidden())
+        calls = []
+        view.show_error("It broke", "why", retry=lambda: calls.append(1))
+        self.assertTrue(view.problem.text().startswith("Error: It broke"))
+        view.retry.click()
+        self.assertEqual(calls, [1])
+        view.show_empty("Nothing", "Do this")
+        self.assertEqual(view.mode, "empty")
+        self.assertTrue(view.retry.isHidden())
+        widget = QT[0].QLabel("content")
+        view.set_content(widget)
+        self.assertEqual(view.mode, "content")
+
+
+if __name__ == "__main__":
+    unittest.main()

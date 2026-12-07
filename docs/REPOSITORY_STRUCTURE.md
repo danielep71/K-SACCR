@@ -94,7 +94,7 @@ neither exists yet, and each is created with its first file.
 
 `src/`, `tests/` and `tools/` each have a `README.md`, as do `docs/assets/`,
 `docs/excel-runs/`, `docs/release-audits/`, `docs/methodology/`, `docs/methodology/sources/`,
-`examples/pseudo-real/`, `desktop/preview/`, `desktop/ksaccr_engine/`, `desktop/ksaccr_app/` and each version folder of
+`examples/pseudo-real/`, `desktop/preview/`, `desktop/ksaccr_engine/`, `desktop/ksaccr_app/`, `desktop/ksaccr_desktop/` and each version folder of
 `docs/user-manual/`.
 Subdirectories are created with their first real file, never empty.
 
@@ -238,6 +238,7 @@ enforced by `tools/check_source.py`; the others by review.
 - [`../desktop/preview/README.md`](../desktop/preview/README.md)
 - [`../desktop/ksaccr_engine/README.md`](../desktop/ksaccr_engine/README.md)
 - [`../desktop/ksaccr_app/README.md`](../desktop/ksaccr_app/README.md)
+- [`../desktop/ksaccr_desktop/README.md`](../desktop/ksaccr_desktop/README.md)
 
 ---
 

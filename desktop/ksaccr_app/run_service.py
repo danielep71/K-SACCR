@@ -175,7 +175,7 @@ class RunService:
             record.engine, record.summary = result.engine, dict(result.summary)
             record.checks = list(result.tables.get("checks", []))
             record.evidence = str(result.evidence) if result.evidence else ""
-            record.finished, record.state = result.finished, STATE_DONE
+            record.started, record.finished, record.state = result.started, result.finished, STATE_DONE
         except EngineError as exc:
             record.state = STATE_CANCELLED if exc.code == RUN_CANCELLED else STATE_FAILED
             record.error_code, record.error_message, record.error_detail = exc.code, exc.message, exc.detail
