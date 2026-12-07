@@ -513,6 +513,17 @@ Use only the categories needed by a release.
 - The website's download buttons, checksum link, status line, certification note and release link
   point to release 1.3.0, now published, and its validation list says which CRR rules are validated:
   those of the production reconciliation (#667) and of the R package `SACCR` (#100).
+- `docs/desktop/ARCHITECTURE.md` records the proposed architecture of the v2.0.0 desktop application
+  (#694):
+  - the platform: PySide6 on Windows 64-bit, under the LGPL, packaged as a folder;
+  - the layers: no SA-CCR arithmetic in the screens;
+  - version 1 of the engine contract: the CSV contract files and the Params codes in, named result
+    tables and five stable error codes out;
+  - the Excel/VBA adapter: a copy of the workbook in a dedicated hidden Excel instance, driven
+    through the existing silent entry points and always cleaned up;
+  - what stays Excel-dependent, local data, the minimum feature set, accessibility, the engine
+    selector with rollback, and coexistence with the Python engine of v2.1.0.
+  It is design only.
 
 ### Maintenance
 
