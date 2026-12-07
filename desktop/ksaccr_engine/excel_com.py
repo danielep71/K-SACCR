@@ -19,7 +19,7 @@ from .excel_engine import MACRO_SESSION_LOW, HostError
 
 MSO_AUTOMATION_SECURITY_LOW = 1      # macros on, for this Excel session only; the Trust Center is untouched
 MSO_AUTOMATION_SECURITY_BY_UI = 2    # follow the Trust Center setting
-XL_AUTO_OPEN = 1                     # RunAutoMacros: the Auto_Open procedures
+AUTO_OPEN_MACRO = "M_Main.Auto_Open"
 
 # HRESULTs of a server that is gone: RPC server unavailable, RPC call failed, disconnected object.
 _SERVER_GONE = {-2147023174, -2147023170, -2147417848, -2147417836}
@@ -33,7 +33,8 @@ def _classify(exc: BaseException) -> HostError:
     text = str(exc)
     lowered = text.lower()
     hresult = getattr(exc, "hresult", None)
-    if "cannot run the macro" in lowered or "macros may be disabled" in lowered or "all macros may be" in lowered:
+    if ("cannot run the macro" in lowered or "macros may be disabled" in lowered
+            or "all macros may be" in lowered or "xlm" in lowered and "disabled" in lowered):
         return HostError("macros-disabled", text)
     if hresult in _SERVER_GONE:
         return HostError("killed", text)
@@ -101,10 +102,10 @@ class ComExcelHost:
             raise HostError("other", "The engine workbook opened read-only.")
 
     def run_auto_open(self) -> None:
-        try:
-            self._book.RunAutoMacros(XL_AUTO_OPEN)
-        except Exception as exc:
-            raise _classify(exc) from exc
+        # The workbook's own Auto_Open, called as a VBA macro. Not Workbook.RunAutoMacros: that also looks
+        # for Excel 4.0 (XLM) macros, which a default Trust Center setting blocks ("Excel 4.0 (XLM) macros
+        # have been disabled"), and this workbook has none.
+        self.run_macro(AUTO_OPEN_MACRO)
 
     def run_macro(self, name: str, *args: Any) -> str:
         qualified = f"'{self._book.Name}'!{name}"

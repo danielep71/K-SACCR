@@ -11,7 +11,8 @@ For each run the adapter:
 
 1. copies the engine workbook and the input files into a private run folder;
 2. starts **its own** Excel process, invisible, with alerts off, and opens the copy there, then
-   runs the workbook's `Auto_Open` as Excel does for a user: it protects every sheet for the user
+   runs the workbook's `Auto_Open` macro as Excel does for a user (called as a VBA macro, not through
+   `RunAutoMacros`, which also looks for Excel 4.0 macros that a default Trust Center setting blocks): it protects every sheet for the user
    interface only, which is what lets the macros write to them (opening through automation does
    not run it);
 3. writes the run settings, and the FX rates and holidays when the run has them, to the

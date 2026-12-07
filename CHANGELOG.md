@@ -97,8 +97,9 @@ Use only the categories needed by a release.
 
 ### Added
 
-- The Excel/VBA adapter runs the workbook's `Auto_Open` after opening it, as Excel does for a user and as
-  `tools\Check-SACCR-Protection.ps1` does (#696): without it the sheets are not protected for the user
+- The Excel/VBA adapter runs the workbook's `Auto_Open` macro after opening it, as Excel does for a user (#696),
+  called as a VBA macro: `RunAutoMacros`, which `tools\Check-SACCR-Protection.ps1` uses, also looks for Excel 4.0
+  (XLM) macros, and the first real run stopped on "Excel 4.0 (XLM) macros have been disabled". Without it the sheets are not protected for the user
   interface only, and the adapter's writes and the macros' writes to the input sheets were refused.
   `live_check` prints the engine's detail and the error behind it.
 - The engine contract of the desktop application and its Excel/VBA adapter (#696, `desktop/ksaccr_engine`):

@@ -214,6 +214,11 @@ class DriftTest(unittest.TestCase):
             self.assertEqual(module, "M_Main")
             self.assertRegex(text, rf"(?m)^Public Function {function}\b", macro)
 
+    def test_auto_open_exists_for_the_adapter_to_call(self) -> None:
+        self.assertRegex(M_MAIN.read_text(encoding="cp1252"), r"(?m)^Public Sub Auto_Open\(\)")
+        from ksaccr_engine import excel_com
+        self.assertEqual(excel_com.AUTO_OPEN_MACRO, "M_Main.Auto_Open")
+
     def test_import_kinds_are_the_workbooks(self) -> None:
         text = M_MAIN.read_text(encoding="cp1252")
         for kind in excel_engine.DIRECT_KINDS + excel_engine.STAGED_KINDS:
@@ -259,6 +264,9 @@ class ComHostTest(unittest.TestCase):
             "Cannot run the macro 'x'. The macro may not be available in this workbook or all macros "
             "may be disabled.", -2147352567))
         self.assertEqual(disabled.kind, "macros-disabled")
+        xlm = excel_com._classify(FakeComError(
+            "Excel 4.0 (XLM) macros have been disabled due to your security settings.", -2147352567))
+        self.assertEqual(xlm.kind, "macros-disabled")
         self.assertEqual(excel_com._classify(FakeComError("RPC server is unavailable", -2147023174)).kind, "killed")
         self.assertEqual(excel_com._classify(FakeComError("other", -1)).kind, "other")
 
