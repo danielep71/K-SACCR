@@ -87,6 +87,9 @@ class DemoEngine:
                 progress(RunProgress(number, len(STEPS), message))
             if self._delay:
                 time.sleep(self._delay)
+        # A cancel during the last step still counts: the check above only runs at the start of a step.
+        if cancel is not None and cancel.cancelled:
+            raise EngineError(RUN_CANCELLED, "The demonstration run was cancelled.")
         return RunResult(
             run_id=request.run_id, engine=self.version(), status=STATUS_OK,
             summary={"RESULT": "OK", "errors": "0", "warnings": "1", "total_ead_crr": "10528000"},

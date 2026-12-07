@@ -94,6 +94,17 @@ class DemoEngineTest(unittest.TestCase):
             demo.DemoEngine().run(self.request(), timeout_s=5, cancel=token)
         self.assertEqual(caught.exception.code, "RUN-CANCELLED")
 
+    def test_a_cancel_during_the_last_step_is_honoured(self) -> None:
+        token = CancelToken()
+
+        def cancel_on_last(progress: Any) -> None:
+            if progress.step == progress.total:
+                token.cancel()
+
+        with self.assertRaises(EngineError) as caught:
+            demo.DemoEngine().run(self.request(), timeout_s=5, cancel=token, progress=cancel_on_last)
+        self.assertEqual(caught.exception.code, "RUN-CANCELLED")
+
     def test_it_runs_through_the_service_and_the_dashboard_reads_it(self) -> None:
         handle = RunService(demo.DemoEngine()).start(self.request(), timeout_s=5)
         self.assertTrue(handle.wait(5))
