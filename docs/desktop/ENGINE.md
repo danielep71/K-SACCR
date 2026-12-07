@@ -10,7 +10,10 @@ changes and what it does when something fails. The design is in
 For each run the adapter:
 
 1. copies the engine workbook and the input files into a private run folder;
-2. starts **its own** Excel process, invisible, with alerts off, and opens the copy there;
+2. starts **its own** Excel process, invisible, with alerts off, and opens the copy there, then
+   runs the workbook's `Auto_Open` as Excel does for a user: it protects every sheet for the user
+   interface only, which is what lets the macros write to them (opening through automation does
+   not run it);
 3. writes the run settings, and the FX rates and holidays when the run has them, to the
    Params sheet by the workbook names (`AsOfDate`, `Regime` ...), never by cell address;
 4. loads the CSV files with the workbook's silent entry points (`ImportBankCsv_Silent` for

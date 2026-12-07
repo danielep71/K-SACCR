@@ -97,6 +97,10 @@ Use only the categories needed by a release.
 
 ### Added
 
+- The Excel/VBA adapter runs the workbook's `Auto_Open` after opening it, as Excel does for a user and as
+  `tools\Check-SACCR-Protection.ps1` does (#696): without it the sheets are not protected for the user
+  interface only, and the adapter's writes and the macros' writes to the input sheets were refused.
+  `live_check` prints the engine's detail and the error behind it.
 - The engine contract of the desktop application and its Excel/VBA adapter (#696, `desktop/ksaccr_engine`):
   - `contract.py` holds version 1 of the contract (`RunRequest`, `RunResult`, five stable error codes);
   - `ExcelVBAEngine` runs a copy of the engine workbook in an Excel process of its own, invisible, through

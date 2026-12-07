@@ -106,6 +106,11 @@ class ExcelHost(Protocol):
 
     def open_workbook(self, path: Path) -> None: ...
 
+    def run_auto_open(self) -> None:
+        """Run the workbook's Auto_Open, as Excel does for a user: it protects the sheets for the user
+        interface only, so that the macros may write them. Opening through automation does not run it."""
+        ...
+
     def run_macro(self, name: str, *args: Any) -> str: ...
 
     def has_name(self, name: str) -> bool: ...
@@ -289,6 +294,7 @@ class ExcelVBAEngine:
             timer.start()
             host.open_workbook(workbook)
             self._probe(host)
+            host.run_auto_open()
             # The settings come first: the staging checks read them (the reporting currency, the FX table).
             self._apply_settings(host, request)
             self._load_inputs(host, inputs)

@@ -93,6 +93,9 @@ class FakeHost:
         self.opened = path
         self.calls.append(("open", (path.name,)))
 
+    def run_auto_open(self) -> None:
+        self.calls.append(("auto_open", ()))
+
     def run_macro(self, name: str, *args: Any) -> str:
         self.calls.append((name, args))
         if name in self.script:
@@ -312,6 +315,9 @@ class RunTest(EngineTest):
         # The settings come before the inputs, the inputs before the validation, then run, then evidence.
         order = [name for name, _ in host.calls]
         self.assertLess(order.index("set"), order.index("M_Main.ImportCsv_Silent"))
+        # Auto_Open protects the sheets for the user interface only: it runs before anything is written.
+        self.assertLess(order.index("M_Main.ResultsStatus"), order.index("auto_open"))
+        self.assertLess(order.index("auto_open"), order.index("set"))
         self.assertEqual(self.macro_names(host), [
             "M_Main.ResultsStatus", "M_Main.ImportCsv_Silent", "M_Main.ImportCsv_Silent",
             "M_Main.ValidateStaging_Silent", "M_Main.CommitStaging_Silent", "M_Main.RunSACCR_Silent",

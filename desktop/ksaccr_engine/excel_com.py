@@ -19,6 +19,7 @@ from .excel_engine import MACRO_SESSION_LOW, HostError
 
 MSO_AUTOMATION_SECURITY_LOW = 1      # macros on, for this Excel session only; the Trust Center is untouched
 MSO_AUTOMATION_SECURITY_BY_UI = 2    # follow the Trust Center setting
+XL_AUTO_OPEN = 1                     # RunAutoMacros: the Auto_Open procedures
 
 # HRESULTs of a server that is gone: RPC server unavailable, RPC call failed, disconnected object.
 _SERVER_GONE = {-2147023174, -2147023170, -2147417848, -2147417836}
@@ -98,6 +99,12 @@ class ComExcelHost:
             raise _classify(exc) from exc
         if self._book.ReadOnly:
             raise HostError("other", "The engine workbook opened read-only.")
+
+    def run_auto_open(self) -> None:
+        try:
+            self._book.RunAutoMacros(XL_AUTO_OPEN)
+        except Exception as exc:
+            raise _classify(exc) from exc
 
     def run_macro(self, name: str, *args: Any) -> str:
         qualified = f"'{self._book.Name}'!{name}"
