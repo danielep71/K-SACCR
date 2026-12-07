@@ -43,6 +43,8 @@ QLabel#warn {{ background: {t.warn_bg}; color: {t.warn_text}; border: 1px solid 
 QLabel#error {{ background: {t.error_bg}; color: {t.error_text}; border: 1px solid {t.error_border};
     border-radius: 6px; padding: 8px 10px; font-weight: 600; }}
 QLabel#ok {{ background: {t.ok_bg}; color: {t.ok_text}; border-radius: 9px; padding: 2px 10px; font-size: 8.5pt; }}
+QTabWidget::pane {{ background: {t.card_bg}; border: 1px solid {t.border}; border-radius: 6px; }}
+QScrollArea, QScrollArea > QWidget > QWidget {{ background: transparent; border: none; }}
 QFrame#card {{ background: {t.card_bg}; border: 1px solid {t.border}; border-radius: 6px; }}
 QTableView, QTreeWidget, QListWidget#log {{ background: {t.card_bg}; border: 1px solid {t.border};
     border-radius: 6px; gridline-color: {t.border}; selection-background-color: {t.selection_bg};
