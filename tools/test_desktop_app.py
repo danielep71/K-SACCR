@@ -1,7 +1,9 @@
 """Tests of the desktop application's run service and exports (#698). No Excel and no Qt."""
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
+import io
 import json
 import sys
 import tempfile
@@ -14,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
 sys.path.insert(0, str(ROOT / "tools"))
 
-from ksaccr_app import run_export  # noqa: E402
+from ksaccr_app import dashboard, run_cli, run_export  # noqa: E402
 from ksaccr_app.run_service import (  # noqa: E402
     STATE_CANCELLED,
     STATE_DONE,
@@ -256,6 +258,125 @@ class ExportTest(Base):
         self.assertIn("Why the run did not finish", text)
         self.assertIn("ENGINE-UNAVAILABLE", text)
         self.assertIn("No Excel here.", text)
+
+
+def sample_result() -> RunResult:
+    def ns(name: str, rc: Any, pfe: Any, ead: Any, status: str = "VALID", **addons: Any) -> dict[str, Any]:
+        row: dict[str, Any] = {"NettingSetID": name, "Counterparty": "CP-" + name, "Regime": "CRR",
+                               "Margined": "N", "RC": rc, "PFE": pfe, "EAD": ead, "Status": status}
+        row.update({f"AddOn {k}": v for k, v in addons.items()})
+        return row
+
+    return RunResult(
+        run_id="d1", engine=EngineVersion("scripted", "9", "Excel 16"), status="OK", summary={"RESULT": "OK"},
+        tables={
+            "netting_sets": [ns("NS-A", 10.0, 30.0, 56.0, IR=25.0, FX=5.0),
+                             ns("NS-B", 0.0, 100.0, 140.0, IR=70.0, CO=30.0),
+                             ns("NS-C", None, None, None, "INCOMPLETE")],
+            "totals": [{"NettingSetID": "TOTAL CRR", "RC": 10.0, "PFE": 130.0, "EAD": 196.0}],
+            "hedging_sets": [{"NettingSetID": "NS-A", "Asset class": "IR"},
+                             {"NettingSetID": "NS-B", "Asset class": "IR"}],
+            "buckets": [{"NettingSetID": "ns-a", "Asset class": "IR"}],
+            "trades": [{"TradeID": "T-1", "NettingSetID": "NS-A"}, {"TradeID": "T-2", "NettingSetID": "NS-B"}],
+            "checks": [{"Severity": "warning", "Code": "W1"}, {"Severity": "ERROR", "Code": "E1"},
+                       {"Severity": "WARNING", "Code": "W2"}]},
+        evidence=None, started=NOW, finished=NOW + dt.timedelta(seconds=2))
+
+
+class DashboardTest(unittest.TestCase):
+    def test_the_figures_are_the_engines_own(self) -> None:
+        board = dashboard.build_dashboard(sample_result(), {"Regime": "CRR"}, "abc")
+        by_id = {n.netting_set_id: n for n in board.netting_sets}
+        self.assertEqual(by_id["NS-A"].figures, dashboard.Figures(10.0, 30.0, 56.0))
+        # The engine's EAD is shown as supplied, not rebuilt from RC and PFE.
+        self.assertEqual(by_id["NS-B"].figures.ead, 140.0)
+        self.assertEqual(board.totals, [dashboard.TotalLine("TOTAL CRR", dashboard.Figures(10.0, 130.0, 196.0))])
+        self.assertEqual(board.provenance.engine_version, "9")
+        self.assertEqual((board.provenance.settings, board.provenance.inputs_fingerprint),
+                         ({"Regime": "CRR"}, "abc"))
+
+    def test_a_missing_figure_stays_missing_and_no_total_is_invented(self) -> None:
+        result = sample_result()
+        result.tables["totals"] = []
+        board = dashboard.build_dashboard(result)
+        self.assertEqual(board.totals, [])
+        incomplete = [n for n in board.netting_sets if n.status == "INCOMPLETE"][0]
+        self.assertEqual(incomplete.figures, dashboard.Figures(None, None, None))
+
+    def test_top_orders_by_ead_and_puts_a_missing_ead_last(self) -> None:
+        board = dashboard.build_dashboard(sample_result())
+        self.assertEqual([n.netting_set_id for n in board.top()], ["NS-B", "NS-A", "NS-C"])
+        self.assertEqual([n.netting_set_id for n in board.top(1)], ["NS-B"])
+
+    def test_addon_shares_sum_only_what_was_supplied(self) -> None:
+        shares = {s.asset_class: s.total for s in dashboard.build_dashboard(sample_result()).addon_shares}
+        self.assertEqual(shares, {"IR": 95.0, "FX": 5.0, "CO": 30.0})
+
+    def test_status_and_check_counts(self) -> None:
+        board = dashboard.build_dashboard(sample_result())
+        self.assertEqual(board.status_counts, {"VALID": 2, "INCOMPLETE": 1})
+        self.assertEqual(dict(board.diagnostics.counts), {"ERROR": 1, "WARNING": 2, "INFO": 0})
+        self.assertEqual(len(board.diagnostics.lines), 3)
+
+    def test_a_column_the_engine_did_not_supply_is_reported(self) -> None:
+        result = sample_result()
+        for row in result.tables["netting_sets"]:
+            row.pop("PFE")
+        board = dashboard.build_dashboard(result)
+        self.assertEqual(board.missing_columns, ["PFE"])
+        self.assertIsNone(board.netting_sets[0].figures.pfe)
+
+    def test_an_empty_result_gives_an_empty_dashboard(self) -> None:
+        result = sample_result()
+        result.tables = {}
+        board = dashboard.build_dashboard(result)
+        self.assertEqual((board.netting_sets, board.totals, board.missing_columns), ([], [], []))
+
+    def test_trace_follows_a_netting_set_and_a_trade_back(self) -> None:
+        result = sample_result()
+        trace = dashboard.trace_netting_set(result, "ns-a")
+        self.assertEqual((len(trace.hedging_sets), len(trace.buckets), len(trace.trades)), (1, 1, 1))
+        self.assertEqual(dashboard.trace_netting_set(result, "NS-X").trades, [])
+        self.assertEqual(dashboard.trace_trade(result, "t-2"), {"TradeID": "T-2", "NettingSetID": "NS-B"})
+        self.assertIsNone(dashboard.trace_trade(result, "T-9"))
+
+    def test_the_terminal_view_shows_totals_top_netting_sets_and_checks(self) -> None:
+        handle = RunService(ScriptedEngine(lambda r, c: sample_result())).start(
+            RunRequest("v1", {}, {"Regime": "CRR"}), timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            run_cli.show_dashboard(handle)
+        text = out.getvalue()
+        self.assertIn("TOTAL CRR: RC 10.00  PFE 130.00  EAD 196.00", text)
+        self.assertLess(text.index("NS-B"), text.index("NS-A"))
+        self.assertIn("NS-C [CRR, INCOMPLETE]: RC n/a  PFE n/a  EAD n/a", text)
+        self.assertIn("Checks: ERROR 1, WARNING 2, INFO 0", text)
+
+    def test_number_reads_only_numbers(self) -> None:
+        self.assertEqual(dashboard.number("1,234.5"), 1234.5)
+        self.assertEqual(dashboard.number(3), 3.0)
+        for value in (None, "", "n/a", True):
+            self.assertIsNone(dashboard.number(value))
+        self.assertEqual(dashboard.column_total([{"x": 1}, {"x": None}, {"x": "2"}], "x"), 3.0)
+        self.assertIsNone(dashboard.column_total([{"x": None}], "x"))
+
+    def test_the_dashboard_reads_a_result_of_the_excel_engine(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            workbook = folder / "SACCR.xlsm"
+            workbook.write_bytes(b"workbook")
+            for kind in ("NettingSets", "Trades"):
+                (folder / f"{kind}.csv").write_text("a;b\n1;2\n", encoding="utf-8")
+            processes = FakeProcesses()
+            engine = ExcelVBAEngine(workbook, folder / "work", FakeFactory(FakeHost(processes)), processes,
+                                    exit_wait_s=0.01)
+            result = engine.run(RunRequest("e1", {"NettingSets": folder / "NettingSets.csv",
+                                                  "Trades": folder / "Trades.csv"}), timeout_s=30)
+        board = dashboard.build_dashboard(result)
+        self.assertEqual(board.totals[0].label, "TOTAL CRR")
+        self.assertEqual(board.netting_sets[0].figures, dashboard.Figures(10.0, 20.0, 42.0))
+        self.assertEqual(board.missing_columns, [])
 
 
 if __name__ == "__main__":

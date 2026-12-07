@@ -7,6 +7,7 @@ No Qt and no SA-CCR arithmetic: the screens call these services, never an engine
 | --- | --- |
 | `run_service.py` | Starts a run on a worker thread, reports its steps, cancels it, and keeps the record of the run (engine and version, settings, SHA-256 of every input file, checks, error) |
 | `run_export.py` | Writes a run as a machine-readable JSON file and as a self-contained HTML report; reads the JSON back |
+| `dashboard.py` | Reads the dashboard out of an engine result: totals, netting sets, add-ons by asset class, status and check counts, and the drill-down from a netting set or a trade. It calculates nothing: every figure is the engine's, a missing one stays missing |
 | `run_cli.py` | Runs the Excel/VBA engine from a terminal and prints the steps as they happen, before the screens exist |
 
 One run at a time: the engine drives one Excel, so a second start raises `RunBusy`.
