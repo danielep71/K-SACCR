@@ -108,7 +108,12 @@ Use only the categories needed by a release.
   - `run_export` writes a run as JSON, which `load_json` reads back, and as a self-contained HTML report
     that escapes every value and recalculates nothing;
   - `python -m ksaccr_app.run_cli` runs the engine from a terminal and prints the steps, until the screens exist;
-  - `tools/test_desktop_app.py` (13 tests) and 5 new engine tests.
+  - `dashboard.py` reads the dashboard out of a result: the engine's totals, the netting sets with their RC, PFE
+    and EAD, the sum of each add-on column, status and check counts, the provenance of the figures, and the
+    drill-down from a netting set to its hedging sets, buckets and trades and from a trade back to its line;
+    it recalculates nothing, and a figure the engine did not supply is shown as missing, never filled in;
+    `run_cli` prints it after a run;
+  - `tools/test_desktop_app.py` (23 tests) and 5 new engine tests.
 - The Excel/VBA adapter runs the workbook's `Auto_Open` macro after opening it, as Excel does for a user (#696),
   called as a VBA macro: `RunAutoMacros`, which `tools\Check-SACCR-Protection.ps1` uses, also looks for Excel 4.0
   (XLM) macros, and the first real run stopped on "Excel 4.0 (XLM) macros have been disabled". Without it the sheets are not protected for the user

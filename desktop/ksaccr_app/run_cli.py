@@ -13,15 +13,41 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import importlib
 import sys
 from pathlib import Path
 
 from ksaccr_engine.contract import RunRequest
 from ksaccr_engine.excel_engine import MACRO_MODES, MACRO_TRUST_CENTER, ExcelVBAEngine
-from ksaccr_engine.live_check import FIXTURES
 
+from .dashboard import Figures, build_dashboard
 from .run_export import export_json, export_report
-from .run_service import STATE_CANCELLED, STATE_DONE, RunEvent, RunService
+from .run_service import STATE_CANCELLED, STATE_DONE, RunEvent, RunHandle, RunService
+
+FIXTURES = Path(__file__).resolve().parents[1] / "ksaccr_engine" / "live_fixtures"
+
+
+def _figures(figures: Figures) -> str:
+    def one(label: str, value: float | None) -> str:
+        return f"{label} " + ("n/a" if value is None else f"{value:,.2f}")
+
+    return "  ".join((one("RC", figures.rc), one("PFE", figures.pfe), one("EAD", figures.ead)))
+
+
+def show_dashboard(handle: RunHandle) -> None:
+    """Print the dashboard of a finished run: the engine's totals and its largest netting sets."""
+    if handle.result is None:
+        return
+    board = build_dashboard(handle.result, handle.record.settings, handle.record.fingerprint)
+    print(f"Engine {board.provenance.engine} {board.provenance.engine_version} ({board.provenance.host})")
+    for total in board.totals:
+        print(f"  {total.label}: {_figures(total.figures)}")
+    for line in board.top(5):
+        print(f"  {line.netting_set_id} [{line.regime or '-'}, {line.status}]: {_figures(line.figures)}")
+    counts = board.diagnostics.counts
+    print("  Checks: " + ", ".join(f"{k} {v}" for k, v in counts.items()))
+    if board.missing_columns:
+        print("  Missing from the engine's result: " + ", ".join(board.missing_columns))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -35,9 +61,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     from ksaccr_engine.excel_com import ComExcelFactory
-    from ksaccr_engine.win_process import WinProcessTools
+    # Imported by name: the Windows process tools use ctypes' Windows API and stay out of the type check.
+    win_process = importlib.import_module("ksaccr_engine.win_process")
 
-    engine = ExcelVBAEngine(args.workbook, args.work_dir, ComExcelFactory(), WinProcessTools(),
+    engine = ExcelVBAEngine(args.workbook, args.work_dir, ComExcelFactory(), win_process.WinProcessTools(),
                             macro_security=args.macro_security, evidence_dir=args.work_dir / "evidence")
     available = engine.check_available()
     if not available.available:
@@ -71,6 +98,7 @@ def main(argv: list[str] | None = None) -> int:
           f"total_ead_crr={record.summary.get('total_ead_crr')}")
     if record.error_detail:
         print(f"detail: {record.error_detail}")
+    show_dashboard(handle)
     print(f"Record: {args.work_dir / 'run.json'}; report: {args.work_dir / 'report.html'}")
     return 0 if record.state == STATE_DONE else 2 if record.state == STATE_CANCELLED else 1
 
