@@ -27,12 +27,17 @@ from .contract import (
     ENGINE_UNAVAILABLE,
     INPUT_KINDS,
     INPUT_REJECTED,
+    RUN_CANCELLED,
     RUN_STOPPED,
     STATUS_OK,
+    STEPS,
     Availability,
+    CancelToken,
     EngineError,
     EngineVersion,
     FxRate,
+    ProgressCallback,
+    RunProgress,
     RunRequest,
     RunResult,
 )
@@ -269,22 +274,34 @@ class ExcelVBAEngine:
         """Call at application start: end Excel processes a previous session left running."""
         return self._registry.clean_stale()
 
-    def run(self, request: RunRequest, *, timeout_s: float) -> RunResult:
+    def run(self, request: RunRequest, *, timeout_s: float, cancel: CancelToken | None = None,
+            progress: ProgressCallback | None = None) -> RunResult:
         started = self._clock()
+
+        def report(step: str) -> None:
+            if progress is not None:
+                progress(RunProgress(STEPS.index(step) + 1, len(STEPS), step))
+
+        report("Preparing the run")
         self._validate(request)
         available = self.check_available()
         if not available.available:
             raise EngineError(ENGINE_UNAVAILABLE, available.reason)
+        if cancel is not None and cancel.cancelled:
+            raise EngineError(RUN_CANCELLED, "The run was cancelled before it started.")
         run_dir = self._work_dir / "runs" / f"{request.run_id}-{uuid.uuid4().hex[:8]}"
         run_dir.mkdir(parents=True)
         host: ExcelHost | None = None
         timed_out = threading.Event()
+        stopped = threading.Event()
         timer: threading.Timer | None = None
+        on_cancel: Callable[[], None] | None = None
         try:
             workbook = run_dir / "engine" / self._workbook.name
             workbook.parent.mkdir()
             shutil.copy2(self._workbook, workbook)
             inputs = self._copy_inputs(request, run_dir)
+            report("Starting the engine")
             host = self._factory.create()
             host.start(self._macro_security)
             if host.pid is not None:
@@ -292,14 +309,22 @@ class ExcelVBAEngine:
             timer = threading.Timer(timeout_s, self._on_timeout, args=(host, timed_out))
             timer.daemon = True
             timer.start()
+            if cancel is not None:
+                on_cancel = self._cancel_action(host, stopped)
+                cancel.subscribe(on_cancel)
+            report("Opening the engine workbook")
             host.open_workbook(workbook)
             self._probe(host)
             host.run_auto_open()
             # The settings come first: the staging checks read them (the reporting currency, the FX table).
+            report("Applying the settings")
             self._apply_settings(host, request)
+            report("Loading the inputs")
             self._load_inputs(host, inputs)
+            report("Calculating")
             line = host.run_macro(MACRO_RUN)
             summary = parse_result_line(line)
+            report("Reading the results")
             tables = self._read_tables(host)
             if summary.get("RESULT") != STATUS_OK:
                 raise EngineError(RUN_STOPPED, "The engine stopped: the inputs could not be loaded.",
@@ -312,18 +337,23 @@ class ExcelVBAEngine:
                 status=STATUS_OK, summary=summary, tables=self._split_totals(tables), evidence=evidence,
                 started=started, finished=self._clock(), contract_version=CONTRACT_VERSION)
         except EngineError:
+            if stopped.is_set():
+                raise EngineError(RUN_CANCELLED, "The run was cancelled.") from None
             if timed_out.is_set():
                 raise EngineError(ENGINE_TIMEOUT, f"The run exceeded {timeout_s:g} s and was stopped.") from None
             raise
         except HostError as exc:
-            raise self._translate(exc, timed_out, timeout_s) from None
+            raise self._translate(exc, timed_out, timeout_s, stopped) from None
         except OSError as exc:
             raise EngineError(ENGINE_FAILED, "A file of the run could not be written or read.", str(exc)) from exc
         except Exception as exc:    # COM raises many kinds of error; none may escape unclassified
-            raise self._translate(HostError("other", str(exc)), timed_out, timeout_s) from exc
+            raise self._translate(HostError("other", str(exc)), timed_out, timeout_s, stopped) from exc
         finally:
             if timer is not None:
                 timer.cancel()
+            if cancel is not None and on_cancel is not None:
+                cancel.unsubscribe(on_cancel)
+            report("Closing the engine")
             self._close(host)
             if not self._keep:
                 shutil.rmtree(run_dir, ignore_errors=True)
@@ -456,8 +486,22 @@ class ExcelVBAEngine:
             except OSError:
                 pass
 
+    def _cancel_action(self, host: ExcelHost, flag: threading.Event) -> Callable[[], None]:
+        """What a cancel does: note it, then end this run's Excel (the call that blocks fails)."""
+        def act() -> None:
+            flag.set()
+            if host.pid is not None:
+                try:
+                    self._tools.kill(host.pid)
+                except OSError:
+                    pass
+        return act
+
     @staticmethod
-    def _translate(exc: HostError, timed_out: threading.Event, timeout_s: float) -> EngineError:
+    def _translate(exc: HostError, timed_out: threading.Event, timeout_s: float,
+                   stopped: threading.Event | None = None) -> EngineError:
+        if stopped is not None and stopped.is_set():
+            return EngineError(RUN_CANCELLED, "The run was cancelled.", str(exc))
         if timed_out.is_set():
             return EngineError(ENGINE_TIMEOUT, f"The run exceeded {timeout_s:g} s and was stopped.", str(exc))
         if exc.kind == "macros-disabled":

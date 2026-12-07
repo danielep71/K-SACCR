@@ -71,6 +71,7 @@ endpoint's block is a decision of the organisation.
 | `INPUT-REJECTED` | a file fails the CSV contract; a setting is not a parameter code; a currency is not in the workbook's FX table; more than 100 holidays | correct the input; the detail holds the workbook's own finding |
 | `RUN-STOPPED` | the inputs loaded but the run stopped | the detail lists the first findings of the Checks sheet |
 | `ENGINE-TIMEOUT` | the run exceeded its time limit | the Excel process is ended; raise the limit or reduce the portfolio |
+| `RUN-CANCELLED` | the user cancelled the run (`CancelToken`) | the Excel process is ended and the run folder removed; nothing else to do |
 | `ENGINE-FAILED` | any other error, including a workbook whose output sheets lack a column the adapter reads | the detail holds Excel's own message |
 
 After **every** outcome the copy is closed without saving and the Excel process has ended.
