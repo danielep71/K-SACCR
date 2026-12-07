@@ -205,12 +205,46 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.run_button.isEnabled())
         self.assertIn("run", window.statusBar().currentMessage())
 
-    def test_without_an_engine_run_is_disabled_and_the_dashboard_says_why(self) -> None:
+    def test_without_a_workbook_the_run_says_why_in_words(self) -> None:
         window = self.window(None, demo_mode=False)
-        self.assertFalse(window.run_button.isEnabled())
+        self.assertIn("Settings", window.views["Dashboard"].hint.text())
         window.start_run()
         self.assertIsNone(window.handle)
-        self.assertIn("No engine", window.views["Dashboard"].hint.text())
+        self.assertEqual(window.run_state.text(), "Cannot start")
+        self.assertTrue(window.problem.text().startswith("Error:"))
+        self.assertTrue(window.run_button.isEnabled())
+
+    def test_a_live_run_uses_the_engine_of_the_settings_and_the_input_folder(self) -> None:
+        import tempfile
+
+        from ksaccr_app import app_settings as cfg
+
+        assert QT is not None
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for _kind, name in cfg.INPUT_FILES:
+            (Path(tmp.name) / name).write_text("h\n", encoding="utf-8")
+        settings = cfg.Settings()
+        settings.application.input_folder = tmp.name
+        saved = Path(tmp.name) / "settings.json"
+        window = QT[2].MainWindow(None, demo=False, settings=settings, settings_file=saved,
+                                  engine_factory=lambda _s: (demo.DemoEngine(), ""))
+        self.addCleanup(window.close)
+        window.show()
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_DONE)
+        self.assertEqual(window.views["Dashboard"].mode, "content")
+        window.save_settings()
+        self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["application"]["input_folder"], tmp.name)
+
+    def test_a_missing_engine_is_told_in_words_not_raised(self) -> None:
+        assert QT is not None
+        window = QT[2].MainWindow(None, demo=False, engine_factory=lambda _s: (None, "No Excel here."))
+        self.addCleanup(window.close)
+        window.start_run()
+        self.assertIsNone(window.handle)
+        self.assertIn("No Excel here.", window.problem.text())
 
     def test_a_failed_run_shows_an_error_in_words(self) -> None:
         class Failing(demo.DemoEngine):
@@ -237,14 +271,13 @@ class WindowTest(unittest.TestCase):
 
     def test_planned_pages_say_they_are_planned(self) -> None:
         window = self.window(demo.DemoEngine())
-        for name, ticket in (("Counterparties", "#697"), ("Results", "#698"), ("Settings", "#871")):
+        for name, ticket in (("Counterparties", "#697"), ("Results", "#698")):
             view = window.views[name]
             self.assertEqual(view.mode, "empty")
             self.assertIn("planned", view.title.text())
             self.assertIn(ticket, view.hint.text())
-        # The Settings pages exist in the preview: the page says so instead of looking like they were dropped.
-        self.assertIn("desktop preview", window.views["Settings"].hint.text())
-        self.assertNotIn("desktop preview", window.views["Results"].hint.text())
+        # The Settings page is built (#950): it shows its pages, not a placeholder.
+        self.assertEqual(window.views["Settings"].mode, "content")
 
     def test_the_keyboard_reaches_every_page_and_the_run(self) -> None:
         assert QT is not None

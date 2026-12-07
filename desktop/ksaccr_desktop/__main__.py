@@ -11,6 +11,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--demo", action="store_true", help="demonstration engine: invented figures, no workbook")
     parser.add_argument("--theme", default="Light", help="the theme (Light)")
     parser.add_argument("--size", metavar="WxH", help="window size, such as 1100x700")
+    parser.add_argument("--settings", metavar="FILE", help="the settings file (default: the user's K-SACCR folder)")
     parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page after a demo run, and exit")
     args = parser.parse_args(argv)
 
@@ -21,6 +22,8 @@ def main(argv: list[str] | None = None) -> int:
     except ImportError:
         print("PySide6 is not installed: python -m pip install PySide6")
         return 2
+    from ksaccr_app.app_settings import Settings, load_settings, settings_path
+
     from .demo import DemoEngine
     from .shell import SECTIONS, MainWindow
     from .stylesheet import build_stylesheet
@@ -34,9 +37,13 @@ def main(argv: list[str] | None = None) -> int:
     app.setApplicationName("K-SACCR")
     tokens = THEMES[args.theme]
     app.setStyleSheet(build_stylesheet(tokens))
-    # Without --demo no engine is configured yet: the Settings page that chooses the workbook is #871.
+    # The settings are the user's own file; a demo started for screenshots leaves it alone (#950).
+    settings_file = Path(args.settings) if args.settings else (None if args.screenshots else settings_path())
+    settings, notes = (load_settings(settings_file) if settings_file is not None and settings_file.exists()
+                       else (Settings(), []))
     window = MainWindow(DemoEngine(step_delay_s=0.4 if not args.screenshots else 0.0) if args.demo else None,
-                        demo=args.demo, tokens=tokens)
+                        demo=args.demo, tokens=tokens, settings=settings, settings_file=settings_file,
+                        notes=notes)
     if args.size:
         width, height = (int(part) for part in args.size.lower().split("x"))
         window.resize(width, height)
