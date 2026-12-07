@@ -106,6 +106,11 @@ class ExcelHost(Protocol):
 
     def open_workbook(self, path: Path) -> None: ...
 
+    def run_auto_open(self) -> None:
+        """Run the workbook's Auto_Open, as Excel does for a user: it protects the sheets for the user
+        interface only, so that the macros may write them. Opening through automation does not run it."""
+        ...
+
     def run_macro(self, name: str, *args: Any) -> str: ...
 
     def has_name(self, name: str) -> bool: ...
@@ -289,6 +294,7 @@ class ExcelVBAEngine:
             timer.start()
             host.open_workbook(workbook)
             self._probe(host)
+            host.run_auto_open()
             # The settings come first: the staging checks read them (the reporting currency, the FX table).
             self._apply_settings(host, request)
             self._load_inputs(host, inputs)
@@ -457,9 +463,10 @@ class ExcelVBAEngine:
         if exc.kind == "macros-disabled":
             return EngineError(
                 ENGINE_UNAVAILABLE,
-                "Excel did not run the workbook's macros. Put the engine workbook in a trusted location "
-                "of Excel, or let your administrator allow its macros; the application does not change "
-                "security settings.", str(exc))
+                "Excel did not run the workbook's macros (Excel may call this a warning about Excel 4.0 "
+                "or XLM macros: it means the same, that macros are disabled). Put the engine workbook in "
+                "a trusted location of Excel, or let your administrator allow its macros; the application "
+                "does not change security settings.", str(exc))
         return EngineError(ENGINE_FAILED, "Excel stopped the run with an error.", str(exc))
 
     def _close(self, host: ExcelHost | None) -> None:

@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import importlib
+import json
 import os
 import platform
 import re
@@ -92,6 +93,9 @@ class FakeHost:
     def open_workbook(self, path: Path) -> None:
         self.opened = path
         self.calls.append(("open", (path.name,)))
+
+    def run_auto_open(self) -> None:
+        self.calls.append(("auto_open", ()))
 
     def run_macro(self, name: str, *args: Any) -> str:
         self.calls.append((name, args))
@@ -211,6 +215,11 @@ class DriftTest(unittest.TestCase):
             self.assertEqual(module, "M_Main")
             self.assertRegex(text, rf"(?m)^Public Function {function}\b", macro)
 
+    def test_auto_open_exists_for_the_adapter_to_call(self) -> None:
+        self.assertRegex(M_MAIN.read_text(encoding="cp1252"), r"(?m)^Public Sub Auto_Open\(\)")
+        from ksaccr_engine import excel_com
+        self.assertEqual(excel_com.AUTO_OPEN_MACRO, "M_Main.Auto_Open")
+
     def test_import_kinds_are_the_workbooks(self) -> None:
         text = M_MAIN.read_text(encoding="cp1252")
         for kind in excel_engine.DIRECT_KINDS + excel_engine.STAGED_KINDS:
@@ -256,6 +265,9 @@ class ComHostTest(unittest.TestCase):
             "Cannot run the macro 'x'. The macro may not be available in this workbook or all macros "
             "may be disabled.", -2147352567))
         self.assertEqual(disabled.kind, "macros-disabled")
+        xlm = excel_com._classify(FakeComError(
+            "Excel 4.0 (XLM) macros have been disabled due to your security settings.", -2147352567))
+        self.assertEqual(xlm.kind, "macros-disabled")
         self.assertEqual(excel_com._classify(FakeComError("RPC server is unavailable", -2147023174)).kind, "killed")
         self.assertEqual(excel_com._classify(FakeComError("other", -1)).kind, "other")
 
@@ -275,6 +287,31 @@ class LiveExcelTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             code = live_check.main(["--workbook", os.environ["KSACCR_ENGINE_WORKBOOK"], "--work-dir", folder])
         self.assertEqual(code, 0)
+
+
+class LiveFixtureTest(unittest.TestCase):
+    """The synthetic portfolio of the real-Excel check is valid for the template's factor table."""
+
+    def test_fixtures_pass_the_contract_and_the_context(self) -> None:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import csv_contract as csv  # noqa: PLC0415
+        fixtures = ROOT / "desktop" / "ksaccr_engine" / "live_fixtures"
+        contract_ = csv.load_contract(ROOT)
+        params = json.loads((ROOT / "desktop" / "preview" / "demo_params.json").read_text(encoding="utf-8"))
+        records: dict[str, list[tuple[int, dict[str, str]]]] = {}
+        for kind, name in (("NettingSets", "netting-sets.csv"), ("Trades", "trades.csv")):
+            records[kind], findings = csv.validate_records((fixtures / name).read_bytes(), kind, contract_,
+                                                           None, None, True)
+            self.assertEqual(findings, [], name)
+        _, findings = csv.validate((fixtures / "counterparties.csv").read_bytes(), "Counterparties", contract_)
+        self.assertEqual(findings, [])
+        sets = {row["netting_set_id"]: row.get("regime_override", "") for _, row in records["NettingSets"]}
+        self.assertEqual(csv.check_portfolio(records["Trades"], list(sets), contract_), [])
+        context = {"as_of": "2026-09-30", "reporting_currency": "EUR", "regime": "CRR",
+                   "currencies": [row["code"] for row in params["fx_table"]],
+                   "factors": {row["key"]: "" if row["regimes"] == "BOTH" else row["regimes"]
+                               for row in params["sf_table"]}}
+        self.assertEqual(csv.check_context(records["Trades"], sets, context, contract_), [])
 
 
 class CompileTest(unittest.TestCase):
@@ -312,6 +349,9 @@ class RunTest(EngineTest):
         # The settings come before the inputs, the inputs before the validation, then run, then evidence.
         order = [name for name, _ in host.calls]
         self.assertLess(order.index("set"), order.index("M_Main.ImportCsv_Silent"))
+        # Auto_Open protects the sheets for the user interface only: it runs before anything is written.
+        self.assertLess(order.index("M_Main.ResultsStatus"), order.index("auto_open"))
+        self.assertLess(order.index("auto_open"), order.index("set"))
         self.assertEqual(self.macro_names(host), [
             "M_Main.ResultsStatus", "M_Main.ImportCsv_Silent", "M_Main.ImportCsv_Silent",
             "M_Main.ValidateStaging_Silent", "M_Main.CommitStaging_Silent", "M_Main.RunSACCR_Silent",
@@ -388,6 +428,7 @@ class RunTest(EngineTest):
             engine.run(self.request(), timeout_s=30)
         self.assertEqual(caught.exception.code, "ENGINE-UNAVAILABLE")
         self.assertIn("does not change", caught.exception.message)
+        self.assertIn("XLM", caught.exception.message)
         self.assertEqual(host.macro_security, "TRUST_CENTER")
         self.assertTrue(host.closed)
 

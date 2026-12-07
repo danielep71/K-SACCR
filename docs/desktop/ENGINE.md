@@ -10,7 +10,11 @@ changes and what it does when something fails. The design is in
 For each run the adapter:
 
 1. copies the engine workbook and the input files into a private run folder;
-2. starts **its own** Excel process, invisible, with alerts off, and opens the copy there;
+2. starts **its own** Excel process, invisible, with alerts off, and opens the copy there, then
+   runs the workbook's `Auto_Open` macro as Excel does for a user (called as a VBA macro, not through
+   `RunAutoMacros`, which also looks for Excel 4.0 macros that a default Trust Center setting blocks): it protects every sheet for the user
+   interface only, which is what lets the macros write to them (opening through automation does
+   not run it);
 3. writes the run settings, and the FX rates and holidays when the run has them, to the
    Params sheet by the workbook names (`AsOfDate`, `Regime` ...), never by cell address;
 4. loads the CSV files with the workbook's silent entry points (`ImportBankCsv_Silent` for
@@ -51,6 +55,9 @@ The trusted location is the folder of the **run copy**. Add the application's da
 (the `runs` folder under it) to Excel's trusted locations in File > Options > Trust Center >
 Trust Center Settings > Trusted Locations, or ask your administrator to. The application
 never adds one.
+
+Excel reports disabled macros in different words; one of them is a warning about "Excel 4.0 (XLM)
+macros". The adapter treats it as the same case and says so in the message.
 
 Where a policy blocks Office automation or macros, the run stops with
 `ENGINE-UNAVAILABLE` and says so. The adapter does not try another route: a managed
@@ -100,7 +107,7 @@ python -m unittest tools.test_desktop_engine
 ```
 
 Exit code 0: every step passed. 1: a step failed. 2: the engine is unavailable here.
-The check uses the synthetic files of `tests/csv/valid`.
+The check uses the synthetic files of `desktop/ksaccr_engine/live_fixtures` (six trades, two netting sets, two counterparties), chosen so that every trade has a row in the template's supervisory-factor table; a test keeps them valid.
 
 ## 🚧 Limits
 

@@ -34,8 +34,7 @@ from .contract import EngineError, RunRequest
 from .excel_com import ComExcelFactory
 from .excel_engine import MACRO_MODES, MACRO_TRUST_CENTER, ExcelVBAEngine
 
-REPO = Path(__file__).resolve().parents[2]
-FIXTURES = REPO / "tests" / "csv" / "valid"
+FIXTURES = Path(__file__).resolve().parent / "live_fixtures"    # synthetic, valid for the template's factor table
 
 
 def excel_pids() -> set[int]:
@@ -47,6 +46,17 @@ def excel_pids() -> set[int]:
         if len(row) > 1 and row[1].isdigit():
             pids.add(int(row[1]))
     return pids
+
+
+def describe(exc: BaseException) -> str:
+    """An error with everything it carries: the engine's detail and the error that caused it."""
+    text = f"{type(exc).__name__}: {exc}"
+    detail = getattr(exc, "detail", "")
+    if detail:
+        text += f" | detail: {detail}"
+    if exc.__cause__ is not None:
+        text += f" | cause: {type(exc.__cause__).__name__}: {exc.__cause__}"
+    return text
 
 
 def _request(run_id: str, trades: Path) -> RunRequest:
@@ -89,7 +99,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             detail, ok = action(), True
         except Exception as exc:    # the record must show any failure, whatever its kind
-            detail, ok = f"{type(exc).__name__}: {exc}", False
+            detail, ok = describe(exc), False
         left = sorted(excel_pids() - before)
         if left:
             ok, detail = False, f"{detail} | Excel left running: {left}"

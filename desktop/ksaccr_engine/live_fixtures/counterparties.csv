@@ -1,0 +1,3 @@
+counterparty_id;counterparty_name;report_category;intragroup;investment_firm;internal_ead_limit;lei;national_code;country;comment
+CP-A;Synthetic Bank A;BANK;;;;;;GB;
+CP-B;Synthetic Corporate B;CORPORATE;;;;;;DE;

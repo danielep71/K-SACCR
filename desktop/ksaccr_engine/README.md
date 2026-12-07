@@ -11,6 +11,7 @@ adapter works, what it needs and what it does on failure is in
 | `excel_engine.py` | `ExcelVBAEngine`: the flow of a run, the error mapping, the process registry. Independent of COM |
 | `excel_com.py` | The real Excel host, through `pywin32` (Windows only, imported when a run starts) |
 | `win_process.py` | The Windows process calls (is it Excel, wait, end it), through `ctypes` |
+| `live_fixtures/` | The synthetic CSV files of the real-Excel check |
 | `live_check.py` | The check run by a person on Windows with Excel; writes the record of the run |
 
 No module imports PySide6, and none calculates SA-CCR. `tools/test_desktop_engine.py` tests the
