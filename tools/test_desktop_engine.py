@@ -27,7 +27,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
 
 from ksaccr_engine import contract, excel_engine  # noqa: E402
-from ksaccr_engine.contract import EngineError, FxRate, RunRequest  # noqa: E402
+from ksaccr_engine.contract import (  # noqa: E402
+    STEPS,
+    CancelToken,
+    EngineError,
+    FxRate,
+    RunProgress,
+    RunRequest,
+)
 from ksaccr_engine.excel_engine import (  # noqa: E402
     ExcelVBAEngine,
     HostError,
@@ -480,6 +487,71 @@ class RunTest(EngineTest):
         self.assertEqual(caught.exception.code, "ENGINE-TIMEOUT")
         self.assertIn(4242, processes.killed)
         self.assertEqual(processes.running, {})
+
+    def test_cancel_during_the_run_ends_excel_and_reports_it(self) -> None:
+        processes = self.processes
+        host = FakeHost(processes)
+        token = CancelToken()
+        started = threading.Event()
+
+        def hang(*_args: Any) -> str:
+            started.set()
+            host.release.wait(5)
+            raise HostError("killed", "RPC server unavailable")
+
+        host.script["M_Main.RunSACCR_Silent"] = hang
+        original_kill = processes.kill
+
+        def kill(pid: int) -> None:
+            original_kill(pid)
+            host.release.set()
+
+        processes.kill = kill    # type: ignore[method-assign]
+        engine, _ = self.engine(host)
+        def cancel_when_started() -> None:
+            started.wait(5)
+            token.cancel()
+
+        threading.Thread(target=cancel_when_started, daemon=True).start()
+        with self.assertRaises(EngineError) as caught:
+            engine.run(self.request(), timeout_s=30, cancel=token)
+        self.assertEqual(caught.exception.code, "RUN-CANCELLED")
+        self.assertIn(4242, processes.killed)
+        self.assertEqual(processes.running, {})
+        self.assertTrue(host.closed)
+
+    def test_a_token_cancelled_before_the_start_runs_nothing(self) -> None:
+        token = CancelToken()
+        token.cancel()
+        engine, host = self.engine()
+        with self.assertRaises(EngineError) as caught:
+            engine.run(self.request(), timeout_s=30, cancel=token)
+        self.assertEqual(caught.exception.code, "RUN-CANCELLED")
+        self.assertEqual(host.calls, [])
+
+    def test_a_cancel_after_the_run_changes_nothing(self) -> None:
+        token = CancelToken()
+        engine, _ = self.engine()
+        result = engine.run(self.request(), timeout_s=30, cancel=token)
+        token.cancel()
+        self.assertEqual(result.status, "OK")
+        self.assertEqual(self.processes.killed, [])
+
+    def test_progress_reports_every_step_in_order(self) -> None:
+        seen: list[RunProgress] = []
+        engine, _ = self.engine()
+        engine.run(self.request(), timeout_s=30, progress=seen.append)
+        self.assertEqual([p.message for p in seen], list(STEPS))
+        self.assertEqual([p.step for p in seen], list(range(1, len(STEPS) + 1)))
+        self.assertTrue(all(p.total == len(STEPS) for p in seen))
+
+    def test_a_failed_run_still_reports_the_closing_step(self) -> None:
+        seen: list[RunProgress] = []
+        host = FakeHost(self.processes, {"M_Main.RunSACCR_Silent": HostError("other", "boom")})
+        engine, _ = self.engine(host)
+        with self.assertRaises(EngineError):
+            engine.run(self.request(), timeout_s=30, progress=seen.append)
+        self.assertEqual(seen[-1].message, "Closing the engine")
 
     def test_a_process_that_does_not_exit_is_ended(self) -> None:
         self.processes.exits_on_wait = False

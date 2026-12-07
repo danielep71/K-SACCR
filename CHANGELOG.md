@@ -97,6 +97,18 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Run workflow of the desktop application, application layer (#698, `desktop/ksaccr_app`; the screens follow
+  #695 and #697):
+  - `RunService` runs the engine on a worker thread, reports each step, cancels on request and allows one run
+    at a time; the record of a run holds the engine and its version, the settings, the SHA-256 of every input
+    file and the checks;
+  - the engine contract gets two optional arguments, `cancel` (a `CancelToken`) and `progress`, and a sixth
+    error code, `RUN-CANCELLED`, all within contract version 1; the Excel adapter ends its Excel process on a
+    cancel and reports eight steps;
+  - `run_export` writes a run as JSON, which `load_json` reads back, and as a self-contained HTML report
+    that escapes every value and recalculates nothing;
+  - `python -m ksaccr_app.run_cli` runs the engine from a terminal and prints the steps, until the screens exist;
+  - `tools/test_desktop_app.py` (13 tests) and 5 new engine tests.
 - The Excel/VBA adapter runs the workbook's `Auto_Open` macro after opening it, as Excel does for a user (#696),
   called as a VBA macro: `RunAutoMacros`, which `tools\Check-SACCR-Protection.ps1` uses, also looks for Excel 4.0
   (XLM) macros, and the first real run stopped on "Excel 4.0 (XLM) macros have been disabled". Without it the sheets are not protected for the user

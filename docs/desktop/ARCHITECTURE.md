@@ -107,7 +107,7 @@ Tables are keyed by the identifiers of the input files (`netting_set_id`,
 input line. The exact column lists are fixed with the first adapter (#696)
 and versioned with the contract.
 
-**Errors.** An engine raises one of five errors, each with a stable code and a
+**Errors.** An engine raises one of six errors, each with a stable code and a
 message for the user:
 
 | Error | Meaning |
@@ -117,6 +117,7 @@ message for the user:
 | `INPUT-REJECTED` | an input file fails the CSV contract |
 | `RUN-STOPPED` | the engine read the inputs but stopped; the checks say why |
 | `ENGINE-FAILED` | any other failure, with the engine's own message |
+| `RUN-CANCELLED` | the user cancelled the run; added within version 1 by #698 |
 
 The same request on the same engine version gives the same result, apart
 from `timing` and `run_id`.
@@ -130,7 +131,8 @@ class Engine(Protocol):
 
     def version(self) -> EngineVersion: ...
     def check_available(self) -> Availability: ...
-    def run(self, request: RunRequest, *, timeout_s: float) -> RunResult: ...
+    def run(self, request: RunRequest, *, timeout_s: float, cancel: CancelToken | None = None,
+            progress: ProgressCallback | None = None) -> RunResult: ...
 ```
 
 **Versioning.** A new optional field is a minor change and keeps

@@ -6,9 +6,10 @@ Both engines, the Excel/VBA workbook (#696) and the standalone Python engine (v2
 from __future__ import annotations
 
 import datetime as dt
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Mapping, Protocol, Sequence
+from typing import Any, Callable, Mapping, Protocol, Sequence
 
 CONTRACT_VERSION = 1
 
@@ -25,7 +26,12 @@ ENGINE_TIMEOUT = "ENGINE-TIMEOUT"
 INPUT_REJECTED = "INPUT-REJECTED"
 RUN_STOPPED = "RUN-STOPPED"
 ENGINE_FAILED = "ENGINE-FAILED"
-ERROR_CODES = (ENGINE_UNAVAILABLE, ENGINE_TIMEOUT, INPUT_REJECTED, RUN_STOPPED, ENGINE_FAILED)
+RUN_CANCELLED = "RUN-CANCELLED"     # added within version 1 (#698): the user cancelled the run
+ERROR_CODES = (ENGINE_UNAVAILABLE, ENGINE_TIMEOUT, INPUT_REJECTED, RUN_STOPPED, ENGINE_FAILED, RUN_CANCELLED)
+
+# The steps of a run an engine reports, in order; an engine may report fewer.
+STEPS = ("Preparing the run", "Starting the engine", "Opening the engine workbook", "Applying the settings",
+         "Loading the inputs", "Calculating", "Reading the results", "Closing the engine")
 
 
 class EngineError(Exception):
@@ -108,6 +114,57 @@ class RunResult:
         return (self.finished - self.started).total_seconds()
 
 
+@dataclass(frozen=True)
+class RunProgress:
+    """One step of a run: its 1-based position among ``total`` steps and its name."""
+
+    step: int
+    total: int
+    message: str
+
+
+ProgressCallback = Callable[[RunProgress], None]
+
+
+class CancelToken:
+    """What the application hands an engine to be able to cancel a run from another thread.
+
+    ``cancel()`` is idempotent. An engine calls ``subscribe`` with the action that stops its work
+    (the Excel adapter ends its Excel process); the action runs at once when the token is already
+    cancelled, and ``unsubscribe`` removes it when the run ends.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._cancelled = False
+        self._actions: list[Callable[[], None]] = []
+
+    @property
+    def cancelled(self) -> bool:
+        return self._cancelled
+
+    def cancel(self) -> None:
+        with self._lock:
+            if self._cancelled:
+                return
+            self._cancelled = True
+            actions = list(self._actions)
+        for action in actions:
+            action()
+
+    def subscribe(self, action: Callable[[], None]) -> None:
+        with self._lock:
+            self._actions.append(action)
+            now = self._cancelled
+        if now:
+            action()
+
+    def unsubscribe(self, action: Callable[[], None]) -> None:
+        with self._lock:
+            if action in self._actions:
+                self._actions.remove(action)
+
+
 class Engine(Protocol):
     """What the application programs against; nothing outside an adapter knows which engine runs."""
 
@@ -117,4 +174,5 @@ class Engine(Protocol):
 
     def check_available(self) -> Availability: ...
 
-    def run(self, request: RunRequest, *, timeout_s: float) -> RunResult: ...
+    def run(self, request: RunRequest, *, timeout_s: float, cancel: CancelToken | None = None,
+            progress: ProgressCallback | None = None) -> RunResult: ...
