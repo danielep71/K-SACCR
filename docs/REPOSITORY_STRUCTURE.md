@@ -72,7 +72,7 @@ tools/              static checks, case generator, VBA synchronizer and
                     evidence writer and validator
 examples/           example portfolios as CSV files
   pseudo-real/      the pseudo-real example portfolio built from sanitized data (#847)
-desktop/            Python desktop preview of the planned v2.0.0 application
+desktop/            Python desktop preview and the engine package of the v2.0.0 application
   preview/          the preview and its launcher (#861)
 ```
 
@@ -88,13 +88,13 @@ neither exists yet, and each is created with its first file.
 | `src/` | Production components that go into the workbook, and the workbook template | Tests, examples, built workbooks |
 | `tests/` | Test modules, synthetic fixtures, reviewed expected values | Production entry points, run output |
 | `examples/` | Example portfolios as CSV files, and examples that use only the public API | Tests, real data |
-| `desktop/` | The Python desktop preview and its launcher (#861) | Calculation logic of the workbook, real data |
+| `desktop/` | The Python desktop preview and its launcher (#861), and the engine contract with its Excel/VBA adapter (#696) | Calculation logic of the workbook, real data |
 | `docs/` | Contracts, architecture, [methodology](methodology/README.md) | Copies of root documents, Wiki pages |
 | `tools/` | Deterministic checks, build and evidence scripts | Calculation logic |
 
 `src/`, `tests/` and `tools/` each have a `README.md`, as do `docs/assets/`,
 `docs/excel-runs/`, `docs/release-audits/`, `docs/methodology/`, `docs/methodology/sources/`,
-`examples/pseudo-real/`, `desktop/preview/` and each version folder of
+`examples/pseudo-real/`, `desktop/preview/`, `desktop/ksaccr_engine/` and each version folder of
 `docs/user-manual/`.
 Subdirectories are created with their first real file, never empty.
 
@@ -236,6 +236,7 @@ enforced by `tools/check_source.py`; the others by review.
 - [`../tools/README.md`](../tools/README.md)
 - [`../examples/pseudo-real/README.md`](../examples/pseudo-real/README.md)
 - [`../desktop/preview/README.md`](../desktop/preview/README.md)
+- [`../desktop/ksaccr_engine/README.md`](../desktop/ksaccr_engine/README.md)
 
 ---
 

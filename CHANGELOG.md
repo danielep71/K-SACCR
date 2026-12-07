@@ -97,6 +97,23 @@ Use only the categories needed by a release.
 
 ### Added
 
+- The engine contract of the desktop application and its Excel/VBA adapter (#696, `desktop/ksaccr_engine`):
+  - `contract.py` holds version 1 of the contract (`RunRequest`, `RunResult`, five stable error codes);
+  - `ExcelVBAEngine` runs a copy of the engine workbook in an Excel process of its own, invisible, through
+    the silent entry points (`ImportCsv_Silent`, `ImportBankCsv_Silent`, `ValidateStaging_Silent`,
+    `CommitStaging_Silent`, `RunSACCR_Silent`, `ExportEvidence_Silent`), writes the settings to Params by
+    parameter code, and reads Results, HedgingSets, Buckets, TradeCalc and Checks by column header;
+  - after every outcome it closes the copy without saving, quits Excel, and ends that process if it has not
+    exited; the processes it starts are recorded, so an Excel left by a crashed session is ended at the next
+    start, and only if it is still an Excel;
+  - it changes no security setting: the macros run only if the Trust Center allows them, or in that one Excel
+    session if the user chose `SESSION_LOW`; where a policy blocks them the run stops with `ENGINE-UNAVAILABLE`;
+  - `docs/desktop/ENGINE.md` documents the requirements, macro trust, failure messages and the tests;
+    SECURITY.md records the owner's decision of 2026-12-07;
+  - `tools/test_desktop_engine.py` runs the flow against a fake Excel (32 tests) and ties the adapter to the
+    workbook source; `python -m ksaccr_engine.live_check` is the check on a real Excel, which no pull
+    request runs. `pyproject.toml` gives mypy the `desktop` folder as its module path.
+
 - Desktop preview: a Settings group in its navigation splits the workbook's Params sheet in three
   pages, as the owner designed it (#871): **Run Settings** (reporting date, reporting currency,
   default regime, day count, calendar and its closing days), **Supervisory Parameters** (the
@@ -513,7 +530,7 @@ Use only the categories needed by a release.
 - The website's download buttons, checksum link, status line, certification note and release link
   point to release 1.3.0, now published, and its validation list says which CRR rules are validated:
   those of the production reconciliation (#667) and of the R package `SACCR` (#100).
-- `docs/desktop/ARCHITECTURE.md` records the proposed architecture of the v2.0.0 desktop application
+- `docs/desktop/ARCHITECTURE.md` records the architecture of the v2.0.0 desktop application
   (#694):
   - the platform: PySide6 on Windows 64-bit, under the LGPL, packaged as a folder;
   - the layers: no SA-CCR arithmetic in the screens;

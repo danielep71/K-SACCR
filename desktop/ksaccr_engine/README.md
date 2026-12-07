@@ -1,0 +1,18 @@
+# Engine package of the desktop application
+
+The version 1 engine contract of the desktop application and its Excel/VBA adapter (#694, #696).
+The design is in [`docs/desktop/ARCHITECTURE.md`](../../docs/desktop/ARCHITECTURE.md); how the
+adapter works, what it needs and what it does on failure is in
+[`docs/desktop/ENGINE.md`](../../docs/desktop/ENGINE.md).
+
+| File | Role |
+| --- | --- |
+| `contract.py` | `RunRequest`, `RunResult`, the five error codes, the `Engine` protocol. Nothing else |
+| `excel_engine.py` | `ExcelVBAEngine`: the flow of a run, the error mapping, the process registry. Independent of COM |
+| `excel_com.py` | The real Excel host, through `pywin32` (Windows only, imported when a run starts) |
+| `win_process.py` | The Windows process calls (is it Excel, wait, end it), through `ctypes` |
+| `live_check.py` | The check run by a person on Windows with Excel; writes the record of the run |
+
+No module imports PySide6, and none calculates SA-CCR. `tools/test_desktop_engine.py` tests the
+flow against a fake Excel and ties the adapter to the workbook source; a real Excel run is
+`python -m ksaccr_engine.live_check`, from this folder's parent.
