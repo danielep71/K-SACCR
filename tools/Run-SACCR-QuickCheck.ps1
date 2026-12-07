@@ -8,12 +8,14 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
    hand (Test-QuickRunAllowed), so no code of a fork runs on the machine, and
    a checkout that is not at the commit of the event;
 2. removes the bundles of runs older than 14 days next to the checkout;
-3. takes the machine's Excel mutex, so that two runs never drive Excel at once,
-   and waits for it up to -WaitMinutes;
+3. relies on the machine's Excel runner lock, which the workflow takes before
+   this step and releases after the job (tools\ExcelRunnerLock.ps1, shared
+   with the runners of the owner's other repositories), so that two runs
+   never drive Excel at once;
 4. runs tools\Verify-SACCR-Branch.ps1 -Smoke -Commit (a pull request, or a
    run by hand with CHECK_MODE smoke; #801) or -Quick -Commit (a run by hand
    with CHECK_MODE full) on the commit the
-   workflow checked out, in its own PowerShell, and releases the mutex. The
+   workflow checked out, in its own PowerShell. The
    commit is fixed before the wait: a push that moves the branch while the run
    waits changes nothing, so a result is never attached to a commit whose
    workbook was not tested;
@@ -40,10 +42,6 @@ param(
     [string]$Branch,
     [Parameter(Mandatory = $false)]
     [string]$ArtifactDir,
-    [Parameter(Mandatory = $false)]
-    [string]$MutexName = "Local\SACCR-ExcelAutomation",
-    [Parameter(Mandatory = $false)]
-    [int]$WaitMinutes = 40,
     [Parameter(Mandatory = $false)]
     [int]$KeepDays = 14,
     [Parameter(Mandatory = $false)]
@@ -93,58 +91,37 @@ if ($removed.Count -gt 0) {
     Write-Host ("Removed " + $removed.Count + " bundle(s) older than $KeepDays days.")
 }
 
-# 3 and 4. One Excel at a time, then the quick check.
-$mutex = New-Object System.Threading.Mutex($false, $MutexName)
-$held = $false
+# 3 and 4. The quick check, under the job's Excel runner lock.
 $code = 1
 $output = @()
 # A pull request gets the smoke check; the full quick check runs only by hand (#801). The mode is known
 # before anything runs, so that a report without a summary still carries the marker of its mode (#828).
 $checkMode = Get-QuickCheckMode -EventName (Get-EnvText "EVENT_NAME") -Mode (Get-EnvText "CHECK_MODE")
-try {
-    try {
-        $held = $mutex.WaitOne([TimeSpan]::FromMinutes($WaitMinutes))
-    }
-    catch [System.Threading.AbandonedMutexException] {
-        # The holder stopped without releasing it; the mutex is ours now.
-        $held = $true
-    }
-    if (-not $held) {
-        throw "Excel stayed busy for $WaitMinutes minutes ($MutexName); nothing was run."
-    }
-    Write-Host "Excel mutex taken: $MutexName"
-    $verify = Join-Path $repoRoot "tools\Verify-SACCR-Branch.ps1"
-    # Windows PowerShell 5.1 turns a child's stderr line into an error record under "Stop".
-    $ErrorActionPreference = "Continue"
-    $modeSwitch = "-Quick"
-    if ($checkMode -eq "smoke") {
-        $modeSwitch = "-Smoke"
-    }
-    elseif ($checkMode -eq "screenshots") {
-        # The smoke check, then the documentation screenshots (#616).
-        $modeSwitch = "-Screenshots"
-    }
-    Write-Host "Check: $checkMode"
-    $verifyArguments = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $verify, "-Branch", $Branch, $modeSwitch,
-                         "-Commit", $pinned, "-RepoRoot", $repoRoot)
-    # The benchmark only in a full quick check run by hand (#771): its timings belong to the machine, not to
-    # the pull request.
-    $sizes = (Get-EnvText "BENCHMARK_SIZES").Trim()
-    if ($sizes -and $checkMode -eq "full") {
-        $verifyArguments += @("-BenchmarkSizes", $sizes)
-        Write-Host "The benchmark runs too, sizes $sizes"
-    }
-    $output = @(& $Shell @verifyArguments 2>&1 | ForEach-Object { [string]$_ })
-    $code = $LASTEXITCODE
-    $ErrorActionPreference = "Stop"
-    $output | ForEach-Object { Write-Host $_ }
+$verify = Join-Path $repoRoot "tools\Verify-SACCR-Branch.ps1"
+# Windows PowerShell 5.1 turns a child's stderr line into an error record under "Stop".
+$ErrorActionPreference = "Continue"
+$modeSwitch = "-Quick"
+if ($checkMode -eq "smoke") {
+    $modeSwitch = "-Smoke"
 }
-finally {
-    if ($held) {
-        $mutex.ReleaseMutex()
-    }
-    $mutex.Dispose()
+elseif ($checkMode -eq "screenshots") {
+    # The smoke check, then the documentation screenshots (#616).
+    $modeSwitch = "-Screenshots"
 }
+Write-Host "Check: $checkMode"
+$verifyArguments = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $verify, "-Branch", $Branch, $modeSwitch,
+                     "-Commit", $pinned, "-RepoRoot", $repoRoot)
+# The benchmark only in a full quick check run by hand (#771): its timings belong to the machine, not to
+# the pull request.
+$sizes = (Get-EnvText "BENCHMARK_SIZES").Trim()
+if ($sizes -and $checkMode -eq "full") {
+    $verifyArguments += @("-BenchmarkSizes", $sizes)
+    Write-Host "The benchmark runs too, sizes $sizes"
+}
+$output = @(& $Shell @verifyArguments 2>&1 | ForEach-Object { [string]$_ })
+$code = $LASTEXITCODE
+$ErrorActionPreference = "Stop"
+$output | ForEach-Object { Write-Host $_ }
 
 # 5. The report.
 try {

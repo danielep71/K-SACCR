@@ -43,7 +43,7 @@ from the macro-free template `src/workbook/SACCR_Template.xlsx` and the VBA in
 | --- | --- |
 | VBA source layout | Defined in [`docs/REPOSITORY_STRUCTURE.md`](docs/REPOSITORY_STRUCTURE.md) |
 | Import/export conventions and host support | Defined below and in [`docs/VBA_HOUSE_STYLE.md`](docs/VBA_HOUSE_STYLE.md) |
-| Test suites | `tests/modules/`: the harness `TEST_Harness`, twelve suites (`TEST_Formulas`, `TEST_MainState`, `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`, `TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Report`), the shared suite lifecycle `TEST_Kit`, the shared case runner `TEST_CaseRunner`, `TEST_Suite`, which runs the harness and every suite, and the benchmark `TEST_Benchmark`, which is not a suite; see [running the harness](#running-the-harness) |
+| Test suites | `tests/modules/`: the harness `TEST_Harness`, fourteen suites (`TEST_Formulas`, `TEST_MainState`, `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`, `TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_Buttons`), the shared suite lifecycle `TEST_Kit`, the shared case runner `TEST_CaseRunner`, `TEST_Suite`, which runs the harness and every suite, and the benchmark `TEST_Benchmark`, which is not a suite; see [running the harness](#running-the-harness) |
 | Excel evidence | Record and validator defined in [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md) |
 | Released versions | 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
 
@@ -282,41 +282,44 @@ The layout and file conventions are defined in
    | # | File | Component | Role |
    | ---: | --- | --- | --- |
    | 1 | `src/core/CORE_Config.bas` | `CORE_Config` | Internal; sheet names, the workbook names of the tables, column numbers, parameter codes and error numbers |
-   | 2 | `src/core/CORE_CsvReader.bas` | `CORE_CsvReader` | Internal; reads a Trades or NettingSets CSV file under the [CSV input contract](docs/csv/CSV_CONTRACT.md) and reports its findings; writes nothing |
-   | 3 | `src/core/CORE_CsvSchema.bas` | `CORE_CsvSchema` | Internal; the CSV input contract for `CORE_CsvReader`, generated from `docs/csv/contract.json` |
-   | 4 | `src/core/CORE_Dashboard.bas` | `CORE_Dashboard` | Internal; computes the blocks of the Dashboard from the rows of the output sheets; reads no sheet |
-   | 5 | `src/core/CORE_Engine.bas` | `CORE_Engine` | Internal; calculates EAD per netting set and writes the output sheets |
-   | 6 | `src/core/CORE_Export.bas` | `CORE_Export` | Internal; writes the evidence report as CSV text and UTF-8 bytes, and the text of the formatted run report (#259); reads no sheet |
-   | 7 | `src/core/CORE_ImportSpec.bas` | `CORE_ImportSpec` | Internal; the CSV import specification page and its example files, generated from `docs/csv/contract.json` |
-   | 8 | `src/core/CORE_Reconcile.bas` | `CORE_Reconcile` | Internal; compares a bank's figures with Results and TradeCalc |
-   | 9 | `src/core/CORE_Util.bas` | `CORE_Util` | Internal; value conversions, keyed lookups and sheet helpers |
-   | 10 | `src/modules/SACCR_Formulas.bas` | `SACCR_Formulas` | Public worksheet functions `SACCR_*` (`docs/PUBLIC_API.txt`) |
-   | 11 | `src/workbook/M_FormulaTest.bas` | `M_FormulaTest` | The macros of the Randomize inputs and Restore defaults buttons of the FormulaTest sheet and the generator behind them: reproducible random inputs within the sheet's range table, and the shipped inputs back (#165) |
-   | 12 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`; the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ClearBank_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
-   | 13 | `src/workbook/M_Ribbon.bas` | `M_Ribbon` | The callbacks of the K-SACCR Ribbon tab ([contract](docs/workbook/RIBBON.md)): `RibbonOnLoad` keeps the Ribbon object and selects the K-SACCR tab, once more 3 seconds later for an add-in that took it (`ActivateRibbonTab`, #726), `RibbonAction` runs the `M_Main` macro of a command, `RibbonGoTo` opens a sheet, `RibbonToggle` answers the Navigation bar toggle, `RibbonGetEnabled`, `RibbonGetLabel` and `RibbonGetPressed` give the state of the controls; keeps the Ribbon's pointer in a hidden name and recovers it after a VBA state reset with `RtlMoveMemory` of `kernel32` (#216) |
-   | 14 | `tests/modules/TEST_Aggregation.bas` | `TEST_Aggregation` | Test suite; row-order independence and offsets; development workbook only |
-   | 15 | `tests/modules/TEST_Benchmark.bas` | `TEST_Benchmark` | Benchmark of the engine on large synthetic portfolios; not a suite; development workbook only |
-   | 16 | `tests/modules/TEST_CaseRunner.bas` | `TEST_CaseRunner` | Shared runner for the case suites and the benchmark; development workbook only |
-   | 17 | `tests/modules/TEST_Cases.bas` | `TEST_Cases` | Generated numerical test cases; development workbook only |
-   | 18 | `tests/modules/TEST_CsvReader.bas` | `TEST_CsvReader` | Test suite, generated from `tests/csv`; the CSV reader against the reference implementation; development workbook only |
-   | 19 | `tests/modules/TEST_Dashboard.bas` | `TEST_Dashboard` | Test suite; every block of the Dashboard against the output sheets, Clear outputs, a failed run and an edited input; development workbook only |
-   | 20 | `tests/modules/TEST_FormulaRandom.bas` | `TEST_FormulaRandom` | Test suite; the FormulaTest comparison at scale on reproducible random draws and at branch points; development workbook only |
-   | 21 | `tests/modules/TEST_Formulas.bas` | `TEST_Formulas` | Test suite; domain and error contract of the worksheet functions; development workbook only |
-   | 22 | `tests/modules/TEST_Harness.bas` | `TEST_Harness` | Regression harness for the worksheet functions; development workbook only |
-   | 23 | `tests/modules/TEST_Import.bas` | `TEST_Import` | Test suite; loading a CSV file into the staging sheets and validating them; development workbook only |
-   | 24 | `tests/modules/TEST_InputValidation.bas` | `TEST_InputValidation` | Test suite; rejection of malformed inputs; development workbook only |
-   | 25 | `tests/modules/TEST_Invariants.bas` | `TEST_Invariants` | Test suite; relations every result must satisfy; development workbook only |
-   | 26 | `tests/modules/TEST_Kit.bas` | `TEST_Kit` | Shared suite lifecycle: counts, the SUITE, MODE, CASE, FAILURE and RESULT lines, the restoration check and the refusal of a dirty workbook; development workbook only |
-   | 27 | `tests/modules/TEST_MainState.bas` | `TEST_MainState` | Test suite; Excel state and failures of the workbook macros; development workbook only |
-   | 28 | `tests/modules/TEST_Reconcile.bas` | `TEST_Reconcile` | Test suite; reconciliation of bank figures with Results; development workbook only |
-   | 29 | `tests/modules/TEST_Report.bas` | `TEST_Report` | Test suite; the formatted run report: its text, an XLSX read back, a PDF and the failures that keep an older report; development workbook only |
-   | 30 | `tests/modules/TEST_Suite.bas` | `TEST_Suite` | Runs every suite and prints a summary (`Test_RunAll`); print routine of the suites; development workbook only |
+   | 2 | `src/core/CORE_Corep.bas` | `CORE_Corep` | Internal; computes the cells of the COREP C 34 sheets a run fills from the rows of the output and input sheets (#666); reads no sheet |
+   | 3 | `src/core/CORE_CsvReader.bas` | `CORE_CsvReader` | Internal; reads a CSV file of the contract (Trades, NettingSets, Counterparties, BankNettingSets or BankTrades) under the [CSV input contract](docs/csv/CSV_CONTRACT.md) and reports its findings; writes nothing |
+   | 4 | `src/core/CORE_CsvSchema.bas` | `CORE_CsvSchema` | Internal; the CSV input contract for `CORE_CsvReader`, generated from `docs/csv/contract.json` |
+   | 5 | `src/core/CORE_Dashboard.bas` | `CORE_Dashboard` | Internal; computes the blocks of the Dashboard from the rows of the output sheets; reads no sheet |
+   | 6 | `src/core/CORE_Engine.bas` | `CORE_Engine` | Internal; calculates EAD per netting set and writes the output sheets |
+   | 7 | `src/core/CORE_Export.bas` | `CORE_Export` | Internal; writes the evidence report as CSV text and UTF-8 bytes, and the text of the formatted run report (#259); reads no sheet |
+   | 8 | `src/core/CORE_ImportSpec.bas` | `CORE_ImportSpec` | Internal; the CSV import specification page and its example files, generated from `docs/csv/contract.json` |
+   | 9 | `src/core/CORE_Reconcile.bas` | `CORE_Reconcile` | Internal; compares a bank's figures with Results and TradeCalc |
+   | 10 | `src/core/CORE_Util.bas` | `CORE_Util` | Internal; value conversions, keyed lookups and sheet helpers |
+   | 11 | `src/modules/SACCR_Formulas.bas` | `SACCR_Formulas` | Public worksheet functions `SACCR_*` (`docs/PUBLIC_API.txt`) |
+   | 12 | `src/workbook/M_FormulaTest.bas` | `M_FormulaTest` | The macros of the Randomize inputs and Restore defaults buttons of the FormulaTest sheet and the generator behind them: reproducible random inputs within the sheet's range table, and the shipped inputs back (#165) |
+   | 13 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (the Help button of every sheet) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`; the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
+   | 14 | `src/workbook/M_Ribbon.bas` | `M_Ribbon` | The callbacks of the K-SACCR Ribbon tab ([contract](docs/workbook/RIBBON.md)): `RibbonOnLoad` keeps the Ribbon object and selects the K-SACCR tab, once more 3 seconds later for an add-in that took it (`ActivateRibbonTab`, #726), `RibbonAction` runs the `M_Main` macro of a command, `RibbonGoTo` opens a sheet, `RibbonToggle` answers the Navigation bar toggle, `RibbonGetEnabled`, `RibbonGetLabel` and `RibbonGetPressed` give the state of the controls; keeps the Ribbon's pointer in a hidden name and recovers it after a VBA state reset with `RtlMoveMemory` of `kernel32` (#216) |
+   | 15 | `tests/modules/TEST_Aggregation.bas` | `TEST_Aggregation` | Test suite; row-order independence and offsets; development workbook only |
+   | 16 | `tests/modules/TEST_Benchmark.bas` | `TEST_Benchmark` | Benchmark of the engine on large synthetic portfolios; not a suite; development workbook only |
+   | 17 | `tests/modules/TEST_Buttons.bas` | `TEST_Buttons` | Test suite; the sheet buttons: places, macros, the pressed look and simulated clicks (#928); development workbook only |
+   | 18 | `tests/modules/TEST_CaseRunner.bas` | `TEST_CaseRunner` | Shared runner for the case suites and the benchmark; development workbook only |
+   | 19 | `tests/modules/TEST_Cases.bas` | `TEST_Cases` | Generated numerical test cases; development workbook only |
+   | 20 | `tests/modules/TEST_Corep.bas` | `TEST_Corep` | Test suite; the COREP C 34 cells against the Python reference portfolios and, after a run, against Results, Clear outputs and a failed run; development workbook only |
+   | 21 | `tests/modules/TEST_CsvReader.bas` | `TEST_CsvReader` | Test suite, generated from `tests/csv`; the CSV reader against the reference implementation; development workbook only |
+   | 22 | `tests/modules/TEST_Dashboard.bas` | `TEST_Dashboard` | Test suite; every block of the Dashboard against the output sheets, Clear outputs, a failed run and an edited input; development workbook only |
+   | 23 | `tests/modules/TEST_FormulaRandom.bas` | `TEST_FormulaRandom` | Test suite; the FormulaTest comparison at scale on reproducible random draws and at branch points; development workbook only |
+   | 24 | `tests/modules/TEST_Formulas.bas` | `TEST_Formulas` | Test suite; domain and error contract of the worksheet functions; development workbook only |
+   | 25 | `tests/modules/TEST_Harness.bas` | `TEST_Harness` | Regression harness for the worksheet functions; development workbook only |
+   | 26 | `tests/modules/TEST_Import.bas` | `TEST_Import` | Test suite; loading a CSV file into the staging sheets and validating them; development workbook only |
+   | 27 | `tests/modules/TEST_InputValidation.bas` | `TEST_InputValidation` | Test suite; rejection of malformed inputs; development workbook only |
+   | 28 | `tests/modules/TEST_Invariants.bas` | `TEST_Invariants` | Test suite; relations every result must satisfy; development workbook only |
+   | 29 | `tests/modules/TEST_Kit.bas` | `TEST_Kit` | Shared suite lifecycle: counts, the SUITE, MODE, CASE, FAILURE and RESULT lines, the restoration check and the refusal of a dirty workbook; development workbook only |
+   | 30 | `tests/modules/TEST_MainState.bas` | `TEST_MainState` | Test suite; Excel state and failures of the workbook macros; development workbook only |
+   | 31 | `tests/modules/TEST_Reconcile.bas` | `TEST_Reconcile` | Test suite; reconciliation of bank figures with Results; development workbook only |
+   | 32 | `tests/modules/TEST_Report.bas` | `TEST_Report` | Test suite; the formatted run report: its text, an XLSX read back, a PDF and the failures that keep an older report; development workbook only |
+   | 33 | `tests/modules/TEST_Suite.bas` | `TEST_Suite` | Runs every suite and prints a summary (`Test_RunAll`); print routine of the suites; development workbook only |
 
    The K-SACCR Ribbon tab of the template calls every command through
-   `M_Ribbon`, and the buttons of the two staging sheets call
-   `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`,
-   `CommitImport` and `ExportImportSpecification`, and the two buttons of the
-   FormulaTest sheet call `RandomizeFormulaTestInputs` and
+   `M_Ribbon`. The sheet buttons call `M_Main` macros: the commands of the
+   staging, bank, Counterparties and Params sheets, Clear outputs on the
+   output sheets, and `ShowSheetHelp` and `ToggleNavigationBar` on every
+   sheet. The two buttons of the FormulaTest sheet call `RandomizeFormulaTestInputs` and
    `RestoreFormulaTestDefaults` of `M_FormulaTest`, so they work once
    `M_Main`, `M_Ribbon` and `M_FormulaTest` are imported; until then a click shows that Excel
    cannot find the macro.
@@ -363,7 +366,7 @@ match the file name.
 To run every suite at once, type `Test_RunAll` in the Immediate window
 (**Ctrl+G**). It runs `TEST_Harness`, `TEST_Formulas`, `TEST_MainState`,
 `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`,
-`TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard` and `TEST_Report` in turn and prints only a
+`TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report` and `TEST_Buttons` in turn and prints only a
 summary: one line per suite with its verdict, counts and duration, the failure lines of a suite that
 failed, and a final `RESULT=` line with the number of suites passed and
 failed. An error raised by a suite counts as its failure and the next suite
@@ -630,6 +633,26 @@ EAD in words, that Clear outputs and a run that fails leave every block empty,
 and that an edited input shows the sheet out of date. The inputs are put back
 at the end. It needs a workbook built from the current template.
 
+### COREP tests
+
+```text
+TEST_Corep.RunCorepTests
+```
+
+Checks the COREP C 34 sheets (#666, [`docs/corep/C34.md`](docs/corep/C34.md)).
+`CORE_Corep`, given the rows of the reference portfolios of
+`tools/test_corep.py`, must return the figures the Python reference expects:
+C 34.02.a on both z-axes, the rows of C 34.03, the ranking and codes of
+C 34.06, a transaction with legs in two asset classes and the independent
+portfolio of #903. It then runs the demonstration portfolio as the Ribbon does
+(`RunSACCR_Silent`) and checks every filled cell at the cell its row and column
+codes name, C 34.02.a and C 34.03 against the CRR netting sets of Results, the
+ranking of C 34.06, the cells waiting for #850 and #851, the completeness
+indicator in C8 and the status formula in C5; Clear outputs and a run that
+fails must leave every filled cell and the indicator empty. The inputs are put
+back at the end; Counterparties is only read. It needs a workbook built from
+the current template.
+
 ### Report tests
 
 ```text
@@ -649,6 +672,32 @@ save, during the replacement of an older report and on a read-only file each lea
 the older report as it was. The results stay current throughout. The files are
 written to the temporary folder and deleted. It needs a workbook built from the
 current template.
+
+### Button tests
+
+```text
+TEST_Buttons.RunButtonTests
+```
+
+Checks the sheet buttons (#928). Every visible sheet has its Help button at
+1256 px from its left edge in row 2, outside the button group, and each sheet
+has the command buttons the template lists, in order from the left, with their
+macros, all bound to this workbook (`[0]!Macro` or its name). Every button,
+pressed with `M_Main.PressShape`, moves 1.5 pt (2 px) right and down and changes
+its fill, and `M_Main.ReleaseShape` puts both back. A mouse click cannot be
+made from VBA: a click is simulated by running the macro of the shape by name
+in this workbook, with its sheet active and in silent mode, never through its
+`OnAction` text, which Excel would take for a workbook named `0`. After a run,
+Clear outputs clears the results; the commands that ask first (Commit import,
+Download prices, Clear counterparties, Clear bank figures) refuse in silent mode
+and change nothing; Validate staging reports; the two triangles of the
+navigation bar hide and show it; Randomize inputs changes the FormulaTest
+inputs and Restore defaults puts the shipped ones back; Help gives the help of
+every sheet. Each click leaves the Excel settings as they were. The Import CSV
+and Export buttons open a file dialog and are not clicked. The suite puts back
+any pressed shape, the navigation bar, the Seed cell of FormulaTest and the
+active sheet, and never saves the workbook. The pressed look itself is checked
+by eye: a click of each button makes it dip and change colour for an instant.
 
 ### Randomized formula tests
 
@@ -758,7 +807,7 @@ screenshot, entered on the bank sheets, which the template ships empty
 (#815):
 
 ```text
-RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48696280.320911; total_ead_bcbs=40784020.3398879; inputs=6423AAF0; run_class=REGULATORY; reconciliation=DONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
+RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48696280.320911; total_ead_bcbs=40784020.3398879; inputs=6423AAF0; run_class=REGULATORY; reconciliation=DONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; weekend_mask=96; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
 ```
 
 `RESULT=STOPPED` means the inputs could not be loaded; see Checks. `errors`
@@ -771,9 +820,10 @@ without the two sheets; `trade_reconciliation` says the same for BankTrades
 and TradeReconciliation. `total_ead_crr` and `total_ead_bcbs` are the totals
 of each regime's `VALID` netting sets, never added together. `inputs` is the
 fingerprint of the inputs the results were calculated from, also shown in the
-run summary on Results C4. `year_convention`, `calendar` and `holiday_table`
-say how the dates became years (#721): the days of the conventional year, the
-calendar, and the table of closing days (`unused` with `TARGET`, `empty`, or
+run summary on Results C4. `year_convention`, `calendar`, `weekend_mask` and
+`holiday_table` say how the dates became years (#721, #892): the days of the
+conventional year, the calendar, the days of the weekend, and the table of
+closing days (`unused` with `TARGET`, `empty`, or
 its number of entries and fingerprint, such as `3 days, 1A2B3C4D`).
 `fx_source` says where the FX rates came from (#745): `ECB reference rate of
 2026-09-30` or `Closing price of 2026-09-30` while the table is as
@@ -831,7 +881,8 @@ or no current results. TradeReconciliation C5 does the same through
 
 `ExportEvidence_Silent(filePath)` writes the evidence report without a dialog
 and returns `RESULT=OK; lines=...; file=...`, or `RESULT=REFUSED; reason=...`
-while Excel has a recalculation pending (manual calculation: press F9), while
+when Excel does not finish recalculating (in manual calculation the export
+first brings the cells left to recalculate up to date, as a run does), while
 Checks shows a staging validation instead of the run's checks, when
 `ResultsStatus()` is not `CURRENT`, when a reconciliation does not match its
 bank figures, settings and inputs as they are now (also after every bank
@@ -848,8 +899,9 @@ without a byte-order mark; the first field of every line names its section
 `RUN;format;K-SACCR evidence 1`. `RUN;reference_parameter_set` names the set
 the template ships; whether the run used it unchanged (`REGULATORY`) or not
 (`WHAT-IF`) is in `RUN;run_summary`. `RUN;year_convention`, `RUN;calendar`,
-`RUN;holiday_table` and `RUN;fx_source` are the run's day count, calendar,
-table of closing days and source of the FX rates, as in the result line of
+`RUN;weekend_mask`, `RUN;holiday_table` and `RUN;fx_source` are the run's day
+count, calendar, weekend days, table of closing days and source of the FX
+rates, as in the result line of
 `RunSACCR_Silent` (#721, #745): results of two day counts or two sources of
 rates are different results. A reconciliation reads `CURRENT` or
 `NOT MADE`; its summary says why one was not made. The workbook's file name
@@ -1179,8 +1231,9 @@ Suspected security problems follow [`SECURITY.md`](SECURITY.md), not issues.
 
 ## 🖥️ Desktop preview (optional)
 
-**Desktop preview** on the Ribbon (#861) shows how to start a Python mock-up
-of the planned desktop application: `desktop\preview\Start-Desktop-Preview.cmd`
+**K-SACCR Desktop** on the Ribbon (Python app group, #861, #905) copies to the
+clipboard the path of the launcher of a Python mock-up of the planned desktop
+application: `desktop\preview\Start-Desktop-Preview.cmd`
 in the repository checkout, which needs a Python 3.10+ environment with PySide6
 in `.venv`. The workbook starts no program, and nothing else of it depends on
 the preview. Setup, how the workbook finds the checkout (`KSACCR_HOME`) and

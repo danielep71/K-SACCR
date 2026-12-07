@@ -70,7 +70,10 @@ Attribute VB_Name = "TEST_InputValidation"
 '   economic trade share the settlement type and reset date. Results has
 '   one TOTAL row per regime, after the netting sets, with the number of
 '   VALID and withheld netting sets it covers, and a netting set may not
-'   take the label of a TOTAL row (#198).
+'   take the label of a TOTAL row (#198). For the COREP C 34 inputs
+'   (#903): a BANK counterparty without an LEI, a ranked counterparty
+'   without a code or a single sector, and a VALID CRR netting set that
+'   cannot be ranked give WARNING lines and leave every netting set VALID.
 '
 ' PUBLIC SURFACE
 '   RunInputValidationTests is the entry point. Option Private Module keeps
@@ -97,7 +100,7 @@ Attribute VB_Name = "TEST_InputValidation"
 '   window.
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-04
 '
 ' AUTHOR
 '   Daniele Penza
@@ -113,8 +116,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 214               'Cases in a complete run
-        Private Const CHECKS      As Long = 387               'Checks in a complete run
+        Private Const CASES       As Long = 217               'Cases in a complete run
+        Private Const CHECKS      As Long = 400               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -267,7 +270,7 @@ Public Sub RunInputValidationTests()
         EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 100, "K5ACCR0ALPHA0BANK057", "", "GB")
         SetCounterparty 2, Array("cp-a", "Bank A again", "", "", "", "", "", "")
-        SetCounterparty 3, Array("CP-B", "", "BANKS", "Maybe", -5, "K5ACCR0ALPHA0BANK058", "", "gbr")
+        SetCounterparty 3, Array("CP-B", "", "BANKS", "Maybe", -5, "K5ACCR0ALPHA0BANK058", "", "gbr", "Perhaps")
         SetCounterparty 4, Array("", "No ID", "", "", "", "", "", "")
         SetCounterparty 5, Array("CP|X", "Bad ID", "", "", "", "", "", "")
         SetCounterparty 6, Array("CP-C", "Limit as text", "", "", "abc", "", "", "ZZ")
@@ -279,6 +282,8 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.ExpectChecksCode "name", SEV_ERROR, DIAG_CP_NAME, "illustrative", "Counterparty name"
         TEST_CaseRunner.ExpectChecksCode "category", SEV_ERROR, DIAG_CP_CATEGORY, "illustrative", "Report category"
         TEST_CaseRunner.ExpectChecksCode "intragroup", SEV_ERROR, DIAG_CP_INTRAGROUP, "illustrative", "Intragroup"
+        TEST_CaseRunner.ExpectChecksCode "investment-firm", SEV_ERROR, DIAG_CP_INV_FIRM, "illustrative", _
+                                         "Investment firm"
         TEST_CaseRunner.ExpectChecksCode "limit", SEV_ERROR, DIAG_CP_LIMIT, "illustrative", "Internal EAD limit"
         TEST_CaseRunner.ExpectChecksCode "lei", SEV_ERROR, DIAG_CP_LEI, "illustrative", "LEI"
         TEST_CaseRunner.ExpectChecksCode "country", SEV_ERROR, DIAG_CP_COUNTRY, "illustrative", "Country"
@@ -313,7 +318,7 @@ Public Sub RunInputValidationTests()
         StartCase "counterparty-error-values", "N"
         EmptyCounterpartyRows
         SetCounterparty 1, Array("CP-E", "Error values", CVErr(xlErrNA), "", CVErr(xlErrNA), CVErr(xlErrNA), "", _
-                                 CVErr(xlErrNA))
+                                 CVErr(xlErrNA), CVErr(xlErrNA))
         TEST_CaseRunner.SetInputCell SH_CPTY, 2, CP_COMMENT, "a comment only"
         TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, CVErr(xlErrNA)
         AddSwap "T1"
@@ -322,21 +327,80 @@ Public Sub RunInputValidationTests()
         TEST_CaseRunner.ExpectChecksCode "limit-error", SEV_ERROR, DIAG_CP_LIMIT, "illustrative", "Internal EAD limit"
         TEST_CaseRunner.ExpectChecksCode "lei-error", SEV_ERROR, DIAG_CP_LEI, "illustrative", "LEI"
         TEST_CaseRunner.ExpectChecksCode "country-error", SEV_ERROR, DIAG_CP_COUNTRY, "illustrative", "Country"
+        TEST_CaseRunner.ExpectChecksCode "investment-firm-error", SEV_ERROR, DIAG_CP_INV_FIRM, "illustrative", _
+                                         "Investment firm"
         TEST_CaseRunner.ExpectChecksCode "id-error", SEV_WARN, DIAG_NS_CPTY_UNKNOWN, "illustrative", "Counterparty ID"
         TEST_CaseRunner.ExpectTrue "comment-only-row", ChecksCodeCount("", DIAG_CP_ID) = 0, _
                                    "a row with a comment only gave a CP-ID line", "illustrative"
 
         StartCase "counterparty-valid-rows", "N"
         EmptyCounterpartyRows
-        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 0, "K5ACCR0ALPHA0BANK057", "", "GB")
+        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", 0, "K5ACCR0ALPHA0BANK057", "", "GB", "N")
         SetCounterparty 2, Array("CP-G", "Group bank", "BANK", "Y", "", "", "", "IT")
-        SetCounterparty 3, Array("CP-S", "Treasury", "", "", "", "", "NAT-0001", "")
+        SetCounterparty 3, Array("CP-S", "Treasury", "", "", "", "", "NAT-0001", "", "Y")
         TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-S"
         AddSwap "T1"
         ExpectStatus "VALID"
+    'CP-G is a bank without an LEI: a WARNING, since COREP C 34.06 reports
+    'an institution by its LEI (#903); no other counterparty line.
+        TEST_CaseRunner.ExpectChecksCode "bank-without-lei", SEV_WARN, DIAG_CP_LEI_REQUIRED, "illustrative", "LEI"
         TEST_CaseRunner.ExpectTrue "no-counterparty-lines", _
-                                   ChecksCodeCount("", "CP-") + ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
+                                   ChecksCodeCount("", "CP-") - ChecksCodeCount("", DIAG_CP_LEI_REQUIRED) + _
+                                   ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
                                    "valid counterparty rows gave Checks lines", "illustrative"
+
+    'The COREP C 34 run checks (#903). NS1 is linked to CP-N, which has no
+    'code, and has no sector; NS2 has no Counterparty ID, so C 34.06 cannot
+    'rank it. Each finding is a WARNING and both netting sets stay VALID.
+        StartCase "c34-run-checks", "N"
+        EmptyCounterpartyRows
+        SetCounterparty 1, Array("CP-N", "No code", "CORPORATE", "N", "", "", "", "")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-N"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_ID, "NS2"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_REGIME, "CRR"
+        AddSwap "T1"
+        AddSwap "T2"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 2, TR_NS, "NS2"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectChecksCode "code-missing", SEV_WARN, DIAG_C34_CODE_MISSING, "illustrative", "LEI"
+        TEST_CaseRunner.ExpectChecksCode "no-sector", SEV_WARN, DIAG_C34_SECTOR, "illustrative", "Counterparty sector"
+        TEST_CaseRunner.ExpectChecksCode "unranked", SEV_WARN, DIAG_C34_UNRANKED, "illustrative", "Counterparty ID"
+        TEST_CaseRunner.ExpectTrue "unranked-names-one-set", _
+                                   ChecksMessageHas(DIAG_C34_UNRANKED, "1 VALID CRR netting set"), _
+                                   "the C34-UNRANKED line does not name one netting set", "illustrative"
+
+    'Two netting sets of one counterparty with a national code and the same
+    'sector give no C 34 line; the ID matches in any case.
+        StartCase "c34-run-checks-clean", "N"
+        EmptyCounterpartyRows
+        SetCounterparty 1, Array("CP-S", "Treasury", "", "", "", "", "NAT-0001", "")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-S"
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_SECTOR, "GG"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_ID, "NS2"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_REGIME, "CRR"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_CPTY_ID, "cp-s"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_SECTOR, "GG"
+        AddSwap "T1"
+        AddSwap "T2"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 2, TR_NS, "NS2"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectTrue "no-c34-lines", ChecksCodeCount("", "C34-") + ChecksCodeCount("", "CP-") = 0, _
+                                   "a linked counterparty with a code and one sector gave a C 34 line", "illustrative"
+
+    'A counterparty of sector OFC is reported in C 34.06 as an investment
+    'firm or as another financial corporation (#873): without its
+    'investment-firm flag the run writes C34-INVESTMENT-FIRM, not
+    'C34-SECTOR, and the netting set stays VALID.
+        StartCase "c34-investment-firm", "N"
+        EmptyCounterpartyRows
+        SetCounterparty 1, Array("CP-F", "Fund manager", "NBFI", "", "", "", "NAT-0002", "")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-F"
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_SECTOR, "OFC"
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectChecksCode "flag-missing", SEV_WARN, DIAG_C34_INV_FIRM, "illustrative", "Investment firm"
+        TEST_CaseRunner.ExpectTrue "no-sector-line", ChecksCodeCount("", DIAG_C34_SECTOR) = 0, _
+                                   "an OFC counterparty without its flag gave a C34-SECTOR line", "illustrative"
         RestoreCounterparties
 
     'Excel error values are invalid, never blank.
@@ -2590,11 +2654,12 @@ Private Sub SetCounterparty( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Write one Counterparties row (#831): Fields holds the ID, name,
-'   category, intragroup, limit, LEI, national code and country; "" leaves
-'   a field blank.
+'   category, intragroup, limit, LEI, national code and country, and may
+'   add the investment-firm flag (#873); "" leaves a field blank. Each
+'   field goes to the column its CORE_Config constant names.
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-05
 '==============================================================================
 '
 
@@ -2603,10 +2668,14 @@ Private Sub SetCounterparty( _
 '------------------------------------------------------------------------------
     Dim f            As Long       'Index into Fields
     Dim BlankField   As Boolean    'The field is "", written as a blank cell
+    Dim FieldColumns As Variant    'The sheet column of each field
 
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
+    'The fields in the order of the arrays of the cases
+        FieldColumns = Array(CP_ID, CP_NAME, CP_CATEGORY, CP_INTRAGROUP, CP_LIMIT, CP_LEI, CP_NATIONAL, _
+                             CP_COUNTRY, CP_INV_FIRM)
     'VBA evaluates both sides of And: an error value is never passed to Len
         For f = 0 To UBound(Fields)
             BlankField = False
@@ -2614,9 +2683,9 @@ Private Sub SetCounterparty( _
                 BlankField = (Len(Fields(f)) = 0)
             End If
             If BlankField Then
-                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, f + 1, Empty
+                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, FieldColumns(f), Empty
             Else
-                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, f + 1, Fields(f)
+                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, FieldColumns(f), Fields(f)
             End If
         Next f
 
@@ -2673,6 +2742,43 @@ Private Function ChecksCodeCount( _
                 If Len(Severity) = 0 Or SafeStr(TableCell(Sheet, r, 1).Value2) = Severity Then
                     ChecksCodeCount = ChecksCodeCount + 1
                 End If
+            End If
+        Next r
+
+End Function
+
+
+Private Function ChecksMessageHas( _
+    ByVal Code As String, _
+    ByVal Text As String) _
+    As Boolean
+'
+'==============================================================================
+'                               ChecksMessageHas
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when a Checks line with this code has Text in its message (#903).
+'
+' UPDATED
+'   2026-12-04
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet   As Worksheet    'Checks
+    Dim r       As Long         'Data row
+
+'------------------------------------------------------------------------------
+' SEARCH
+'------------------------------------------------------------------------------
+        Set Sheet = GetSheet(SH_CHECKS)
+        For r = OutputFirstRow(SH_CHECKS) To UsedLastRow(Sheet)
+            If SafeStr(TableCell(Sheet, r, CK_CODE_COL).Value2) = Code And _
+               InStr(1, SafeStr(TableCell(Sheet, r, 5).Value2), Text, vbBinaryCompare) > 0 Then
+                ChecksMessageHas = True
+                Exit Function
             End If
         Next r
 

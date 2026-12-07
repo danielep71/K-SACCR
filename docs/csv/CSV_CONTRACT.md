@@ -1,15 +1,19 @@
 # CSV input contract
 
-This document specifies version 3 of the contract for the CSV files of the
+This document specifies version 5 of the contract for the CSV files of the
 workbook: the two files that carry the inputs of the `NettingSets` and `Trades`
-sheets, and the two that carry a bank's own figures for the `BankNettingSets` and
-`BankTrades` sheets. It says what a file must contain, how each field is written
-and read, and how a file is rejected. It covers NettingSets files of version 2,
-which still reads version 1 files, Trades files of version 1, and BankNettingSets
-and BankTrades files of version 1. The contract came with the CSV import of v1.1.0
-(#206); parsing, staging, validation and commit are built on it in #207 to
-#211, NettingSets version 2 adds the counterparty sector (#674), and the two
-bank files are the contract of the import of the reconciliation inputs (#718).
+sheets, the `Counterparties` file of the counterparty input, and the two that
+carry a bank's own figures for the `BankNettingSets` and `BankTrades` sheets. It
+says what a file must contain, how each field is written and read, and how a
+file is rejected. It covers NettingSets files of version 3, which still reads
+versions 1 and 2, Trades files of version 1, Counterparties files of version 2,
+which still reads version 1, and BankNettingSets and BankTrades files of
+version 1. The contract came with the CSV import of v1.1.0 (#206); parsing,
+staging, validation and commit are built on it in #207 to #211, NettingSets
+version 2 adds the counterparty sector (#674) and version 3 the counterparty ID
+(#831), the Counterparties file comes with the counterparty input (#831) and its
+version 2 adds the investment-firm flag (#873), and the two bank files are the
+contract of the import of the reconciliation inputs (#718).
 
 The machine-readable contract is [`contract.json`](contract.json). The field
 tables below are generated from it, and
@@ -26,13 +30,15 @@ workbook exports, this document's tables and the
 | --- | --- | --- | --- | --- |
 | NettingSets | 3 | `NettingSets` | `netting_set_id` | [`K-SACCR_NettingSets_v3.csv`](templates/K-SACCR_NettingSets_v3.csv) |
 | Trades | 1 | `Trades` | `trade_id` | [`K-SACCR_Trades_v1.csv`](templates/K-SACCR_Trades_v1.csv) |
-| Counterparties | 1 | `Counterparties` | `counterparty_id` | [`K-SACCR_Counterparties_v1.csv`](templates/K-SACCR_Counterparties_v1.csv) |
+| Counterparties | 2 | `Counterparties` | `counterparty_id` | [`K-SACCR_Counterparties_v2.csv`](templates/K-SACCR_Counterparties_v2.csv) |
 | BankNettingSets | 1 | `BankNettingSets` | `netting_set_id` | [`K-SACCR_BankNettingSets_v1.csv`](templates/K-SACCR_BankNettingSets_v1.csv) |
 | BankTrades | 1 | `BankTrades` | `trade_id` | [`K-SACCR_BankTrades_v1.csv`](templates/K-SACCR_BankTrades_v1.csv) |
 
 A template is the header record alone. The version 1 and 2 NettingSets templates,
 [`K-SACCR_NettingSets_v1.csv`](templates/K-SACCR_NettingSets_v1.csv) and
-[`K-SACCR_NettingSets_v2.csv`](templates/K-SACCR_NettingSets_v2.csv), are kept
+[`K-SACCR_NettingSets_v2.csv`](templates/K-SACCR_NettingSets_v2.csv), and the
+version 1 Counterparties template,
+[`K-SACCR_Counterparties_v1.csv`](templates/K-SACCR_Counterparties_v1.csv), are kept
 for the files written to them, which are still read. Each CSV column maps to exactly one
 column of its sheet, named in the tables below; the CSV uses short
 `snake_case` names because several sheet headers contain commas and
@@ -107,6 +113,7 @@ guessing what a column means.
 | NettingSets | 2 | Adds `counterparty_sector`, last (#674) |
 | NettingSets | 3 | Adds `counterparty_id`, last: the link to the Counterparties sheet (#831) |
 | Counterparties | 1 | The 9 columns from `counterparty_id` to `comment` (#831) |
+| Counterparties | 2 | Adds `investment_firm`, after `intragroup`: the detailed OFC sector of COREP C 34.06 (#873) |
 | Trades | 1 | The 28 columns (v1.1.0) |
 
 A file is read as an earlier version only when its header is exactly that
@@ -119,7 +126,8 @@ a version 1 header with a column missing or added reports the later columns as
 missing too. The contract
 lists each earlier version that is still read, with its columns and template
 (`earlier_versions` in `contract.json`); `CORE_CsvReader` and
-`tools/csv_contract.py` accept the same sets.
+`tools/csv_contract.py` accept the same sets. A version 1 Counterparties file is
+read in the same way, with `investment_firm` blank in each record.
 
 ## 🔤 Value types
 
@@ -162,6 +170,7 @@ negative `number` or `integer` is a value, not a formula.
 | --- | --- |
 | NettingSets | 10,000 |
 | Trades | 100,000 |
+| Counterparties | 10,000 |
 | BankNettingSets | 10,000 |
 | BankTrades | 50,000 |
 
@@ -278,6 +287,7 @@ total rows on `Results` and are rejected as netting-set IDs.
 | `counterparty_name` | Counterparty name | text (<= 500 characters) | yes |  | Name of the counterparty. | `Synthetic Bank, London` |
 | `report_category` | Report category | code: `BANK`, `NBFI`, `CORPORATE`, `CCP`, `CLEARING_BROKER` | no | not classified | Category of the counterparty in the report views: bank, non-bank financial institution, corporate, central counterparty or clearing broker. Never inferred from the name or the FINREP sector. | `BANK` |
 | `intragroup` | Intragroup | flag: `Y`, `N` | no | not provided | Y for a counterparty of the reporting bank's own group. | `N` |
+| `investment_firm` | Investment firm | flag: `Y`, `N` | no | not provided | Y for an investment firm, N for another financial corporation; read only for a counterparty whose netting sets give the sector OFC, to report the detailed sector of COREP C 34.06. | `N` |
 | `internal_ead_limit` | Internal EAD limit | number (>= 0) | no | no limit | Internal limit on the counterparty's EAD, in the reporting currency; 0 is a limit of zero, not a missing limit. | `25000000` |
 | `lei` | LEI | LEI: 20 characters, ISO 17442 check digits | no | not provided | Legal Entity Identifier (ISO 17442): 20 upper-case letters and digits whose check digits pass ISO 7064 MOD 97-10. | `5493001KJTIIGC8Y1R12` |
 | `national_code` | National code | text (<= 500 characters) | no | not provided | National identification code of the counterparty, used when it has no LEI: COREP C 34.06 reports the type of code, LEI or national code. | `GB01234567` |
@@ -289,7 +299,10 @@ The Counterparties file holds the counterparty input of #831: one record per
 counterparty, which a netting set names in its `counterparty_id`. No SA-CCR
 rule reads it. A blank `report_category` is a counterparty not classified, and
 the category is never inferred from the name or from the FINREP sector of
-NettingSets; a blank `intragroup` is not provided; a blank `internal_ead_limit`
+NettingSets; a blank `intragroup` is not provided; `investment_firm` is Y for an
+investment firm and N for another financial corporation, and COREP C 34.06
+reads it only for a counterparty whose netting sets give the sector OFC, to
+report the detailed sector (#873), blank being not provided; a blank `internal_ead_limit`
 is no limit, and `0` is a limit of zero. `national_code` is the national
 identification code of a counterparty without an LEI, which COREP C 34.06
 reports as the type of code, LEI or national code.
@@ -556,7 +569,7 @@ names an ID the sheet does not hold is not a finding of either file.
 loaded, with the rules of this contract, and write each finding to Checks with
 its code: `CP-ID` (a row without an ID, or an ID longer than 64 characters or
 holding `|` or `#`), `CP-ID-DUPLICATE`, `CP-NAME`, `CP-CATEGORY`,
-`CP-INTRAGROUP` (Y or N, as the engine reads a flag), `CP-LIMIT`, `CP-LEI` and
+`CP-INTRAGROUP` and `CP-INVESTMENT-FIRM` (Y or N, as the engine reads a flag), `CP-LIMIT`, `CP-LEI` and
 `CP-COUNTRY` are **ERROR** lines, and a netting set whose `counterparty_id` is
 not on the sheet is a **WARNING** line, `NS-COUNTERPARTY-UNKNOWN`. None of them
 withholds an EAD or changes the run class, because no SA-CCR rule reads the

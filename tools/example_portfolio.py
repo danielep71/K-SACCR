@@ -120,6 +120,7 @@ class Counterparty:
     category: str = ""
     country: str = ""
     intragroup: str = "N"
+    investment_firm: str = ""
     limit: str = ""
     lei: str = ""
     national_code: str = ""
@@ -400,6 +401,7 @@ def category_of(row: dict[str, str], rng: random.Random) -> str:
 def new_counterparty(rng: random.Random, category: str, number_: int, used: set[str]) -> Counterparty:
     country = weighted(rng, COUNTRIES[category])
     party = Counterparty(f"CP-{number_:04d}", counterparty_name(rng, category, used), category, country)
+    party.investment_firm = investment_firm(category, number_)
     if category != "CORPORATE" or rng.random() < 0.55:
         party.lei = lei(rng)
     else:
@@ -409,6 +411,15 @@ def new_counterparty(rng: random.Random, category: str, number_: int, used: set[
                 "CLEARING_BROKER": 50_000_000}.get(category, 2_500_000)
         party.limit = fmt(step * rng.randint(1, 8), 0)
     return party
+
+
+def investment_firm(category: str, number_: int) -> str:
+    """The investment-firm flag of an invented counterparty of sector OFC (#873), drawn without the generator so
+    that a seed gives the same files as before: one NBFI in four is an investment firm, a CCP never; blank for
+    the other sectors, which do not read it."""
+    if SECTOR[category] != "OFC":
+        return ""
+    return "Y" if category == "NBFI" and number_ % 4 == 0 else "N"
 
 
 def link_counterparties(portfolio: Portfolio, rng: random.Random) -> None:
@@ -984,7 +995,8 @@ def csv_text(columns: list[str], rows: list[dict[str, str]]) -> str:
 
 def counterparty_rows(portfolio: Portfolio) -> list[dict[str, str]]:
     return [{"counterparty_id": p.counterparty_id, "counterparty_name": p.name, "report_category": p.category,
-             "intragroup": p.intragroup, "internal_ead_limit": p.limit, "lei": p.lei,
+             "intragroup": p.intragroup, "investment_firm": p.investment_firm, "internal_ead_limit": p.limit,
+             "lei": p.lei,
              "national_code": p.national_code, "country": p.country, "comment": p.comment}
             for p in portfolio.counterparties]
 

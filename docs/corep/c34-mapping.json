@@ -34,11 +34,12 @@
     "CB": "eba_qSR:qx2012",
     "GG": "eba_qSR:qx2001",
     "CI": "eba_qSR:qx2023",
-    "OFC": "eba_qSR:qx2042",
     "NFC": "eba_qSR:qx2040",
-    "HH": "eba_qSR:qx2043"
+    "HH": "eba_qSR:qx2043",
+    "OFC_INVESTMENT_FIRM": "eba_qTE:qx2024",
+    "OFC_OTHER": "eba_qES:qx2009"
    },
-   "note": "The six FINREP sectors of the netting sets (#674). OFC is qx2042 Financial corporations other than credit institutions; the hierarchy's members qTE:qx2024 Investment firms and qES:qx2009 Financial corporations other than credit institutions and investment firms are not used, since K-SACCR does not tell investment firms apart."
+   "note": "The FINREP sectors of the netting sets (#674). OFC is reported by the hierarchy's detailed member, from the Investment firm flag of Counterparties (#873): qTE:qx2024 Investment firms with Y, qES:qx2009 Financial corporations other than credit institutions and investment firms with N; with a blank flag the sector is empty and the run writes C34-INVESTMENT-FIRM. The aggregate qSR:qx2042 is not written (owner's decision of 2026-11-30)."
   },
   "C_34.06/0050": {
    "type": "[Type of central clearing counterparty in the transaction]",
@@ -467,7 +468,7 @@
    "column": "0150",
    "datapoint": "456117",
    "status": "FILLED",
-   "measure": "ead",
+   "measure": "ead_pre_crm",
    "scope": "sa_ccr"
   },
   {
@@ -958,7 +959,7 @@
    "column": "0150",
    "datapoint": "456128",
    "status": "FILLED",
-   "measure": "ead",
+   "measure": "ead_pre_crm",
    "scope": "sa_ccr_excluding_ccp"
   },
   {

@@ -17,7 +17,7 @@ price is changed, and synthetic trades fill what the portfolio lacked.
 
 | File | Imports into | Records | What it holds |
 | --- | --- | --- | --- |
-| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v1) | 613 | Invented counterparties: category, group flag, internal EAD limit, synthetic LEI or national code, country |
+| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v2) | 613 | Invented counterparties: category, group flag, investment-firm flag of the OFC ones (#873), internal EAD limit, synthetic LEI or national code, country |
 | [`K-SACCR_NettingSets_example.csv`](K-SACCR_NettingSets_example.csv) | `Import_NettingSets` (NettingSets v3) | 728 | Netting sets: margin terms, clearing role, FINREP sector, counterparty ID |
 | [`K-SACCR_Trades_example.csv`](K-SACCR_Trades_example.csv) | `Import_Trades` (Trades v1) | 18,091 | Trade legs: IR swaps, caps and floors leg by leg, swaptions, FX forwards and options, equity, credit, commodity, other risks |
 | [`K-SACCR_BankNettingSets_example.csv`](K-SACCR_BankNettingSets_example.csv) | `BankNettingSets` (v1) | 722 | The bank's EAD, RC, PFE, add-ons and multiplier per netting set |
@@ -27,15 +27,18 @@ price is changed, and synthetic trades fill what the portfolio lacked.
 
 All files follow the [CSV contract](../../docs/csv/CSV_CONTRACT.md): UTF-8,
 `;` as delimiter, a point as decimal separator, dates as `yyyy-mm-dd`. The FX
-file has no import: its rates are those of the template's FX table, so a
-workbook made from the template needs no change. The key is for the reader,
-not for the workbook.
+file has no import: its rates were those of the template's FX table until
+#887 replaced that table with the ECB currencies, so copy them onto Params by
+hand before a run of the example. The key is for the reader, not for the
+workbook.
 
 ## ▶️ How to use them
 
 On a workbook made from the template, with its reporting date
-(**2026-09-30**), regime (**CRR**) and FX table unchanged:
+(**2026-09-30**) and regime (**CRR**) unchanged:
 
+1. **FX rates:** copy the rates of `K-SACCR_FX_rates_example.csv` into the
+   FX table of `Params`.
 1. **Counterparties:** Import CSV on the `Counterparties` sheet.
 2. **Netting sets and trades:** Import CSV on `Import_NettingSets` and on
    `Import_Trades`, **Validate staging**, then **Commit import**.

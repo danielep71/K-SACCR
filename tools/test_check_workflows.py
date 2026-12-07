@@ -182,12 +182,12 @@ class ViolationTests(unittest.TestCase):
              "permissions must be contents: read"),
             (lambda w: job(w, name, quick).__setitem__("timeout-minutes", 600), "timeout-minutes must be at most"),
             (lambda w: job(w, name, quick).pop("timeout-minutes"), "timeout-minutes must be at most"),
-            (lambda w: job(w, name, quick)["steps"][1].__setitem__(
+            (lambda w: job(w, name, quick)["steps"][2].__setitem__(
                 "run", "echo ${{ github.event.pull_request.head.ref }}"), "a run step contains"),
-            (lambda w: job(w, name, quick)["steps"][1]["env"].__setitem__("TOKEN", "${{ secrets.PAT }}"),
+            (lambda w: job(w, name, quick)["steps"][2]["env"].__setitem__("TOKEN", "${{ secrets.PAT }}"),
              "uses a secret"),
-            (lambda w: job(w, name, quick)["steps"][1].__setitem__("shell", "powershell"), "-ExecutionPolicy Bypass"),
-            (lambda w: job(w, name, quick)["steps"][1].pop("shell"), "-ExecutionPolicy Bypass"),
+            (lambda w: job(w, name, quick)["steps"][2].__setitem__("shell", "powershell"), "-ExecutionPolicy Bypass"),
+            (lambda w: job(w, name, quick)["steps"][2].pop("shell"), "-ExecutionPolicy Bypass"),
         ]
         for change, fragment in cases:
             with self.subTest(fragment=fragment):

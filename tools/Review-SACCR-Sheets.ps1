@@ -247,6 +247,22 @@ function Save-SheetPicture {
     return 0
 }
 
+function Get-PictureFailureNote {
+    # Why a picture may have failed, when the screen was in use (#869):
+    # CopyPicture copies what the screen shows. The helpers come from
+    # tools\Excel-BusyRetry.ps1, which Verify-SACCR-Branch.ps1 loads; empty
+    # when they are not loaded or Excel's window was in front.
+    param($Excel)
+    if ($null -eq (Get-Command Get-ScreenInUseNote -ErrorAction SilentlyContinue)) {
+        return ""
+    }
+    $note = Get-ScreenInUseNote (Get-ExcelProcessId $Excel)
+    if ([string]::IsNullOrEmpty($note)) {
+        return ""
+    }
+    return ("; " + $note + ". A run on a desktop in use is not reliable; the runner is the reference")
+}
+
 function Invoke-SheetState {
     # Check and picture every sheet in one state ("cleared" or "run"); returns
     # the report lines and the number of failed checks.
@@ -346,7 +362,7 @@ function Invoke-SheetState {
         }
         else {
             $results.Add("picture FAIL")
-            $details.Add(("  picture: sheets\" + $file + " stayed empty after every attempt"))
+            $details.Add(("  picture: sheets\" + $file + " stayed empty after every attempt" + (Get-PictureFailureNote $Excel)))
             $failed++
         }
         $lines.Add(("{0} {1}: {2}" -f $State, $name, ($results -join "; ")))

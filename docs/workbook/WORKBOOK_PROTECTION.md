@@ -63,7 +63,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `Home` | Instructions | — | — |
 | `README` | Instructions | — | Opening and closing row groups |
 | `Params` | Configuration and reference regulatory parameters | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask` (the weekend mask, #892), `FX_Source` (the source of the rates Download prices writes), the 200 rows below the header of `FX_Table` (the FX table and the rows below it for added currencies), the 100 rows below the header of `Holiday_Table` (the table of closing days of the calendar) | — |
-| `Counterparties` | Input | Columns `C:K` below `Counterparties_Header` | Sorting, inserting rows |
+| `Counterparties` | Input | Columns `C:L` below `Counterparties_Header` | Sorting, inserting rows |
 | `NettingSets` | Input | Columns `C:U` below `NettingSets_Header` | Sorting, inserting rows |
 | `Trades` | Input | Columns `C:AD` below `Trades_Header` | Sorting, filtering, inserting rows |
 | `Import_NettingSets` | Staging | Columns `D:V` below `ImportNettingSets_Header` | Inserting rows |
@@ -147,7 +147,7 @@ The Excel suites run every operation with the protection active, and
 `TEST_MainState` checks the protection itself, but they act through the
 macros, which protection does not restrict. These checks act as a user does.
 For release evidence (#212), `tools/Certify-SACCR.ps1` runs them through
-`tools/Check-SACCR-Protection.ps1` on a production workbook built from the
+`tools/Check-SACCR-Protection.ps1 -Unattended` on a production workbook built from the
 candidate, and writes each outcome to `protection-checks.txt` in the bundle
 ([one-command certification](../EXCEL_EVIDENCE.md#one-command-certification)).
 The script can also be run on its own, or unattended with `-Unattended`,
@@ -169,6 +169,17 @@ How the script checks them:
   Center setting, runs `Auto_Open`, and runs the operations through the silent
   entry points of `M_Main`. It saves, closes and reopens the workbook where a
   check says so. Check 8 imports the import specification's example files.
+- **Between sessions (#869).** Before closing a workbook it leaves Excel idle
+  for five seconds, so that what a written cell scheduled with
+  `Application.OnTime` (a refresh of the K-SACCR tab) runs while the workbook
+  is open: closed first, Excel reopened it under the Trust Center setting,
+  asked to enable macros and held the file. After closing a workbook it
+  releases every Excel object it holds and waits up to 30 seconds for that
+  Excel to exit; one that has not is ended only when the checks finish. A
+  workbook that opens read-only, or a save whose file keeps its old time
+  stamp, stops the checks with a message naming it instead of passing a stale
+  file on. Every Excel the script started is ended when it finishes, on
+  success and on failure.
 - **Not automated.** The confirmation dialog of **Commit import** (checks 8
   and 13), which the silent entry point does not show: check 13 tests
   instead that the validation is still current after the reopen
@@ -180,7 +191,7 @@ How the script checks them:
 | # | Check | Expected |
 | ---: | --- | --- |
 | 1 | Open the workbook with macros enabled; look at Review on every sheet | Every sheet offers **Unprotect Sheet**; **Protect Workbook** is on |
-| 2 | Type into a header (`Trades` C4), a grey Params value (E8), an output cell, a staging metadata cell and `Home` | Refused |
+| 2 | Type into a header (`Trades` C4), a grey Params value (`Alpha`, E9), an output cell, a staging metadata cell and `Home` | Refused |
 | 3 | Type into `Trades` C5, a `Trades` cell a few thousand rows down, `NettingSets` C7, Params E6 and an FX rate, a bank figure and a bank tolerance | Accepted |
 | 4 | Paste several rows of values into the input columns of `Trades`, then clear them | Accepted |
 | 5 | Filter `Trades` from its header; insert a row on `Trades` and on `NettingSets`; open and close a README group; select and copy output cells and a formula | Accepted; formulas visible |
@@ -188,7 +199,7 @@ How the script checks them:
 | 7 | Run SA-CCR, Validate inputs, Clear outputs, then Run SA-CCR again | Each succeeds |
 | 8 | Import CSV on both staging sheets, correct a staged value, Validate staging, Commit import (once Cancel, once OK), Export import specifications, Run SA-CCR | Each succeeds; the staged value is editable, the CSV line column is not |
 | 9 | Enter bank figures, Run SA-CCR, Export evidence | Reconciliation and export succeed |
-| 10 | Unprotect Params, change Alpha (E8), Run SA-CCR | The run is `WHAT-IF`; Params is protected again; restore the value |
+| 10 | Unprotect Params, change Alpha (E9), Run SA-CCR | The run is `WHAT-IF`; Params is protected again; restore the value |
 | 11 | Unprotect Results, change an output cell, Export evidence, then Run SA-CCR | The export is refused as `EDITED`; the run rebuilds Results and protects it again |
 | 12 | Save, close and reopen, then Run SA-CCR | Every sheet still protected; the run succeeds |
 | 13 | Import CSV on both staging sheets and Validate staging until both read `VALID`; save, close and reopen; Commit import, then Cancel. Change a staged value; save, close and reopen; Commit import | After the first reopen both sheets still read `VALID` and Commit import asks for confirmation. After the second, the changed sheet reads `EDITED` and Commit import is refused: *Nothing was committed. The staged rows have no VALID validation that still matches them, the input sheets and Params.* (#208) |

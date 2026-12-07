@@ -81,6 +81,13 @@ exposure figure, which are reported as issues.
   `NettingSets` and `Trades` with the staged rows of a current `VALID`
   validation, only after a confirmation (OK or Cancel, Cancel by default)
   naming each sheet and the rows that replace its rows.
+- **Bank and counterparty files** (`M_Main.ImportBankNettingSetsCsv`,
+  `ImportBankTradesCsv` and `ImportCounterpartiesCsv`) read the file chosen in
+  `Application.GetOpenFilename` with the same reader and limit and, after a
+  confirmation when the sheet holds data, replace the rows of `BankNettingSets`,
+  `BankTrades` or `Counterparties`. Their template exports
+  (`ExportBankNettingSetsCsvTemplate`, `ExportBankTradesCsvTemplate` and
+  `ExportCounterpartiesCsvTemplate`) write as Export CSV template does.
 - **Export evidence** (`M_Main.ExportEvidence`) and **Export CSV template**
   (`M_Main.ExportTradesCsvTemplate` and `ExportNettingSetsCsvTemplate`) ask for
   a file name with `Application.GetSaveAsFilename` and write the evidence CSV
@@ -108,8 +115,9 @@ exposure figure, which are reported as issues.
   `TEST_Import` writes and deletes `K-SACCR_import_test.csv` and
   `K-SACCR_import_spec_test.html`, and `TEST_Benchmark.RunCsvBenchmark` writes
   each of its files as `K-SACCR_csv_benchmark_<n>.csv`, under a number not
-  already taken, and deletes it once read. Run them only in a development
-  workbook.
+  already taken, and deletes it once read. `TEST_MainState` writes and deletes
+  two evidence files (`K-SACCR_evidence_test_*.csv`) and `TEST_Report` its PDF
+  and XLSX reports. Run them only in a development workbook.
   `src/` and `tests/` start no process: they contain no `Shell` statement,
   no `WScript.Shell` and no other launch of a program, and one `Declare`,
   described below. `CreateObject` appears once, in `M_Main`, never in
@@ -120,14 +128,14 @@ exposure figure, which are reported as issues.
   `CreateObject("MSXML2.XMLHTTP.6.0")` over HTTPS; the request carries the
   currency codes and two dates, nothing else. It is the workbook's only network
   access; the closing-price source uses Excel's own `STOCKHISTORY`.
-- **Desktop preview** (`M_Main.OpenDesktopPreview`, #861, the Ribbon's
-  **Desktop preview**) starts nothing: managed endpoints rightly block Office
+- **K-SACCR Desktop** (`M_Main.OpenDesktopPreview`, #861, the Ribbon's
+  **K-SACCR Desktop**, named Desktop preview until #905) starts nothing: managed endpoints rightly block Office
   macros that start programs. It finds the repository checkout (the
   `KSACCR_HOME` environment variable, a folder stored in the hidden workbook
   name `ksDesktopCheckout` by the user's earlier choice, the workbook's folder
-  or one above it, or a folder the user picks) and shows the path of the
-  launcher `desktop\preview\Start-Desktop-Preview.cmd` and the command that
-  runs it. The user runs the launcher from File Explorer or a terminal, not
+  or one above it, or a folder the user picks) and copies the path of the
+  launcher `desktop\preview\Start-Desktop-Preview.cmd` to the clipboard,
+  through a cell of the hidden Lists sheet, to paste in File Explorer. The user runs the launcher from File Explorer or a terminal, not
   Office: it runs the checkout's `.venv\Scripts\python.exe` on
   `desktop\preview\ksaccr_desktop_preview.py --check`, then `pythonw.exe` on
   the same script. **Trust boundary:** whoever can write to the checkout, its
@@ -143,6 +151,12 @@ exposure figure, which are reported as issues.
   in that session, and removed before every save, so no file carries it.
   Nothing is installed, registered or loaded beyond `kernel32`, which every
   Windows process has.
+- **Owner-approved exceptions.** Workbook macros start no program, create no
+  shell object and call no Windows API, with two exceptions the owner approved
+  on 2026-12-05: the `RtlMoveMemory` declaration of `M_Ribbon` and the
+  `MSXML2.XMLHTTP.6.0` request for the ECB reference rates in `M_Main`, both
+  described above. Any other exception needs a new owner decision recorded
+  here.
 - **Local tooling.** `tools/Sync-SACCR-VBA.ps1`, `tools/Export-SACCR-VBA.ps1`
   and the scripts that build workbooks through the first
   (`tools/Certify-SACCR.ps1`, `tools/Check-SACCR-Protection.ps1` and

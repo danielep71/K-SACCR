@@ -327,7 +327,7 @@ class QuickCheckRunnerTests(unittest.TestCase):
         head_sha = env.pop("HEAD_SHA", sha)
         completed = run_script(
             repo / "tools" / "Run-SACCR-QuickCheck.ps1",
-            ["-Branch", branch, "-Shell", str(PWSH), "-MutexName", "Local\\SACCR-Test-" + folder.name, "-WaitMinutes", "1"],
+            ["-Branch", branch, "-Shell", str(PWSH)],
             {**os.environ, "GITHUB_STEP_SUMMARY": str(summary), "GITHUB_TOKEN": "", "GITHUB_WORKSPACE": str(repo),
              "RUN_URL": "https://example.test/run/7", "ARTIFACT_NAME": "excel-quick-check-7-1",
              "REPOSITORY": "danielep71/K-SACCR", "USERNAME": "", "HEAD_SHA": head_sha, **env})

@@ -244,9 +244,14 @@ Use only the categories needed by a release.
   `docs/csv/iso3166-1.csv` (249 codes, from `pycountry` 26.2.16), which the gate keeps equal to the
   `Lists` sheet and to the generated `CSV_COUNTRY_CODES`. The quick-check scripts and the tests leave
   the hidden sheet out of the navigation bar, the Home links and the sheet review.
-- **A Help button on every sheet** (#863, second part). Every visible sheet has a **Help** button,
-  the last of its buttons in the title row, or alone there on a sheet without buttons. It runs
-  `ShowSheetHelp`, which shows the sheet's text in a message box. The hidden `Lists` sheet has none.
+- **A Help button on every sheet** (#863, second part). Every visible sheet has a **Help** button
+  in the title row, right of its other buttons. It runs `ShowSheetHelp`, which shows the sheet's
+  text in a message box. The hidden `Lists` sheet has none.
+  - **Place** (#926). The button has the same fixed place on every sheet: 1,256 px from the left
+    edge of the sheet, 8 px right of the widest row of buttons (Import_NettingSets), so that it
+    shows at 100% zoom on a 1920 px screen at 125% scaling. It no longer moves with the cells, and
+    it no longer covers the title of TestCatalogue, where Excel had cut the column offset of the old
+    button row to the edge of column E.
   - **Contents.** Each text says what the sheet is for, how to fill or read it and its rules, drawn
     from the sheet's own explanation and from its description on README.
   - **Length.** Each text stays under 1,000 characters, so that a message box shows it whole.
@@ -254,7 +259,19 @@ Use only the categories needed by a release.
     with #666.
   - **Unchanged.** The explanation rows of the other sheets stay where they are.
   - **Tests.** `test_sheet_help.py` checks that every visible sheet has a button and a text, and
-    `test_template_buttons.py` checks the place of each button.
+    `test_template_buttons.py` checks the place of each button, and the fixed place of Help (#926).
+- **The sheet buttons show a click** (#928). A click on a button of a sheet (the commands, Help and
+  the two triangles of the navigation bar) moves it 2 px right and down and gives it a lighter fill
+  if it is dark, a darker one if it is light, for 0.12 s; it then goes back, Excel draws it again,
+  and only then does the command run, so that a long run, a question, a file dialog or the Help
+  message never shows the button pressed. `M_Main.PressFeedback` and `M_Main.ClickDeferred` start
+  every button macro: the second runs the command once more through `Application.OnTime`, a quarter
+  of a second after the click has returned, so that Excel has drawn the button back. The Ribbon, the Macros dialog, automation and silent mode press
+  nothing and run at once. Help prints its text in silent mode instead of opening a message box.
+  - **Tests.** The new Excel suite `TEST_Buttons` (9 cases, 27 checks) checks the place and macro of
+    every button, bound to this workbook, the press and release of every button, and simulated
+    clicks of the commands that open no file dialog. `test_button_press.py` checks that every
+    button macro starts with the press, and the rules of the press and of the simulated click.
 - Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
   netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
   (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets
@@ -272,6 +289,70 @@ Use only the categories needed by a release.
   NettingSets file names `CP-ALPHA`, a counterparty the template holds, and the example
   Counterparties file describes it, so a run of the examples gives no `NS-COUNTERPARTY-UNKNOWN`
   warning (#847).
+
+- **Investment-firm flag for the detailed C 34.06 sector** (#873). Counterparties gains the optional
+  column **Investment firm** (`G`, after Intragroup; Y, N or blank for not provided), and its CSV
+  file becomes version 2 with the field `investment_firm` after `intragroup`
+  (`K-SACCR_Counterparties_v2.csv`, CSV contract version 5); a version 1 file is still read, with
+  the flag blank. A run checks the flag as it checks Intragroup (`CP-INVESTMENT-FIRM`, ERROR for a
+  value other than Y, N or blank). For a counterparty whose netting sets give the sector OFC, C 34.06
+  column 0040 now reports `eba_qTE:qx2024` Investment firms with Y and `eba_qES:qx2009` Financial
+  corporations other than credit institutions and investment firms with N, instead of the aggregate
+  `eba_qSR:qx2042`; with a blank flag the sector stays empty and a WARNING `C34-INVESTMENT-FIRM` names
+  the counterparty, if it is in the top twenty. The other sectors are unchanged and no SA-CCR rule
+  reads the flag, so every EAD is unchanged. The columns from Internal EAD limit to Comment move one
+  to the right, and the status formulas watch `Counterparties!$C:$L`. The demonstration portfolio and
+  the example files give the flag to their OFC counterparties (the pseudo-real generator draws it
+  without the seed, so a seed still gives the same other files). `docs/corep/C34.md` records the
+  owner's decision of 2026-11-30 as decision 17. `TEST_Corep` has 7 cases and 23 checks,
+  `TEST_InputValidation` 217 and 400, `TEST_CsvReader` 162 and 446.
+
+- **COREP C 34 sheets filled by every run** (#666, third of three parts). After a run that
+  completes, the 212 white cells of `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.03(0001)` and
+  `C_34.06` hold the figures that `docs/corep/C34.md` defines, computed by the new module
+  `CORE_Corep` from Results, TradeCalc, HedgingSets and the NettingSets, Trades and Counterparties
+  inputs, as `tools/corep.py` computes them; C8 of every COREP sheet shows how many CRR netting sets
+  were read and how many were withheld. The cells are located by their row and column codes inside
+  the `Corep_...` names, codes and LEIs are kept as text, and the cells waiting for #850 and #851 are
+  never touched. Every run, validation and Clear outputs first empties the filled cells; a writer
+  error empties them and fails the run. The cell list of `CORE_Corep` is generated from
+  `docs/corep/c34-mapping.json` by `python tools/corep.py --vba` and checked by `--check`. New suite
+  `TEST_Corep` (6 cases, 21 checks): the figures of the Python reference portfolios, then a run of
+  the demonstration portfolio against Results, Clear outputs and a failed run. The sign of C 34.03
+  column 0060 stays negative; no EBA Q&A asks otherwise. On the owner's decision of 2026-12-05
+  (#912, decision 18 of `docs/corep/C34.md`), the CMV of C 34.03 nets credit and equity legs per
+  single-name or multi-name sub-set of each hedging set, so that rows 0190 and 0230 equal the sums
+  of rows 0210 and 0220, and of 0250 and 0260, as EBA rule v09821_m requires; a hedging set that
+  mixes single-name and index legs of opposite sign now shows both, not their net. `TEST_Corep`
+  gains the portfolio of #912 and the additive check after a run of the demonstration portfolio
+  (8 cases, 25 checks). The EBA list of validation rules of framework 4.2 (checked on 2026-12-05) has
+  no active rule on the sign of column 0060, so it stays negative; `docs/corep/C34.md` lists the
+  rules on C 34.03 and two known gaps that can raise warnings: column 0050 of the rows of trades in
+  one or several categories, and the transaction count and notional of the currency rows.
+
+- **COREP C 34 aligned with the EBA instructions before the writer** (#903, before the third part
+  of #666), on the owner's decisions of 2026-12-04, recorded in `docs/corep/C34.md`:
+  - **Results** gains the column **EAD pre-CRM** (`AD`, before Status in `AE`): alpha times the
+    replacement cost and the PFE computed as if no collateral were held (`C = 0`, with the
+    multiplier recomputed), which C 34.02.a reports in column 0150. Its total follows the regime
+    totals. Every report and filter that lists the Results columns follows.
+  - **C 34.03** takes the notional of each economic trade once (the larger leg in the reporting
+    currency; an FX swap counts one notional), the current market value of a currency or pair from
+    its own hedging set, ranks currencies and pairs by the sum of the absolute MtM, ties by code,
+    and puts a CDO among the multi-name credit derivatives.
+  - **C 34.06** ranks the twenty counterparties by exposure value, writes the national code (0035)
+    only when column 0020 holds the LEI, and keeps the sign of column 0060 negative as the layout
+    defines it. The sheets note that the incurred CVA loss is taken as zero.
+  - **Four new run warnings** (`docs/DIAGNOSTICS.md`): `CP-LEI-REQUIRED` (a BANK counterparty without
+    a LEI), `C34-CODE-MISSING` (a top-20 counterparty without a code), `C34-SECTOR` (a top-20
+    counterparty without one sector) and `C34-UNRANKED` (CRR netting sets without a counterparty,
+    with their exposure value, when at least one is linked). The EAD is unaffected.
+  - `tools/corep.py` computes the same figures and its tests cover the issue's example portfolio.
+    New VBA tests: the pre-CRM EAD of a portfolio with a NICA and the four warnings.
+  - The example files of the import specification link every netting set to a counterparty the
+    template holds: `00731` to `CP-DELTA` and `NS-CCP` to a new demo counterparty `CP-CCP` (Example
+    CCP, with an LEI), sector OFC; the example Counterparties file describes the same three. A run of
+    the examples gives no warning.
 
 - Add the eight COREP C 34 sheets to the template (#666, second of three parts):
   `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`,
@@ -349,15 +430,73 @@ Use only the categories needed by a release.
   - **Test.** `test_desktop_preview.py` opens every page and checks the bars, the labels, the
     alternating rows and the main buttons.
 
+### Fixed
+
+- **Help and the navigation triangles no longer ask to save on closing** (#928). The pressed look of a sheet
+  button moves and recolours the shape, which marks the workbook as changed, and putting the shape back
+  does not clear the mark: clicking Help in a saved workbook made Excel ask to save on closing.
+  `PressFeedback` now gives the workbook back the saved state it had before the press; a change the command
+  makes afterwards still marks it. Found by the automated review of #929.
+
+- **A sheet button no longer runs its command while still drawn pressed** (#928). `ClickDeferred` scheduled
+  the command for `Timer + 0.25` seconds, but `Application.OnTime` rounds its time to the nearest second, so
+  a click in the first quarter of a second ran the command at once, and its message could cover the button
+  still drawn pressed. The command now runs at the first whole second at least 0.25 seconds ahead, which
+  OnTime does not round: the wait is between 0.25 and 1.25 seconds. `tools/test_button_press.py` checks
+  the expression.
+
+- **COREP C 34.06 and the Dashboard read the QCCP flag as the run does.** The run accepts a CCP's QCCP flag
+  written as `TRUE`, `YES`, `1`, `FALSE`, `NO` or `0`, and so on. C 34.06 counted only the letters `Y` and `N`,
+  so column 0050 was left blank for such a flag. The Dashboard counted every flag other than `Y` as a
+  non-qualifying CCP. Both now use `CORE_Util.TryBool`, as the investment-firm flag already did; the Python
+  references `tools/corep.py` and `tools/dashboard.py` do the same. The EAD is unaffected. `TEST_Corep` adds
+  the case `corep-qccp-flag` (9 cases, 27 checks). The automated review of the integration PR #933 found the
+  issue.
+
+- **Export evidence and Export report no longer refuse right after a run** (#930). Both refused as soon
+  as Excel reported its calculation unfinished, which Excel can do just after a run with nothing left
+  to calculate. In the owner's certification of 833d219, `TEST_Report` run on its own was refused the
+  PDF export ("Excel has not finished recalculating") and failed 6 checks, while the same suite passed
+  inside `Test_RunAll`, so the evidence was `EVIDENCE_INVALID`. The export now recalculates every dirty
+  cell first, as a run does, and refuses only a recalculation that never reports done.
+  `TEST_Report` checks that refusal through a new test seam (56 checks). `TEST_Reconcile` now expects
+  an export in manual calculation with a recalculation pending to succeed, and `INSTALLATION.md`
+  describes the new behaviour; the full quick check of bd87311 had failed on the old expectation.
+
 ### Documentation
 
-- The README roadmap follows the plan of 2026-11-28: v1.3.0 was released three months early, so v1.3.5,
-  v1.3.6 and v1.4.0 are each released by 31 December 2026 and v1.5.0, v1.6.0 and v2.0.0 by 31 March
-  2027. The rows name what was added: the COREP C 34 sheets and the counterparty input in v1.3.5
-  (#666, #831), example portfolios from sanitized real data (#847), a single-trade calculator (#848,
-  #849) and the COREP cells of the simplified SA-CCR and of the original exposure method (#850, #851).
-  The audit report of v1.3.0 records that the owner handled the notifications and renamed the
-  milestone of the desktop application and the Python engine.
+- The Markdown files were reviewed against the release branch and brought up to date:
+  - README: twelve `SACCR_*` functions, the CSV contract version 5, the v1.3.6 Limits and Dashboard row, the latest Excel run, and the ECB request among the owner-approved exceptions;
+  - RELEASING, INSTALLATION and the Ribbon contract: the nine Ribbon groups, the full command list, the sheet buttons, the Templates menu and the K-SACCR Desktop command;
+  - SECURITY and the assurance case: the bank and counterparty files, the temporary files of the suites, and the ECB answer as its own trust boundary;
+  - the CSV contract, the evidence guide, the repository structure, the methodology support matrix and test-case format (`Calendar`, `WeekendMask`, `ACTUAL`, `exposure_value_pre_crm`), the tools guide (the lock of a local certification, the benchmark of a quick run, the helper scripts, every tool test), and the FX step of the pseudo-real example.
+
+- The v1.3.5 row of the README roadmap lists what the release delivers:
+  - the COREP C 34 sheets, with the sheets a run fills, those waiting for #850 and #851, and those K-SACCR cannot fill;
+  - the EBA alignment;
+  - the counterparty input;
+  - the day-count conventions and the ECB FX table;
+  - the example portfolios and the sheet buttons.
+  The milestone description now covers all 17 issues.
+
+- The README roadmap follows the client readiness plan of 2026-12-05, made for a bank demonstration
+  in January or February 2027: v1.3.5 by 13 December 2026; v1.3.6 by 23 December; two new
+  milestones, v1.3.7 Client Ready by 22 January 2027 (the completed pseudo-real portfolio #916, the
+  benchmark #917, the demonstration package #918 and the calculator sheet #848) and v2.0.0-preview
+  by 29 January (the desktop application run on the Excel/VBA engine: #694, #695, #696, #698); then
+  v1.4.0 by 31 March, with #220 first and the web calculator #849, v1.5.0 by 30 April, v1.6.0 by 31
+  May and v2.0.0 by 30 June 2027, with the Python engine (#450) starting in February. It replaces
+  the plan made earlier the same day, in which the versions ran one after another and the desktop
+  application started in March, and the plan of 2026-11-28. The rows name what was added: the COREP
+  C 34 sheets and the counterparty input in v1.3.5 (#666, #831), example portfolios from sanitized
+  real data (#847), a single-trade calculator (#848, #849) and the COREP cells of the simplified
+  SA-CCR and of the original exposure method (#850, #851). The audit report of v1.3.0 records that
+  the owner handled the notifications and renamed the milestone of the desktop application and the
+  Python engine.
+- `SECURITY.md` states the two owner-approved exceptions to the rule that workbook macros start no
+  program, create no shell object and call no Windows API: `RtlMoveMemory` of `kernel32` in
+  `M_Ribbon` (#216) and the `MSXML2.XMLHTTP.6.0` request for the ECB reference rates in `M_Main`
+  (#745), kept by owner decision on 2026-12-05. No other exception is allowed without a new decision.
 - The milestone of the Python desktop application and the standalone Python engine is v2.0.0, renamed
   from v1.7.0 by the owner on 2026-11-30: the README roadmap, the Ribbon's tip of Desktop preview,
   RIBBON.md and the open issues say v2.0.0; released entries and the v1.3.0 audit keep the name they
@@ -370,6 +509,39 @@ Use only the categories needed by a release.
 
 - Set `release/1.3.5` as the active development branch and the target for
   Dependabot, after release 1.3.0; `release/1.3.0` is retained and takes no new work.
+- **One Excel at a time across the owner's runners.** The owner's PC hosts the self-hosted runners
+  of more than one repository; an Excel quick check crashed with RPC 0x800706BE after 3 minutes while
+  another runner drove Excel. The quick check job now takes the machine-wide Excel runner lock right
+  after its checkout and releases it in a last step that always runs (`tools/ExcelRunnerLock.ps1`, a
+  byte-for-byte copy of the script the owner's other repositories use; it replaces the mutex
+  `Local\SACCR-ExcelAutomation`). A job waits up to 90 minutes while another holds the lock, takes
+  over a lock whose job is gone, then waits up to 10 minutes for an Excel already open and fails
+  without closing it; the job's time limit grows from 120 to 220 minutes. No administrator rights, no
+  new program or setting. Script tests only so far.
+- **The protection checks on a desktop in use** (#869). On the owner's desktop check 13 failed three
+  times, passing on the runner for the same commits: the edit saved before the last reopen was not in
+  the reopened workbook, and Excel windows stayed open afterwards. `Check-SACCR-Protection.ps1` now
+  releases every Excel object it holds when it closes a workbook, so that Excel can exit, and waits up
+  to 30 seconds for it; refuses a workbook that opens read-only; checks that every save reached the
+  file (Excel reports it saved and the file's time stamp moved), stopping with a message that names
+  the problem; and ends every Excel it started that still runs when it finishes, on success and on
+  failure, never during the run: ending one during the run made the next `Workbooks.Open` fail on the
+  runner. `Verify-SACCR-Branch.ps1` waits up to 30 seconds for its own Excel to exit before the
+  protection checks start. A sheet-review picture that stays empty says whether a window of another
+  program was in front of Excel or none was, and `EXCEL_EVIDENCE.md` says that a run on a desktop in
+  use is not reliable and the runner is the reference. `Certify-SACCR.ps1` now runs unattended: it
+  opens the development workbook with its macros enabled for its own Excel session only (the Trust
+  Center is not changed) and runs the protection checks with `-Unattended`, so that the production
+  workbook no longer asks to enable content; a compile command that does not turn grey fails the run
+  instead of asking. `-Attended` keeps the earlier behaviour. It also takes the machine's Excel runner
+  lock (`tools/ExcelRunnerLock.ps1`, tied to its own PowerShell process) before it uses Excel and
+  releases it after the protection checks, so a certification and a runner job never drive Excel at
+  the same time; inside a workflow job, which holds the lock already, it does not take it again. On
+  the owner's desktop the certification of 833d219 still asked to enable macros and stopped check 13
+  on a read-only reopen: a cell written by the checks schedules a refresh of the K-SACCR tab with
+  `Application.OnTime`, and the workbook closed at once was reopened by Excel to run it, under the
+  Trust Center setting. The protection checks now leave Excel idle for five seconds before each close,
+  and a read-only reopen names the windows of the Excel sessions still running.
 - **A gate for the template's XML attribute types and its macro names** (#856). On #855 a template
   edit wrote a row height, 76.5, into `customHeight`, a boolean, and a private test helper took the
   name of a button's macro. Excel opened the file, then failed with error 1004 "Cannot run Visual

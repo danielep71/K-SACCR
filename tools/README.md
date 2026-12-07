@@ -18,7 +18,7 @@ pull request's whole range.
 
 | Gate | Checks |
 | --- | --- |
-| `tool-tests` | Fixtures for the source gate and public-API roles (`test_tooling.py`), regression cases from reviews (`test_review_regressions.py`), synthetic Excel evidence records (`test_excel_evidence.py`), the record written from a certification run's logs (`test_write_excel_evidence.py`), test-case files (`test_test_cases.py`), the case-module generator (`test_generate_case_tests.py`), the export comparison of the source round trip (`test_compare_vba_export.py`), the fixtures of the advisory call checker (`test_vba_calls.py`), the translation and comparison of the R cross-check (`test_rsaccr_crosscheck.py`) and its synthetic portfolio (`test_rsaccr_portfolio.py`), the checks of the ORE probe on ORE's recorded reports (`test_ore_saccr_probe.py`), the Dashboard's specification and the reference of its figures (`test_dashboard.py`) and the Dashboard sheet of the template against it (`test_dashboard_sheet.py`), the COREP C 34 layout, its mapping and the reference of the filled cells (`test_corep.py`) and the COREP sheets of the template against them (`test_corep_sheets.py`), the CSV contract and its reference validator (`test_csv_contract.py`), the generated CSV modules, the import specification module included (`test_generate_csv_vba.py`), the import specification page and its examples (`test_import_spec.py`), the editability matrix and protection gate of the workbook template (`test_check_workbook_protection.py`), the Ribbon source and the `M_Ribbon` maps against their contract (`test_ribbon_contract.py`), the Ribbon gate of the template (`test_ribbon_template.py`), the start-up check of the desktop preview, its launcher, its Ribbon command and the absence of any process launch from the workbook's VBA (`test_desktop_preview.py`), the template's parameters for the Settings pages of the desktop preview (`test_preview_params.py`), the buttons of the sheets, rounded shapes with their macros, the note on the CSV field-name row of the staging sheets, and the Clear outputs button of the Ribbon (`test_template_buttons.py`), the reconciliation sheets of the template and their summary tiles (`test_reconciliation_sheets.py`), the opening state of the template and the limits Excel puts on its validation messages (`test_template_defaults.py`), the FX table convention of the template and the engine (`test_fx_quote.py`), the navigation bar of the template (`test_navigation_bar.py`), the same height of the frozen rows from sheet to sheet (`test_frozen_rows.py`), the sheet style file and the template's tabs (`test_check_sheet_style.py`), the template's XML attribute types and the uniqueness of its button and Ribbon macros (`test_check_template_types.py`), the sheet review's functions that need no Excel (`test_review_sheets_script.py`, skipped without `pwsh`), the automatic quick check's guard against forks, report, artifact and cleanup (`test_quick_check_script.py`, skipped without `pwsh`), the synchronizer's folder selection and document-module decoding in PowerShell 7 (`test_sync_script.py`, skipped without `pwsh`), the issue triage rules (`test_check_issues.py`), the workflow invariants (`test_check_workflows.py`, which needs PyYAML: skipped without it locally, failed without it in GitHub Actions), the local and external link checks (`test_check_links.py`), the diagnostic registry gate (`test_check_diagnostics.py`), the derivation gate (`test_check_derivations.py`), the accuracy contracts (`test_check_accuracy_contracts.py`), the measured differences of an Excel run (`test_measured_differences.py`), the business-day calendar and its day-count conventions (`test_business_calendar.py`), the arithmetic of the text hash every fingerprint uses (`test_text_hash.py`), the retry of calls Excel rejects while busy (`test_excel_busy_retry.py`), the engine's list of closing days against the calendar's reference (`test_closing_list.py`), the VBA identifier and dependency gates (`test_vba_static_gates.py`) and the traffic workflow's collection and alerts (`test_daily_traffic.py`) |
+| `tool-tests` | Fixtures for the source gate and public-API roles (`test_tooling.py`), regression cases from reviews (`test_review_regressions.py`), synthetic Excel evidence records (`test_excel_evidence.py`), the record written from a certification run's logs (`test_write_excel_evidence.py`), test-case files (`test_test_cases.py`), the case-module generator (`test_generate_case_tests.py`), the export comparison of the source round trip (`test_compare_vba_export.py`), the fixtures of the advisory call checker (`test_vba_calls.py`), the translation and comparison of the R cross-check (`test_rsaccr_crosscheck.py`) and its synthetic portfolio (`test_rsaccr_portfolio.py`), the checks of the ORE probe on ORE's recorded reports (`test_ore_saccr_probe.py`), the Dashboard's specification and the reference of its figures (`test_dashboard.py`) and the Dashboard sheet of the template against it (`test_dashboard_sheet.py`), the COREP C 34 layout, its mapping and the reference of the filled cells (`test_corep.py`) and the COREP sheets of the template against them (`test_corep_sheets.py`), the CSV contract and its reference validator (`test_csv_contract.py`), the generated CSV modules, the import specification module included (`test_generate_csv_vba.py`), the import specification page and its examples (`test_import_spec.py`), the editability matrix and protection gate of the workbook template (`test_check_workbook_protection.py`), the Ribbon source and the `M_Ribbon` maps against their contract (`test_ribbon_contract.py`), the Ribbon gate of the template (`test_ribbon_template.py`), the start-up check of the desktop preview, its launcher, its Ribbon command and the absence of any process launch from the workbook's VBA (`test_desktop_preview.py`), the template's parameters for the Settings pages of the desktop preview (`test_preview_params.py`), the buttons of the sheets, rounded shapes with their macros, the note on the CSV field-name row of the staging sheets, and the Clear outputs button of the Ribbon (`test_template_buttons.py`), the reconciliation sheets of the template and their summary tiles (`test_reconciliation_sheets.py`), the opening state of the template and the limits Excel puts on its validation messages (`test_template_defaults.py`), the FX table convention of the template and the engine (`test_fx_quote.py`), the navigation bar of the template (`test_navigation_bar.py`), the same height of the frozen rows from sheet to sheet (`test_frozen_rows.py`), the sheet style file and the template's tabs (`test_check_sheet_style.py`), the template's XML attribute types and the uniqueness of its button and Ribbon macros (`test_check_template_types.py`), the sheet review's functions that need no Excel (`test_review_sheets_script.py`, skipped without `pwsh`), the automatic quick check's guard against forks, report, artifact and cleanup (`test_quick_check_script.py`, skipped without `pwsh`), the synchronizer's folder selection and document-module decoding in PowerShell 7 (`test_sync_script.py`, skipped without `pwsh`), the issue triage rules (`test_check_issues.py`), the workflow invariants (`test_check_workflows.py`, which needs PyYAML: skipped without it locally, failed without it in GitHub Actions), the local and external link checks (`test_check_links.py`), the diagnostic registry gate (`test_check_diagnostics.py`), the derivation gate (`test_check_derivations.py`), the accuracy contracts (`test_check_accuracy_contracts.py`), the measured differences of an Excel run (`test_measured_differences.py`), the business-day calendar and its day-count conventions (`test_business_calendar.py`), the arithmetic of the text hash every fingerprint uses (`test_text_hash.py`), the retry of calls Excel rejects while busy (`test_excel_busy_retry.py`), the engine's list of closing days against the calendar's reference (`test_closing_list.py`), the VBA identifier and dependency gates (`test_vba_static_gates.py`), the press feedback and deferred start of the sheet buttons (`test_button_press.py`), the pseudo-real example portfolio and its limits (`test_example_portfolio.py`), the notes of the header rows (`test_header_notes.py`), the filter buttons of the output sheets (`test_output_filters.py`), the layout of Params (`test_params_layout.py`), the screenshot reduction (`test_screenshots.py`), the help of each sheet (`test_sheet_help.py`) and the traffic workflow's collection and alerts (`test_daily_traffic.py`) |
 | `*-fixtures` | The whitespace gate and the jump, conditional and public-API checkers run their own positive and negative self-tests first |
 | `check_source` | Every tracked text file is stored with LF in Git (CRLF, mixed or lone-CR blobs declared as text fail); VBA components sit only in the locations defined in `docs/REPOSITORY_STRUCTURE.md`, and modules in `src/core/` declare `Option Private Module`; standard modules (`.bas`) in `src/core/`, `src/modules/` and `tests/` carry the role prefix of their folder, `CORE_`, `SACCR_` and `TEST_`; exported VBA (`.bas`, `.cls`, `.frm`) checks out as CRLF, decodes as cp1252, has `Option Explicit`, a `VB_Name` equal to its filename and unique in the project and no string literal left open on its line (a compile error the VBE reports only on import; quotes after `'`, outside `[...]`, or after `Rem`, also behind a line number, are comment) and no module-level code after the first procedure, where Excel allows only comments (#708); each `.frm` references a tracked `.frx` large enough for its offset; `Sync-SACCR-VBA.ps1` and the template exist, every component lies in an active directory of the synchronizer's `$sourceRoots`, and the document modules match the template's sheets by CodeName; `CHANGELOG.md` starts with `## [Unreleased]`, uses `## [X.Y.Z] - YYYY-MM-DD` release headings with real calendar dates and has a link reference for each; once a release exists, `VERSION` holds the newest one; VBA source outside string literals, comments included, is ASCII |
 | `check_committed_whitespace` | `git diff --check` on staged and unstaged changes (local) or on the committed range (`--ci`) |
@@ -65,11 +65,20 @@ days counted on the calendar (`NONE`, `TABLE`, `TARGET`, `TARGET+TABLE`, `WEEKEN
 or `WEEKENDS+TABLE`, #884), on a weekend mask (#892), over the days of the conventional year. It is not a gate; its tests, `test_business_calendar.py`,
 run in `tool-tests`.
 
+`example_portfolio.py` builds the pseudo-real example portfolio of
+[`examples/pseudo-real`](../examples/pseudo-real/README.md) from a bank's own files (#847):
+`build` writes the six example files from a seed the owner keeps, `limits` sets the example
+limits from the EAD of a run. `template_layout.py` finds a header row, a table or a parameter
+cell of the template from its workbook name, never from a row number (#756), and `_gatelib.py`
+holds primitives the gates share. None of the three is a gate.
+
 `Certify-SACCR.ps1` (or `Certify-SACCR.cmd`, double-clicked) runs the Excel
 certification of the checked-out commit with one command on the Windows host
 (#535). It builds a development workbook in a new bundle folder next to the
-checkout, opens it following the Trust Center macro setting, waits for the
-operator to enable content if the macros are disabled, compiles it and runs
+checkout, opens it with its macros enabled for that Excel session only
+(`AutomationSecurity` Low; the Trust Center is not changed, #869) or, with
+`-Attended`, following the Trust Center macro setting and waiting for the
+operator to enable content, compiles it and runs
 `TEST_Suite.Certify`, which writes the log of the harness, of each suite and of
 `Test_RunAll` to its own file, with the commit's SHA as its first line. It
 never changes the macro setting or *Trust access to the VBA project object
@@ -133,11 +142,14 @@ MtM times 70, an EAD near a billion (#810). `screenshots.py` then reduces them t
 the palette of `docs/assets` and writes them there
 ([screenshots](../docs/assets/README.md#screenshots)). Either way
 the script never pushes or discards changes, and checks made by eye, such
-as the Ribbon's labels, stay with the operator.
+as the Ribbon's labels, stay with the operator. With `-Quick -BenchmarkSizes 1000,10000` the
+quick run also runs `TEST_Benchmark` in the same Excel session, after the sheet review, into
+`benchmark.log` (#771); its timings never change the result of the quick check. The workflow
+input `benchmark_sizes` passes them to a full quick check run by hand.
 
 `Run-SACCR-QuickCheck.ps1` is what the workflow `excel-quick.yml` runs on the
 self-hosted runner (#713): it refuses a run that is not a branch of this
-repository, takes the machine's Excel mutex, runs `Verify-SACCR-Branch.ps1 -Smoke
+repository, runs `Verify-SACCR-Branch.ps1 -Smoke
 -Commit SHA` (a pull request, or a run by hand in mode `smoke`), `-Screenshots -Commit SHA`
 (mode `screenshots`; #616) or `-Quick -Commit SHA`
 (a run by hand in mode `full`; #801) on the commit the workflow checked out (that switch fetches and checks
@@ -146,6 +158,18 @@ comment of the pull request and an artifact of the run. Its functions that need 
 Excel are in `QuickCheck-Report.ps1`; `test_quick_check_script.py` tests them and
 runs the script end to end against a fake verification; see the
 [automatic quick check](../docs/EXCEL_EVIDENCE.md#automatic-quick-check).
+
+`ExcelRunnerLock.ps1` keeps the Excel jobs of the owner's repositories, whose self-hosted
+runners share one machine, from driving Excel at once: a check of one repository crashed with
+RPC 0x800706BE while another runner had Excel open. `excel-quick.yml` runs it with `-Acquire`
+right after the checkout and with `-Release` in a last step that always runs. The lock is the
+file `C:\ProgramData\excel-runner-lock\excel.lock`, which names the job's `Runner.Worker`; a
+job waits up to 90 minutes while another holds it, takes over a lock whose job is gone, then
+waits up to 10 minutes for an Excel already open and fails without closing it. The file is a
+byte-for-byte copy of `ci/ExcelRunnerLock.ps1` in VBA-PROBABILITY-DISTRIBUTIONS, the reference;
+`test_excel_runner_lock.py` tests it. `Certify-SACCR.ps1` takes the same lock for a local
+certification, tied to its own PowerShell process (`-OwnerProcessId`), and skips it inside a
+workflow job, which already holds it (#869).
 
 Every script that starts Excel (`Verify-SACCR-Branch.ps1`, `Check-SACCR-Protection.ps1`,
 `Sync-SACCR-VBA.ps1`, `Certify-SACCR.ps1`, `Export-SACCR-VBA.ps1`) first loads
@@ -367,7 +391,7 @@ A full synchronization first asks which workbook it is building, unless
 
 | Mode | Components | Use |
 | --- | --- | --- |
-| Production | The `production` configuration of `tools/vba-projects.json` (the twelve standard modules of `src/`) and its document modules | A workbook that calculates |
+| Production | The `production` configuration of `tools/vba-projects.json` (the fourteen standard modules of `src/`) and its document modules | A workbook that calculates |
 | Development | The `development` configuration: the production modules and every test module of `tests/modules/` | A workbook that runs the test suites, which write to the input and output sheets |
 
 Any other answer cancels with exit code 2 and the workbook is not changed.
@@ -515,8 +539,8 @@ Anything else is reported as *unknown*, never as a defect.
 
 | Configuration | Modules |
 | --- | --- |
-| `production` | The twelve standard modules of a workbook built from the template |
-| `development` | Those plus the fourteen test modules of `tests/modules/`, as in INSTALLATION.md |
+| `production` | The fourteen standard modules of a workbook built from the template |
+| `development` | Those plus the nineteen test modules of `tests/modules/`, as in INSTALLATION.md |
 
 The document modules (`ThisWorkbook` and the sheet modules) are listed under
 `document_modules` and are not analysed. This key is a K-SACCR addition.
@@ -593,7 +617,7 @@ them against the repository and against a deliberate violation of each:
 | Repository integrity | The `static-checks.yml` job has an `if` or a `strategy`, another name, `pull_request` or `push` filters other than branches `main` and `release/**`, or `docs/GOVERNANCE.md` no longer names it as the required check |
 | Label sync | The `reconcile` job of `labels-sync.yml` is not limited to the default branch |
 | Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group per pull request and one for the full scan) or its condition, or is not one inline step whose script contains no `${{` |
-| Self-hosted runner | A job other than `excel-quick.yml`/`quick` may run on a self-hosted runner (an expression or a group counts as one), or that job is started by an event other than `pull_request` (with `branches`) and `workflow_dispatch`, loses its condition (this repository's branches, or a run by hand), holds permissions other than `contents: read` and `pull-requests: write`, has no `timeout-minutes` of at most 120, may be cancelled while running, uses a secret, has a `run` step with `${{` or a `run` step whose `shell` lacks `-ExecutionPolicy Bypass`; its workflow has top-level permissions other than `{}` |
+| Self-hosted runner | A job other than `excel-quick.yml`/`quick` may run on a self-hosted runner (an expression or a group counts as one), or that job is started by an event other than `pull_request` (with `branches`) and `workflow_dispatch`, loses its condition (this repository's branches, or a run by hand), holds permissions other than `contents: read` and `pull-requests: write`, has no `timeout-minutes` of at most 220, may be cancelled while running, uses a secret, has a `run` step with `${{` or a `run` step whose `shell` lacks `-ExecutionPolicy Bypass`; its workflow has top-level permissions other than `{}` |
 | Dependabot | An ecosystem the repository pins (`github-actions`, `pip`) has no block or more than one, or a block sets a milestone, lacks the `bug.yml` assignee, or has a priority other than exactly `P3` |
 
 The traffic tests also enforce step-scoped App credentials, the exact token

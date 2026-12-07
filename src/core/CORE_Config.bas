@@ -36,7 +36,7 @@ Attribute VB_Name = "CORE_Config"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-05
 '
 ' AUTHOR
 '   Daniele Penza
@@ -283,6 +283,16 @@ Attribute VB_Name = "CORE_Config"
     'Report categories of a counterparty on the Counterparties sheet (#831),
     'as the CSV contract lists them; blank is not classified.
         Public Const CP_CATEGORY_CODES As String = "BANK|NBFI|CORPORATE|CCP|CLEARING_BROKER"    'Allowed report categories
+        Public Const CP_CATEGORY_BANK  As String = "BANK"    'Institutions: COREP C 34.06 needs their LEI (#903)
+    'Counterparties that COREP C 34.06 reports, the largest by exposure
+    'value (#903).
+        Public Const C34_TOP_COUNTERPARTIES As Long = 20
+    'Cell of each COREP C 34 sheet that shows which netting sets a run
+    'read and withheld (#903, decision 16), written with the sheet (#666).
+        Public Const COREP_STATUS_CELL As String = "C8"
+    'Cell of each COREP C 34 sheet whose formula shows the status of the
+    'results (ResultsStatusText).
+        Public Const COREP_RESULTS_STATUS_CELL As String = "C5"
     'Trades in a netting set above which the 20-day MPOR floor applies in the
     'following quarter [CRE52.51(1); CRR Art. 285(3)(a)].
         Public Const LARGE_NS_TRADES As Long = 5000
@@ -432,9 +442,9 @@ Attribute VB_Name = "CORE_Config"
             "start_date;end_date;maturity_date;option_expiry_date;underlying_price;" & _
             "strike_price;lambda_price;attachment_rate;detachment_rate;economic_trade_id;" & _
             "mtm_leg;settlement_type;next_reset_date;comment"
-        Public Const CSV_CP_FILE As String = "K-SACCR_Counterparties_v1.csv"
+        Public Const CSV_CP_FILE As String = "K-SACCR_Counterparties_v2.csv"
         Public Const CSV_CP_HEADER As String = "counterparty_id;counterparty_name;report_category;" & _
-            "intragroup;internal_ead_limit;lei;national_code;country;comment"
+            "intragroup;investment_firm;internal_ead_limit;lei;national_code;country;comment"
         Public Const CSV_BN_FILE As String = "K-SACCR_BankNettingSets_v1.csv"
         Public Const CSV_BN_HEADER As String = "netting_set_id;regime;ead;rc;pfe;addon_aggregate;addon_ir;" & _
             "addon_fx;addon_cr;addon_eq;addon_co;addon_ot;multiplier;comment"
@@ -481,12 +491,12 @@ Attribute VB_Name = "CORE_Config"
         Public Const TC_NCOLS   As Long = 25    'TradeCalc
         Public Const BK_NCOLS   As Long = 11    'Buckets
         Public Const HS_NCOLS   As Long = 14    'HedgingSets
-        Public Const RS_NCOLS   As Long = 28    'Results
+        Public Const RS_NCOLS   As Long = 29    'Results
         Public Const CK_NCOLS   As Long = 8     'Checks
         Public Const CK_ORIGIN_COL  As Long = 6     'Checks: ORIGIN_RUN or ORIGIN_IMPORT (#209)
         Public Const CK_CODE_COL    As Long = 7     'Checks: stable diagnostic code
         Public Const CK_FIELD_COL   As Long = 8     'Checks: field context
-        Public Const RS_STATUS_COL  As Long = 28    'Results: VALID, INVALID, INCOMPLETE or NO TRADES
+        Public Const RS_STATUS_COL  As Long = 29    'Results: VALID, INVALID, INCOMPLETE or NO TRADES
 
 '------------------------------------------------------------------------------
 ' RESULTS COLUMNS READ BY THE RECONCILIATION
@@ -508,6 +518,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const RS_PFE         As Long = 18    'PFE
         Public Const RS_EAD         As Long = 22    'EAD reported
         Public Const RS_CAP         As Long = 23    'Cap applied: Y, N or n/a (#675)
+        Public Const RS_EAD_PRE_CRM As Long = 28    'EAD pre-CRM: unmargined, no collateral (#903)
 
 '------------------------------------------------------------------------------
 ' TRADECALC COLUMNS READ BY THE RECONCILIATION
@@ -548,12 +559,13 @@ Attribute VB_Name = "CORE_Config"
         Public Const CP_NAME        As Long = 2     'Counterparty name
         Public Const CP_CATEGORY    As Long = 3     'Report category: blank, BANK, NBFI, CORPORATE, CCP or CLEARING_BROKER
         Public Const CP_INTRAGROUP  As Long = 4     'Intragroup (Y/N); blank = not provided
-        Public Const CP_LIMIT       As Long = 5     'Internal EAD limit; blank = no limit, 0 = a limit of zero
-        Public Const CP_LEI         As Long = 6     'LEI (ISO 17442)
-        Public Const CP_NATIONAL    As Long = 7     'National code, used when there is no LEI (COREP C 34.06)
-        Public Const CP_COUNTRY     As Long = 8     'Country, ISO 3166-1 alpha-2
-        Public Const CP_COMMENT     As Long = 9     'Free-text comment, not read
-        Public Const CP_NCOLS       As Long = 9     'Number of columns
+        Public Const CP_INV_FIRM    As Long = 5     'Investment firm (Y/N): the detailed OFC sector of C 34.06 (#873)
+        Public Const CP_LIMIT       As Long = 6     'Internal EAD limit; blank = no limit, 0 = a limit of zero
+        Public Const CP_LEI         As Long = 7     'LEI (ISO 17442)
+        Public Const CP_NATIONAL    As Long = 8     'National code, used when there is no LEI (COREP C 34.06)
+        Public Const CP_COUNTRY     As Long = 9     'Country, ISO 3166-1 alpha-2
+        Public Const CP_COMMENT     As Long = 10    'Free-text comment, not read
+        Public Const CP_NCOLS       As Long = 10    'Number of columns
 
 '------------------------------------------------------------------------------
 ' BANK FIGURES
@@ -737,12 +749,18 @@ Attribute VB_Name = "CORE_Config"
         Public Const CSV_TOO_LARGE As String = "CSV-TOO-LARGE"    'active
         Public Const CSV_TOO_MANY_RECORDS As String = "CSV-TOO-MANY-RECORDS"    'active
         Public Const CSV_TYPE As String = "CSV-TYPE"    'active
+        Public Const DIAG_C34_CODE_MISSING As String = "C34-CODE-MISSING"    'active
+        Public Const DIAG_C34_INV_FIRM As String = "C34-INVESTMENT-FIRM"    'active
+        Public Const DIAG_C34_SECTOR As String = "C34-SECTOR"    'active
+        Public Const DIAG_C34_UNRANKED As String = "C34-UNRANKED"    'active
         Public Const DIAG_CP_CATEGORY As String = "CP-CATEGORY"    'active
         Public Const DIAG_CP_COUNTRY As String = "CP-COUNTRY"    'active
         Public Const DIAG_CP_DUP_ID As String = "CP-ID-DUPLICATE"    'active
         Public Const DIAG_CP_ID As String = "CP-ID"    'active
         Public Const DIAG_CP_INTRAGROUP As String = "CP-INTRAGROUP"    'active
+        Public Const DIAG_CP_INV_FIRM As String = "CP-INVESTMENT-FIRM"    'active
         Public Const DIAG_CP_LEI As String = "CP-LEI"    'active
+        Public Const DIAG_CP_LEI_REQUIRED As String = "CP-LEI-REQUIRED"    'active
         Public Const DIAG_CP_LIMIT As String = "CP-LIMIT"    'active
         Public Const DIAG_CP_NAME As String = "CP-NAME"    'active
         Public Const DIAG_ECON_ASSET_CLASS As String = "ECON-ASSET-CLASS"    'active

@@ -9,8 +9,11 @@ Current source:
 
 - `core/CORE_Config.bas`: sheet names, the workbook names of the tables,
   column numbers, parameter codes and error numbers;
-- `core/CORE_CsvReader.bas`: the reading of a Trades or NettingSets CSV file
-  under the [CSV input contract](../docs/csv/CSV_CONTRACT.md); it writes no
+- `core/CORE_Corep.bas`: the cells of the COREP C 34 sheets that a run
+  fills, computed from the rows of the output and input sheets that `M_Main`
+  reads (#666); it reads no sheet;
+- `core/CORE_CsvReader.bas`: the reading of a CSV file of the contract
+  (Trades, NettingSets, Counterparties, BankNettingSets or BankTrades) under the [CSV input contract](../docs/csv/CSV_CONTRACT.md); it writes no
   sheet;
 - `core/CORE_CsvSchema.bas`: the CSV input contract for the reader, generated
   from `docs/csv/contract.json` by `tools/generate_csv_vba.py`;
@@ -22,8 +25,8 @@ Current source:
   rows of the output sheets that `M_Main` reads (#675); it reads no sheet;
 - `core/CORE_Engine.bas`: the calculation of EAD per netting set, which reads
   the input sheets and writes the output sheets;
-- `core/CORE_Export.bas`: the CSV encoding of the evidence report; it reads no
-  sheet;
+- `core/CORE_Export.bas`: the CSV encoding of the evidence report and the text
+  of the formatted run report (#259); it reads no sheet;
 - `core/CORE_Reconcile.bas`: the comparison of a bank's figures with Results
   and TradeCalc; it reads no sheet;
 - `core/CORE_Util.bas`: value conversions, keyed lookups and sheet helpers;

@@ -80,18 +80,26 @@ or double-click `tools\Certify-SACCR.cmd`. The script:
 2. creates the bundle folder `saccr-evidence-SHORTSHA` next to the checkout
    (`-BundleDir` names another; a folder that is not empty is refused) and
    starts `session.log`;
-3. records Windows, the Excel version and build, Office bitness, the macro
+3. takes the machine's Excel runner lock (`tools/ExcelRunnerLock.ps1`, the
+   same lock as the [automatic quick check](#automatic-quick-check)): it
+   waits while a job or another certification holds it, then for any open
+   Excel to close, and releases it after the protection checks. Inside a
+   workflow job, which holds the lock already, it is not taken again;
+4. records Windows, the Excel version and build, Office bitness, the macro
    setting and VBA-project access as found, and stops if VBA-project access
    is off; it never changes either setting;
-4. builds a development workbook in the bundle from the template and the
+5. builds a development workbook in the bundle from the template and the
    source (`Sync-SACCR-VBA.ps1 -Mode Development -FromTemplate`);
-5. opens it in a visible Excel that follows the Trust Center macro setting.
-   When the macros are disabled, it asks the operator to click **Enable
-   Content** and waits;
-6. compiles the project (**Debug → Compile VBAProject**, with the VBE window
-   shown). If the command does not turn grey, the script asks the operator to
-   compile in the VBE and say whether it completed with no error, and the
-   compile result records that the operator saw it. It then runs
+6. opens it in a visible Excel with its macros enabled for that Excel
+   session only, so that nobody clicks **Enable Content** (#869). The Trust
+   Center setting is not changed. With `-Attended` it follows the Trust
+   Center macro setting instead and, when the macros are disabled, asks the
+   operator to click **Enable Content** and waits;
+7. compiles the project (**Debug → Compile VBAProject**, with the VBE window
+   shown). If the command does not turn grey, the run fails with that
+   reason; with `-Attended` the script asks the operator to compile in the
+   VBE and say whether it completed with no error, and the compile result
+   records that the operator saw it. It then runs
    `TEST_Suite.Certify`. That runs the harness and every suite of the policy
    once each, on its own, each into its own log (`harness.log`,
    `TEST_Formulas.log`, …), then the harness's two
@@ -100,13 +108,14 @@ or double-click `tools\Certify-SACCR.cmd`. The script:
    starts with `CANDIDATE=` and the SHA, written by the workbook, followed by
    every line the run printed, as UTF-8; the Immediate window's 200-line limit
    no longer applies. An existing log is never replaced;
-7. closes the workbook without saving and runs
-   `tools/Check-SACCR-Protection.ps1`, the
+8. closes the workbook without saving and runs
+   `tools/Check-SACCR-Protection.ps1 -Unattended` (without `-Unattended`
+   when the run is `-Attended`), the
    [manual protection checks](workbook/WORKBOOK_PROTECTION.md#manual-checks)
    on a production workbook built from the same checkout in the bundle's
    `protection` folder. It writes one line per check, and a final `RESULT=`
    line, to `protection-checks.txt`, and the summary to `session.log`;
-8. writes `session.json` (the observed environment, the import and compile
+9. writes `session.json` (the observed environment, the import and compile
    results, whether the workbook closed) and runs
    `tools/write_excel_evidence.py`. That writes `host.json` from the logs, as
    the [record template](#record-template) describes, and validates the
@@ -114,9 +123,11 @@ or double-click `tools\Certify-SACCR.cmd`. The script:
    `PASS` and the 14 protection checks pass.
 
 `-Operator` sets the record's operator (by default "Repository owner, local
-Windows workstation"), and `-Python` the Python command. The operator enables
-content once for the development workbook and, unless Excel trusts the file
-from then on, again for the production workbook each time it is reopened.
+Windows workstation"), and `-Python` the Python command. The run asks
+nothing and needs no one at the keyboard. With `-Attended`, the operator
+enables content once for the development workbook and, unless Excel trusts
+the file from then on, again for the production workbook each time it is
+reopened.
 Keep a non-passing bundle as it is. When the script
 cannot be used, follow the manual procedure.
 
@@ -133,6 +144,16 @@ session only (the Trust Center is not changed), compiles it, runs
 (`TEST_Suite.Verify`), reviews every sheet, and runs the 14 protection
 checks with `Check-SACCR-Protection.ps1 -Unattended`. Its
 `verify-summary.txt` says so in its first line.
+
+A run on a desktop in use is not reliable, and the
+[runner](#automatic-quick-check) is the reference (#869). The sheet review's
+pictures copy what the screen shows, so a window in front of Excel or a locked
+screen can leave one empty; its line in `sheet-review.txt` then says so. Office
+add-ins and dialogs of an interactive session can keep an Excel from exiting:
+the scripts release every Excel object they hold and wait for each Excel they
+close to exit, refuse a workbook that opens read-only, check that every save reached the file,
+and leave no Excel they started behind. A failure on a desktop that passes on
+the runner is a reason to run the check there, not to accept it.
 
 The sheet review (#706), `tools/Review-SACCR-Sheets.ps1`, runs in the same
 Excel session after `Test_RunAll`:
@@ -203,9 +224,11 @@ The owner decided on 2026-11-26 that a pull request gets a smoke test and that
 the thorough tests belong at the end, before a release: the full quick check by
 hand when a change calls for it, and certification on the release candidate.
 
-It never starts for the branch of a fork. `tools/Run-SACCR-QuickCheck.ps1` takes the
-machine's Excel mutex (`Local\SACCR-ExcelAutomation`, so that two runs never drive
-Excel at once; other Excel automation on the machine should take the same one), runs
+It never starts for the branch of a fork. The job takes the machine's Excel runner lock right
+after its checkout and releases it in a last step that always runs (`tools/ExcelRunnerLock.ps1`,
+the same file in each of the owner's repositories whose runners share the machine, so that two
+jobs never drive Excel at once; it waits up to 90 minutes for another job, then up to 10 for an
+Excel already open, which it never closes). `tools/Run-SACCR-QuickCheck.ps1` runs
 `Verify-SACCR-Branch.ps1 -Smoke -Commit` or `-Quick -Commit` on the commit the workflow checked out (the
 pull request's head, or the branch tip when a run by hand starts), then:
 
@@ -465,7 +488,7 @@ Replace every value with what was observed. This shape is not evidence.
     ]
   },
   "suites": [
-    {"entry_point": "TEST_Formulas.RunFormulaTests", "status": "PASS", "cases": 9, "checks": 82, "failures": 0,
+    {"entry_point": "TEST_Formulas.RunFormulaTests", "status": "PASS", "cases": 12, "checks": 149, "failures": 0,
      "log": {"path": "TEST_Formulas.log", "sha256": "FORMULAS_LOG_DIGEST"}},
     "... one object for each suite in .github/excel-evidence-policy.json, in its order ..."
   ],
@@ -638,9 +661,11 @@ Keep non-passing bundles too until the finding is resolved.
   except under `TEST_Suite.Certify`, nowhere else. A run that prints
   more loses its first lines, starting with the header and the first `CASE`
   lines, and its log fails validation (`EVIDENCE_INVALID`).
-  `TEST_InputValidation` prints 187 lines on a pass (header, `MODE`, 181
-  `CASE` lines and four result lines), so a failing run with more than about
-  11 `FAILURE=` lines overflows; other suites can too when many checks fail.
+  `TEST_InputValidation` prints about 220 lines on a pass (`SUITE`, `MODE`,
+  217 `CASE` lines and its result lines), more than the window keeps: its log
+  cannot be copied whole by hand, so run it through the one-command
+  certification, whose `TEST_Suite.Certify` writes each log to a file; other
+  suites can overflow too when many checks fail.
   `TEST_MainState` and `TEST_Reconcile` run the workbook macros, whose run
   messages would overflow the window on their own; both suites set
   `M_Main.gQuietLog` for their run, as `Test_RunAll` does, so their report

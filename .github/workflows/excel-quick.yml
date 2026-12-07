@@ -23,6 +23,7 @@ on:
       - "tools/Sync-SACCR-VBA.ps1"
       - "tools/Run-SACCR-QuickCheck.ps1"
       - "tools/Excel-BusyRetry.ps1"
+      - "tools/ExcelRunnerLock.ps1"
       - "tools/QuickCheck-Report.ps1"
       - ".github/workflows/excel-quick.yml"
   workflow_dispatch:
@@ -59,8 +60,9 @@ jobs:
     name: Excel quick check
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, Windows, X64, excel]
-    # The benchmark, when asked for by hand, adds its own minutes to the quick check.
-    timeout-minutes: 120
+    # The benchmark, when asked for by hand, adds its own minutes to the quick check; 100 more are
+    # the longest wait for the Excel runner lock.
+    timeout-minutes: 220
     permissions:
       contents: read
       pull-requests: write
@@ -69,6 +71,14 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.branch }}
           persist-credentials: false
+      # One Excel job at a time on the machine, across the owner's repositories: the lock is the same
+      # script, byte for byte, in each of them (the reference is ci/ExcelRunnerLock.ps1 in
+      # VBA-PROBABILITY-DISTRIBUTIONS). It is held until the last step, which always runs.
+      - name: Take the Excel runner lock
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        run: |
+          & "$env:GITHUB_WORKSPACE\tools\ExcelRunnerLock.ps1" -Acquire
+          exit $LASTEXITCODE
       # Nothing of the event is written into the command: the branch and the rest reach the script
       # as environment variables. The step file runs with the execution policy Bypass for this process
       # only, as every script of the repository does, because the default policy of a Windows desktop
@@ -98,3 +108,9 @@ jobs:
           path: quick-run-artifact
           if-no-files-found: ignore
           retention-days: 14
+      - name: Release the Excel runner lock
+        if: always()
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        run: |
+          & "$env:GITHUB_WORKSPACE\tools\ExcelRunnerLock.ps1" -Release
+          exit $LASTEXITCODE

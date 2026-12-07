@@ -68,7 +68,7 @@ columns.
 | Dashboard | `Dashboard` | Every block of the Dashboard's data table, as the sheet shows it: its title with the unit, its column headers, its row labels and its values (`dashboard.json`) | values, each in the number format of its cell | text in the format of its cell |
 | Charts | `Charts` | The ten charts of the Dashboard sheet, as pictures of the charts on the sheet | none | on a sheet of their own |
 | Totals | `Totals` | The two TOTAL rows of Results: for each regime the value, the collateral, RC, the add-ons, PFE, EAD and the status line | | |
-| Results | `Results` | Every netting set of Results, with its 28 columns, and the TOTAL rows | | |
+| Results | `Results` | Every netting set of Results, with its 29 columns, and the TOTAL rows | | |
 | Checks | `Checks` | A table with a row per code, its highest severity and its number of rows; then the rows of Checks, grouped by code | every row | at most 10 rows of each code |
 | Reconciliation | `Reconciliation` | The summary of the reconciliation of netting sets and its rows, when the sheet holds a comparison | every row | every row that is not `MATCH` |
 | Trade reconciliation | `TradeReconciliation` | The summary of the reconciliation of trade legs and its rows, when the sheet holds a comparison | every row | the 50 rows with the result `DIFFERENCE` and the largest absolute difference |
@@ -192,7 +192,7 @@ and the save ([progress](RIBBON.md#progress), #807).
   keeps.
 - `tools/test_report_spec.py`: the specification against the template and the
   evidence export.
-- `TEST_Report` (5 cases, 55 checks): the text of the examples, Checks by code,
+- `TEST_Report` (5 cases, 56 checks): the text of the examples, Checks by code,
   the refusals, an XLSX read back from the file (sheets, values only, no link and
   no macro, the run's figures), a PDF with the charts, the results still current,
   and the failures `report-save`, `report-replace` and a read-only file, each

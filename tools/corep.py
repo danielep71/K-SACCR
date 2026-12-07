@@ -16,13 +16,15 @@ Usage::
 
     python tools/corep.py --check
 
-checks the layout and the mapping.
+checks the layout, the mapping and the cell list of the VBA writer (src/core/CORE_Corep.bas, #666);
+``--vba`` writes that cell list from the mapping.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from dataclasses import dataclass, field
@@ -32,6 +34,9 @@ from typing import Any, Callable, Optional
 ROOT = Path(__file__).resolve().parent.parent
 LAYOUT = ROOT / "docs" / "corep" / "c34-layout.json"
 MAPPING = ROOT / "docs" / "corep" / "c34-mapping.json"
+VBA_MODULE = ROOT / "src" / "core" / "CORE_Corep.bas"
+VBA_BEGIN = "'BEGIN GENERATED CELL LIST"
+VBA_END = "'END GENERATED CELL LIST"
 SHEETS = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)",
           "C_34.03(0001)", "C_34.03(0002)", "C_34.06", "C_34.10")
 STATUSES = {"FILLED", "NOT_YET", "NOT_FILLED"}
@@ -41,10 +46,12 @@ REGIME = "CRR"
 VALID = "VALID"
 TOP_COUNTERPARTIES = 20
 RANKED = 5
+MULTIPLIER_FLOOR = 0.05
+WITHHELD = ("INCOMPLETE", "INVALID")
 
 # Measures over netting sets (C 34.02.a and C 34.06) and over trade legs (C 34.03).
 NETTING_SET_MEASURES = {"transactions", "notional", "cmv_positive", "cmv_negative", "vm_received", "vm_posted",
-                        "nica_received", "nica_posted", "rc", "pfe", "ead"}
+                        "nica_received", "nica_posted", "rc", "pfe", "ead_pre_crm", "ead"}
 LEG_MEASURES = {"currency", "second_currency", "transactions", "notional", "cmv_positive", "cmv_negative", "add_on"}
 COUNTERPARTY_MEASURES = {"name", "code", "code_type", "national_code", "sector", "ccp_type", "residency",
                          "transactions", "notional", "cmv_positive", "cmv_negative", "ead"}
@@ -54,15 +61,24 @@ MEASURES = {"C_34.02.a": NETTING_SET_MEASURES, "C_34.03": LEG_MEASURES, "C_34.06
 # them with their hierarchy and source (owner's decision of 2026-11-28; docs/corep/C34.md).
 CODE_TYPE_LEI = "eba_qCO:qx2000"
 CODE_TYPE_NATIONAL = "eba_qCO:qx2001"
+# OFC is reported by its detailed member, from the counterparty's investment-firm flag (#873): qTE:qx2024 Investment
+# firms (Y) or qES:qx2009 Financial corporations other than credit institutions and investment firms (N); a blank
+# flag leaves the sector empty. The aggregate qSR:qx2042 is not written.
 SECTOR_CODES = {"CB": "eba_qSR:qx2012", "GG": "eba_qSR:qx2001", "CI": "eba_qSR:qx2023",
-                "OFC": "eba_qSR:qx2042", "NFC": "eba_qSR:qx2040", "HH": "eba_qSR:qx2043"}
+                "NFC": "eba_qSR:qx2040", "HH": "eba_qSR:qx2043"}
+OFC = "OFC"
+OFC_MEMBERS = {"Y": "eba_qTE:qx2024", "N": "eba_qES:qx2009"}
+SECTOR_MEMBERS = {**SECTOR_CODES, "OFC_INVESTMENT_FIRM": OFC_MEMBERS["Y"], "OFC_OTHER": OFC_MEMBERS["N"]}
+# The text that CORE_Util.TryBool reads as Y or N; anything else is no flag.
+FLAG_TEXT = {"Y": "Y", "YES": "Y", "TRUE": "Y", "1": "Y", "VERO": "Y", "SI": "Y",
+             "N": "N", "NO": "N", "FALSE": "N", "0": "N", "FALSO": "N"}
 CCP_QUALIFYING = "eba_qTE:qx2057"
 CCP_NON_QUALIFYING = "eba_qTE:qx2058"
 CCP_NONE = "eba_qTE:qx2059"
 RESIDENCY_PREFIX = "eba_GA:"
 ENUMERATION_MEMBERS = {
     "C_34.06/0030": {"LEI": CODE_TYPE_LEI, "NATIONAL": CODE_TYPE_NATIONAL},
-    "C_34.06/0040": SECTOR_CODES,
+    "C_34.06/0040": SECTOR_MEMBERS,
     "C_34.06/0050": {"QCCP": CCP_QUALIFYING, "NON_QCCP": CCP_NON_QUALIFYING, "NO_CCP": CCP_NONE},
 }
 
@@ -77,6 +93,15 @@ CURRENCY_ROWS = {"0070": 1, "0080": 2, "0090": 3, "0100": 4, "0110": 5}
 PAIR_ROWS = {"0140": 1, "0150": 2, "0160": 3, "0170": 4, "0180": 5}
 NAME_ROWS = {"0210": ("CR", False), "0220": ("CR", True), "0250": ("EQ", False), "0260": ("EQ", True)}
 INDEX_SUB_CLASSES = {"IG_INDEX", "SG_INDEX", "INDEX"}
+CDO = "CDO"
+
+# Run checks of the C 34 inputs (#903): codes of docs/diagnostics.json, all WARNING.
+FINDING_CODE_MISSING = "C34-CODE-MISSING"
+FINDING_SECTOR = "C34-SECTOR"
+FINDING_INVESTMENT_FIRM = "C34-INVESTMENT-FIRM"
+FINDING_UNRANKED = "C34-UNRANKED"
+FINDING_BANK_LEI = "CP-LEI-REQUIRED"
+BANK = "BANK"
 
 
 # ---------------------------------------------------------------------------
@@ -85,7 +110,11 @@ INDEX_SUB_CLASSES = {"IG_INDEX", "SG_INDEX", "INDEX"}
 
 @dataclass
 class NettingSet:
-    """One netting-set row of Results, with the NettingSets inputs C 34 reads."""
+    """One netting-set row of Results, with the NettingSets inputs C 34 reads.
+
+    ``ead_pre_crm`` is the exposure value pre-CRM of Results (#903): the netting set as unmargined and without
+    collateral, alpha x (max(V, 0) + multiplier(V, add-on) x add-on) on the unmargined add-on; ``pre_crm_ead``
+    computes it."""
 
     id: str
     regime: str
@@ -94,6 +123,7 @@ class NettingSet:
     rc: float = 0.0
     pfe: float = 0.0
     ead: float = 0.0
+    ead_pre_crm: float = 0.0
     add_ons: dict[str, float] = field(default_factory=dict)
     variation_margin: float = 0.0
     nica: float = 0.0
@@ -105,7 +135,11 @@ class NettingSet:
 
 @dataclass
 class Leg:
-    """One row of TradeCalc, with the Trades fields C 34.03 reads."""
+    """One row of TradeCalc, with the Trades fields C 34.03 reads.
+
+    ``hedging_set`` is the TradeCalc hedging-set key (``IR|EUR|STD``); when it is blank the reference keys the
+    hedging set from the asset class and the risk factor or commodity group (``leg_hedging_set``).
+    ``instrument`` is the Trades instrument type (LINEAR, OPTION or CDO)."""
 
     id: str
     netting_set: str
@@ -116,6 +150,8 @@ class Leg:
     notional: float = 0.0
     mtm: float = 0.0
     economic_trade: str = ""
+    hedging_set: str = ""
+    instrument: str = ""
 
 
 @dataclass
@@ -133,13 +169,16 @@ class HedgingSet:
 
 @dataclass
 class Counterparty:
-    """One row of Counterparties (#831)."""
+    """One row of Counterparties (#831); ``category`` is its report category (BANK, NBFI, ...) and
+    ``investment_firm`` its flag (#873), Y, N or blank."""
 
     id: str
     name: str
     lei: str = ""
+    category: str = ""
     national_code: str = ""
     country: str = ""
+    investment_firm: str = ""
 
 
 @dataclass
@@ -290,6 +329,29 @@ def transactions(legs: list[Leg]) -> int:
     return len({trade_key(t) for t in legs})
 
 
+def notional(legs: list[Leg]) -> float:
+    """The notional of the transactions of these legs, each counted once (#903, decision 2): an economic trade's
+    notional is the largest absolute notional of its legs among these legs, in the reporting currency. A
+    cross-currency swap modelled as two IR legs and an FX leg counts its largest leg; an FX swap's two
+    exchanges count once."""
+    largest: dict[tuple[str, str], float] = {}
+    for t in legs:
+        key = trade_key(t)
+        largest[key] = max(largest.get(key, 0.0), abs(t.notional))
+    return float(sum(largest.values()))
+
+
+def pre_crm_ead(v: float, alpha: float, add_on: float, floor: float = MULTIPLIER_FLOOR) -> float:
+    """Exposure value pre-CRM of a netting set (#903, decision 6): netting recognised, collateral and margining
+    disregarded. RC = max(V, 0), the multiplier at C = 0 on the unmargined aggregate add-on, and alpha x (RC + PFE);
+    the engine writes it on Results (CORE_Engine.ComputeNettingSets)."""
+    if add_on <= 0.0 or v >= 0.0:
+        multiplier = 1.0
+    else:
+        multiplier = min(1.0, floor + (1.0 - floor) * math.exp(v / (2.0 * (1.0 - floor) * add_on)))
+    return alpha * (max(v, 0.0) + multiplier * add_on)
+
+
 def ir_currency(risk_factor: str) -> str:
     """The currency of an IR risk factor or hedging set: EUR for EUR and for the inflation factor EUR-INFL."""
     text = risk_factor.strip().upper()
@@ -319,6 +381,40 @@ def bucket(asset_class: str, risk_factor: str) -> str:
     return ir_currency(factor) if asset_class == "IR" else fx_pair(factor)
 
 
+def leg_hedging_set(leg: Leg) -> str:
+    """The hedging set of a leg: its TradeCalc key, or, when blank, the engine's key on the standard tag
+    (CORE_Engine.TradeHedgingSet): IR by currency (inflation its own), FX by pair, one for CR and for EQ,
+    CO by commodity group, OT by risk factor."""
+    if leg.hedging_set.strip():
+        return leg.hedging_set.strip().upper()
+    factor = leg.risk_factor.strip().upper()
+    if leg.asset_class == "FX":
+        factor = fx_pair(factor)
+    elif leg.asset_class in ("CR", "EQ"):
+        factor = ""
+    elif leg.asset_class == "CO":
+        factor = COMMODITY_GROUP.get(leg.sub_class.upper(), leg.sub_class.upper())
+    return "|".join(part for part in (leg.asset_class, factor, "STD") if part)
+
+
+def name_subset(leg: Leg) -> str:
+    """The single-name or multi-name sub-set of a credit or equity leg (#912, decision 18); empty for other classes."""
+    if leg.asset_class not in ("CR", "EQ"):
+        return ""
+    return "MULTI" if multi_name(leg) else "SINGLE"
+
+
+def hedging_set_cmv(legs: list[Leg]) -> tuple[float, float]:
+    """The CMV of the hedging sets of these legs (#903, decision 3; #912, decision 18): MtM netted per (netting set,
+    hedging set) and, for credit and equity, per single-name or multi-name sub-set, so that rows 0190 and 0230 equal
+    the sums of their sub-rows; gross of collateral; the sum of the positive nets and the sum of the negative ones."""
+    net: dict[tuple[str, str, str], float] = {}
+    for t in legs:
+        key = (t.netting_set.upper(), leg_hedging_set(t), name_subset(t))
+        net[key] = net.get(key, 0.0) + t.mtm
+    return (float(sum(v for v in net.values() if v > 0.0)), float(sum(v for v in net.values() if v < 0.0)))
+
+
 def signed(value: float, constraint: str) -> float:
     """A total in the sign the datapoint requires: an absolute value where it must be positive."""
     return abs(value) if constraint == "positive" else value
@@ -328,29 +424,27 @@ def netting_set_figure(measure: str, sets: list[NettingSet], legs: list[Leg], co
     if measure == "transactions":
         return transactions(legs)
     if measure == "notional":
-        return float(sum(abs(t.notional) for t in legs))
+        return notional(legs)
     sums: dict[str, Callable[[NettingSet], float]] = {
         "cmv_positive": lambda n: max(n.v, 0.0), "cmv_negative": lambda n: min(n.v, 0.0),
         "vm_received": lambda n: max(n.variation_margin, 0.0), "vm_posted": lambda n: min(n.variation_margin, 0.0),
         "nica_received": lambda n: max(n.nica, 0.0), "nica_posted": lambda n: min(n.nica, 0.0),
-        "rc": lambda n: n.rc, "pfe": lambda n: n.pfe, "ead": lambda n: n.ead}
+        "rc": lambda n: n.rc, "pfe": lambda n: n.pfe, "ead_pre_crm": lambda n: n.ead_pre_crm, "ead": lambda n: n.ead}
     return signed(float(sum(sums[measure](n) for n in sets)), constraint)
 
 
 def ranked_keys(hedging_sets: list[HedgingSet], asset_class: str, legs: list[Leg]) -> list[str]:
-    """Currencies (IR) or pairs (FX), largest add-on first; ties by notional, then by key."""
-    add_on: dict[str, float] = {}
+    """Currencies (IR) or pairs (FX), largest first by the sum of the absolute MtM of their legs (#903,
+    decision 4); ties by key. A currency or pair with a hedging set but no leg ranks with zero."""
+    cmv: dict[str, float] = {}
     for h in hedging_sets:
         if h.asset_class == asset_class:
-            key = bucket(asset_class, h.key)
-            add_on[key] = add_on.get(key, 0.0) + h.add_on
-    notional: dict[str, float] = {}
+            cmv.setdefault(bucket(asset_class, h.key), 0.0)
     for t in legs:
         if t.asset_class == asset_class:
             key = bucket(asset_class, t.risk_factor)
-            notional[key] = notional.get(key, 0.0) + abs(t.notional)
-    keys = set(add_on) | set(notional)
-    return sorted(keys, key=lambda k: (-add_on.get(k, 0.0), -notional.get(k, 0.0), k))
+            cmv[key] = cmv.get(key, 0.0) + abs(t.mtm)
+    return sorted(cmv, key=lambda k: (-cmv[k], k))
 
 
 def pair_currencies(pair: str) -> tuple[str, str]:
@@ -385,11 +479,12 @@ def risk_categories(run: Run) -> RiskCategories:
 RowLegs = tuple[list[Leg], Optional[float], str, str]
 
 
-def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> RowLegs:
-    """A largest-currency (IR) or largest-pair (FX) row: its legs, add-on and currencies."""
+def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> Optional[RowLegs]:
+    """A largest-currency (IR) or largest-pair (FX) row: its legs, add-on and currencies; None for a rank beyond
+    the number of currencies or pairs, a row left empty (decision 4)."""
     keys = rc.ranked[asset_class]
     if rank > len(keys):
-        return [], None, "", ""
+        return None
     key = keys[rank - 1]
     chosen = [t for t in rc.legs if t.asset_class == asset_class and bucket(asset_class, t.risk_factor) == key]
     add_on = float(sum(h.add_on for h in rc.hedging if h.asset_class == asset_class and bucket(asset_class, h.key) == key))
@@ -397,8 +492,8 @@ def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> RowLegs:
     return chosen, add_on, first, second
 
 
-def category_row(rc: RiskCategories, row: str) -> RowLegs:
-    """The legs of a row, its add-on, and its currency and second currency."""
+def category_row(rc: RiskCategories, row: str) -> Optional[RowLegs]:
+    """The legs of a row, its add-on, and its currency and second currency; None for an empty ranked row."""
     if row == "0010":
         return rc.legs, float(sum(sum(n.add_ons.values()) for n in rc.sets)), "", ""
     if row in MULTI_CATEGORY_ROWS:
@@ -416,7 +511,7 @@ def category_row(rc: RiskCategories, row: str) -> RowLegs:
         return ranked_row(rc, "FX", PAIR_ROWS[row])
     if row in NAME_ROWS:
         ac, index = NAME_ROWS[row]
-        return [t for t in rc.legs if t.asset_class == ac and (t.sub_class.upper() in INDEX_SUB_CLASSES) == index], None, "", ""
+        return [t for t in rc.legs if t.asset_class == ac and multi_name(t) == index], None, "", ""
     if row in COMMODITY_ROWS:
         group = COMMODITY_ROWS[row]
         chosen = [t for t in rc.legs if t.asset_class == "CO" and COMMODITY_GROUP.get(t.sub_class.upper()) == group]
@@ -425,16 +520,23 @@ def category_row(rc: RiskCategories, row: str) -> RowLegs:
     raise ValueError(f"C_34.03 row {row} has no definition")
 
 
-def leg_figure(measure: str, row: RowLegs, constraint: str) -> Any:
-    """One cell of C 34.03(0001) from the legs, add-on and currencies of its row."""
+def multi_name(leg: Leg) -> bool:
+    """A multi-name leg: an index sub-class, or a CDO tranche whatever its sub-class (#903)."""
+    return leg.sub_class.upper() in INDEX_SUB_CLASSES or leg.instrument.strip().upper() == CDO
+
+
+def leg_figure(measure: str, row: Optional[RowLegs], constraint: str) -> Any:
+    """One cell of C 34.03(0001) from the legs, add-on and currencies of its row; None in a row left empty."""
+    if row is None:
+        return None
     chosen, add_on, first, second = row
     figures: dict[str, Callable[[], Any]] = {
         "currency": lambda: first or None,
         "second_currency": lambda: second or None,
         "transactions": lambda: transactions(chosen),
-        "notional": lambda: float(sum(abs(t.notional) for t in chosen)),
-        "cmv_positive": lambda: float(sum(t.mtm for t in chosen if t.mtm > 0)),
-        "cmv_negative": lambda: signed(float(sum(t.mtm for t in chosen if t.mtm < 0)), constraint),
+        "notional": lambda: notional(chosen),
+        "cmv_positive": lambda: hedging_set_cmv(chosen)[0],
+        "cmv_negative": lambda: signed(hedging_set_cmv(chosen)[1], constraint),
         "add_on": lambda: add_on,
     }
     return figures[measure]()
@@ -454,18 +556,16 @@ def c3403(run: Run, mapping: dict[str, Any], layout: dict[str, Any]) -> dict[tup
 
 def counterparty_rows(run: Run) -> list[dict[str, Any]]:
     """The twenty largest counterparties by exposure value, one dict of figures each (C 34.06)."""
-    sets = [n for n in selected(run, "sa_ccr") if n.counterparty_id]
     known = {c.id.upper(): c for c in run.counterparties}
     groups: dict[str, list[NettingSet]] = {}
-    for n in sets:
-        if n.counterparty_id.upper() in known:
-            groups.setdefault(n.counterparty_id.upper(), []).append(n)
+    for n in ranked_netting_sets(run)[0]:
+        groups.setdefault(n.counterparty_id.upper(), []).append(n)
     rows: list[dict[str, Any]] = []
     for key, members in groups.items():
         cp = known[key]
         legs = used_legs(run, members)
-        sectors = {n.sector for n in members}
-        roles = {(n.clearing_role, n.qccp.upper()) for n in members}
+        sectors = {n.sector.upper() for n in members}
+        roles = {(n.clearing_role, FLAG_TEXT.get(n.qccp.strip().upper())) for n in members}   # QCCP as TryBool reads it
         if roles == {("CCP", "Y")}:
             ccp_type = CCP_QUALIFYING
         elif roles == {("CCP", "N")}:
@@ -479,15 +579,85 @@ def counterparty_rows(run: Run) -> list[dict[str, Any]]:
             "id": cp.id, "name": cp.name,
             "code": cp.lei or cp.national_code or None,
             "code_type": CODE_TYPE_LEI if cp.lei else (CODE_TYPE_NATIONAL if cp.national_code else None),
-            "national_code": cp.national_code or None,
-            "sector": SECTOR_CODES.get(next(iter(sectors)).upper()) if len(sectors) == 1 and "" not in sectors else None,
+            "national_code": (cp.national_code or None) if cp.lei else None,
+            "sector": sector_member(sectors, cp),
+            "ofc_without_flag": sectors == {OFC} and firm_flag(cp) is None,
             "ccp_type": ccp_type, "residency": RESIDENCY_PREFIX + cp.country.strip().upper() if cp.country.strip() else None,
-            "transactions": transactions(legs), "notional": float(sum(abs(t.notional) for t in legs)),
+            "transactions": transactions(legs), "notional": notional(legs),
             "cmv_positive": float(sum(max(n.v, 0.0) for n in members)),
             "cmv_negative": abs(float(sum(min(n.v, 0.0) for n in members))),
             "ead": ead})
     rows.sort(key=lambda r: (-r["ead"], r["id"].upper()))
     return rows[:TOP_COUNTERPARTIES]
+
+
+def firm_flag(cp: Counterparty) -> str | None:
+    """The investment-firm flag of a counterparty, Y or N, as the run reads it; None when blank or not a flag."""
+    return FLAG_TEXT.get(cp.investment_firm.strip().upper())
+
+
+def sector_member(sectors: set[str], cp: Counterparty) -> str | None:
+    """The C 34.06 sector (0040) of a counterparty whose netting sets give these sectors: one sector, OFC by the
+    investment-firm flag (#873); None when they disagree or give none, or OFC has no flag."""
+    if len(sectors) != 1 or "" in sectors:
+        return None
+    sector = next(iter(sectors))
+    if sector == OFC:
+        flag = firm_flag(cp)
+        return OFC_MEMBERS[flag] if flag else None
+    return SECTOR_CODES.get(sector)
+
+
+def ranked_netting_sets(run: Run) -> tuple[list[NettingSet], list[NettingSet]]:
+    """The CRR VALID netting sets that C 34.06 ranks, linked to a counterparty on Counterparties, and those it
+    cannot rank: without a Counterparty ID, or with one that is not on Counterparties."""
+    known = {c.id.upper() for c in run.counterparties}
+    ranked: list[NettingSet] = []
+    unranked: list[NettingSet] = []
+    for n in selected(run, "sa_ccr"):
+        (ranked if n.counterparty_id and n.counterparty_id.upper() in known else unranked).append(n)
+    return ranked, unranked
+
+
+def completeness(run: Run) -> dict[str, Any]:
+    """The CRR netting sets whose EAD is withheld (INCOMPLETE or INVALID) and so are in no C 34 template: the
+    indicator each sheet shows (#903)."""
+    withheld = [n.id for n in run.netting_sets if n.regime == REGIME and n.status.upper().startswith(WITHHELD)]
+    return {"valid": len(selected(run, "sa_ccr")), "withheld": len(withheld), "withheld_ids": withheld}
+
+
+def run_findings(run: Run) -> list[dict[str, str]]:
+    """The run checks of the C 34 inputs (#903), all WARNING: a top-20 counterparty without a code (C 34.06 0020)
+    or without a single sector (0040), or of sector OFC without an investment-firm flag (#873); exposure that the ranking leaves out, when at least one netting set is linked;
+    a BANK counterparty without an LEI.
+    The references and messages are those CORE_Engine.CheckCorepInputs and CheckCounterparties write."""
+    findings: list[dict[str, str]] = []
+    for c in run.counterparties:
+        if c.category.strip().upper() == BANK and not c.lei.strip():
+            findings.append({"code": FINDING_BANK_LEI, "reference": c.id.upper(),
+                             "message": "Report category BANK without an LEI: COREP C 34.06 reports an institution "
+                                        "by its LEI. The EAD is unaffected."})
+    for rank, row in enumerate(counterparty_rows(run), start=1):
+        if row["code"] is None:
+            findings.append({"code": FINDING_CODE_MISSING, "reference": row["id"].upper(),
+                             "message": f"Counterparty ranked {rank} in COREP C 34.06 has neither an LEI nor a "
+                                        "national code. The EAD is unaffected."})
+        if row["ofc_without_flag"]:
+            findings.append({"code": FINDING_INVESTMENT_FIRM, "reference": row["id"].upper(),
+                             "message": f"Counterparty ranked {rank} in COREP C 34.06 has the sector OFC but "
+                                        "Investment firm is not Y or N, so its detailed sector is left empty. "
+                                        "The EAD is unaffected."})
+        elif row["sector"] is None:
+            findings.append({"code": FINDING_SECTOR, "reference": row["id"].upper(),
+                             "message": f"Counterparty ranked {rank} in COREP C 34.06 has no single sector on its "
+                                        "netting sets. The EAD is unaffected."})
+    linked, unranked = ranked_netting_sets(run)
+    if unranked and linked:
+        findings.append({"code": FINDING_UNRANKED, "reference": "TOTAL " + REGIME,
+                         "message": f"{len(unranked)} VALID CRR netting set(s) without a counterparty on "
+                                    f"Counterparties, EAD {sum(n.ead for n in unranked):,.0f}, are not ranked in "
+                                    "COREP C 34.06. The EAD is unaffected."})
+    return findings
 
 
 def compute(run: Run, mapping: dict[str, Any] | None = None,
@@ -507,14 +677,55 @@ def compute(run: Run, mapping: dict[str, Any] | None = None,
     return values
 
 
+# ---------------------------------------------------------------------------
+# The cell list of the VBA writer
+# ---------------------------------------------------------------------------
+
+def vba_cell_lines(mapping: dict[str, Any], layout: dict[str, Any]) -> list[str]:
+    """The FILLED cells as CORE_Corep.CellList holds them: sheet|row|column|measure|sign, the sign "+" for a
+    positive datapoint, "-" for a negative one, "" for none; one VBA statement per cell, in mapping order."""
+    constraints = layout_cells(layout)
+    entries = []
+    for entry in mapping["cells"]:
+        if entry["status"] != "FILLED":
+            continue
+        sign = {"positive": "+", "negative": "-"}.get(constraints[(entry["sheet"], entry["row"], entry["column"])]["sign"], "")
+        entries.append("|".join((entry["sheet"], entry["row"], entry["column"], entry["measure"], sign)))
+    return [f'        Text = Text & "{e}{";" if i < len(entries) - 1 else ""}"' for i, e in enumerate(entries)]
+
+
+def vba_module_text(current: str, mapping: dict[str, Any], layout: dict[str, Any]) -> str:
+    """The text of CORE_Corep.bas with its generated block written from the mapping (CRLF line ends)."""
+    lines = current.split("\r\n")
+    begin, end = lines.index(VBA_BEGIN), lines.index(VBA_END)
+    return "\r\n".join(lines[: begin + 1] + vba_cell_lines(mapping, layout) + lines[end:])
+
+
+def vba_findings(module: Path = VBA_MODULE) -> list[str]:
+    """Findings when the cell list of CORE_Corep.bas is not the one the mapping generates."""
+    current = module.read_bytes().decode("cp1252")
+    try:
+        expected = vba_module_text(current, load(MAPPING), load(LAYOUT))
+    except ValueError:
+        return [f"{module.name}: the markers {VBA_BEGIN} and {VBA_END} are missing"]
+    return [] if expected == current else [f"{module.name}: the cell list is out of date: run python tools/corep.py --vba"]
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n", 1)[0])
-    parser.add_argument("--check", action="store_true", help="check docs/corep/c34-layout.json and c34-mapping.json")
+    parser.add_argument("--check", action="store_true",
+                        help="check docs/corep/c34-layout.json, c34-mapping.json and the cell list of CORE_Corep.bas")
+    parser.add_argument("--vba", action="store_true", help="write the cell list of src/core/CORE_Corep.bas")
     options = parser.parse_args(argv)
+    if options.vba:
+        current = VBA_MODULE.read_bytes().decode("cp1252")
+        VBA_MODULE.write_bytes(vba_module_text(current, load(MAPPING), load(LAYOUT)).encode("cp1252"))
+        print(f"wrote the cell list of {VBA_MODULE.relative_to(ROOT)}")
+        return 0
     if not options.check:
         parser.print_help()
         return 2
-    findings = check(load(LAYOUT), load(MAPPING))
+    findings = check(load(LAYOUT), load(MAPPING)) + vba_findings()
     for finding in findings:
         print(f"- {finding}")
     print(f"COREP C 34 mapping: {'FAIL' if findings else 'PASS'}")

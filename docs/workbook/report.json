@@ -153,6 +153,7 @@
         {"header": "RC (cap basis)", "kind": "amount"},
         {"header": "AddOn unmargined", "kind": "amount"},
         {"header": "Multiplier (cap basis)", "kind": "ratio"},
+        {"header": "EAD pre-CRM", "kind": "amount"},
         {"header": "Status", "kind": "text"}
       ]
     },

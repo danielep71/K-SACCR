@@ -31,7 +31,7 @@ Attribute VB_Name = "TEST_Report"
 '   Run TEST_Report.RunReportTests from the Immediate window.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-06
 '
 ' AUTHOR
 '   Daniele Penza
@@ -48,7 +48,7 @@ Attribute VB_Name = "TEST_Report"
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the cases
         Private Const CASES       As Long = 5                 'Cases in a complete run
-        Private Const CHECKS      As Long = 55                'Checks in a complete run
+        Private Const CHECKS      As Long = 56                'Checks in a complete run
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const SHEET_ORDER As String = "Run|Dashboard|Totals|Results|Checks*"
 
@@ -193,11 +193,11 @@ Private Sub CheckRefusals()
 ' PURPOSE
 '   The report refuses another extension, and an output cell edited after
 '   the run, as Export evidence does; and a figure of the Dashboard changed
-'   after the run, which the evidence CSV does not copy (Codex on #805).
-'   3 checks.
+'   after the run, which the evidence CSV does not copy (Codex on #805);
+'   and a recalculation that never reports done (#930). 4 checks.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-06
 '==============================================================================
 '
     Dim Result        As String    'Result line
@@ -234,6 +234,13 @@ Private Sub CheckRefusals()
         DashboardCell.Value2 = SavedFigure
         TEST_CaseRunner.ExpectTrue "edited-dashboard", Left$(Result, 14) = "RESULT=REFUSED" And _
             InStr(1, Result, "Dashboard", vbBinaryCompare) > 0, Result, CLASS_TAG
+    'A recalculation that never reports done refuses the report (#930); the
+    'export itself recalculates first, so only the seam reaches this path.
+        M_Main.gTestFault = "evidence-recalc"
+        Result = M_Main.ExportReport_Silent(ReportPath("xlsx"))
+        M_Main.gTestFault = ""
+        TEST_CaseRunner.ExpectTrue "recalculation-pending", Left$(Result, 14) = "RESULT=REFUSED" And _
+            InStr(1, Result, "finished recalculating", vbBinaryCompare) > 0, Result, CLASS_TAG
 
 End Sub
 

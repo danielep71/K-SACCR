@@ -113,6 +113,8 @@ namespace KSaccr
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
         [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr hWnd);
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int maxCount);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
@@ -122,6 +124,20 @@ namespace KSaccr
         {
             uint processId;
             GetWindowThreadProcessId(new IntPtr(hWnd), out processId);
+            return processId;
+        }
+
+        // The process of the window in front, 0 when none is (a locked
+        // screen, a minimized remote session) (#869).
+        public static uint Foreground()
+        {
+            IntPtr hWnd = GetForegroundWindow();
+            if (hWnd == IntPtr.Zero)
+            {
+                return 0;
+            }
+            uint processId;
+            GetWindowThreadProcessId(hWnd, out processId);
             return processId;
         }
 
@@ -339,6 +355,69 @@ function Get-ExcelProcessId {
     catch {
         return 0
     }
+}
+
+function Wait-ExcelExit {
+    # Wait up to Seconds for the Excel process to exit (#869); $true when it
+    # has, or when it is not known or not running.
+    param([uint32]$ProcessId, [int]$Seconds)
+    if ($ProcessId -eq 0) {
+        return $true
+    }
+    $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($null -eq $process) {
+        return $true
+    }
+    try {
+        return [bool]$process.WaitForExit($Seconds * 1000)
+    }
+    finally {
+        $process.Dispose()
+    }
+}
+
+function Stop-ExcelProcess {
+    # End an Excel process the calling script started and that did not exit
+    # (#869); $true when one was running and was ended. A process of another
+    # name, after its ID was reused, is left alone.
+    param([uint32]$ProcessId)
+    if ($ProcessId -eq 0) {
+        return $false
+    }
+    $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($null -eq $process) {
+        return $false
+    }
+    try {
+        if ($process.ProcessName -ne "EXCEL") {
+            return $false
+        }
+        Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
+        return [bool]$process.WaitForExit(30000)
+    }
+    finally {
+        $process.Dispose()
+    }
+}
+
+function Get-ScreenInUseNote {
+    # A note for a picture that failed (#869): Range.CopyPicture copies what
+    # the screen shows, so a window in front of Excel, or a locked screen,
+    # can leave it empty. Empty when Excel's window was in front.
+    param([uint32]$ProcessId)
+    try {
+        $owner = [KSaccr.ProcessWindows]::Foreground()
+    }
+    catch {
+        return "the window in front could not be read"
+    }
+    if ($owner -eq 0) {
+        return "no window was in front: the screen may be locked or the session minimized"
+    }
+    if ($ProcessId -ne 0 -and $owner -ne $ProcessId) {
+        return ("another program's window (process " + $owner + ") was in front of Excel: the screen was in use")
+    }
+    return ""
 }
 
 function Get-ExcelWindowsSummary {

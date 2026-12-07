@@ -1,8 +1,10 @@
 # 🧾 Excel runs
 
-Dated records of Excel runs that are not release certifications: the quick
-run of `tools/Verify-SACCR-Branch.ps1 -Quick` before a pull request with VBA
-or template changes is merged, when its result is worth keeping. A record
+Dated records of Excel runs that are not release certifications: the full
+quick run of `tools/Verify-SACCR-Branch.ps1 -Quick`, run by hand on a branch or
+on the release branch before an integration, when its result is worth
+keeping. A pull request gets the automatic smoke check instead
+([evidence](../EXCEL_EVIDENCE.md)). A record
 names the exact commit, the command, the host, each step's result and what
 its pictures showed when looked at, and links the pictures kept in
 [`docs/assets/screenshots/`](../assets/screenshots/). It is not validated by

@@ -57,7 +57,7 @@ Attribute VB_Name = "TEST_Suite"
 '   which calls Verify.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-04
 '
 ' AUTHOR
 '   Daniele Penza
@@ -73,7 +73,7 @@ Attribute VB_Name = "TEST_Suite"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const SUITE_COUNT   As Long = 13    'Suites run by Test_RunAll
+        Private Const SUITE_COUNT   As Long = 15    'Suites run by Test_RunAll
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -708,12 +708,12 @@ Private Function SuiteEntries() As Variant
 '                                 SuiteEntries
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The entry points of the harness and the nine suites, in the order of
-'   .github/excel-evidence-policy.json, as Module.Procedure. The policy
+'   The entry points of the harness and the fourteen suites, in the order
+'   of .github/excel-evidence-policy.json, as Module.Procedure. The policy
 '   gate reads this list.
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-04
 '==============================================================================
 '
 
@@ -731,7 +731,8 @@ Private Function SuiteEntries() As Variant
                        "TEST_Aggregation.RunAggregationTests", "TEST_Invariants.RunInvariantTests", _
                        "TEST_Reconcile.RunReconcileTests", "TEST_CsvReader.RunCsvReaderTests", _
                        "TEST_Import.RunImportTests", "TEST_FormulaRandom.RunFormulaRandomTests", _
-                       "TEST_Dashboard.RunDashboardTests", "TEST_Report.RunReportTests")
+                       "TEST_Dashboard.RunDashboardTests", "TEST_Corep.RunCorepTests", _
+                       "TEST_Report.RunReportTests", "TEST_Buttons.RunButtonTests")
         SuiteEntries = Suites
 
 End Function
@@ -791,7 +792,7 @@ Private Sub RunEntry( _
 '   here, which would otherwise be skipped without a RESULT line.
 '
 ' UPDATED
-'   2026-11-23
+'   2026-12-04
 '==============================================================================
 '
         Select Case EntryPoint
@@ -823,8 +824,12 @@ Private Sub RunEntry( _
                 TEST_FormulaRandom.RunFormulaRandomTests
             Case "TEST_Dashboard.RunDashboardTests"
                 TEST_Dashboard.RunDashboardTests
+            Case "TEST_Corep.RunCorepTests"
+                TEST_Corep.RunCorepTests
             Case "TEST_Report.RunReportTests"
                 TEST_Report.RunReportTests
+            Case "TEST_Buttons.RunButtonTests"
+                TEST_Buttons.RunButtonTests
             Case Else
                 Err.Raise vbObjectError + 513, "TEST_Suite.RunEntry", _
                     "No branch runs " & EntryPoint
