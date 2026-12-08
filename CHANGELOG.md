@@ -116,7 +116,7 @@ Use only the categories needed by a release.
     records holds, an earlier version included, and Export writes files the contract reads back byte for byte;
     demo mode shows a synthetic portfolio and never saves it;
   - what cannot be entered is documented in `desktop/ksaccr_app/README.md`;
-  - `tools/test_desktop_portfolio.py` (17 tests, round trips of IR, FX and economic trades and netting-set
+  - `tools/test_desktop_portfolio.py` (18 tests, round trips of IR, FX and economic trades and netting-set
     configurations) and 9 window tests.
 - Results and Reports screens of the desktop application (#698, `desktop/ksaccr_desktop/results_pages.py`):
   - Results shows the netting sets of a run and, for the one selected, its hedging sets, buckets and trades as
@@ -563,7 +563,9 @@ Use only the categories needed by a release.
     with the workbook's reason;
   - the registry of the dedicated Excel processes names the application that started each one: while it
     runs, its Excel is kept, so that a second instance on the same data folder never ends a run in
-    progress.
+    progress;
+  - saving the portfolio is all or none: when writing one of its files fails, the files already written are
+    put back as they were, so that an import never leaves the folder mixing the old portfolio with the new.
 
 - **Help and the navigation triangles no longer ask to save on closing** (#928). The pressed look of a sheet
   button moves and recolours the shape, which marks the workbook as changed, and putting the shape back

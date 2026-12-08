@@ -11,6 +11,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "desktop"))
@@ -215,6 +216,36 @@ class RecordTest(Base):
         self.assertEqual(book.put("Trades", fx_forward("T-LEG-2", economic_trade_id="E-1", mtm_leg="Y",
                                                        market_value_amount="0"), index), [])
         self.assertIn("CSV-ECON-MTM-LEG", {p.code for p in book.check()})
+
+    def test_a_failed_save_leaves_the_folder_as_it_was(self) -> None:
+        # Writing the second file fails: the first is put back, so that old and new are never mixed (#959).
+        old = pf.Portfolio(self.contract)
+        old.put("Counterparties", counterparty())
+        old.put("NettingSets", netting_set())
+        old.write_folder(self.tmp)
+        before = {kind: (self.tmp / pf.FILE_NAMES[kind]).read_bytes() for kind in pf.KINDS}
+        new = pf.Portfolio(self.contract)
+        new.put("Counterparties", counterparty("CP-2", "Synthetic Bank Two"))
+        new.put("NettingSets", netting_set("NS-2", "CP-2"))
+        real_write, calls = pf._write, []
+
+        def failing(path: Path, text: str) -> None:
+            calls.append(path.name)
+            if len(calls) == 2:
+                raise OSError(28, "No space left on device")
+            real_write(path, text)
+
+        with mock.patch.object(pf, "_write", side_effect=failing):
+            with self.assertRaises(OSError):
+                new.write_folder(self.tmp)
+        self.assertEqual({kind: (self.tmp / pf.FILE_NAMES[kind]).read_bytes() for kind in pf.KINDS}, before)
+        # Into an empty folder, the file already written is removed again.
+        empty = self.tmp / "empty"
+        calls.clear()
+        with mock.patch.object(pf, "_write", side_effect=failing):
+            with self.assertRaises(OSError):
+                new.write_folder(empty)
+        self.assertEqual(sorted(p.name for p in empty.iterdir() if not p.name.endswith(".tmp")), [])
 
     def test_a_saved_entry_in_progress_reopens_but_is_not_imported(self) -> None:
         book = pf.Portfolio(self.contract)
