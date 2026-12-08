@@ -318,6 +318,31 @@ class WindowTest(unittest.TestCase):
         self.assertIn("Opened from", other.results_page.notes.text())
         self.assertIn("Demo mode", other.results_page.notes.text())
 
+    def test_changing_the_units_keeps_an_opened_unfinished_run_on_screen(self) -> None:
+        import tempfile
+
+        from ksaccr_app import run_export
+
+        class Failing(demo.DemoEngine):
+            def run(self, request: RunRequest, **_: Any) -> Any:
+                raise EngineError("INPUT-REJECTED", "Rejected.", "detail")
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        failed = self.window(Failing())
+        failed.start_run()
+        self.finish(failed)
+        path = run_export.export_json(failed.handle.record, None, Path(tmp.name) / "failed.json")
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        self.assertTrue(window.reports_page.open_file(path))
+        self.assertEqual(window.results_page.record.state, failed.handle.record.state)
+        window.settings.application.amount_units = "Millions"
+        window.save_settings()
+        self.assertEqual(window.results_page.record.state, failed.handle.record.state)
+        self.assertIsNone(window.reports_page.result)
+
     def test_reports_tell_a_bad_file_or_folder_in_words(self) -> None:
         import tempfile
 

@@ -99,13 +99,17 @@ def run_from_document(document: dict[str, Any]) -> tuple[RunRecord, RunResult | 
         tables = document.get("tables") or {}
         if not isinstance(tables, dict):
             raise ValueError("the tables are not an object")
+        rows_of = {str(name): [dict(row) for row in rows] for name, rows in tables.items()}
+        if not all(isinstance(rows, list) and all(isinstance(row, dict) for row in rows)
+                   for rows in tables.values()):
+            raise ValueError("a table is not a list of rows")
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"The run file is incomplete ({type(error).__name__}: {error}).") from error
     if record.state != STATE_DONE or version is None:
         return record, None
     status = str(document.get("result_status") or record.summary.get("RESULT", ""))
     result = RunResult(run_id=record.run_id, engine=version, status=status, summary=dict(record.summary),
-                       tables={str(name): [dict(row) for row in rows] for name, rows in tables.items()},
+                       tables=rows_of,
                        evidence=Path(record.evidence) if record.evidence else None, started=record.started,
                        finished=record.finished or record.started)
     return record, result

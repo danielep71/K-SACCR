@@ -261,6 +261,11 @@ class ExportTest(Base):
         cases = {"list.json": "[]", "incomplete.json": json.dumps({"format": "ksaccr-run", "format_version": 1}),
                  "nostart.json": json.dumps({"format": "ksaccr-run", "format_version": 1,
                                              "run": {"run_id": "r", "state": "DONE", "started": ""}})}
+        good_run = {"run_id": "r", "state": "DONE", "started": "2026-09-30T10:00:00",
+                    "engine": {"engine": "e", "version": "1", "host": ""}}
+        for name, tables in (("number.json", {"netting_sets": 42}), ("nullrow.json", {"netting_sets": [None]}),
+                             ("pairs.json", {"netting_sets": [[["a", 1]]]}), ("text.json", {"netting_sets": ["ab"]})):
+            cases[name] = json.dumps({"format": "ksaccr-run", "format_version": 1, "run": good_run, "tables": tables})
         for name, text in cases.items():
             (self.tmp / name).write_text(text, encoding="utf-8")
             with self.assertRaises(ValueError, msg=name):

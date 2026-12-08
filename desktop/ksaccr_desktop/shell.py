@@ -343,6 +343,8 @@ class MainWindow(QMainWindow):
 
     def _show_record(self, record: RunRecord, result: RunResult | None, source: str = "") -> None:
         """Results and Reports for a run, finished or not; the Dashboard is the finished run's alone."""
+        if result is None:
+            self._shown = None    # a run without result: changing the units must not bring back an earlier one
         notes = self._notes(record, source)
         self.results_page.show_run(record, result, self.settings.application.amount_units, tuple(notes))
         if self.views["Results"].mode != "content":
