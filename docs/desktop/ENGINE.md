@@ -87,7 +87,7 @@ touched.
 | --- | --- | --- |
 | **Mocked** (every pull request) | the whole flow against a fake Excel: order of calls, settings before inputs, tables by header, totals split, every error, timeout, process cleanup, the registry | `tools/test_desktop_engine.py` |
 | **Drift** (every pull request) | the parameter codes, entry points, kinds, names and headers the adapter uses still exist in the workbook source and template | `tools/test_desktop_engine.py` |
-| **Real Excel** (the owner, on Windows) | a run, the same run again, a rejected file, a timeout, a run after the timeout, each followed by a check that no Excel is left | `python -m ksaccr_engine.live_check` |
+| **Real Excel** (by hand, on Windows) | a run, the same run again, a rejected file, a timeout, a run after the timeout, each followed by a check that no Excel is left | `python -m ksaccr_engine.live_check` |
 
 Mocked tests say nothing about Excel itself. Only a real run does, and its record
 (`live-check.json`: the workbook's hash, the Excel version, each step and its time) is kept with

@@ -2,6 +2,7 @@
 
 **Decision record ADR-001 for the K-SACCR desktop application (#694).**
 Status: accepted by the owner on 2026-12-07 (#694, #943). Milestone: v2.0.0 - Python Desktop Application.
+Revised on 2026-12-08: in the run sequence the settings are written before the input files are loaded, as the adapter does, because the staging checks read them (Codex review of #943).
 
 This record fixes the platform, the layers and the engine contract of the
 desktop application before any of it is built. It is design only: nothing
@@ -149,10 +150,12 @@ which already exist and are tested:
    workbook is never opened or changed;
 2. start a dedicated Excel instance (`DispatchEx`), invisible, with alerts
    off, separate from any Excel the user has open;
-3. load the input files with `ImportCsv_Silent` and `ImportBankCsv_Silent`,
-   then `ValidateStaging_Silent` and `CommitStaging_Silent`;
-4. write the settings and overrides into Params by parameter code, through
+3. write the settings and overrides into Params by parameter code, through
    the workbook names that locate the Params table, never by cell address;
+   they come first because the staging checks read them (the reporting
+   date, the reporting currency and the FX table);
+4. load the input files with `ImportCsv_Silent` and `ImportBankCsv_Silent`,
+   then `ValidateStaging_Silent` and `CommitStaging_Silent`;
 5. run `RunSACCR_Silent` and parse its result line;
 6. write the evidence with `ExportEvidence_Silent` and read the output sheets
    (Results, HedgingSets, Buckets, TradeCalc, Checks) by their header names;
