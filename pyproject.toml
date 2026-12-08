@@ -20,6 +20,7 @@ max-complexity = 15
 [tool.mypy]
 python_version = "3.10"
 files = ["tools"]
+mypy_path = "desktop"
 pretty = true
 show_error_codes = true
 warn_unused_configs = true

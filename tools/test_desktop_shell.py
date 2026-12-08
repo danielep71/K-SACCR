@@ -1,0 +1,637 @@
+"""Tests of the desktop application's tokens, style sheet, demonstration engine and window (#695).
+
+The tokens, the style sheet and the demonstration engine are plain Python and always run. The window tests need
+PySide6 and the system libraries Qt loads; where either is missing they are skipped, as the preview's are.
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import os
+import re
+import subprocess
+import sys
+import threading
+import unittest
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "desktop"))
+
+from ksaccr_app.dashboard import build_dashboard  # noqa: E402
+from ksaccr_app.run_service import (  # noqa: E402
+    STATE_CANCELLED,
+    STATE_DONE,
+    STATE_FAILED,
+    RunService,
+)
+from ksaccr_desktop import demo, stylesheet, tokens  # noqa: E402
+from ksaccr_engine.contract import STEPS, CancelToken, EngineError, RunRequest  # noqa: E402
+
+SHEET_STYLE = json.loads((ROOT / "docs" / "workbook" / "sheet-style.json").read_text(encoding="utf-8"))
+
+
+class TokensTest(unittest.TestCase):
+    def test_contrast_of_known_pairs(self) -> None:
+        self.assertAlmostEqual(tokens.contrast("#000000", "#FFFFFF"), 21.0, places=1)
+        self.assertAlmostEqual(tokens.contrast("#FFFFFF", "#FFFFFF"), 1.0, places=2)
+
+    def test_every_theme_keeps_text_at_4_5_to_1(self) -> None:
+        for name, theme in tokens.THEMES.items():
+            self.assertEqual(tokens.weak_pairs(theme), [], name)
+
+    def test_a_weak_pair_is_found(self) -> None:
+        weak = tokens.Tokens(**{**tokens.LIGHT.__dict__, "text": "#CCCCCC"})
+        self.assertIn("text", {foreground for foreground, _, _ in tokens.weak_pairs(weak)})
+
+    def test_the_header_colour_and_font_are_the_workbooks(self) -> None:
+        self.assertEqual(tokens.LIGHT.header_bg, "#" + SHEET_STYLE["header_fill"])
+        self.assertEqual(tokens.LIGHT.font_families[0], SHEET_STYLE["font"])
+
+    def test_every_colour_is_a_six_digit_hex(self) -> None:
+        colors = tokens.LIGHT.colors()
+        self.assertTrue(colors)
+        for name, value in colors.items():
+            self.assertRegex(value, r"^#[0-9A-F]{6}$", name)
+
+    def test_the_default_theme_exists(self) -> None:
+        self.assertIn(tokens.DEFAULT_THEME, tokens.THEMES)
+
+
+class StylesheetTest(unittest.TestCase):
+    def test_every_colour_comes_from_the_tokens(self) -> None:
+        for theme in tokens.THEMES.values():
+            css = stylesheet.build_stylesheet(theme)
+            used = set(re.findall(r"#[0-9A-Fa-f]{6}", css))
+            self.assertLessEqual(used, set(theme.colors().values()))
+
+    def test_the_sheet_covers_the_objects_the_window_names(self) -> None:
+        css = stylesheet.build_stylesheet(tokens.LIGHT)
+        for name in ("nav", "sidebar", "title", "card", "error", "warn", "primary", "kpi", "log"):
+            self.assertIn(f"#{name}", css)
+        self.assertIn("'Aptos'", css)
+
+
+class DemoEngineTest(unittest.TestCase):
+    def request(self) -> RunRequest:
+        return RunRequest("demo-1", {})
+
+    def test_the_same_run_gives_the_same_tables(self) -> None:
+        first = demo.DemoEngine().run(self.request(), timeout_s=5)
+        second = demo.DemoEngine().run(self.request(), timeout_s=5)
+        self.assertEqual(first.tables, second.tables)
+        self.assertEqual(first.summary, second.summary)
+        self.assertEqual(first.engine.engine, "demo")
+
+    def test_it_reports_every_step_and_honours_cancel(self) -> None:
+        seen = []
+        demo.DemoEngine().run(self.request(), timeout_s=5, progress=lambda p: seen.append(p.message))
+        self.assertEqual(seen, list(STEPS))
+        token = CancelToken()
+        token.cancel()
+        with self.assertRaises(EngineError) as caught:
+            demo.DemoEngine().run(self.request(), timeout_s=5, cancel=token)
+        self.assertEqual(caught.exception.code, "RUN-CANCELLED")
+
+    def test_a_cancel_during_the_last_step_is_honoured(self) -> None:
+        token = CancelToken()
+
+        def cancel_on_last(progress: Any) -> None:
+            if progress.step == progress.total:
+                token.cancel()
+
+        with self.assertRaises(EngineError) as caught:
+            demo.DemoEngine().run(self.request(), timeout_s=5, cancel=token, progress=cancel_on_last)
+        self.assertEqual(caught.exception.code, "RUN-CANCELLED")
+
+    def test_it_runs_through_the_service_and_the_dashboard_reads_it(self) -> None:
+        handle = RunService(demo.DemoEngine()).start(self.request(), timeout_s=5)
+        self.assertTrue(handle.wait(5))
+        self.assertEqual(handle.state, STATE_DONE)
+        assert handle.result is not None
+        board = build_dashboard(handle.result)
+        self.assertEqual(len(board.netting_sets), 4)
+        self.assertEqual(board.missing_columns, [])
+        self.assertEqual(board.totals[0].label, "TOTAL CRR")
+        incomplete = [n for n in board.netting_sets if n.status == "INCOMPLETE"][0]
+        self.assertIsNone(incomplete.figures.ead)
+        self.assertGreaterEqual(handle.record.duration_s or 0.0, 0.0)
+
+    def test_the_demo_is_not_a_calculation_and_says_so(self) -> None:
+        source = (ROOT / "desktop" / "ksaccr_desktop" / "demo.py").read_text(encoding="utf-8")
+        self.assertIn("not an SA-CCR calculation", source)
+
+    def test_importing_the_package_needs_neither_qt_nor_excel(self) -> None:
+        code = ("import sys; sys.path.insert(0, 'desktop'); import ksaccr_desktop, ksaccr_desktop.tokens, "
+                "ksaccr_desktop.stylesheet, ksaccr_desktop.demo; "
+                "bad = [m for m in sys.modules if m.split('.')[0] in ('PySide6', 'win32com', 'pythoncom') "
+                "or m.endswith('excel_com')]; print(bad)")
+        out = subprocess.run([sys.executable, "-I", "-c", code], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.strip()
+        self.assertEqual(out, "[]")
+
+
+def _qt() -> tuple[Any, Any, Any] | None:
+    """(QtWidgets, QtTest, shell) when Qt can start here, else None."""
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    try:
+        widgets = importlib.import_module("PySide6.QtWidgets")
+        qtest = importlib.import_module("PySide6.QtTest")
+        shell = importlib.import_module("ksaccr_desktop.shell")
+    except ImportError:
+        return None
+    return widgets, qtest, shell
+
+
+QT = _qt()
+
+
+@unittest.skipIf(QT is None, "PySide6 or its system libraries are not available")
+class WindowTest(unittest.TestCase):
+    app: Any = None
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        assert QT is not None
+        widgets, _, _ = QT
+        cls.app = widgets.QApplication.instance() or widgets.QApplication([])
+        cls.app.setStyleSheet(stylesheet.build_stylesheet(tokens.LIGHT))
+
+    def window(self, engine: Any, demo_mode: bool = True) -> Any:
+        assert QT is not None
+        window = QT[2].MainWindow(engine, demo=demo_mode)
+        self.addCleanup(window.close)
+        window.show()
+        self.app.processEvents()
+        return window
+
+    def finish(self, window: Any) -> None:
+        self.assertIsNotNone(window.handle)
+        self.assertTrue(window.handle.wait(10))
+        for _ in range(5):
+            self.app.processEvents()
+
+    def test_it_starts_and_shuts_down_with_the_eight_sections(self) -> None:
+        window = self.window(demo.DemoEngine())
+        self.assertEqual([window.nav.item(i).text() for i in range(window.nav.count())],
+                         ["Dashboard", "Counterparties", "Trades", "Netting Sets", "Calculation", "Results",
+                          "Reports", "Settings"])
+        self.assertEqual(window.stack.count(), 8)
+        self.assertEqual(window.views["Dashboard"].mode, "empty")
+        self.assertTrue(window.close())
+
+    def test_demo_mode_needs_no_workbook_and_no_excel(self) -> None:
+        # A fresh interpreter: other tests of this suite import the Excel adapter, which would hide the check.
+        code = ("import os, sys; os.environ['QT_QPA_PLATFORM'] = 'offscreen'; sys.path.insert(0, 'desktop'); "
+                "from PySide6.QtWidgets import QApplication; from ksaccr_desktop import demo, shell; "
+                "app = QApplication([]); w = shell.MainWindow(demo.DemoEngine(), demo=True); w.show(); "
+                "w.start_run(); assert w.handle.wait(10); app.processEvents(); app.processEvents(); "
+                "print(w.handle.state, [m for m in sys.modules if m.endswith('excel_com') "
+                "or m.split('.')[0] in ('win32com', 'pythoncom')])")
+        out = subprocess.run([sys.executable, "-I", "-c", code], cwd=ROOT, capture_output=True, text=True,
+                             check=True).stdout.strip()
+        self.assertEqual(out, "DONE []")
+
+    def test_a_demo_run_fills_the_dashboard(self) -> None:
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.views["Dashboard"].mode, "content")
+        self.assertEqual(window.handle.state, STATE_DONE)
+        self.assertEqual(len(window.board.netting_sets), 4)
+        self.assertEqual(window.steps.count(), len(STEPS))
+        self.assertTrue(window.run_state.text().startswith("Done"))
+        self.assertTrue(window.run_button.isEnabled())
+        self.assertIn("run", window.statusBar().currentMessage())
+
+    def test_without_a_workbook_the_run_says_why_in_words(self) -> None:
+        window = self.window(None, demo_mode=False)
+        self.assertIn("Settings", window.views["Dashboard"].hint.text())
+        window.start_run()
+        self.assertIsNone(window.handle)
+        self.assertEqual(window.run_state.text(), "Cannot start")
+        self.assertTrue(window.problem.text().startswith("Error:"))
+        self.assertTrue(window.run_button.isEnabled())
+
+    def test_a_live_run_uses_the_engine_of_the_settings_and_the_input_folder(self) -> None:
+        import tempfile
+
+        from ksaccr_app import app_settings as cfg
+
+        assert QT is not None
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        for _kind, name in cfg.INPUT_FILES:
+            (Path(tmp.name) / name).write_text("h\n", encoding="utf-8")
+        settings = cfg.Settings()
+        settings.application.input_folder = tmp.name
+        saved = Path(tmp.name) / "settings.json"
+        window = QT[2].MainWindow(None, demo=False, settings=settings, settings_file=saved,
+                                  engine_factory=lambda _s: (demo.DemoEngine(), ""))
+        self.addCleanup(window.close)
+        window.show()
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_DONE)
+        self.assertEqual(window.views["Dashboard"].mode, "content")
+        window.save_settings()
+        self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["application"]["input_folder"], tmp.name)
+
+    def test_a_missing_engine_is_told_in_words_not_raised(self) -> None:
+        assert QT is not None
+        window = QT[2].MainWindow(None, demo=False, engine_factory=lambda _s: (None, "No Excel here."))
+        self.addCleanup(window.close)
+        window.start_run()
+        self.assertIsNone(window.handle)
+        self.assertIn("No Excel here.", window.problem.text())
+
+    def test_the_amount_units_scale_the_display_only(self) -> None:
+        assert QT is not None
+        shell = importlib.import_module("ksaccr_desktop.widgets")
+        self.assertEqual(shell.amount(1_234_567.0), "1,234,567.00")
+        self.assertEqual(shell.amount(1_234_567.0, "Thousands"), "1,234.57")
+        self.assertEqual(shell.amount(1_234_567.0, "Millions"), "1.23")
+        self.assertEqual(shell.amount(None, "Millions"), "n/a")
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        before = window.board.totals[0].figures.ead
+        window.settings.application.amount_units = "Thousands"
+        window.save_settings()
+        self.assertEqual(window.board.totals[0].figures.ead, before)
+        self.assertEqual(window.views["Dashboard"].mode, "content")
+        self.assertEqual(window._shown[2], "Thousands")
+
+    def test_results_show_the_breakdown_of_the_selected_netting_set(self) -> None:
+        window = self.window(demo.DemoEngine())
+        self.assertEqual(window.views["Results"].mode, "empty")
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.views["Results"].mode, "content")
+        page = window.results_page
+        self.assertEqual([page.tabs.tabText(i) for i in range(page.tabs.count())],
+                         ["Netting sets", "Checks", "Run record"])
+        self.assertIn("Demo mode", page.notes.text())
+        self.assertEqual(page.netting_sets.model().rowCount(), 4)
+        page.select_netting_set("NS-DEMO-1")
+        counts = {name: view.model().rowCount() for name, view in page.breakdown.items()}
+        self.assertEqual(counts, {"hedging_sets": 2, "buckets": 1, "trades": 2})
+        # Selecting a row of the table fills the same breakdown.
+        page.netting_sets.selectRow(0)
+        self.app.processEvents()
+        self.assertEqual(page.breakdown_tabs.count(), 3)
+
+    def test_the_run_record_names_engine_settings_and_times(self) -> None:
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        pairs = dict(importlib.import_module("ksaccr_desktop.results_pages").record_pairs(window.handle.record))
+        self.assertEqual(pairs["Engine"], demo.DEMO_NAME)
+        self.assertEqual(pairs["Engine version"], demo.DEMO_VERSION)
+        self.assertIn("Setting: Regime", pairs)
+        self.assertTrue(pairs["Started"])
+
+    def test_reports_save_and_open_a_run_again(self) -> None:
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        window = self.window(demo.DemoEngine())
+        reports = window.reports_page
+        self.assertFalse(reports.save_json_button.isEnabled())
+        self.assertTrue(reports.open_button.isEnabled())
+        window.start_run()
+        self.finish(window)
+        self.assertTrue(reports.save_json_button.isEnabled())
+        self.assertTrue(reports.save_json(folder / "run.json"))
+        self.assertTrue(reports.save_report(folder / "run.html"))
+        self.assertIn("NS-DEMO-1", (folder / "run.html").read_text(encoding="utf-8"))
+        # A window without an engine shows the saved run as it was saved.
+        other = self.window(None, demo_mode=False)
+        self.assertTrue(other.reports_page.open_file(folder / "run.json"))
+        self.app.processEvents()
+        self.assertEqual(other.views["Dashboard"].mode, "content")
+        self.assertEqual(other.views["Results"].mode, "content")
+        self.assertEqual(other.board, window.board)
+        self.assertIn("Opened from", other.results_page.notes.text())
+        self.assertIn("Demo mode", other.results_page.notes.text())
+
+    def test_changing_the_units_keeps_an_opened_unfinished_run_on_screen(self) -> None:
+        import tempfile
+
+        from ksaccr_app import run_export
+
+        class Failing(demo.DemoEngine):
+            def run(self, request: RunRequest, **_: Any) -> Any:
+                raise EngineError("INPUT-REJECTED", "Rejected.", "detail")
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        failed = self.window(Failing())
+        failed.start_run()
+        self.finish(failed)
+        path = run_export.export_json(failed.handle.record, None, Path(tmp.name) / "failed.json")
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        self.assertTrue(window.reports_page.open_file(path))
+        self.assertEqual(window.results_page.record.state, failed.handle.record.state)
+        window.settings.application.amount_units = "Millions"
+        window.save_settings()
+        self.assertEqual(window.results_page.record.state, failed.handle.record.state)
+        self.assertIsNone(window.reports_page.result)
+
+    def test_reports_tell_a_bad_file_or_folder_in_words(self) -> None:
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        (folder / "other.json").write_text("{}", encoding="utf-8")
+        window = self.window(demo.DemoEngine())
+        self.assertFalse(window.reports_page.open_file(folder / "other.json"))
+        self.assertTrue(window.reports_page.outcome.text().startswith("Error:"))
+        self.assertFalse(window.reports_page.open_file(folder / "missing.json"))
+        self.assertEqual(window.views["Dashboard"].mode, "empty")
+        window.start_run()
+        self.finish(window)
+        (folder / "a-file").write_text("x", encoding="utf-8")
+        self.assertFalse(window.reports_page.save_json(folder / "a-file" / "run.json"))
+        self.assertTrue(window.reports_page.outcome.text().startswith("Error:"))
+
+    def test_a_failed_run_shows_an_error_in_words(self) -> None:
+        class Failing(demo.DemoEngine):
+            def run(self, request: RunRequest, **_: Any) -> Any:
+                raise EngineError("ENGINE-UNAVAILABLE", "No Excel here.", "detail text")
+
+        window = self.window(Failing())
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_FAILED)
+        self.assertEqual(window.views["Dashboard"].mode, "error")
+        self.assertTrue(window.views["Dashboard"].problem.text().startswith("Error:"))
+        self.assertIn("ENGINE-UNAVAILABLE", window.problem.text())
+        self.assertTrue(window.run_button.isEnabled())
+        self.assertEqual(window.views["Results"].mode, "content")
+        self.assertEqual(window.results_page.tabs.count(), 1)
+        self.assertTrue(window.reports_page.save_json_button.isEnabled())
+
+    def test_cancel_stops_a_slow_run(self) -> None:
+        window = self.window(demo.DemoEngine(step_delay_s=0.3))
+        window.start_run()
+        self.assertTrue(window.cancel_button.isEnabled())
+        threading.Timer(0.5, window.handle.cancel).start()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_CANCELLED)
+        self.assertEqual(window.run_state.text(), "Cancelled")
+
+    def test_every_page_is_built_and_says_what_it_depends_on(self) -> None:
+        assert QT is not None
+        window = self.window(demo.DemoEngine())
+        self.assertEqual([ticket for _, _, ticket in QT[2].SECTIONS], [None] * len(QT[2].SECTIONS))
+        for name in ("Counterparties", "Trades", "Netting Sets", "Settings", "Reports", "Calculation"):
+            self.assertEqual(window.views[name].mode, "content", name)
+
+    # -- the input pages (#697) ----------------------------------------------------------------------
+    def live_window(self, folder: Path) -> Any:
+        from ksaccr_app import app_settings as cfg
+
+        assert QT is not None
+        settings = cfg.Settings()
+        settings.application.input_folder = str(folder)
+        window = QT[2].MainWindow(None, demo=False, settings=settings)
+        self.addCleanup(window.close)
+        window.show()
+        self.app.processEvents()
+        return window
+
+    def tmp(self) -> Path:
+        import tempfile
+
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        return Path(holder.name)
+
+    def test_demo_mode_shows_a_synthetic_portfolio_it_never_saves(self) -> None:
+        window = self.window(demo.DemoEngine())
+        counts = {kind: page.model.rowCount() for kind, page in window.input_pages.items()}
+        self.assertEqual(counts, {"Counterparties": 2, "NettingSets": 2, "Trades": 6})
+        page = window.input_pages["Trades"]
+        self.assertIn("Demo mode", page.banner.text())
+        self.assertTrue(page.new_button.isEnabled())
+
+    def test_a_record_is_entered_checked_and_saved_to_the_portfolio_folder(self) -> None:
+        folder = self.tmp()
+        window = self.live_window(folder)
+        page = window.input_pages["Counterparties"]
+        dialog = page.dialog(None)
+        dialog.set_value("counterparty_id", "CP-1")
+        dialog.set_value("counterparty_name", "Synthetic Bank One")
+        dialog.set_value("report_category", "BANK")
+        self.assertTrue(dialog.save())
+        page._stored(dialog)
+        self.assertEqual(page.model.rowCount(), 1)
+        text = (folder / "counterparties.csv").read_text(encoding="utf-8")
+        self.assertIn("CP-1;Synthetic Bank One;BANK", text)
+        self.assertIn("Saved CP-1", page.status.text())
+
+    def test_a_refused_record_stays_in_its_form_with_codes_and_is_not_saved(self) -> None:
+        folder = self.tmp()
+        window = self.live_window(folder)
+        dialog = window.input_pages["Trades"].dialog(None)
+        dialog.set_value("trade_id", "T-1")
+        dialog.set_value("netting_set_id", "NS-NONE")
+        dialog.set_value("asset_class", "IR")
+        dialog.set_value("risk_factor", "EUR")
+        dialog.set_value("direction", "Long")
+        dialog.set_value("market_value_amount", "1e5")
+        self.assertFalse(dialog.save())
+        self.assertTrue(dialog.findings.text().startswith("Not saved."))
+        self.assertIn("CSV-REQUIRED", dialog.findings.text())
+        self.assertIn("Notional", dialog.findings.text())
+        self.assertIn("CSV-NETTING-SET-UNKNOWN", dialog.findings.text())
+        self.assertTrue(dialog.fields["notional_amount"].property("invalid"))
+        self.assertFalse(dialog.fields["trade_id"].property("invalid"))
+        self.assertEqual(window.portfolio.rows["Trades"], [])
+        self.assertFalse((folder / "trades.csv").exists())
+
+    def test_import_export_filter_and_delete_keep_the_contract(self) -> None:
+        folder, out = self.tmp(), self.tmp()
+        window = self.live_window(folder)
+        valid = ROOT / "tests" / "csv" / "valid"
+        self.assertTrue(window.import_folder(valid, confirm=False))
+        trades = window.input_pages["Trades"]
+        self.assertEqual(trades.model.rowCount(), len(window.portfolio.rows["Trades"]))
+        self.assertIn("Imported", trades.status.text())
+        self.assertTrue((folder / "trades.csv").exists())
+        # The filter keeps the records holding its text, and the count says so.
+        key = window.portfolio.rows["Trades"][0]["trade_id"]
+        trades.filter.setText(key)
+        self.assertLess(trades.proxy.rowCount(), trades.model.rowCount())
+        self.assertIn("shown", trades.count.text())
+        # A netting set a trade refers to is kept, and the page says why.
+        netting = window.input_pages["NettingSets"]
+        used = window.portfolio.rows["Trades"][0]["netting_set_id"]
+        netting.select_key(used)
+        self.assertFalse(netting.delete_selected(confirm=False))
+        self.assertIn("is kept", netting.status.text())
+        # Export writes files the contract reads back as they are.
+        self.assertTrue(window.export_folder(out))
+        from ksaccr_app import portfolio as pf
+
+        again, problems = pf.Portfolio.from_folder(out)
+        assert again is not None, problems
+        self.assertEqual(again.rows, window.portfolio.rows)
+        self.assertEqual(window.check_portfolio(), [])
+        self.assertIn("keeps the CSV contract", trades.status.text())
+
+    def test_a_reset_of_the_settings_reads_the_default_portfolio_again(self) -> None:
+        folder = self.tmp()
+        window = self.live_window(folder)
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        self.assertEqual(window.portfolio.counts()["Trades"], 6)
+        window.settings.application.input_folder = ""
+        window.settings.application.data_folder = str(self.tmp())
+        window.save_settings()
+        self.assertEqual(window.portfolio.counts()["Trades"], 0)
+        self.assertEqual(window.input_pages["Trades"].model.rowCount(), 0)
+
+    def test_a_new_data_folder_moves_the_default_portfolio_before_any_save(self) -> None:
+        from ksaccr_app import app_settings as cfg
+        from ksaccr_app import portfolio as pf
+
+        assert QT is not None
+        first, second = self.tmp(), self.tmp()
+        settings = cfg.Settings()
+        settings.application.data_folder = str(first)
+        window = QT[2].MainWindow(None, demo=False, settings=settings)
+        self.addCleanup(window.close)
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        self.assertTrue((first / "portfolio" / "trades.csv").exists())
+        # The data folder changes while the portfolio folder is left at its default: the portfolio follows it.
+        window.settings.application.data_folder = str(second)
+        window.save_settings()
+        self.assertEqual(window.portfolio.counts()["Trades"], 0)
+        page = window.input_pages["Counterparties"]
+        dialog = page.dialog(None)
+        dialog.set_value("counterparty_id", "CP-9")
+        dialog.set_value("counterparty_name", "Synthetic Bank Nine")
+        dialog.set_value("report_category", "BANK")
+        self.assertTrue(dialog.save())
+        page._stored(dialog)
+        moved, _ = pf.Portfolio.from_folder(second / "portfolio")
+        assert moved is not None
+        self.assertEqual(moved.counts(), {"Counterparties": 1, "NettingSets": 0, "Trades": 0})
+        self.assertIn("CP-9", (second / "portfolio" / "counterparties.csv").read_text(encoding="utf-8"))
+        self.assertNotIn("CP-9", (first / "portfolio" / "counterparties.csv").read_text(encoding="utf-8"))
+        # A data folder changed without saving the settings is followed before a run reads it.
+        window.settings.application.data_folder = str(first)
+        window._prepare_live_run()
+        self.assertEqual(window.portfolio_folder, first / "portfolio")
+        self.assertEqual(window.portfolio.counts()["Trades"], 6)
+
+    def test_a_failed_autosave_is_told_and_undone_not_reported_as_saved(self) -> None:
+        from unittest import mock
+
+        from ksaccr_app import portfolio as pf
+
+        folder = self.tmp()
+        window = self.live_window(folder)
+        page = window.input_pages["Counterparties"]
+        dialog = page.dialog(None)
+        dialog.set_value("counterparty_id", "CP-1")
+        dialog.set_value("counterparty_name", "Synthetic Bank One")
+        dialog.set_value("report_category", "BANK")
+        self.assertTrue(dialog.save())
+        failure = OSError(13, "Permission denied")
+        with mock.patch.object(pf.Portfolio, "write_folder", side_effect=failure):
+            page._stored(dialog)
+        self.assertNotIn("Saved", page.status.text())
+        self.assertIn("not saved (Permission denied)", page.status.text())
+        self.assertEqual(window.portfolio.counts()["Counterparties"], 0)
+        self.assertEqual(page.model.rowCount(), 0)
+        # A delete and an import that cannot be saved are refused the same way.
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        trades = window.input_pages["Trades"]
+        trades.select_key(window.portfolio.rows["Trades"][0]["trade_id"])
+        with mock.patch.object(pf.Portfolio, "write_folder", side_effect=failure):
+            self.assertFalse(trades.delete_selected(confirm=False))
+            self.assertFalse(window.import_folder(ROOT / "tests" / "csv" / "valid", confirm=False))
+        self.assertNotIn("Deleted", trades.status.text())
+        self.assertEqual(window.portfolio.counts()["Trades"], 6)
+
+    def test_an_economic_trade_saved_with_one_leg_reopens_for_editing(self) -> None:
+        folder = self.tmp()
+        window = self.live_window(folder)
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        first = dict(window.portfolio.rows["Trades"][0])
+        first.update(trade_id="T-LEG-2", economic_trade_id="E-1", mtm_leg="N", market_value_amount="0")
+        self.assertEqual([p for p in window.portfolio.put("Trades", first) if p.severity == "ERROR"], [])
+        self.assertTrue(window.portfolio_changed())
+        again = self.live_window(folder)
+        self.assertIsNotNone(again.portfolio)
+        self.assertTrue(again.input_pages["Trades"].new_button.isEnabled())
+        self.assertIn("findings between records", again.input_pages["Trades"].banner.text())
+        self.assertIn("CSV-ECON", " ".join(p.code for p in again.check_portfolio()))
+
+    def test_a_folder_that_breaks_the_contract_is_neither_imported_nor_edited(self) -> None:
+        folder, bad = self.tmp(), self.tmp()
+        (bad / "netting-sets.csv").write_text("netting_set_id\nNS-1\n", encoding="utf-8")
+        window = self.live_window(folder)
+        self.assertFalse(window.import_folder(bad, confirm=False))
+        self.assertIn("CSV-HEADER-MISSING", window.input_pages["NettingSets"].status.text())
+        self.assertEqual(window.portfolio.counts()["NettingSets"], 0)
+        broken = self.live_window(bad)
+        page = broken.input_pages["NettingSets"]
+        self.assertIsNone(broken.portfolio)
+        self.assertFalse(page.new_button.isEnabled())
+        self.assertIn("break the CSV contract", page.banner.text())
+
+    def test_the_keyboard_reaches_every_page_and_the_run(self) -> None:
+        assert QT is not None
+        qtest = QT[1]
+        window = self.window(demo.DemoEngine())
+        qtest.QTest.keyClick(window.nav, importlib.import_module("PySide6.QtCore").Qt.Key_Down)
+        self.assertEqual(window.stack.currentIndex(), 1)
+        window.show_page(4)
+        self.assertEqual(window.stack.currentIndex(), 4)
+        self.assertTrue(window.run_button.accessibleName())
+        self.assertTrue(window.nav.accessibleName())
+
+    def test_the_sidebar_follows_the_window_width(self) -> None:
+        window = self.window(demo.DemoEngine())
+        window.resize(1280, 800)
+        self.app.processEvents()
+        self.assertEqual((window.sidebar_mode, window.sidebar.width()), ("wide", 220))
+        window.resize(800, 600)
+        self.app.processEvents()
+        self.assertEqual((window.sidebar_mode, window.sidebar.width()), ("narrow", 160))
+        window.toggle_sidebar()
+        self.assertTrue(window.sidebar.isHidden())
+        window.toggle_sidebar()
+        self.assertFalse(window.sidebar.isHidden())
+
+    def test_state_view_shows_each_state_in_words(self) -> None:
+        assert QT is not None
+        view = importlib.import_module("ksaccr_desktop.states").StateView()
+        view.show_loading("Reading the results")
+        self.assertEqual((view.mode, view.title.text()), ("loading", "Loading"))
+        self.assertFalse(view.bar.isHidden())
+        self.assertTrue(view.retry.isHidden())
+        calls = []
+        view.show_error("It broke", "why", retry=lambda: calls.append(1))
+        self.assertTrue(view.problem.text().startswith("Error: It broke"))
+        view.retry.click()
+        self.assertEqual(calls, [1])
+        view.show_empty("Nothing", "Do this")
+        self.assertEqual(view.mode, "empty")
+        self.assertTrue(view.retry.isHidden())
+        widget = QT[0].QLabel("content")
+        view.set_content(widget)
+        self.assertEqual(view.mode, "content")
+
+
+if __name__ == "__main__":
+    unittest.main()

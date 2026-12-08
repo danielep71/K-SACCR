@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.3.0 (tag `v1.3.0`) | Yes |
+| 1.3.5 (tag `v1.3.5`) | Yes |
+| 1.3.0 (tag `v1.3.0`) | No: superseded by 1.3.5 |
 | 1.2.0 (tag `v1.2.0`) | No: superseded by 1.3.0 |
 | 1.1.0 (tag `v1.1.0`) | No: superseded by 1.2.0 |
 | 1.0.2 (tag `v1.0.2`) | No: superseded by 1.1.0 |
@@ -143,6 +144,23 @@ exposure figure, which are reported as issues.
   you trust, as you treat the workbook's macros. The preview reads the
   repository's test fixtures only and writes nothing but its log of start-up
   errors, `%TEMP%\K-SACCR_desktop_preview.log`.
+- **Hidden Excel of the desktop application** (#696, owner decision of
+  2026-12-07). The Python desktop application of v2.0.0 runs the engine
+  workbook in an Excel process of its own, started with `DispatchEx` through
+  `pywin32`: invisible, with alerts off, on a copy of the workbook in a private
+  run folder, never on the user's own workbook. This is the application's
+  code, not a workbook macro, and it starts nothing else. It changes no
+  security setting: the macros run only if the Trust Center allows them
+  (the default), or, when the user chooses `SESSION_LOW` in the settings, in
+  that one Excel session only; where a policy blocks automation or macros the
+  run stops with `ENGINE-UNAVAILABLE` and the adapter tries no other route.
+  After every run, successful or not, it closes the copy without saving, quits
+  Excel and ends that process if it has not exited; the process ids it started
+  are recorded, and an Excel left by a crashed session is ended at the next
+  start only if it is still an Excel. See
+  [`docs/desktop/ENGINE.md`](docs/desktop/ENGINE.md). **Trust boundary:**
+  whoever can write to the engine workbook decides what its macros do; treat
+  the workbook as you treat the checkout.
 - **Windows API.** `M_Ribbon` declares one function of Windows,
   `RtlMoveMemory` of `kernel32`, with `PtrSafe` and `LongPtr`. It copies the
   Ribbon object's pointer into an object variable to recover the K-SACCR tab
@@ -155,8 +173,9 @@ exposure figure, which are reported as issues.
   shell object and call no Windows API, with two exceptions the owner approved
   on 2026-12-05: the `RtlMoveMemory` declaration of `M_Ribbon` and the
   `MSXML2.XMLHTTP.6.0` request for the ECB reference rates in `M_Main`, both
-  described above. Any other exception needs a new owner decision recorded
-  here.
+  described above. The desktop application's hidden Excel is not a workbook
+  macro and is recorded separately above. Any other exception needs a new owner
+  decision recorded here.
 - **Local tooling.** `tools/Sync-SACCR-VBA.ps1`, `tools/Export-SACCR-VBA.ps1`
   and the scripts that build workbooks through the first
   (`tools/Certify-SACCR.ps1`, `tools/Check-SACCR-Protection.ps1` and

@@ -95,7 +95,106 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-08
+
 ### Added
+
+- Input screens of the desktop application (#697, `desktop/ksaccr_app/portfolio.py`,
+  `desktop/ksaccr_desktop/input_pages.py`):
+  - Counterparties, Netting Sets and Trades pages: a filtered, sortable list, and New, Edit and Delete through a
+    form generated from the CSV contract (its fields, order, allowed values and required fields), with keyboard
+    navigation;
+  - every check is the contract's reference implementation (`tools/csv_contract.py`): a record that breaks the
+    contract is not stored and stays in its form with each finding's code and message, the fields at fault
+    marked; a trade needs its netting set first; a netting set or counterparty that others refer to is neither
+    deleted nor renamed; a netting set on an unknown counterparty is stored with the engine's warning
+    `NS-COUNTERPARTY-UNKNOWN`; *Check the portfolio* adds the rules between the legs of economic trades;
+  - the portfolio is the contract's CSV files in the portfolio folder (Calculation; by default `portfolio` in the
+    data folder, followed when either folder changes), saved after each change and read by a run; a save that
+    fails is undone and told; the portfolio folder opens while an economic trade still misses a leg, so that its
+    entry can be finished; Import accepts a folder only when every file keeps the contract and every rule between
+    records holds, an earlier version included, and Export writes files the contract reads back byte for byte;
+    demo mode shows a synthetic portfolio and never saves it;
+  - what cannot be entered is documented in `desktop/ksaccr_app/README.md`;
+  - `tools/test_desktop_portfolio.py` (18 tests, round trips of IR, FX and economic trades and netting-set
+    configurations) and 9 window tests.
+- Results and Reports screens of the desktop application (#698, `desktop/ksaccr_desktop/results_pages.py`):
+  - Results shows the netting sets of a run and, for the one selected, its hedging sets, buckets and trades as
+    the engine supplied them; the checks; and the record of the run (engine, version and host, times, settings,
+    parameter overrides, input files with their SHA-256 and fingerprint, evidence; the error of a run that did
+    not finish);
+  - Reports saves the run as JSON and as an HTML report and opens a saved run again: `run_export.load_run`
+    gives back its record and result, and a test checks that the dashboard and the drill-down of the opened run
+    are those of the run itself; an opened run says so, and a bad file or folder is told in words;
+  - values of the engine's tables are shown digit for digit; only RC, PFE and EAD follow the amount units;
+  - 3 export tests and 5 window tests.
+- Settings of the desktop application (#950, `desktop/ksaccr_app/app_settings.py`, `engines.py`,
+  `desktop/ksaccr_desktop/settings_pages.py`):
+  - the Settings page holds Run Settings (reporting date, currency, regime, conventions, calendar, weekend) and
+    Application (engine workbook, macro trust mode, data folder, theme, amount units); Supervisory Parameters and
+    FX Rates are still planned and say so;
+  - the settings are saved at every change in the user's own file outside the repository
+    (`%APPDATA%\\K-SACCR\\settings.json`; `--settings FILE` chooses another); every entry is checked on load and
+    one that is not valid falls back to the default with a note in words;
+  - Run without `--demo` builds the Excel/VBA engine of the chosen workbook and the request of the input folder;
+    a missing workbook, folder, Excel or file is told in words and nothing is started. The macro trust mode is
+    the existing one (Trust Center by default; the session-only mode is an explicit choice with a warning);
+  - the amount units (Units, Thousands, Millions) scale the figures of the Dashboard and name the unit in its
+    headings; the engine's values and the exports stay unscaled;
+  - `tools/test_desktop_settings.py` and 3 window tests.
+- Desktop application shell (#695, `desktop/ksaccr_desktop`, started with `python -m ksaccr_desktop --demo`):
+  - a sidebar with the eight sections (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results,
+    Reports, Settings), keyboard navigation (arrows, Ctrl+1 to Ctrl+8, F5 to run, Ctrl+B for the sidebar), a
+    sidebar that narrows below 900 px, and high-DPI scaling without rounding;
+  - style tokens in one place (`tokens.py`), shared with the workbook where the two meet: the header colour and
+    the first font are those of `docs/workbook/sheet-style.json`; the Qt style sheet is built from them and
+    writes no colour of its own; a test checks that every text and background pair reaches 4.5:1;
+  - empty, loading and error states that are told in words, never by colour alone; a page that is not built
+    yet says it is planned and names its issue;
+  - `DemoEngine`: a deterministic demonstration engine with invented figures, so that the application runs
+    without a workbook or Excel; the Calculation page starts, follows and cancels a run on it and the Dashboard
+    shows its result;
+  - `tools/test_desktop_shell.py` (23 tests; the 10 window tests need PySide6 and run on Qt's offscreen platform);
+  - not in this change: the Counterparties, Trades, Netting Sets, Results, Reports screens (#697,
+    #698), the dark theme (#944) and the Windows screenshots of the candidate.
+- Run workflow of the desktop application, application layer (#698, `desktop/ksaccr_app`; the screens follow
+  #695 and #697):
+  - `RunService` runs the engine on a worker thread, reports each step, cancels on request and allows one run
+    at a time; the record of a run holds the engine and its version, the settings, the SHA-256 of every input
+    file and the checks;
+  - the engine contract gets two optional arguments, `cancel` (a `CancelToken`) and `progress`, and a sixth
+    error code, `RUN-CANCELLED`, all within contract version 1; the Excel adapter ends its Excel process on a
+    cancel and reports eight steps;
+  - `run_export` writes a run as JSON, which `load_json` reads back, and as a self-contained HTML report
+    that escapes every value and recalculates nothing;
+  - `python -m ksaccr_app.run_cli` runs the engine from a terminal and prints the steps, until the screens exist;
+  - `dashboard.py` reads the dashboard out of a result: the engine's totals, the netting sets with their RC, PFE
+    and EAD, the sum of each add-on column, status and check counts, the provenance of the figures, and the
+    drill-down from a netting set to its hedging sets, buckets and trades and from a trade back to its line;
+    it recalculates nothing, and a figure the engine did not supply is shown as missing, never filled in;
+    `run_cli` prints it after a run;
+  - `tools/test_desktop_app.py` (23 tests) and 5 new engine tests.
+- The Excel/VBA adapter runs the workbook's `Auto_Open` macro after opening it, as Excel does for a user (#696),
+  called as a VBA macro: `RunAutoMacros`, which `tools\Check-SACCR-Protection.ps1` uses, also looks for Excel 4.0
+  (XLM) macros, and the first real run stopped on "Excel 4.0 (XLM) macros have been disabled". Without it the sheets are not protected for the user
+  interface only, and the adapter's writes and the macros' writes to the input sheets were refused.
+  `live_check` prints the engine's detail and the error behind it.
+- The engine contract of the desktop application and its Excel/VBA adapter (#696, `desktop/ksaccr_engine`):
+  - `contract.py` holds version 1 of the contract (`RunRequest`, `RunResult`, five stable error codes);
+  - `ExcelVBAEngine` runs a copy of the engine workbook in an Excel process of its own, invisible, through
+    the silent entry points (`ImportCsv_Silent`, `ImportBankCsv_Silent`, `ValidateStaging_Silent`,
+    `CommitStaging_Silent`, `RunSACCR_Silent`, `ExportEvidence_Silent`), writes the settings to Params by
+    parameter code, and reads Results, HedgingSets, Buckets, TradeCalc and Checks by column header;
+  - after every outcome it closes the copy without saving, quits Excel, and ends that process if it has not
+    exited; the processes it starts are recorded, so an Excel left by a crashed session is ended at the next
+    start, and only if it is still an Excel;
+  - it changes no security setting: the macros run only if the Trust Center allows them, or in that one Excel
+    session if the user chose `SESSION_LOW`; where a policy blocks them the run stops with `ENGINE-UNAVAILABLE`;
+  - `docs/desktop/ENGINE.md` documents the requirements, macro trust, failure messages and the tests;
+    SECURITY.md records the owner's decision of 2026-12-07;
+  - `tools/test_desktop_engine.py` runs the flow against a fake Excel (32 tests) and ties the adapter to the
+    workbook source; `python -m ksaccr_engine.live_check` is the check on a real Excel, which no pull
+    request runs. `pyproject.toml` gives mypy the `desktop` folder as its module path.
 
 - Desktop preview: a Settings group in its navigation splits the workbook's Params sheet in three
   pages, as the owner designed it (#871): **Run Settings** (reporting date, reporting currency,
@@ -432,6 +531,42 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **Review findings left open by the v1.3.5 audit** (#956):
+  - **workbook:** a cell typed or pasted while a button is drawn pressed keeps the workbook marked as changed:
+    `Workbook_SheetChange` counts the changes (`M_Main.NoteSheetChange`) and `PressFeedback` gives back the saved
+    state only when none came during the press (`M_Main.RestoreSavedAfterPress`); `TEST_Buttons` has the new
+    case `buttons.press-saved` (10 cases, 30 checks);
+  - **COREP Help:** the Help of the eight C 34 sheets and their notes in `docs/workbook/protection.json` no
+    longer say that the writer is still to come: the white cells are written by every run that completes, from
+    the VALID CRR netting sets, C8 gives how many were read and withheld, and every run, Validate inputs and
+    Clear outputs empty them first;
+  - **FX stamp:** the stamp beside Download prices names the source of the rates of the template, "ECB
+    reference rates of 2026-09-30" (#887); the source chosen for the next download is still Closing price;
+  - **`PRM-WEEKEND`:** its message and its catalogue entry add that a blank cell or 0 counts as 96;
+  - **Excel/VBA adapter of the desktop application:** events are off while the settings, the FX table and the
+    holidays are written, so that a reporting currency no longer opens the rebase question in the hidden Excel;
+    the registry of the dedicated processes keeps their creation time and ends a stale entry only when it
+    matches, so that a reused process ID is never ended; a watchdog ends the dedicated process when closing
+    it blocks longer than the exit wait; a progress callback that raises never stops the close;
+  - **run service and record:** the inputs are copied before the run and the engine reads the copies, so that
+    the SHA-256 of the record are those of the bytes read; the record and both exports carry the FX rates and
+    the holidays of the request, telling the workbook's own table from an empty one;
+  - **Dashboard of the desktop application:** the add-on shares are per regime, CRR first, then BCBS, as
+    `docs/workbook/DASHBOARD.md` describes, and never add the two regimes together;
+  - one test per finding, each failing without its fix. Found by the automated review of #936, #945, #947 and
+    #948.
+- **Two findings of the review of the integration of 1.3.5** (#959), in the desktop application (preview of
+  v2.0.0):
+  - a run that sets a new reporting currency and brings no FX rates rebases the workbook's FX table on it
+    (`RebaseFxTable_Silent`), as the question the events no longer ask would have offered; before, the
+    rate of the new currency stayed different from 1 and the run stopped; a refused rebase stops the run
+    with the workbook's reason;
+  - the registry of the dedicated Excel processes names the application that started each one: while it
+    runs, its Excel is kept, so that a second instance on the same data folder never ends a run in
+    progress;
+  - saving the portfolio is all or none: when writing one of its files fails, the files already written are
+    put back as they were, so that an import never leaves the folder mixing the old portfolio with the new.
+
 - **Help and the navigation triangles no longer ask to save on closing** (#928). The pressed look of a sheet
   button moves and recolours the shape, which marks the workbook as changed, and putting the shape back
   does not clear the mark: clicking Help in a saved workbook made Excel ask to save on closing.
@@ -464,6 +599,23 @@ Use only the categories needed by a release.
   describes the new behaviour; the full quick check of bd87311 had failed on the old expectation.
 
 ### Documentation
+
+- The user manual for 1.3.5, `docs/user-manual/v1.3.5/`, started from the 1.3.0 manual, which stays as
+  released. New chapters describe the Counterparties sheet (#831, #863, #873) and the COREP C 34 sheets
+  (#666, #903, #912); the manual covers the Help buttons and the pressed look of the sheet buttons (#863,
+  #926, #928), the K-SACCR tab in nine groups (#905) with K-SACCR Desktop as a preview (#861), the day count
+  with `ACTUAL`, `NONE`, `WEEKENDS` and the weekend mask (#884, #885, #892), the reporting-currency list and
+  the FX table of the ECB currencies (#875, #887), the CSV contract version 5 and the exports that
+  recalculate first (#930). The screenshots are those of 1.3.0, without the one of the K-SACCR tab, whose
+  nine groups the text describes. The README, the repository structure and the CSV contract link to it.
+- The README roadmap follows the milestones as reorganised by the owner on 2026-12-07:
+  - v1.3.7 Client Ready is removed: the pseudo-real portfolio (#916) and its benchmark (#917) move
+    to v1.3.6, which becomes the certified release, due by 22 January 2027; the calculator sheet
+    (#848) moves to v1.4.0; the demonstration package (#918) is kept outside the repository;
+  - v2.0.0 is the Python desktop application on the Excel/VBA engine, from December 2026, and takes
+    in the issues of v2.0.0-preview (#694, #695, #696, #698);
+  - the standalone Python engine (#450–#459) and the switch of the desktop application to it (#700)
+    move to the new v2.1.0.
 
 - The Markdown files were reviewed against the release branch and brought up to date:
   - README: twelve `SACCR_*` functions, the CSV contract version 5, the v1.3.6 Limits and Dashboard row, the latest Excel run, and the ECB request among the owner-approved exceptions;
@@ -504,6 +656,17 @@ Use only the categories needed by a release.
 - The website's download buttons, checksum link, status line, certification note and release link
   point to release 1.3.0, now published, and its validation list says which CRR rules are validated:
   those of the production reconciliation (#667) and of the R package `SACCR` (#100).
+- `docs/desktop/ARCHITECTURE.md` records the architecture of the v2.0.0 desktop application
+  (#694):
+  - the platform: PySide6 on Windows 64-bit, under the LGPL, packaged as a folder;
+  - the layers: no SA-CCR arithmetic in the screens;
+  - version 1 of the engine contract: the CSV contract files and the Params codes in, named result
+    tables and five stable error codes out;
+  - the Excel/VBA adapter: a copy of the workbook in a dedicated hidden Excel instance, driven
+    through the existing silent entry points and always cleaned up;
+  - what stays Excel-dependent, local data, the minimum feature set, accessibility, the engine
+    selector with rollback, and coexistence with the Python engine of v2.1.0.
+  It is design only.
 
 ### Maintenance
 
@@ -3203,7 +3366,8 @@ For a workbook built from `release/1.0.0` or `main` before the release:
 
 ---
 
-[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.5...HEAD
+[1.3.5]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5
 [1.3.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0
 [1.2.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.2.0
 [1.1.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.1.0

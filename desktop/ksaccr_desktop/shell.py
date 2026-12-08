@@ -1,0 +1,547 @@
+"""The window of the desktop application: sidebar, pages, run and dashboard on the demonstration engine (#695).
+
+Qt widgets only; every figure shown is the engine's own, read through ``ksaccr_app.dashboard``. No screen
+imports Excel: the engine is handed to ``MainWindow`` by whoever starts the application.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from ksaccr_app import app_settings as cfg
+from ksaccr_app import portfolio as pf
+from ksaccr_app.dashboard import Dashboard, build_dashboard
+from ksaccr_app.engines import (
+    EngineFactory,
+    build_excel_engine,
+    build_request,
+    data_dir,
+    portfolio_dir,
+)
+from ksaccr_app.run_service import (
+    STATE_CANCELLED,
+    STATE_DONE,
+    RunEvent,
+    RunHandle,
+    RunRecord,
+    RunService,
+)
+from ksaccr_engine.contract import Engine, RunRequest, RunResult
+from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtGui import QKeySequence, QShortcut
+from PySide6.QtWidgets import (
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QMainWindow,
+    QMessageBox,
+    QProgressBar,
+    QPushButton,
+    QStackedWidget,
+    QStatusBar,
+    QVBoxLayout,
+    QWidget,
+)
+
+from .demo import DEMO_NAME
+from .input_pages import InputPage, choose_folder, problems_text
+from .results_pages import ReportsPage, ResultsPage
+from .settings_pages import SettingsPage
+from .states import StateView
+from .tokens import LIGHT, Tokens
+from .widgets import figures_cards, label, netting_set_table
+
+# (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
+SECTIONS = (
+    ("Dashboard", "Reads the engine's result", None),
+    ("Counterparties", "Edits the portfolio", None),
+    ("Trades", "Edits the portfolio", None),
+    ("Netting Sets", "Edits the portfolio", None),
+    ("Calculation", "Needs the engine", None),
+    ("Results", "Reads the engine's result", None),
+    ("Reports", "Writes the run out", None),
+    ("Settings", "Independent", None),
+)
+# The input pages and the file of the contract each edits.
+INPUT_PAGES = {"Counterparties": "Counterparties", "Netting Sets": "NettingSets", "Trades": "Trades"}
+# The synthetic portfolio of demo mode, never written: the engine's own live-check fixtures (#696).
+DEMO_PORTFOLIO = Path(__file__).resolve().parents[1] / "ksaccr_engine" / "live_fixtures"
+WIDE_PX, NARROW_PX, COMPACT_BELOW = 220, 160, 900
+
+
+class RunRelay(QObject):
+    """Brings the run service's events from its worker thread to the window's thread."""
+
+    event = Signal(object)
+
+
+class MainWindow(QMainWindow):
+    """Sidebar, pages and status bar. ``demo`` says whether the figures are invented (they are, in demo mode)."""
+
+    def __init__(self, engine: Engine | None, *, demo: bool, tokens: Tokens = LIGHT,
+                 settings: cfg.Settings | None = None, settings_file: Path | None = None,
+                 notes: list[str] | None = None, engine_factory: EngineFactory = build_excel_engine) -> None:
+        super().__init__()
+        self.engine = engine
+        self.demo = demo
+        self.tokens = tokens
+        self.settings = settings or cfg.Settings()
+        self.settings_file = settings_file
+        self.notes = list(notes or [])
+        self.engine_factory = engine_factory
+        self.service = RunService(engine) if engine is not None else None
+        self.handle: RunHandle | None = None
+        self.board: Dashboard | None = None
+        self.portfolio: pf.Portfolio | None = None
+        self.portfolio_problems: list[pf.Problem] = []
+        self.portfolio_folder: Path | None = None    # the folder the portfolio was read from
+        self.input_pages: dict[str, InputPage] = {}
+        self.relay = RunRelay()
+        self.relay.event.connect(self._on_event)
+        self.setWindowTitle("K-SACCR Desktop" + (" - demo mode" if demo else ""))
+        self.resize(1280, 800)
+        self.setMinimumSize(640, 480)
+        self.sidebar_mode = "wide"
+        self.sidebar_hidden = False
+
+        root = QWidget()
+        outer = QHBoxLayout(root)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+        self.sidebar = QWidget()
+        self.sidebar.setObjectName("sidebar")
+        self.sidebar.setAttribute(Qt.WA_StyledBackground, True)    # a plain widget paints no style-sheet background
+        column = QVBoxLayout(self.sidebar)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(0)
+        self.brand_sub = label("SA-CCR exposure desktop\n" + ("demo mode, invented figures" if demo else ""),
+                               "brandsub")
+        column.addWidget(label("K-SACCR", "brand"))
+        column.addWidget(self.brand_sub)
+        self.nav = QListWidget()
+        self.nav.setObjectName("nav")
+        self.nav.setFrameShape(QFrame.NoFrame)
+        self.nav.setAccessibleName("Sections")
+        for name, _, _ in SECTIONS:
+            self.nav.addItem(QListWidgetItem(name))
+        column.addWidget(self.nav, 1)
+
+        self.stack = QStackedWidget()
+        self.views: dict[str, StateView] = {}
+        for name, depends, ticket in SECTIONS:
+            self.views[name] = StateView()
+            self.stack.addWidget(self._page(name, depends, ticket, self.views[name]))
+        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
+        outer.addWidget(self.sidebar)
+        outer.addWidget(self.stack, 1)
+        self.setCentralWidget(root)
+        self.setStatusBar(QStatusBar())
+        self._build_calculation()
+        self._reset_pages()
+        self.nav.setCurrentRow(0)
+        self.nav.setFocus()
+        for number in range(len(SECTIONS)):
+            QShortcut(QKeySequence(f"Ctrl+{number + 1}"), self, activated=lambda n=number: self.show_page(n))
+        QShortcut(QKeySequence("Ctrl+B"), self, activated=self.toggle_sidebar)
+        QShortcut(QKeySequence("F5"), self, activated=self.start_run)
+        self._status("No run yet")
+        self._apply_sidebar()
+
+    # -- pages -------------------------------------------------------------------------------------
+    def _page(self, name: str, depends: str, ticket: str | None, view: StateView) -> QWidget:
+        page = QWidget()
+        page.setObjectName("page")
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(24, 18, 24, 18)
+        top = QHBoxLayout()
+        menu = QPushButton("Menu")
+        menu.setAccessibleName("Show or hide the sections (Ctrl+B)")
+        menu.clicked.connect(self.toggle_sidebar)
+        top.addWidget(label(name, "title"))
+        badge = label(depends + (f" ({ticket})" if ticket else ""), "planned" if ticket else "badge")
+        top.addWidget(badge)
+        top.addStretch(1)
+        top.addWidget(menu)
+        layout.addLayout(top)
+        layout.addWidget(view, 1)
+        return page
+
+    def _reset_pages(self) -> None:
+        for name, _, ticket in SECTIONS:
+            view = self.views[name]
+            if ticket:
+                view.show_empty(f"{name} is planned", f"This screen is not built yet; it comes with {ticket}.")
+        run = "Start a run on the Calculation page (F5)."
+        if not self.demo:
+            run = "Choose the engine workbook in Settings, Application, and enter the portfolio. " + run
+        self.views["Dashboard"].show_empty("No run yet", run)
+        self.views["Results"].show_empty("No run yet", "The breakdown of a run shows here after a run (F5), or "
+                                         "open a saved run on the Reports page.")
+        self.results_page = ResultsPage()
+        self.reports_page = ReportsPage(lambda: data_dir(self.settings) / "exports", self.show_opened)
+        self.views["Reports"].set_content(self.reports_page)
+        self.views["Calculation"].show_content()
+        self.load_portfolio()
+        actions = {"Import a folder": self._ask_import, "Export to a folder": self._ask_export,
+                   "Check the portfolio": self.check_portfolio}
+        for name, kind in INPUT_PAGES.items():
+            self.input_pages[kind] = InputPage(kind, lambda: self.portfolio, self.portfolio_changed, actions,
+                                               self._portfolio_state)
+            self.views[name].set_content(self.input_pages[kind])
+        self.settings_page = SettingsPage(self.settings, self.notes, self.save_settings)
+        self.views["Settings"].set_content(self.settings_page)
+
+    def _build_calculation(self) -> None:
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 0, 0, 0)
+        buttons = QHBoxLayout()
+        self.run_button = QPushButton("Run")
+        self.run_button.setObjectName("primary")
+        self.run_button.setAccessibleName("Start a run (F5)")
+        self.run_button.clicked.connect(self.start_run)
+        self.cancel_button = QPushButton("Cancel")
+        self.cancel_button.setEnabled(False)
+        self.cancel_button.clicked.connect(self.cancel_run)
+        buttons.addWidget(self.run_button)
+        buttons.addWidget(self.cancel_button)
+        buttons.addStretch(1)
+        self.progress = QProgressBar()
+        self.progress.setTextVisible(False)
+        self.progress.setValue(0)
+        self.run_state = label("No run yet", "note")
+        self.steps = QListWidget()
+        self.steps.setObjectName("log")
+        self.steps.setAccessibleName("Steps of the run")
+        self.problem = label("", "error", wrap=True)
+        self.problem.setVisible(False)
+        if self.demo:
+            layout.addWidget(label("Demo mode: the figures are invented and are not an SA-CCR calculation.",
+                                   "warn", wrap=True))
+        if not self.demo:
+            layout.addLayout(self._input_row())
+        layout.addLayout(buttons)
+        for widget in (self.run_state, self.progress, self.problem):
+            layout.addWidget(widget)
+        layout.addWidget(self.steps, 1)
+        self.views["Calculation"].set_content(body)
+
+    def _input_row(self) -> QHBoxLayout:
+        """The folder of the portfolio: the CSV files the input pages edit and a run reads (#697)."""
+        row = QHBoxLayout()
+        self.input_folder = QLineEdit(self.settings.application.input_folder)
+        self.input_folder.setAccessibleName("Portfolio folder")
+        self.input_folder.setPlaceholderText(f"default: {data_dir(self.settings) / 'portfolio'}")
+        browse = QPushButton("Browse")
+        browse.setAccessibleName("Browse for the portfolio folder")
+        browse.clicked.connect(self._browse_inputs)
+        self.input_folder.editingFinished.connect(self._inputs_changed)
+        row.addWidget(label("Portfolio folder", "formlabel"))
+        row.addWidget(self.input_folder, 1)
+        row.addWidget(browse)
+        return row
+
+    def _browse_inputs(self) -> None:
+        path = QFileDialog.getExistingDirectory(self, "Choose the portfolio folder", self.input_folder.text())
+        if path:
+            self.input_folder.setText(str(Path(path)))
+            self._inputs_changed()
+
+    def _inputs_changed(self) -> None:
+        if self.input_folder.text().strip() == self.settings.application.input_folder:
+            return
+        self.settings.application.input_folder = self.input_folder.text().strip()
+        self.save_settings()
+
+    # -- portfolio -----------------------------------------------------------------------------------
+    def load_portfolio(self) -> None:
+        """Read the portfolio: the demo's synthetic one in demo mode, else the portfolio folder's files.
+
+        The application's own folder opens even while an economic trade lacks a leg, so that its entry can be
+        finished here; a file that breaks the contract still keeps it closed. The folder read is the one every
+        later save writes to, until the portfolio is read again.
+        """
+        folder = DEMO_PORTFOLIO if self.demo else portfolio_dir(self.settings)
+        self.portfolio_folder = folder
+        self.portfolio, self.portfolio_problems = pf.Portfolio.from_folder(folder, strict=False)
+
+    def _follow_portfolio_folder(self) -> None:
+        """Read the portfolio again when its folder has changed: chosen, reset, or moved with the data folder."""
+        if not self.demo and portfolio_dir(self.settings) != self.portfolio_folder:
+            self.load_portfolio()
+            self._refresh_inputs()
+
+    def _portfolio_state(self) -> tuple[str, bool]:
+        """What the input pages say above their list, and whether they can change the portfolio."""
+        if self.portfolio is None:
+            folder = DEMO_PORTFOLIO if self.demo else portfolio_dir(self.settings)
+            return (f"The files in {folder} break the CSV contract, so the portfolio cannot be edited: correct "
+                    "them, choose another portfolio folder on Calculation, or import a folder.\n"
+                    + problems_text(self.portfolio_problems[:20], pf.load_contract()), False)
+        if self.demo:
+            return "Demo mode: a synthetic portfolio, kept in memory and never saved.", True
+        open_rules = [p for p in self.portfolio_problems if p.severity == pf.ERROR]
+        if open_rules:
+            return (f"{len(open_rules)} findings between records, such as an economic trade still missing a leg: "
+                    "finish the entry; Check the portfolio lists them.", True)
+        return "", True
+
+    def _refresh_inputs(self) -> None:
+        for page in self.input_pages.values():
+            page.refresh()
+
+    def portfolio_changed(self) -> bool:
+        """Save the portfolio after each change, except in demo mode, to the folder it was read from.
+
+        When the save fails, the change is undone by reading the folder again, so that the screens show what a
+        run would read; the failure is told on every input page and ``False`` is returned.
+        """
+        saved, reason = True, ""
+        if self.portfolio is not None and self.portfolio_folder is not None and not self.demo:
+            try:
+                self.portfolio.write_folder(self.portfolio_folder)
+            except OSError as error:
+                saved = False
+                reason = error.strerror or str(error)
+                self.load_portfolio()
+                self._status(f"the portfolio could not be saved: {reason}")
+        if saved:
+            self.portfolio_problems = self.portfolio.relations() if self.portfolio is not None else []
+        self._refresh_inputs()
+        if not saved:
+            for page in self.input_pages.values():
+                page.status.setText(f"Error: the change was not saved ({reason}) and is undone: "
+                                    f"{self.portfolio_folder} keeps what it held.")
+        return saved
+
+    def import_folder(self, folder: Path, confirm: bool = True) -> bool:
+        """Replace the portfolio with the files of a folder, when every file keeps the contract."""
+        book, problems = pf.Portfolio.from_folder(folder)
+        pages = self.input_pages.values()
+        if book is None:
+            text = f"Error: {folder} was not imported; nothing changed.\n" + problems_text(problems, pf.load_contract())
+            for page in pages:
+                page.status.setText(text)
+            return False
+        counts = ", ".join(f"{n} {pf.TITLES[k].lower()}" for k, n in book.counts().items())
+        if confirm and QMessageBox.question(self, "Import", f"Replace the portfolio with {counts} from {folder}?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        self.portfolio, self.portfolio_problems = book, problems
+        if not self.portfolio_changed():
+            return False
+        text = f"Imported {counts} from {folder}." + ("\n" + problems_text(problems, book.contract) if problems else "")
+        for page in pages:
+            page.status.setText(text)
+        return True
+
+    def export_folder(self, folder: Path) -> bool:
+        if self.portfolio is None:
+            return False
+        try:
+            self.portfolio.write_folder(folder)
+        except OSError as error:
+            text = f"Error: the portfolio could not be exported ({error.strerror or error}): {folder}"
+            ok = False
+        else:
+            text, ok = f"Exported the portfolio to {folder}.", True
+        for page in self.input_pages.values():
+            page.status.setText(text)
+        return ok
+
+    def check_portfolio(self) -> list[pf.Problem]:
+        """Every finding of the portfolio, the rules between records included, shown on the input pages."""
+        problems = self.portfolio.check() if self.portfolio is not None else self.portfolio_problems
+        contract = self.portfolio.contract if self.portfolio is not None else pf.load_contract()
+        text = ("The portfolio keeps the CSV contract." if not problems else
+                f"{len(problems)} findings:\n" + problems_text(problems, contract))
+        for page in self.input_pages.values():
+            page.status.setText(text)
+        return problems
+
+    def _ask_import(self) -> None:
+        folder = choose_folder(self, "Import a portfolio folder", str(portfolio_dir(self.settings)))
+        if folder is not None:
+            self.import_folder(folder)
+
+    def _ask_export(self) -> None:
+        folder = choose_folder(self, "Export the portfolio to a folder", str(data_dir(self.settings) / "exports"))
+        if folder is not None:
+            self.export_folder(folder)
+
+    def save_settings(self) -> None:
+        """Save the settings at every change; a failure is told, never raised."""
+        shown = getattr(self, "_shown", None)
+        if shown is not None and shown[2] != self.settings.application.amount_units:
+            self.show_result(shown[0], shown[1], shown[3])    # the figures are shown again in the new units
+        folder = getattr(self, "input_folder", None)
+        if folder is not None and folder.text() != self.settings.application.input_folder:
+            folder.setText(self.settings.application.input_folder)    # after a reset of the settings
+        self._follow_portfolio_folder()
+        if self.settings_file is None:
+            return
+        try:
+            cfg.save_settings(self.settings_file, self.settings)
+        except OSError as error:
+            self._status(f"settings could not be saved: {error.strerror or error}")
+
+    # -- navigation ----------------------------------------------------------------------------------
+    def show_page(self, index: int) -> None:
+        self.nav.setCurrentRow(index)
+
+    def toggle_sidebar(self) -> None:
+        self.sidebar_hidden = not self.sidebar_hidden
+        self._apply_sidebar()
+
+    def resizeEvent(self, event: Any) -> None:
+        super().resizeEvent(event)
+        self._apply_sidebar()
+
+    def _apply_sidebar(self) -> None:
+        self.sidebar_mode = "narrow" if self.width() < COMPACT_BELOW else "wide"
+        self.sidebar.setFixedWidth(NARROW_PX if self.sidebar_mode == "narrow" else WIDE_PX)
+        self.brand_sub.setVisible(self.sidebar_mode == "wide")
+        self.sidebar.setVisible(not self.sidebar_hidden)
+
+    def _status(self, text: str) -> None:
+        engine = self.engine.name if self.engine is not None else "none"
+        mode = "Demo mode  |  no workbook opened" if self.demo else "Live"
+        self.statusBar().showMessage(f"{mode}  |  engine: {engine}  |  {text}")
+
+    # -- run ---------------------------------------------------------------------------------------
+    def start_run(self) -> None:
+        if self.handle is not None and self.handle.state == "RUNNING":
+            return
+        self.steps.clear()
+        self.problem.setVisible(False)
+        if self.demo:
+            request: RunRequest | None = RunRequest(run_id="demo-run", inputs={},
+                                                    settings=cfg.request_settings(self.settings.run))
+            why = ""
+        else:
+            request, why = self._prepare_live_run()
+        if request is None or self.service is None:
+            self.run_state.setText("Cannot start")
+            self.problem.setText("Error: " + why)
+            self.problem.setVisible(True)
+            self._status("cannot start")
+            return
+        self.progress.setValue(0)
+        self.run_button.setEnabled(False)
+        self.cancel_button.setEnabled(True)
+        self.run_state.setText("Running")
+        self._status("running")
+        self.handle = self.service.start(request, timeout_s=600.0, on_event=self.relay.event.emit)
+
+    def _prepare_live_run(self) -> tuple[RunRequest | None, str]:
+        """The engine and the request of the settings, or the reason in words why there are none."""
+        self._follow_portfolio_folder()
+        engine, why = self.engine_factory(self.settings)
+        if engine is None:
+            return None, why
+        request, why = build_request(self.settings)
+        if request is None:
+            return None, why
+        self.engine = engine
+        self.service = RunService(engine)
+        return request, ""
+
+    def cancel_run(self) -> None:
+        if self.handle is not None:
+            self.cancel_button.setEnabled(False)
+            self.run_state.setText("Cancelling")
+            self.handle.cancel()
+
+    def _on_event(self, event: RunEvent) -> None:
+        if event.progress is not None:
+            step = event.progress
+            self.progress.setMaximum(step.total)
+            self.progress.setValue(step.step)
+            self.steps.addItem(f"{step.step}/{step.total}  {step.message}")
+        elif event.record is not None:
+            self._finished(event.record)
+
+    def _finished(self, record: RunRecord) -> None:
+        self.run_button.setEnabled(True)
+        self.cancel_button.setEnabled(False)
+        handle = self.handle
+        if record.state != STATE_DONE or handle is None or handle.result is None:
+            self._show_record(record, None)
+        if record.state == STATE_DONE and handle is not None and handle.result is not None:
+            self.run_state.setText(f"Done in {record.duration_s:.1f} s")
+            self.show_result(handle.result, record)
+            self._status(f"run {record.run_id} done")
+        elif record.state == STATE_CANCELLED:
+            self.run_state.setText("Cancelled")
+            self._status("run cancelled")
+        else:
+            self.run_state.setText("Failed")
+            self.problem.setText(f"Error: {record.error_code}: {record.error_message}"
+                                 + (f"\n{record.error_detail}" if record.error_detail else ""))
+            self.problem.setVisible(True)
+            self.views["Dashboard"].show_error(record.error_message or record.error_code, record.error_detail)
+            self._status("run failed")
+
+    def _show_record(self, record: RunRecord, result: RunResult | None, source: str = "") -> None:
+        """Results and Reports for a run, finished or not; the Dashboard is the finished run's alone."""
+        if result is None:
+            self._shown = None    # a run without result: changing the units must not bring back an earlier one
+        notes = self._notes(record, source)
+        self.results_page.show_run(record, result, self.settings.application.amount_units, tuple(notes))
+        if self.views["Results"].mode != "content":
+            self.views["Results"].set_content(self.results_page)
+        self.reports_page.show_run(record, result, source)
+
+    def _notes(self, record: RunRecord, source: str) -> list[str]:
+        """What a reader of the figures must know first: invented figures, or a run opened from a file."""
+        engine = record.engine.engine if record.engine is not None else record.engine_name
+        notes = []
+        if self.demo or engine == DEMO_NAME:
+            notes.append("Demo mode: the figures are invented and are not an SA-CCR calculation.")
+        if source:
+            notes.append(f"Opened from {source}: the run as it was saved, not a new calculation.")
+        return notes
+
+    def show_opened(self, record: RunRecord, result: RunResult | None, path: Path) -> None:
+        """Show a run opened from a saved file, as it was saved."""
+        if result is not None:
+            self.show_result(result, record, str(path))
+        else:
+            self._show_record(record, None, str(path))
+            self.views["Dashboard"].show_error(f"The opened run ended {record.state}: "
+                                               f"{record.error_message or record.error_code}", record.error_detail)
+        self._status(f"run {record.run_id} opened from file")
+
+    def show_result(self, result: RunResult, record: RunRecord, source: str = "") -> None:
+        """Fill the Dashboard, Results and Reports from a result."""
+        board = build_dashboard(result, record.settings, record.fingerprint)
+        self.board = board
+        units = self.settings.application.amount_units
+        self._shown = (result, record, units, source)
+        self._show_record(record, result, source)
+        body = QWidget()
+        layout = QVBoxLayout(body)
+        layout.setContentsMargins(0, 0, 0, 0)
+        for note in self._notes(record, source):
+            layout.addWidget(label(note, "warn", wrap=True))
+        for total in board.totals:
+            title = total.label if units == "Units" else f"{total.label} ({units.lower()})"
+            layout.addWidget(figures_cards(title, total.figures, units))
+        if board.missing_columns:
+            layout.addWidget(label("Missing from the engine's result: " + ", ".join(board.missing_columns),
+                                   "warn", wrap=True))
+        layout.addWidget(netting_set_table(board, units), 1)
+        counts = ", ".join(f"{k} {v}" for k, v in board.diagnostics.counts.items())
+        p = board.provenance
+        layout.addWidget(label(f"Checks: {counts}.  Engine {p.engine} {p.engine_version} ({p.host}); "
+                               f"run {p.run_id}; inputs {p.inputs_fingerprint or 'none'}.", "note", wrap=True))
+        self.views["Dashboard"].set_content(body)
+
+    def closeEvent(self, event: Any) -> None:
+        if self.handle is not None and self.handle.state == "RUNNING":
+            self.handle.cancel()
+            self.handle.wait(10)
+        super().closeEvent(event)

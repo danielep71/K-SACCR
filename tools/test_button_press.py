@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 MODULES = {"M_Main": ROOT / "src" / "workbook" / "M_Main.bas",
            "M_FormulaTest": ROOT / "src" / "workbook" / "M_FormulaTest.bas"}
+WORKBOOK_EVENTS = ROOT / "src" / "workbook" / "ThisWorkbook.cls"
 SUITE = ROOT / "tests" / "modules" / "TEST_Buttons.bas"
 POLICY = ROOT / ".github" / "excel-evidence-policy.json"
 PX_TO_POINTS = 0.75  # 96 dpi
@@ -91,7 +92,7 @@ class ButtonMacroTests(unittest.TestCase):
         self.assertNotIn("Err.Raise", body)
         press = lines.index("PressShape Target")
         self.assertEqual(lines[press:press + 6], ["PressShape Target", "HoldFor PRESS_HOLD_SECONDS", "ReleaseShape",
-                                                  "If WasSaved Then ThisWorkbook.Saved = True",
+                                                  "RestoreSavedAfterPress WasSaved, ChangesBefore",
                                                   "Application.ScreenRefresh", "HoldFor PRESS_REDRAW_SECONDS"])
 
     def test_release_forgets_the_shape_before_restoring_it(self) -> None:
@@ -108,12 +109,21 @@ class ButtonMacroTests(unittest.TestCase):
 
     def test_press_feedback_keeps_the_saved_state(self) -> None:
         # Moving the shape marks the workbook as changed; the press gives back the state it had before.
-        lines = code_lines(procedure(read(MODULES["M_Main"]), "Sub", "PressFeedback"))
+        # A cell changed during the press keeps its mark: the state comes back only when no change was counted (#956).
+        source = read(MODULES["M_Main"])
+        lines = code_lines(procedure(source, "Sub", "PressFeedback"))
         self.assertLess(lines.index("WasSaved = ThisWorkbook.Saved"), lines.index("PressShape Target"))
-        restores = [index for index, line in enumerate(lines) if line == "If WasSaved Then ThisWorkbook.Saved = True"]
+        self.assertLess(lines.index("ChangesBefore = mSheetChanges"), lines.index("PressShape Target"))
+        self.assertNotIn("If WasSaved Then ThisWorkbook.Saved = True", lines)
+        restores = [index for index, line in enumerate(lines)
+                    if line == "RestoreSavedAfterPress WasSaved, ChangesBefore"]
         self.assertEqual(len(restores), 2)
         self.assertEqual(lines[restores[0] - 1], "ReleaseShape")
         self.assertEqual(lines[restores[1] - 1], "ReleaseShape")
+        restore = code_lines(procedure(source, "Sub", "RestoreSavedAfterPress"))
+        self.assertIn("If WasSaved And mSheetChanges = ChangesBefore Then ThisWorkbook.Saved = True", restore)
+        event = code_lines(procedure(read(WORKBOOK_EVENTS), "Sub", "Workbook_SheetChange"))
+        self.assertEqual(event[1], "M_Main.NoteSheetChange")
 
     def test_click_deferred_runs_the_macro_of_this_workbook_once(self) -> None:
         body = procedure(read(MODULES["M_Main"]), "Function", "ClickDeferred")

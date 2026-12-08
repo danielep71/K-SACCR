@@ -1,0 +1,57 @@
+# ksaccr_desktop
+
+The window of the K-SACCR desktop application (#695, [ADR-001](../../docs/desktop/ARCHITECTURE.md)): the
+sidebar, the pages, the run and the dashboard, on the services of [`ksaccr_app`](../ksaccr_app/README.md).
+Importing the package needs neither Qt nor Excel; only `shell.py` and `states.py` import PySide6.
+
+| File | Purpose |
+| --- | --- |
+| `tokens.py` | The style tokens: one named set of colours and the font. The header colour and the first font are the workbook's (`docs/workbook/sheet-style.json`); a test keeps them equal and checks that every text and background pair of every theme reaches a contrast of 4.5:1 |
+| `stylesheet.py` | The Qt style sheet, built from a token set. No colour is written anywhere else |
+| `demo.py` | `DemoEngine`: the same invented result on every run, steps reported, cancel honoured. It needs no workbook; it is not an SA-CCR calculation |
+| `states.py` | `StateView`: a page body that is empty, loading, in error or showing its content; a state is always told in words |
+| `shell.py` | `MainWindow`: sidebar (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Reports, Settings), a page per section, the status bar, Run and Cancel, and the Dashboard read through `ksaccr_app.dashboard` |
+| `widgets.py` | Labels, cards, amounts in the chosen units, and read-only tables of the engine's rows, shared by the pages |
+| `input_pages.py` | The Counterparties, Netting Sets and Trades pages: a filtered, sortable list and New, Edit, Delete through a form the contract describes (fields, order, allowed values, required ones marked); a refused record stays in its form with each finding's code and message; Import, Export and *Check the portfolio* |
+| `results_pages.py` | The Results page (netting sets, the hedging sets, buckets and trades of the one selected, the checks, the record of the run) and the Reports page (save the run as JSON or HTML, open a saved run) |
+| `settings_pages.py` | The Settings page: Run Settings, Application and the two planned tabs. It edits a `ksaccr_app.app_settings.Settings` in place and calls the window's save after every change |
+| `__main__.py` | `python -m ksaccr_desktop`: the entry point |
+
+A page that is not built yet says so and names the issue it comes with; it is never shown as working
+(ADR-001, section 5). Results and Reports (#698) show the last run, or a run opened from its JSON file, as the
+engine supplied it: a figure is never recalculated, and an opened run says it was opened from a file. The Settings page (#950) holds **Run Settings** and **Application**; Supervisory Parameters
+and FX Rates are still planned and say so (they exist in `desktop/preview`, which this package does not replace).
+The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
+on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,
+Application, and the portfolio the input pages edit (#697), kept in the portfolio folder of the Calculation page;
+when either is missing the page says why in words.
+
+## Start
+
+Once, with Python 3.10 or later: `python -m pip install PySide6`. Then, from the `desktop` folder:
+
+```powershell
+cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR\desktop
+..\.venv\Scripts\python.exe -m ksaccr_desktop --demo
+```
+
+`--size 1100x700` sets the window size; `--screenshots FOLDER` runs the demonstration and saves one PNG per page.
+
+## Keyboard
+
+| Key | Action |
+| --- | --- |
+| Up, Down | Move between sections in the sidebar |
+| Ctrl+1 to Ctrl+8 | Go to a section |
+| F5 | Start a run |
+| Ctrl+B | Hide or show the sidebar (the Menu button does the same) |
+| Tab | Move through the controls of the page |
+
+The sidebar is 220 px wide, 160 px below a window width of 900 px.
+
+## Tests
+
+`tools/test_desktop_shell.py`: the tokens, the style sheet and the demonstration engine always run; the window
+tests (start and shutdown, a demonstration run, error, cancel, keyboard, sidebar widths) run where PySide6 and the
+system libraries Qt loads are present, and are skipped elsewhere, as the preview's are. The windows tests use Qt's
+`offscreen` platform, so they open no window.

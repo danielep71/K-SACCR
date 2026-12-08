@@ -11,9 +11,9 @@
 [![Excel VBA](https://img.shields.io/badge/Excel_VBA-64--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](#requirements)
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requirements)
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
-[![Release](https://img.shields.io/badge/Release-1.3.0-2ea44f?style=for-the-badge)](#status)
+[![Release](https://img.shields.io/badge/Release-1.3.5-2ea44f?style=for-the-badge)](#status)
 [![Excel suites](https://img.shields.io/badge/Excel_suites-15%2F15_PASS-2ea44f?style=for-the-badge)](#validation)
-[![Regression](https://img.shields.io/badge/Regression-615_cases_%C2%B7_2779_checks-2ea44f?style=for-the-badge)](#test-suites)
+[![Regression](https://img.shields.io/badge/Regression-616_cases_%C2%B7_2782_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
 
@@ -66,8 +66,8 @@ Part of a broader framework, [K-Risk Engines](https://danielep71.github.io/K-Ris
 </div>
 
 > [!IMPORTANT]
-> **Version 1.3.0** is the current release: the
-> [1.3.0 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0)
+> **Version 1.3.5** is the current release: the
+> [1.3.5 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
 > carries the workbook and the user manual. The engine
 > implements EU CRR and Basel CRE52. Basel rules are **validated** by the
 > published CRE99 examples. The CRR rules that two sources exercise are
@@ -176,7 +176,7 @@ inspected. This toolkit is the opposite:
 | Evidence export | One CSV file per run, refused while anything is out of date ([how](#3-run)) |
 | Worksheet functions | Twelve `SACCR_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, DLL or extra VBA reference, and no COM object but the late-bound `MSXML2.XMLHTTP.6.0` request of **Download prices** ([details](SECURITY.md#runtime-risk-surface)) |
-| Testing | Fifteen Excel suites (615 cases, 2779 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
+| Testing | Fifteen Excel suites (616 cases, 2782 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
 | Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)) |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
@@ -189,8 +189,8 @@ supported, what the user must enter in a given form, and what is out of scope.
 # ⚡ Quick start
 
 To use the released workbook without building it, download
-`K-SACCR_1.3.0.xlsm` from the
-[1.3.0 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0)
+`K-SACCR_1.3.5.xlsm` from the
+[1.3.5 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
 and check it as in [INSTALLATION.md › Released workbook](INSTALLATION.md#released-workbook),
 then go to [section 3](#3-run). The steps below build the workbook from source.
 
@@ -199,11 +199,11 @@ then go to [section 3](#3-run). The steps below build the workbook from source.
 ```sh
 git clone https://github.com/danielep71/K-SACCR.git
 cd K-SACCR
-git switch --detach v1.3.0
+git switch --detach v1.3.5
 python tools/check.py
 ```
 
-`v1.3.0` is the released source; for current development, switch to the
+`v1.3.5` is the released source; for current development, switch to the
 [active release branch](docs/GOVERNANCE.md#branches) instead.
 
 Use a clone, not **Download ZIP** or GitHub's **Raw** view: a clone checks the
@@ -430,7 +430,7 @@ SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Dashboard        cases=6; checks=65; failures=0; restore=PASS  (6,5 s)
   PASS  TEST_Corep            cases=9; checks=27; failures=0; restore=PASS  (6,1 s)
   PASS  TEST_Report           cases=5; checks=56; failures=0; restore=PASS  (19,8 s)
-  PASS  TEST_Buttons          cases=9; checks=27; failures=0; restore=PASS  (16,2 s)
+  PASS  TEST_Buttons          cases=10; checks=30; failures=0; restore=PASS  (16,2 s)
 RESULT=PASS; suites=15; passed=15; failed=0; seconds=126,6
 ```
 
@@ -789,8 +789,8 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_Dashboard` | The Dashboard after a run: every block against the figures computed from Results, TradeCalc, Checks, NettingSets and the reconciliation sheets, on the demonstration portfolio, on both regimes with netting sets in and out of the money, holding collateral and invalid, and on a netting set with no trade; the reading of the path from notional to EAD; Clear outputs, a failed run and an edited input | 6 | 65 |
 | `TEST_Corep` | The COREP C 34 sheets: the figures of the reference portfolios of `tools/test_corep.py` (C 34.02.a on both z-axes, the rows of C 34.03, the ranking and codes of C 34.06, a transaction with legs in two asset classes, the independent portfolio of #903, the detailed OFC sector of C 34.06 by the investment-firm flag of #873, its CCP type by a QCCP flag written as TRUE or 0 (#933), the CMV of credit and equity netted per single-name or multi-name sub-set of #912), the targets and the completeness indicator; after a run of the demonstration portfolio, every filled cell at the cell its codes name, C 34.02.a and C 34.03 against Results, the credit and equity rows of C 34.03 equal to the sums of their sub-rows, C 34.06 ranked and covering every linked netting set, the cells waiting for #850 and #851 untouched, the indicator and the status formula; Clear outputs and a failed run | 9 | 27 |
 | `TEST_Report` | The formatted run report: the text a PDF writes for amounts, ratios, counts and dates, the examples of `docs/workbook/report.json`, whatever the regional settings; a reconciled figure in the format of its measure; a value in the format of its cell; Checks by code; the refusals of Export evidence, a Dashboard changed after the run and a recalculation that never finishes; an XLSX read back from its file with its sheets in order, values only, no link and no macro, and the figures of the run; a PDF with the Dashboard's charts; a failure before the save, during the replacement and on a read-only file, each leaving the older report as it was; the results still current afterwards | 5 | 56 |
-| `TEST_Buttons` | The sheet buttons (#928): the Help button of every visible sheet at its fixed place, the command buttons of each sheet with their macros, all bound to this workbook; the pressed look of every button and its release; simulated clicks, in silent mode, of Clear outputs, of the commands that ask first, which refuse and change nothing, of Validate staging, of the navigation-bar triangles, of the FormulaTest buttons and of Help on every sheet, each leaving the Excel settings as they were | 9 | 27 |
-| **Total** | | **615** | **2779** |
+| `TEST_Buttons` | The sheet buttons (#928): the Help button of every visible sheet at its fixed place, the command buttons of each sheet with their macros, all bound to this workbook; the pressed look of every button and its release; simulated clicks, in silent mode, of Clear outputs, of the commands that ask first, which refuse and change nothing, of Validate staging, of the navigation-bar triangles, of the FormulaTest buttons and of Help on every sheet, each leaving the Excel settings as they were; a cell changed during a press keeps the workbook marked as changed (#956) | 10 | 30 |
+| **Total** | | **616** | **2782** |
 
 The harness counts assertions as its checks. The counts are those of 64-bit
 Excel; on 32-bit, `TEST_Formulas` skips two `LongLong` checks (147).
@@ -878,7 +878,7 @@ and the VBA references are listed in `INSTALLATION.md`.
 
 - **Released versions only are stable.** Behaviour on the
   [active release branch](docs/GOVERNANCE.md#branches) can change until the
-  next release; use the `v1.3.0` tag or its workbook for stable results.
+  next release; use the `v1.3.5` tag or its workbook for stable results.
 - **CRR validation covers what two sources exercise.** The only published
   reference values are Basel examples. The CRR calculation is validated by a
   production reconciliation on a real bank portfolio (#667) and by an
@@ -945,7 +945,7 @@ commitments.
 
 ```mermaid
 gantt
-    title K-SACCR release plan (release dates; planned due dates as of 2026-12-05)
+    title K-SACCR release plan (release dates; planned due dates as of 2026-12-08)
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     todayMarker on
@@ -956,15 +956,14 @@ gantt
     v1.1.0 CSV import, staging, protection   :done, v11, 2026-11-05, 1d
     v1.2.0 Excel Ribbon interface            :done, v12, 2026-11-07, 1d
     v1.3.0 Diagnostics, independent validation :done, v13, 2026-11-28, 1d
+    v1.3.5 COREP C 34 sheets, examples       :done, v135, 2026-12-08, 1d
     section Planned
-    v1.3.5 COREP C 34 sheets, examples       :v135, 2026-11-30, 2026-12-13
-    v1.3.6 Limits and Dashboard              :v136, after v135, 2026-12-23
-    v1.3.7 Client Ready                      :v137, 2027-01-04, 2027-01-22
-    v2.0.0-preview Desktop demo on Excel     :v20p, 2026-12-14, 2027-01-29
+    v1.3.6 Limits, Dashboard, benchmark      :v136, after v135, 2027-01-22
     v1.4.0 Engine separation, products, FX   :v14, 2027-02-01, 2027-03-31
     v1.5.0 Simplified SA-CCR                 :v15, after v14, 2027-04-30
     v1.6.0 Original exposure method          :v16, after v15, 2027-05-31
-    v2.0.0 Python desktop app and engine     :v20, 2027-02-01, 2027-06-30
+    v2.0.0 Python desktop application        :v20, 2026-12-14, 2027-06-30
+    v2.1.0 Standalone Python engine          :v21, 2027-02-01, 2027-06-30
 ```
 
 | Milestone | Scope |
@@ -976,13 +975,12 @@ gantt
 | v1.2.0 | Excel Ribbon interface (#213–#218), Home landing page (#330), sheet navigation from the Ribbon (#329) and a Restore regulatory parameters command (#357) |
 | v1.3.0 | Diagnostics and independent validation: stable Checks codes (#81), independent cross-check (#100, #352), production reconciliation evidence (#667, #668), randomised FormulaTest inputs (#165), counterparty sector (#674), a Dashboard sheet (#675), formatted run report next to the CSV evidence (#259), one shared harness for the suites (#536), accuracy contracts for derived expected values (#537), each regime's credit scale (#659), the FX notional rule in the CSV checks (#678), a navigation bar on every sheet (#615, #620, #664), new screenshots (#616) and the user manual (#686) |
 | v1.3.5 | **COREP C 34 sheets** in the workbook (C 34.03, C 34.02, C 34.06, C 34.10; #666), aligned with the EBA instructions (#903, #912, #873). A run fills C 34.03 SA-CCR, C 34.02.a and C 34.06; the simplified SA-CCR and original-exposure-method cells wait for #850 and #851; C 34.02.b and C 34.10 are carried with the reason K-SACCR cannot fill them. **Inputs:** a counterparty input with identifier, category, intragroup flag, internal EAD limit, LEI and country (#831, #863). **Conventions:** NONE and WEEKENDS calendars, a weekend mask and the ACT/ACT denominator (#884, #885, #892), and a default FX table of the 29 ECB currencies (#887). **Examples:** portfolios built from sanitized real data (#847). **Workbook:** a Help button on every sheet, the COREP section of the Ribbon, and pressed-looking buttons (#905, #926, #928) |
-| v1.3.6 | Limits and Dashboard: a history of recorded run totals (#832), a Reports sheet with five views behind a button bar: Summary, Counterparty type, Top 10, Limits and Netting set (#833–#839), and the referential rules between the input sheets (#864) |
-| v1.3.7 | Client Ready: the release shown to a bank, certified, with the pseudo-real portfolio completed for the demonstration (#916), its benchmark (#917), the demonstration package (#918) and, if time allows, the single-trade calculator sheet (#848) |
-| v2.0.0-preview | Desktop demonstration: the Python desktop application runs the certified workbook in a hidden Excel instance and shows its results (#694, #695, #696, #698); it depends on Excel and has no Python engine |
-| v1.4.0 | After the demonstration: engine separated from Excel I/O first (#220), then the business-day date arithmetic left from #328 (advancing a date, the indicative MPOR end date), FX quote import (#157), digital options (#120) and the single-trade calculator on the website (#849) |
+| v1.3.6 | Limits and Dashboard: a history of recorded run totals (#832), a Reports sheet with five views behind a button bar: Summary, Counterparty type, Top 10, Limits and Netting set (#833–#839), the referential rules between the input sheets (#864), and the certified release: the pseudo-real example portfolio completed (#916) and its run times measured and published (#917) |
+| v1.4.0 | After the demonstration: engine separated from Excel I/O first (#220), then the business-day date arithmetic left from #328 (advancing a date, the indicative MPOR end date), FX quote import (#157), digital options (#120), and the single-trade calculator, as a sheet of the workbook (#848) and on the website (#849) |
 | v1.5.0 | Simplified SA-CCR (#107) and its cells of the COREP C 34 sheets (#850) |
 | v1.6.0 | Original exposure method (#111) and its cells of the COREP C 34 sheets (#851) |
-| v2.0.0 | Two parallel tracks, from February 2027. The standalone Python engine: the full SA-CCR without Excel, with its own reference tests, and a reconciliation of its intermediates and EAD with the workbook's (#450–#459). The desktop application beyond the demonstration: input screens (#697), a database (#865), a Windows package (#699) and the switch to the Python engine (#700) |
+| v2.0.0 | Python desktop application on the certified Excel/VBA engine, from December 2026: the architecture and the versioned engine contract (#694), a hidden, dedicated Excel instance that runs the workbook (#696), the shell with the workbook's style (#695), runs with the dashboard and results (#698), input screens (#697), a database (#865) and a Windows package (#699). It calculates nothing itself |
+| v2.1.0 | Standalone Python engine, from February 2027: the full SA-CCR without Excel, with its own reference tests and a reconciliation of its intermediates and EAD with the workbook's (#450–#459), and the switch of the desktop application to it (#700) |
 
 The [milestones](https://github.com/danielep71/K-SACCR/milestones)
 hold the current scope of each release. Securities financing transactions,
@@ -1027,7 +1025,7 @@ rejected.
 | [`tests/README.md`](tests/README.md) | Test catalogue and suites |
 | [`INSTALLATION.md`](INSTALLATION.md) | Developer setup, checks, Excel import, test suites, automation entry points, upgrade and removal |
 | [`docs/workbook/`](docs/workbook/RIBBON.md) | The [Ribbon contract](docs/workbook/RIBBON.md), the K-SACCR tab's controls, states and callbacks, and the [workbook protection](docs/workbook/WORKBOOK_PROTECTION.md) |
-| [`docs/user-manual/v1.3.0/`](docs/user-manual/v1.3.0/README.md) | Source of the user manual for 1.3.0; its PDF is attached to the [1.3.0 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0): the [manual](docs/user-manual/v1.3.0/K-SACCR_v1.3.0_User_Manual.md) of the navigation bar, the Dashboard, the run report, the diagnostic codes, the day count, the FX rates, the bank files and the reconciliation sheets (#686). The 1.0.0, 1.0.1, 1.0.2, 1.1.0 and 1.2.0 manuals stay in [`docs/user-manual/v1.0.0/`](docs/user-manual/v1.0.0/README.md), [`docs/user-manual/v1.0.1/`](docs/user-manual/v1.0.1/README.md), [`docs/user-manual/v1.0.2/`](docs/user-manual/v1.0.2/README.md), [`docs/user-manual/v1.1.0/`](docs/user-manual/v1.1.0/README.md) and [`docs/user-manual/v1.2.0/`](docs/user-manual/v1.2.0/README.md) |
+| [`docs/user-manual/v1.3.5/`](docs/user-manual/v1.3.5/README.md) | Source of the user manual for 1.3.5; its PDF is attached to the 1.3.5 release: the [manual](docs/user-manual/v1.3.5/K-SACCR_v1.3.5_User_Manual.md) of the Counterparties sheet, the COREP C 34 sheets, the Help buttons, the K-SACCR tab in nine groups, the day count with `ACTUAL`, the weekend mask and the new calendars, the ECB currencies and the CSV contract version 5. The 1.0.0, 1.0.1, 1.0.2, 1.1.0, 1.2.0 and 1.3.0 manuals stay in [`docs/user-manual/v1.0.0/`](docs/user-manual/v1.0.0/README.md), [`docs/user-manual/v1.0.1/`](docs/user-manual/v1.0.1/README.md), [`docs/user-manual/v1.0.2/`](docs/user-manual/v1.0.2/README.md), [`docs/user-manual/v1.1.0/`](docs/user-manual/v1.1.0/README.md), [`docs/user-manual/v1.2.0/`](docs/user-manual/v1.2.0/README.md) and [`docs/user-manual/v1.3.0/`](docs/user-manual/v1.3.0/README.md), whose PDF is attached to the [1.3.0 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0) |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, commit messages, evidence and pull requests; the review checklist is in the [pull-request template](.github/PULL_REQUEST_TEMPLATE.md) |
 | [`docs/REPOSITORY_STRUCTURE.md`](docs/REPOSITORY_STRUCTURE.md) | Profile decision, source layout, public API boundary |
 | [`docs/VBA_HOUSE_STYLE.md`](docs/VBA_HOUSE_STYLE.md) | VBA naming, contracts, errors, Excel-state cleanup, export rules |
@@ -1046,13 +1044,13 @@ rejected.
 
 ## 📌 Status
 
-**Version 1.3.0**, released on 2026-11-28 and tagged `v1.3.0`, after 1.2.0
-on 2026-11-07, 1.1.0 on 2026-11-05, 1.0.2 on 2026-10-23, 1.0.1 on 2026-10-18
-and 1.0.0 on 2026-10-17. Its
-[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0)
-carries the production workbook `K-SACCR_1.3.0.xlsm`, the user manual PDF,
+**Version 1.3.5**, released on 2026-12-08 and tagged `v1.3.5`, after 1.3.0
+on 2026-11-28, 1.2.0 on 2026-11-07, 1.1.0 on 2026-11-05, 1.0.2 on 2026-10-23,
+1.0.1 on 2026-10-18 and 1.0.0 on 2026-10-17. Its
+[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
+carries the production workbook `K-SACCR_1.3.5.xlsm`, the user manual PDF,
 their SHA-256 sums and a Sigstore signature of each. The release notes and the tag message record the Excel
-certification of the tagged source: compile, the harness and the twelve suites
+certification of the tagged source: compile, the harness and the fourteen suites
 each run on its own, the evidence validator and the 14 protection checks.
 
 Development continues on the

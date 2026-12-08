@@ -1,7 +1,8 @@
 # Desktop preview
 
-A mock-up of the desktop application planned for v2.0.0 (#694 to #700), kept
-as design input for the architecture decision of #694. It has no tests of its
+A mock-up of the desktop application planned for v2.0.0 (#694 to #699), kept
+as design input for the architecture decision of #694
+([`docs/desktop/ARCHITECTURE.md`](../../docs/desktop/ARCHITECTURE.md)). It has no tests of its
 screens and is not maintained with the workbook; its start-up check and its
 launcher are tested (`tools/test_desktop_preview.py`).
 
