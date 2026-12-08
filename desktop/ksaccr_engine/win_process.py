@@ -27,6 +27,8 @@ class WinProcessTools:
         self._kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
         self._kernel.QueryFullProcessImageNameW.argtypes = (
             wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD))
+        self._kernel.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.POINTER(wintypes.FILETIME),) * 4
+        self._kernel.GetProcessTimes.restype = wintypes.BOOL
 
     def _open(self, pid: int) -> int:
         return int(self._kernel.OpenProcess(self._QUERY_LIMITED | self._TERMINATE | self._SYNCHRONIZE,
@@ -52,6 +54,24 @@ class WinProcessTools:
             if not self._kernel.QueryFullProcessImageNameW(handle, 0, buffer, self._ctypes.byref(size)):
                 return False
             return buffer.value.lower().endswith("\\excel.exe")
+        finally:
+            self._kernel.CloseHandle(handle)
+
+    # FILETIME counts 100-ns ticks from 1601-01-01; the epoch of Python's time is 1970-01-01.
+    _TICKS_PER_S, _EPOCH_TICKS = 10_000_000, 116_444_736_000_000_000
+
+    def created(self, pid: int) -> float | None:
+        """The creation time of the process, in seconds since 1970, from GetProcessTimes."""
+        handle = self._open(pid)
+        if not handle:
+            return None
+        try:
+            from ctypes import wintypes
+            times = [wintypes.FILETIME() for _ in range(4)]
+            if not self._kernel.GetProcessTimes(handle, *(self._ctypes.byref(t) for t in times)):
+                return None
+            ticks = (times[0].dwHighDateTime << 32) | times[0].dwLowDateTime
+            return (ticks - self._EPOCH_TICKS) / self._TICKS_PER_S
         finally:
             self._kernel.CloseHandle(handle)
 

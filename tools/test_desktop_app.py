@@ -4,6 +4,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import datetime as dt
+import hashlib
 import io
 import json
 import sys
@@ -34,6 +35,7 @@ from ksaccr_engine.contract import (  # noqa: E402
     CancelToken,
     EngineError,
     EngineVersion,
+    FxRate,
     ProgressCallback,
     RunProgress,
     RunRequest,
@@ -118,6 +120,46 @@ class RunServiceTest(Base):
         self.assertEqual(first, fingerprint(list(reversed(snaps))))
         self.inputs["Trades"].write_text("c;d\n3;5\n", encoding="utf-8")
         self.assertNotEqual(first, fingerprint(snapshot_inputs(self.inputs)))
+
+    def test_the_engine_reads_the_very_bytes_the_record_names(self) -> None:
+        # A file replaced after the run started changes neither what the engine reads nor its record (#956).
+        read: dict[str, bytes] = {}
+
+        def reads(request: RunRequest, cancel: CancelToken | None) -> RunResult:
+            self.inputs["Trades"].write_text("c;d\n3;999\n", encoding="utf-8")   # the user saves a new version
+            read.update({kind: Path(path).read_bytes() for kind, path in request.inputs.items()})
+            return ok_result(request, cancel)
+
+        handle = RunService(ScriptedEngine(reads)).start(self.request(), timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        by_kind = {s.kind: s for s in handle.record.inputs}
+        for kind, data in read.items():
+            self.assertEqual(by_kind[kind].sha256, hashlib.sha256(data).hexdigest(), kind)
+        self.assertEqual(read["Trades"], b"c;d\n3;4\n")
+        self.assertEqual(by_kind["Trades"].name, "Trades.csv")
+
+    def test_the_fx_rates_and_holidays_of_the_request_are_recorded_and_exported(self) -> None:
+        request = dataclasses.replace(self.request(), fx_rates=[FxRate("USD", 1.17)],
+                                      holidays=[dt.date(2026, 12, 25), dt.date(2026, 1, 1)])
+        handle = RunService(ScriptedEngine(ok_result)).start(request, timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        record = handle.record
+        self.assertEqual(record.fx_rates, [{"currency": "USD", "rate": 1.17}])
+        self.assertEqual(record.holidays, ["2026-01-01", "2026-12-25"])
+        again, _ = run_export.load_run(run_export.export_json(record, handle.result, self.tmp / "r.json"))
+        self.assertEqual((again.fx_rates, again.holidays), (record.fx_rates, record.holidays))
+        text = run_export.export_report(record, handle.result, self.tmp / "r.html").read_text(encoding="utf-8")
+        self.assertIn("USD 1.17", text)
+        self.assertIn("2026-12-25", text)
+        # None (the workbook's own table) and an empty table are told apart.
+        empty = dataclasses.replace(self.request("r2"), holidays=[])
+        handle = RunService(ScriptedEngine(ok_result)).start(empty, timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        self.assertEqual((handle.record.fx_rates, handle.record.holidays), (None, []))
+        again, _ = run_export.load_run(run_export.export_json(handle.record, handle.result, self.tmp / "e.json"))
+        self.assertEqual((again.fx_rates, again.holidays), (None, []))
+        self.assertEqual(run_export.request_tables(again), [("FX rates of the request", "the workbook's own table"),
+                                                            ("Holidays of the request", "an empty table")])
 
     def test_a_second_run_is_refused_while_one_runs(self) -> None:
         release = threading.Event()
@@ -358,6 +400,15 @@ class DashboardTest(unittest.TestCase):
     def test_addon_shares_sum_only_what_was_supplied(self) -> None:
         shares = {s.asset_class: s.total for s in dashboard.build_dashboard(sample_result()).addon_shares}
         self.assertEqual(shares, {"IR": 95.0, "FX": 5.0, "CO": 30.0})
+
+    def test_addon_shares_never_add_two_regimes(self) -> None:
+        # CRR and BCBS are alternative views of one portfolio: each regime has its own shares, CRR first (#956).
+        result = sample_result()
+        rows = result.tables["netting_sets"]
+        rows.append(dict(rows[0], NettingSetID="NS-A", Regime="BCBS", **{"AddOn IR": 100.0, "AddOn FX": None}))
+        shares = [(s.regime, s.asset_class, s.total) for s in dashboard.build_dashboard(result).addon_shares]
+        self.assertEqual(shares, [("CRR", "IR", 95.0), ("CRR", "FX", 5.0), ("CRR", "CO", 30.0),
+                                  ("BCBS", "IR", 100.0)])
 
     def test_status_and_check_counts(self) -> None:
         board = dashboard.build_dashboard(sample_result())

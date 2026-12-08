@@ -75,6 +75,32 @@ def _when(value: Any) -> dt.datetime | None:
     return dt.datetime.fromisoformat(value) if isinstance(value, str) and value else None
 
 
+def _optional_rows(value: Any) -> list[dict[str, Any]] | None:
+    """A table of the request as the file holds it: None (the workbook's own) stays None."""
+    if value is None:
+        return None
+    if not isinstance(value, list) or not all(isinstance(row, dict) for row in value):
+        raise TypeError("the FX rates are not a list of rows")
+    return [dict(row) for row in value]
+
+
+def _optional_list(value: Any) -> list[str] | None:
+    if value is None:
+        return None
+    if not isinstance(value, list):
+        raise TypeError("the holidays are not a list")
+    return [str(day) for day in value]
+
+
+def request_tables(record: RunRecord) -> list[tuple[str, Any]]:
+    """What the request said of the FX table and the holidays, in words, for a screen or a report."""
+    fx = ("the workbook's own table" if record.fx_rates is None else
+          ", ".join(f"{row.get('currency')} {row.get('rate')}" for row in record.fx_rates) or "an empty table")
+    days = ("the workbook's own table" if record.holidays is None else
+            ", ".join(record.holidays) or "an empty table")
+    return [("FX rates of the request", fx), ("Holidays of the request", days)]
+
+
 def run_from_document(document: dict[str, Any]) -> tuple[RunRecord, RunResult | None]:
     """The record and the result of an exported run, as they were shown; the result only for a finished run.
 
@@ -93,6 +119,7 @@ def run_from_document(document: dict[str, Any]) -> tuple[RunRecord, RunResult | 
             parameter_overrides=dict(run.get("parameter_overrides") or {}),
             inputs=[InputSnapshot(**item) for item in run.get("inputs") or []],
             fingerprint=str(run.get("fingerprint", "")), finished=_when(run.get("finished")), engine=version,
+            fx_rates=_optional_rows(run.get("fx_rates")), holidays=_optional_list(run.get("holidays")),
             summary=dict(run.get("summary") or {}), checks=list(run.get("checks") or []),
             evidence=str(run.get("evidence", "")), error_code=str(run.get("error_code", "")),
             error_message=str(run.get("error_message", "")), error_detail=str(run.get("error_detail", "")))
@@ -177,6 +204,7 @@ def export_report(record: RunRecord, result: RunResult | None, path: Path) -> Pa
     parts += ["<h2>Settings</h2>", _pairs(sorted(record.settings.items())) if record.settings else "<p>None.</p>"]
     if record.parameter_overrides:
         parts += ["<h2>Parameter overrides</h2>", _pairs(sorted(record.parameter_overrides.items()))]
+    parts += ["<h2>FX rates and holidays</h2>", _pairs(request_tables(record))]
     parts += ["<h2>Input files</h2>",
               _table([{"Kind": s.kind, "File": s.name, "Bytes": s.size, "SHA-256": s.sha256}
                       for s in record.inputs])]

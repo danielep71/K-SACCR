@@ -16,7 +16,9 @@ For each run the adapter:
    interface only, which is what lets the macros write to them (opening through automation does
    not run it);
 3. writes the run settings, and the FX rates and holidays when the run has them, to the
-   Params sheet by the workbook names (`AsOfDate`, `Regime` ...), never by cell address;
+   Params sheet by the workbook names (`AsOfDate`, `Regime` ...), never by cell address, with
+   the workbook's events off, so that a new reporting currency does not ask, in a message box
+   nobody sees, whether to rebase the FX table (#956);
 4. loads the CSV files with the workbook's silent entry points (`ImportBankCsv_Silent` for
    Counterparties and the bank files, `ImportCsv_Silent` for NettingSets and Trades), then
    `ValidateStaging_Silent` and `CommitStaging_Silent`;
@@ -25,7 +27,8 @@ For each run the adapter:
    header**, and writes the evidence with `ExportEvidence_Silent` when an evidence folder
    is set;
 7. closes the copy without saving, quits Excel, and checks that the process has ended; if it
-   has not, ends **that** process only.
+   has not, or if the close itself blocks longer than the exit wait, ends **that** process
+   only.
 
 It never opens or changes the user's own workbook or any other workbook, and the copy is
 deleted after the run unless the run folder is kept for diagnosis.
@@ -75,11 +78,12 @@ endpoint's block is a decision of the organisation.
 | `ENGINE-FAILED` | any other error, including a workbook whose output sheets lack a column the adapter reads | the detail holds Excel's own message |
 
 After **every** outcome the copy is closed without saving and the Excel process has ended.
-The adapter records the process id of each Excel it starts in
+The adapter records the process id and the creation time of each Excel it starts in
 `<data folder>\excel-processes.json`; at start-up the application ends a recorded process
-that is still running **and is still an Excel**, so an application that was killed does not
-leave Excel behind, and a process id that Windows reused for another program is never
-touched.
+that is still running, **is still an Excel and started at the recorded time**, so an
+application that was killed does not leave Excel behind, and a process id that Windows reused
+after a crash or a restart, even by the user's own Excel, is never touched (#956). An entry
+without a creation time, written by an earlier version, is forgotten, never ended.
 
 ## 🧪 Tests
 
@@ -87,7 +91,7 @@ touched.
 | --- | --- | --- |
 | **Mocked** (every pull request) | the whole flow against a fake Excel: order of calls, settings before inputs, tables by header, totals split, every error, timeout, process cleanup, the registry | `tools/test_desktop_engine.py` |
 | **Drift** (every pull request) | the parameter codes, entry points, kinds, names and headers the adapter uses still exist in the workbook source and template | `tools/test_desktop_engine.py` |
-| **Real Excel** (the owner, on Windows) | a run, the same run again, a rejected file, a timeout, a run after the timeout, each followed by a check that no Excel is left | `python -m ksaccr_engine.live_check` |
+| **Real Excel** (by hand, on Windows) | a run, the same run again, a rejected file, a timeout, a run after the timeout, each followed by a check that no Excel is left | `python -m ksaccr_engine.live_check` |
 
 Mocked tests say nothing about Excel itself. Only a real run does, and its record
 (`live-check.json`: the workbook's hash, the Excel version, each step and its time) is kept with

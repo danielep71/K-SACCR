@@ -122,6 +122,10 @@ class ExcelHost(Protocol):
 
     def set_name_value(self, name: str, value: Any) -> None: ...
 
+    def set_events(self, enabled: bool) -> None:
+        """Turn the workbook's event handlers on or off (``Application.EnableEvents``)."""
+        ...
+
     def read_block(self, name: str, row_offset: int, rows: int, columns: int) -> list[list[Any]]:
         """Cells of a named range, counted from its top-left (header) cell: offset 1 is the first data row."""
         ...
@@ -148,28 +152,37 @@ class ProcessTools(Protocol):
 
     def wait_exit(self, pid: int, timeout_s: float) -> bool: ...
 
+    def created(self, pid: int) -> float | None:
+        """When the process started, in seconds since the epoch; ``None`` when it cannot be read."""
+        ...
+
     def kill(self, pid: int) -> None: ...
 
 
 class PidRegistry:
     """The Excel processes this application started, recorded so that a crash does not strand them.
 
-    Only a recorded process that still runs and is still an Excel is ended, so a process id that the
-    system reused for another program is never touched.
+    Each entry keeps the process's creation time. Only a recorded process that still runs, is still an
+    Excel and has the same creation time is ended, so a process id that the system reused after a crash or
+    a restart, even by another Excel of the user, is never touched. An entry without a creation time is
+    forgotten, never ended.
     """
+
+    # Two readings of the same creation time agree to the tick; this leaves room for rounding only.
+    SAME_START_S = 0.01
 
     def __init__(self, path: Path, tools: ProcessTools) -> None:
         self._path = path
         self._tools = tools
 
-    def _read(self) -> dict[str, str]:
+    def _read(self) -> dict[str, Any]:
         try:
             data = json.loads(self._path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {}
-        return {str(k): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+        return {str(k): v for k, v in data.items()} if isinstance(data, dict) else {}
 
-    def _write(self, data: Mapping[str, str]) -> None:
+    def _write(self, data: Mapping[str, Any]) -> None:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         temporary = self._path.with_suffix(".tmp")
         temporary.write_text(json.dumps(dict(data), indent=2) + "\n", encoding="utf-8")
@@ -177,7 +190,8 @@ class PidRegistry:
 
     def add(self, pid: int) -> None:
         data = self._read()
-        data[str(pid)] = dt.datetime.now().isoformat(timespec="seconds")
+        data[str(pid)] = {"recorded": dt.datetime.now().isoformat(timespec="seconds"),
+                          "created": self._tools.created(pid)}
         self._write(data)
 
     def remove(self, pid: int) -> None:
@@ -188,20 +202,28 @@ class PidRegistry:
     def clean_stale(self) -> list[int]:
         """End the recorded Excel processes still running, and forget the others. Returns those ended."""
         ended: list[int] = []
-        remaining: dict[str, str] = {}
-        for key, stamp in self._read().items():
+        remaining: dict[str, Any] = {}
+        for key, entry in self._read().items():
             try:
                 pid = int(key)
             except ValueError:
                 continue
-            if self._tools.alive(pid) and self._tools.is_excel(pid):
+            if self._same_process(pid, entry):
                 try:
                     self._tools.kill(pid)
                     ended.append(pid)
                 except OSError:
-                    remaining[key] = stamp
+                    remaining[key] = entry
         self._write(remaining)
         return ended
+
+    def _same_process(self, pid: int, entry: Any) -> bool:
+        """Whether ``pid`` is still the Excel that was recorded: running, an Excel, started when it was."""
+        recorded = entry.get("created") if isinstance(entry, dict) else None
+        if not isinstance(recorded, (int, float)) or not (self._tools.alive(pid) and self._tools.is_excel(pid)):
+            return False
+        started = self._tools.created(pid)
+        return started is not None and abs(started - recorded) <= self.SAME_START_S
 
 
 def parse_result_line(line: str) -> dict[str, str]:
@@ -353,7 +375,10 @@ class ExcelVBAEngine:
                 timer.cancel()
             if cancel is not None and on_cancel is not None:
                 cancel.unsubscribe(on_cancel)
-            report("Closing the engine")
+            try:
+                report("Closing the engine")
+            except Exception:    # a caller's progress callback never stops the cleanup
+                pass
             self._close(host)
             if not self._keep:
                 shutil.rmtree(run_dir, ignore_errors=True)
@@ -414,15 +439,22 @@ class ExcelVBAEngine:
             raise EngineError(code, message, str(line))
 
     def _apply_settings(self, host: ExcelHost, request: RunRequest) -> None:
-        for values in (request.settings, request.parameter_overrides):
-            for code, value in values.items():
-                host.set_name_value(code, _cell_value(value))
-        if request.fx_rates is not None:
-            self._write_fx(host, request.fx_rates)
-        if request.holidays is not None:
-            rows = [[_cell_value(day), None] for day in sorted(set(request.holidays))]
-            rows += [[None, None] for _ in range(HOLIDAY_ROWS - len(rows))]
-            host.write_block(HOLIDAY_TABLE, 1, 0, rows)
+        # The workbook's events are off while the settings are written: a new reporting currency would
+        # otherwise ask, in a message box nobody sees, whether to rebase the FX table, and the invisible
+        # Excel would wait for an answer until the timeout. The request brings its own rates.
+        host.set_events(False)
+        try:
+            for values in (request.settings, request.parameter_overrides):
+                for code, value in values.items():
+                    host.set_name_value(code, _cell_value(value))
+            if request.fx_rates is not None:
+                self._write_fx(host, request.fx_rates)
+            if request.holidays is not None:
+                rows = [[_cell_value(day), None] for day in sorted(set(request.holidays))]
+                rows += [[None, None] for _ in range(HOLIDAY_ROWS - len(rows))]
+                host.write_block(HOLIDAY_TABLE, 1, 0, rows)
+        finally:
+            host.set_events(True)
 
     @staticmethod
     def _write_fx(host: ExcelHost, rates: Sequence[FxRate]) -> None:
@@ -513,15 +545,31 @@ class ExcelVBAEngine:
                 "does not change security settings.", str(exc))
         return EngineError(ENGINE_FAILED, "Excel stopped the run with an error.", str(exc))
 
+    def _end_quietly(self, pid: int) -> None:
+        try:
+            self._tools.kill(pid)
+        except OSError:
+            pass
+
     def _close(self, host: ExcelHost | None) -> None:
         """Close the copy without saving, quit Excel and check that its process has ended."""
         if host is None:
             return
         pid = host.pid
+        # A close that blocks in COM (an Excel that stopped answering) is bounded too: the watchdog ends this
+        # run's process after the exit wait, and the blocked call then fails.
+        watchdog: threading.Timer | None = None
+        if pid is not None:
+            watchdog = threading.Timer(self._exit_wait_s, self._end_quietly, args=(pid,))
+            watchdog.daemon = True
+            watchdog.start()
         try:
             host.close()
         except Exception:    # nothing may stop the cleanup below
             pass
+        finally:
+            if watchdog is not None:
+                watchdog.cancel()
         if pid is None:
             return
         if not self._tools.wait_exit(pid, self._exit_wait_s):

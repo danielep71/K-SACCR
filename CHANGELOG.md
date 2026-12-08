@@ -95,6 +95,8 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-08
+
 ### Added
 
 - Input screens of the desktop application (#697, `desktop/ksaccr_app/portfolio.py`,
@@ -528,6 +530,31 @@ Use only the categories needed by a release.
     alternating rows and the main buttons.
 
 ### Fixed
+
+- **Review findings left open by the v1.3.5 audit** (#956):
+  - **workbook:** a cell typed or pasted while a button is drawn pressed keeps the workbook marked as changed:
+    `Workbook_SheetChange` counts the changes (`M_Main.NoteSheetChange`) and `PressFeedback` gives back the saved
+    state only when none came during the press (`M_Main.RestoreSavedAfterPress`); `TEST_Buttons` has the new
+    case `buttons.press-saved` (10 cases, 30 checks);
+  - **COREP Help:** the Help of the eight C 34 sheets and their notes in `docs/workbook/protection.json` no
+    longer say that the writer is still to come: the white cells are written by every run that completes, from
+    the VALID CRR netting sets, C8 gives how many were read and withheld, and every run, Validate inputs and
+    Clear outputs empty them first;
+  - **FX stamp:** the stamp beside Download prices names the source of the rates of the template, "ECB
+    reference rates of 2026-09-30" (#887); the source chosen for the next download is still Closing price;
+  - **`PRM-WEEKEND`:** its message and its catalogue entry add that a blank cell or 0 counts as 96;
+  - **Excel/VBA adapter of the desktop application:** events are off while the settings, the FX table and the
+    holidays are written, so that a reporting currency no longer opens the rebase question in the hidden Excel;
+    the registry of the dedicated processes keeps their creation time and ends a stale entry only when it
+    matches, so that a reused process ID is never ended; a watchdog ends the dedicated process when closing
+    it blocks longer than the exit wait; a progress callback that raises never stops the close;
+  - **run service and record:** the inputs are copied before the run and the engine reads the copies, so that
+    the SHA-256 of the record are those of the bytes read; the record and both exports carry the FX rates and
+    the holidays of the request, telling the workbook's own table from an empty one;
+  - **Dashboard of the desktop application:** the add-on shares are per regime, CRR first, then BCBS, as
+    `docs/workbook/DASHBOARD.md` describes, and never add the two regimes together;
+  - one test per finding, each failing without its fix. Found by the automated review of #936, #945, #947 and
+    #948.
 
 - **Help and the navigation triangles no longer ask to save on closing** (#928). The pressed look of a sheet
   button moves and recolours the shape, which marks the workbook as changed, and putting the shape back
@@ -3328,7 +3355,8 @@ For a workbook built from `release/1.0.0` or `main` before the release:
 
 ---
 
-[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.5...HEAD
+[1.3.5]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5
 [1.3.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0
 [1.2.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.2.0
 [1.1.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.1.0

@@ -86,8 +86,8 @@
     },
     {
       "entry_point": "TEST_Buttons.RunButtonTests",
-      "cases": 9,
-      "checks": {"32-bit": 27, "64-bit": 27}
+      "cases": 10,
+      "checks": {"32-bit": 30, "64-bit": 30}
     }
   ],
   "negative_runs": [
