@@ -95,6 +95,16 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Documentation
+
+- The website's download buttons, checksum link, status line, certification note (fourteen suites), release
+  link and user manual link point to release 1.3.5, now published.
+
+### Maintenance
+
+- Set `release/1.3.6` as the active development branch and the target for
+  Dependabot, after release 1.3.5; `release/1.3.5` is retained and takes no new work.
+
 ## [1.3.5] - 2026-12-08
 
 ### Added
