@@ -30,6 +30,12 @@ def data_dir(settings: Settings) -> Path:
     return Path(chosen) if chosen else default_data_dir()
 
 
+def portfolio_dir(settings: Settings) -> Path:
+    """The folder of the portfolio's CSV files, which the input screens edit and a run reads (#697)."""
+    chosen = settings.application.input_folder
+    return Path(chosen) if chosen else data_dir(settings) / "portfolio"
+
+
 def build_excel_engine(settings: Settings, factory: Any = None, tools: Any = None) -> tuple[Engine | None, str]:
     """The Excel/VBA engine for the chosen workbook, or ``None`` with the reason in words.
 
@@ -59,8 +65,8 @@ def build_excel_engine(settings: Settings, factory: Any = None, tools: Any = Non
 
 
 def build_request(settings: Settings, run_id: str | None = None) -> tuple[RunRequest | None, str]:
-    """The run request of the settings and the input folder, or ``None`` with the reason in words."""
-    inputs, problem = find_inputs(settings.application.input_folder)
+    """The run request of the settings and the portfolio folder, or ``None`` with the reason in words."""
+    inputs, problem = find_inputs(str(portfolio_dir(settings)))
     if problem:
         return None, problem
     identifier = run_id or dt.datetime.now().strftime("run-%Y%m%d-%H%M%S")

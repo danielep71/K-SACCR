@@ -9,8 +9,15 @@ from pathlib import Path
 from typing import Any
 
 from ksaccr_app import app_settings as cfg
+from ksaccr_app import portfolio as pf
 from ksaccr_app.dashboard import Dashboard, build_dashboard
-from ksaccr_app.engines import EngineFactory, build_excel_engine, build_request, data_dir
+from ksaccr_app.engines import (
+    EngineFactory,
+    build_excel_engine,
+    build_request,
+    data_dir,
+    portfolio_dir,
+)
 from ksaccr_app.run_service import (
     STATE_CANCELLED,
     STATE_DONE,
@@ -30,6 +37,7 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMainWindow,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QStackedWidget,
@@ -39,6 +47,7 @@ from PySide6.QtWidgets import (
 )
 
 from .demo import DEMO_NAME
+from .input_pages import InputPage, choose_folder, problems_text
 from .results_pages import ReportsPage, ResultsPage
 from .settings_pages import SettingsPage
 from .states import StateView
@@ -48,14 +57,18 @@ from .widgets import figures_cards, label, netting_set_table
 # (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
 SECTIONS = (
     ("Dashboard", "Reads the engine's result", None),
-    ("Counterparties", "Planned", "#697"),
-    ("Trades", "Planned", "#697"),
-    ("Netting Sets", "Planned", "#697"),
+    ("Counterparties", "Edits the portfolio", None),
+    ("Trades", "Edits the portfolio", None),
+    ("Netting Sets", "Edits the portfolio", None),
     ("Calculation", "Needs the engine", None),
     ("Results", "Reads the engine's result", None),
     ("Reports", "Writes the run out", None),
     ("Settings", "Independent", None),
 )
+# The input pages and the file of the contract each edits.
+INPUT_PAGES = {"Counterparties": "Counterparties", "Netting Sets": "NettingSets", "Trades": "Trades"}
+# The synthetic portfolio of demo mode, never written: the engine's own live-check fixtures (#696).
+DEMO_PORTFOLIO = Path(__file__).resolve().parents[1] / "ksaccr_engine" / "live_fixtures"
 WIDE_PX, NARROW_PX, COMPACT_BELOW = 220, 160, 900
 
 
@@ -82,6 +95,9 @@ class MainWindow(QMainWindow):
         self.service = RunService(engine) if engine is not None else None
         self.handle: RunHandle | None = None
         self.board: Dashboard | None = None
+        self.portfolio: pf.Portfolio | None = None
+        self.portfolio_problems: list[pf.Problem] = []
+        self.input_pages: dict[str, InputPage] = {}
         self.relay = RunRelay()
         self.relay.event.connect(self._on_event)
         self.setWindowTitle("K-SACCR Desktop" + (" - demo mode" if demo else ""))
@@ -159,7 +175,7 @@ class MainWindow(QMainWindow):
                 view.show_empty(f"{name} is planned", f"This screen is not built yet; it comes with {ticket}.")
         run = "Start a run on the Calculation page (F5)."
         if not self.demo:
-            run = "Choose the engine workbook in Settings, Application, and the input folder on Calculation. " + run
+            run = "Choose the engine workbook in Settings, Application, and enter the portfolio. " + run
         self.views["Dashboard"].show_empty("No run yet", run)
         self.views["Results"].show_empty("No run yet", "The breakdown of a run shows here after a run (F5), or "
                                          "open a saved run on the Reports page.")
@@ -167,6 +183,13 @@ class MainWindow(QMainWindow):
         self.reports_page = ReportsPage(lambda: data_dir(self.settings) / "exports", self.show_opened)
         self.views["Reports"].set_content(self.reports_page)
         self.views["Calculation"].show_content()
+        self.load_portfolio()
+        actions = {"Import a folder": self._ask_import, "Export to a folder": self._ask_export,
+                   "Check the portfolio": self.check_portfolio}
+        for name, kind in INPUT_PAGES.items():
+            self.input_pages[kind] = InputPage(kind, lambda: self.portfolio, self.portfolio_changed, actions,
+                                               self._portfolio_state)
+            self.views[name].set_content(self.input_pages[kind])
         self.settings_page = SettingsPage(self.settings, self.notes, self.save_settings)
         self.views["Settings"].set_content(self.settings_page)
 
@@ -206,29 +229,119 @@ class MainWindow(QMainWindow):
         self.views["Calculation"].set_content(body)
 
     def _input_row(self) -> QHBoxLayout:
-        """The folder of the input CSV files, until the input screens (#697) give the portfolio a home."""
+        """The folder of the portfolio: the CSV files the input pages edit and a run reads (#697)."""
         row = QHBoxLayout()
         self.input_folder = QLineEdit(self.settings.application.input_folder)
-        self.input_folder.setAccessibleName("Input folder")
-        self.input_folder.setPlaceholderText("Folder with netting-sets.csv, trades.csv and counterparties.csv")
+        self.input_folder.setAccessibleName("Portfolio folder")
+        self.input_folder.setPlaceholderText(f"default: {data_dir(self.settings) / 'portfolio'}")
         browse = QPushButton("Browse")
-        browse.setAccessibleName("Browse for the input folder")
+        browse.setAccessibleName("Browse for the portfolio folder")
         browse.clicked.connect(self._browse_inputs)
         self.input_folder.editingFinished.connect(self._inputs_changed)
-        row.addWidget(label("Input folder", "formlabel"))
+        row.addWidget(label("Portfolio folder", "formlabel"))
         row.addWidget(self.input_folder, 1)
         row.addWidget(browse)
         return row
 
     def _browse_inputs(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Choose the input folder", self.input_folder.text())
+        path = QFileDialog.getExistingDirectory(self, "Choose the portfolio folder", self.input_folder.text())
         if path:
             self.input_folder.setText(str(Path(path)))
             self._inputs_changed()
 
     def _inputs_changed(self) -> None:
+        if self.input_folder.text().strip() == self.settings.application.input_folder:
+            return
         self.settings.application.input_folder = self.input_folder.text().strip()
         self.save_settings()
+        self.load_portfolio()
+        self._refresh_inputs()
+
+    # -- portfolio -----------------------------------------------------------------------------------
+    def load_portfolio(self) -> None:
+        """Read the portfolio: the demo's synthetic one in demo mode, else the portfolio folder's files."""
+        folder = DEMO_PORTFOLIO if self.demo else portfolio_dir(self.settings)
+        self.portfolio, self.portfolio_problems = pf.Portfolio.from_folder(folder)
+
+    def _portfolio_state(self) -> tuple[str, bool]:
+        """What the input pages say above their list, and whether they can change the portfolio."""
+        if self.portfolio is None:
+            folder = DEMO_PORTFOLIO if self.demo else portfolio_dir(self.settings)
+            return (f"The files in {folder} break the CSV contract, so the portfolio cannot be edited: correct "
+                    "them, choose another portfolio folder on Calculation, or import a folder.\n"
+                    + problems_text(self.portfolio_problems[:20], pf.load_contract()), False)
+        if self.demo:
+            return "Demo mode: a synthetic portfolio, kept in memory and never saved.", True
+        return "", True
+
+    def _refresh_inputs(self) -> None:
+        for page in self.input_pages.values():
+            page.refresh()
+
+    def portfolio_changed(self) -> None:
+        """Save the portfolio after each change, except in demo mode; a failure is told, never raised."""
+        if self.portfolio is not None and not self.demo:
+            try:
+                self.portfolio.write_folder(portfolio_dir(self.settings))
+            except OSError as error:
+                self._status(f"the portfolio could not be saved: {error.strerror or error}")
+                for page in self.input_pages.values():
+                    page.status.setText(f"Error: the portfolio could not be saved ({error.strerror or error}).")
+        self._refresh_inputs()
+
+    def import_folder(self, folder: Path, confirm: bool = True) -> bool:
+        """Replace the portfolio with the files of a folder, when every file keeps the contract."""
+        book, problems = pf.Portfolio.from_folder(folder)
+        pages = self.input_pages.values()
+        if book is None:
+            text = f"Error: {folder} was not imported; nothing changed.\n" + problems_text(problems, pf.load_contract())
+            for page in pages:
+                page.status.setText(text)
+            return False
+        counts = ", ".join(f"{n} {pf.TITLES[k].lower()}" for k, n in book.counts().items())
+        if confirm and QMessageBox.question(self, "Import", f"Replace the portfolio with {counts} from {folder}?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        self.portfolio, self.portfolio_problems = book, problems
+        self.portfolio_changed()
+        text = f"Imported {counts} from {folder}." + ("\n" + problems_text(problems, book.contract) if problems else "")
+        for page in pages:
+            page.status.setText(text)
+        return True
+
+    def export_folder(self, folder: Path) -> bool:
+        if self.portfolio is None:
+            return False
+        try:
+            self.portfolio.write_folder(folder)
+        except OSError as error:
+            text = f"Error: the portfolio could not be exported ({error.strerror or error}): {folder}"
+            ok = False
+        else:
+            text, ok = f"Exported the portfolio to {folder}.", True
+        for page in self.input_pages.values():
+            page.status.setText(text)
+        return ok
+
+    def check_portfolio(self) -> list[pf.Problem]:
+        """Every finding of the portfolio, the rules between records included, shown on the input pages."""
+        problems = self.portfolio.check() if self.portfolio is not None else self.portfolio_problems
+        contract = self.portfolio.contract if self.portfolio is not None else pf.load_contract()
+        text = ("The portfolio keeps the CSV contract." if not problems else
+                f"{len(problems)} findings:\n" + problems_text(problems, contract))
+        for page in self.input_pages.values():
+            page.status.setText(text)
+        return problems
+
+    def _ask_import(self) -> None:
+        folder = choose_folder(self, "Import a portfolio folder", str(portfolio_dir(self.settings)))
+        if folder is not None:
+            self.import_folder(folder)
+
+    def _ask_export(self) -> None:
+        folder = choose_folder(self, "Export the portfolio to a folder", str(data_dir(self.settings) / "exports"))
+        if folder is not None:
+            self.export_folder(folder)
 
     def save_settings(self) -> None:
         """Save the settings at every change; a failure is told, never raised."""
@@ -238,6 +351,8 @@ class MainWindow(QMainWindow):
         folder = getattr(self, "input_folder", None)
         if folder is not None and folder.text() != self.settings.application.input_folder:
             folder.setText(self.settings.application.input_folder)    # after a reset of the settings
+            self.load_portfolio()
+            self._refresh_inputs()
         if self.settings_file is None:
             return
         try:

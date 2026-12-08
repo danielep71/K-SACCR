@@ -42,7 +42,7 @@ class ApplicationSettings:
     workbook: str = ""                      # the engine workbook (.xlsm); empty until the user chooses one
     macro_security: str = MACRO_TRUST_CENTER
     data_folder: str = ""                   # runs and evidence; empty means the default folder
-    input_folder: str = ""                  # the folder of the input CSV files, until the input screens (#697)
+    input_folder: str = ""                  # the portfolio folder (#697); empty means data folder/portfolio
     theme: str = THEMES[0]
     amount_units: str = AMOUNT_UNITS[0]
 

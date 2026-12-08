@@ -97,6 +97,23 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Input screens of the desktop application (#697, `desktop/ksaccr_app/portfolio.py`,
+  `desktop/ksaccr_desktop/input_pages.py`):
+  - Counterparties, Netting Sets and Trades pages: a filtered, sortable list, and New, Edit and Delete through a
+    form generated from the CSV contract (its fields, order, allowed values and required fields), with keyboard
+    navigation;
+  - every check is the contract's reference implementation (`tools/csv_contract.py`): a record that breaks the
+    contract is not stored and stays in its form with each finding's code and message, the fields at fault
+    marked; a trade needs its netting set first; a netting set or counterparty that others refer to is neither
+    deleted nor renamed; a netting set on an unknown counterparty is stored with the engine's warning
+    `NS-COUNTERPARTY-UNKNOWN`; *Check the portfolio* adds the rules between the legs of economic trades;
+  - the portfolio is the contract's CSV files in the portfolio folder (Calculation; by default `portfolio` in the
+    data folder), saved after each change and read by a run; Import accepts a folder only when every file keeps
+    the contract, an earlier version included, and Export writes files the contract reads back byte for byte;
+    demo mode shows a synthetic portfolio and never saves it;
+  - what cannot be entered is documented in `desktop/ksaccr_app/README.md`;
+  - `tools/test_desktop_portfolio.py` (16 tests, round trips of IR, FX and economic trades and netting-set
+    configurations) and 6 window tests.
 - Results and Reports screens of the desktop application (#698, `desktop/ksaccr_desktop/results_pages.py`):
   - Results shows the netting sets of a run and, for the one selected, its hedging sets, buckets and trades as
     the engine supplied them; the checks; and the record of the run (engine, version and host, times, settings,
