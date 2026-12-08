@@ -953,7 +953,7 @@
     },
     "PRM-WEEKEND": {
       "constant": "DIAG_PRM_WEEKEND",
-      "description": "Weekend mask must be a whole number from 1 to 126 (Monday 1 to Sunday 64; 96 = Saturday and Sunday) or day names such as SAT,SUN.",
+      "description": "Weekend mask must be a whole number from 1 to 126 (Monday 1 to Sunday 64; 96 = Saturday and Sunday) or day names such as SAT,SUN; a blank cell or 0 counts as 96.",
       "status": "active"
     }
   }

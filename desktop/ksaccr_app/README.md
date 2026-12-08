@@ -5,7 +5,7 @@ No Qt and no SA-CCR arithmetic: the screens call these services, never an engine
 
 | File | Purpose |
 | --- | --- |
-| `run_service.py` | Starts a run on a worker thread, reports its steps, cancels it, and keeps the record of the run (engine and version, settings, SHA-256 of every input file, checks, error) |
+| `run_service.py` | Starts a run on a worker thread, reports its steps, cancels it, and keeps the record of the run (engine and version, settings, the FX rates and holidays of the request, SHA-256 of every input file, checks, error). The input files are copied once before the run, and the engine reads those copies, so the SHA-256 in the record is that of the bytes calculated (#956) |
 | `run_export.py` | Writes a run as a machine-readable JSON file and as a self-contained HTML report; reads the JSON back, and `load_run` gives its record and result again, so a saved run shows the same dashboard |
 | `dashboard.py` | Reads the dashboard out of an engine result: totals, netting sets, add-ons by asset class, status and check counts, and the drill-down from a netting set or a trade. It calculates nothing: every figure is the engine's, a missing one stays missing |
 | `app_settings.py` | The user's settings (Run Settings, Application): defaults from the workbook template, a file in the user's own folder, every entry checked on load with a note in words for each one that falls back; the checks of the engine workbook and of the input folder |

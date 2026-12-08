@@ -64,10 +64,24 @@ class NettingSetLine:
 
 @dataclass(frozen=True)
 class AddOnShare:
-    """The sum of one asset class's add-on column over the netting sets shown, a sum of supplied values."""
+    """The sum of one asset class's add-on column over the netting sets of one regime, a sum of supplied values.
+
+    Amounts of different regimes are never added: CRR and BCBS are alternative views of the same portfolio
+    (docs/workbook/DASHBOARD.md, Regimes apart).
+    """
 
     asset_class: str
     total: float
+    regime: str = ""
+
+
+# The order of the regimes, as on the workbook's Dashboard: CRR, then BCBS, then any other in name order.
+REGIME_ORDER = ("CRR", "BCBS")
+
+
+def _regime_key(regime: str) -> tuple[int, str]:
+    upper = regime.upper()
+    return (REGIME_ORDER.index(upper), "") if upper in REGIME_ORDER else (len(REGIME_ORDER), upper)
 
 
 @dataclass(frozen=True)
@@ -133,11 +147,12 @@ def build_dashboard(result: RunResult, settings: Mapping[str, str] | None = None
         for row in rows]
     totals = [TotalLine(_text(row.get(COL_ID)), _figures(row)) for row in result.tables.get("totals", [])]
     shares = []
-    for asset_class, _ in ADDON_COLUMNS:
-        supplied = [n.addons[asset_class] for n in netting_sets]
-        values = [value for value in supplied if value is not None]
-        if values:
-            shares.append(AddOnShare(asset_class, sum(values)))
+    for regime in sorted({n.regime for n in netting_sets}, key=_regime_key):
+        for asset_class, _ in ADDON_COLUMNS:
+            supplied = [n.addons[asset_class] for n in netting_sets if n.regime == regime]
+            values = [value for value in supplied if value is not None]
+            if values:
+                shares.append(AddOnShare(asset_class, sum(values), regime))
     status_counts: dict[str, int] = {}
     for line in netting_sets:
         status_counts[line.status] = status_counts.get(line.status, 0) + 1

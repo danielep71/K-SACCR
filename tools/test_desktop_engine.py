@@ -18,6 +18,7 @@ import re
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import zipfile
 from pathlib import Path
@@ -55,6 +56,7 @@ class FakeProcesses:
 
     def __init__(self) -> None:
         self.running: dict[int, bool] = {}     # pid -> is Excel
+        self.started: dict[int, float] = {}    # pid -> creation time, when it differs from the default
         self.killed: list[int] = []
         self.exits_on_wait = True
 
@@ -66,6 +68,9 @@ class FakeProcesses:
 
     def wait_exit(self, pid: int, timeout_s: float) -> bool:
         return pid not in self.running or self.exits_on_wait
+
+    def created(self, pid: int) -> float | None:
+        return self.started.get(pid, 1000.0 + pid) if pid in self.running else None
 
     def kill(self, pid: int) -> None:
         self.killed.append(pid)
@@ -134,6 +139,9 @@ class FakeHost:
     def set_name_value(self, name: str, value: Any) -> None:
         self.calls.append(("set", (name, value)))
         self.values[name] = value
+
+    def set_events(self, enabled: bool) -> None:
+        self.calls.append(("events", (enabled,)))
 
     def read_block(self, name: str, row_offset: int, rows: int, columns: int) -> list[list[Any]]:
         block = [list(r) for r in self.blocks[name]]
@@ -553,6 +561,56 @@ class RunTest(EngineTest):
             engine.run(self.request(), timeout_s=30, progress=seen.append)
         self.assertEqual(seen[-1].message, "Closing the engine")
 
+    def test_events_are_off_while_the_settings_are_written(self) -> None:
+        # A new reporting currency must not ask, in the invisible Excel, whether to rebase the FX table (#956).
+        engine, host = self.engine()
+        engine.run(self.request(settings={"ReportingCcy": "USD"}, fx_rates=[FxRate("USD", 1.0)],
+                                holidays=[dt.date(2026, 12, 25)]), timeout_s=30)
+        names = [name for name, _ in host.calls]
+        first, last = names.index("events"), len(names) - 1 - names[::-1].index("events")
+        self.assertEqual((host.calls[first], host.calls[last]), (("events", (False,)), ("events", (True,))))
+        writes = [i for i, name in enumerate(names) if name in ("set", "write")]
+        self.assertTrue(writes and all(first < i < last for i in writes), host.calls)
+        # Turned on again when a write is refused.
+        engine, host = self.engine()
+        with self.assertRaises(EngineError):
+            engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)
+        self.assertEqual([args for name, args in host.calls if name == "events"], [(False,), (True,)])
+
+    def test_a_progress_callback_that_raises_on_closing_does_not_stop_the_cleanup(self) -> None:
+        def progress(update: RunProgress) -> None:
+            if update.message == "Closing the engine":
+                raise RuntimeError("the screen is gone")
+
+        engine, host = self.engine()
+        engine.run(self.request(), timeout_s=30, progress=progress)
+        self.assertTrue(host.closed)
+        self.assertEqual(self.processes.running, {})
+
+    def test_a_close_that_blocks_is_ended_by_the_watchdog(self) -> None:
+        processes = self.processes
+        host = FakeHost(processes)
+
+        def blocking_close() -> None:
+            host.release.wait(5)    # Excel stopped answering: the COM call returns only when its process ends
+            host.closed = True
+
+        host.close = blocking_close    # type: ignore[method-assign]
+        original_kill = processes.kill
+
+        def kill(pid: int) -> None:
+            original_kill(pid)
+            host.release.set()
+
+        processes.kill = kill    # type: ignore[method-assign]
+        processes.exits_on_wait = False
+        engine, _ = self.engine(host, exit_wait_s=0.2)
+        started = time.monotonic()
+        engine.run(self.request(), timeout_s=30)
+        self.assertLess(time.monotonic() - started, 4)
+        self.assertIn(host.pid, processes.killed)
+        self.assertEqual(processes.running, {})
+
     def test_a_process_that_does_not_exit_is_ended(self) -> None:
         self.processes.exits_on_wait = False
         engine, host = self.engine()
@@ -631,6 +689,25 @@ class RegistryTest(unittest.TestCase):
             self.assertEqual(processes.killed, [10])
             self.assertIn(20, processes.running)
             self.assertEqual(registry.clean_stale(), [])
+
+    def test_a_reused_process_id_is_never_ended(self) -> None:
+        # After a crash or a restart, the id of a recorded Excel can belong to the user's own Excel (#956).
+        with tempfile.TemporaryDirectory() as folder:
+            processes = FakeProcesses()
+            processes.running = {10: True, 11: True}
+            path = Path(folder) / "p.json"
+            registry = PidRegistry(path, processes)
+            registry.add(10)
+            registry.add(11)
+            processes.started[11] = 99999.0                  # 11 ended; a new Excel took its id
+            self.assertEqual(registry.clean_stale(), [10])
+            self.assertEqual(processes.killed, [10])
+            self.assertIn(11, processes.running)
+            # An entry of the earlier format, with no creation time, is forgotten, never ended.
+            path.write_text('{"11": "2026-12-07T10:00:00"}', encoding="utf-8")
+            self.assertEqual(registry.clean_stale(), [])
+            self.assertEqual(processes.killed, [10])
+            self.assertEqual(path.read_text(encoding="utf-8").strip(), "{}")
 
     def test_a_damaged_registry_is_treated_as_empty(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

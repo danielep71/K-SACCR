@@ -387,6 +387,10 @@ Attribute VB_Name = "M_Main"
         Private mPressedFill       As Long    'Its fill before the press
         Private mClickPressed      As Boolean 'PressFeedback pressed a shape in this click
         Private mDeferredMacro     As String  'The button macro scheduled by ClickDeferred; "" for none
+    'The cell changes of the workbook, counted by NoteSheetChange (#956), so
+    'that PressFeedback gives the saved state back only when no cell changed
+    'during the press.
+        Private mSheetChanges      As Long    'Workbook_SheetChange events since the workbook opened
 
 
 '
@@ -8533,7 +8537,7 @@ Private Function SheetHelpText( _
 '   with the Help buttons of the template
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-08
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -8731,8 +8735,9 @@ Private Function SheetHelpText( _
             Case "shC3402aAll"
                 Text = "The COREP template C_34.02.a(0001) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures by approach (CCR 2), part a, for all CCR exposures."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -8743,8 +8748,9 @@ Private Function SheetHelpText( _
                 Text = "The COREP template C_34.02.a(0002) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures by approach (CCR 2), part a, for all CCR exposures " & _
                     "excluding exposures to central counterparties (CCPs)."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -8754,8 +8760,9 @@ Private Function SheetHelpText( _
             Case "shC3402bAll"
                 Text = "The COREP template C_34.02.b(0001) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures by approach (CCR 2), part b, for all CCR exposures."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -8766,8 +8773,9 @@ Private Function SheetHelpText( _
                 Text = "The COREP template C_34.02.b(0002) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures by approach (CCR 2), part b, for all CCR exposures " & _
                     "excluding exposures to central counterparties (CCPs)."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -8778,8 +8786,9 @@ Private Function SheetHelpText( _
                 Text = "The COREP template C_34.03(0001) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures treated with standardised approaches (CCR 3), for " & _
                     "SA-CCR."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -8790,8 +8799,9 @@ Private Function SheetHelpText( _
                 Text = "The COREP template C_34.03(0002) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures treated with standardised approaches (CCR 3), for " & _
                     "the simplified SA-CCR."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -8801,8 +8811,9 @@ Private Function SheetHelpText( _
             Case "shC3406"
                 Text = "The COREP template C_34.06 of the EBA reporting framework 4.2, laid out as the " & _
                     "EBA does: the top twenty counterparties (CCR 6)."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -8812,8 +8823,9 @@ Private Function SheetHelpText( _
             Case "shC3410"
                 Text = "The COREP template C_34.10 of the EBA reporting framework 4.2, laid out as the " & _
                     "EBA does: exposures to CCPs (CCR 10)."
-                Text = Text & vbLf & vbLf & "- White cells are those a run will fill: the writer that " & _
-                    "fills them is still to come, so they are empty for now."
+                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
+                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
+                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
                 Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
@@ -18933,11 +18945,13 @@ Public Sub PressFeedback()
 '   - Presses the shape (PressShape), holds it PRESS_HOLD_SECONDS,
 '     releases it (ReleaseShape), asks Excel to redraw and waits
 '     PRESS_REDRAW_SECONDS, so that a long command never leaves it pressed
-'   - Gives the workbook back the saved state it had before the press:
-'     moving and recolouring a shape marks the workbook as changed, and
-'     putting it back does not clear the mark, so Help or a navigation
-'     triangle asked to save on closing (#929 review); a change the
-'     command makes afterwards still marks it
+'   - Gives the workbook back the saved state it had before the press
+'     (RestoreSavedAfterPress): moving and recolouring a shape marks the
+'     workbook as changed, and putting it back does not clear the mark, so
+'     Help or a navigation triangle asked to save on closing (#929
+'     review); a cell changed during the press, which HoldFor lets Excel
+'     take in, keeps the mark (#956), and so does a change the command
+'     makes afterwards
 '   - Notes that a shape was pressed, for ClickDeferred
 '
 ' ERROR POLICY
@@ -18945,15 +18959,15 @@ Public Sub PressFeedback()
 '   the command goes on without the deferral
 '
 ' DEPENDENCIES
-'   ClickedShape, PressShape, ReleaseShape, HoldFor, gSilent,
-'   Application.ScreenRefresh
+'   ClickedShape, PressShape, ReleaseShape, HoldFor,
+'   RestoreSavedAfterPress, gSilent, Application.ScreenRefresh
 '
 ' NOTES
 '   The sheets are protected with UserInterfaceOnly (ProtectWorkbook), so
 '   the macro may move and recolour their shapes
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-08
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -18963,6 +18977,7 @@ Public Sub PressFeedback()
 
     Dim Target          As Object     'The clicked shape; Nothing for none
     Dim WasSaved        As Boolean    'ThisWorkbook.Saved before the press
+    Dim ChangesBefore   As Long       'mSheetChanges before the press
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -18980,10 +18995,11 @@ Public Sub PressFeedback()
             Set Target = ClickedShape()
             If Not Target Is Nothing Then
                 WasSaved = ThisWorkbook.Saved
+                ChangesBefore = mSheetChanges
                 PressShape Target
                 HoldFor PRESS_HOLD_SECONDS
                 ReleaseShape
-                If WasSaved Then ThisWorkbook.Saved = True
+                RestoreSavedAfterPress WasSaved, ChangesBefore
                 Application.ScreenRefresh
                 HoldFor PRESS_REDRAW_SECONDS
                 mClickPressed = True
@@ -19001,11 +19017,161 @@ ErrorHandler:
     'Put the shape back, with the saved state, and let the command run at once
         On Error Resume Next
         ReleaseShape
-        If WasSaved Then ThisWorkbook.Saved = True
+        RestoreSavedAfterPress WasSaved, ChangesBefore
         mClickPressed = False
         Set Target = Nothing
 
 End Sub
+
+
+Public Sub RestoreSavedAfterPress( _
+    ByVal WasSaved As Boolean, _
+    ByVal ChangesBefore As Long)
+'
+'------------------------------------------------------------------------------
+'                   GIVE BACK THE SAVED STATE AFTER A PRESS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Marks the workbook as saved again after the pressed look of a button,
+'   when it was saved before the press and no cell changed during it
+'   (#956)
+'
+' WHY THIS EXISTS
+'   The press moves a shape, which marks the workbook as changed; putting
+'   the saved state back avoids a needless question on closing. HoldFor
+'   lets Excel take in typing and pasting during the press, and giving the
+'   saved state back after such a change would let closing discard it
+'   without asking
+'
+' INPUTS
+'   WasSaved
+'     ThisWorkbook.Saved before the press
+'
+'   ChangesBefore
+'     SheetChangeCount before the press
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Sets ThisWorkbook.Saved to True when WasSaved is True and no
+'     Workbook_SheetChange was counted since ChangesBefore
+'   - Leaves the mark as it is otherwise
+'
+' ERROR POLICY
+'   Never raises
+'
+' DEPENDENCIES
+'   mSheetChanges, NoteSheetChange
+'
+' NOTES
+'   Public for TEST_Buttons
+'
+' UPDATED
+'   2026-12-08
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RESTORE
+'------------------------------------------------------------------------------
+    'Never raise: the saved state is a convenience
+        On Error Resume Next
+    'Only a saved workbook whose cells did not change during the press
+        If WasSaved And mSheetChanges = ChangesBefore Then ThisWorkbook.Saved = True
+
+End Sub
+
+
+Public Sub NoteSheetChange()
+'
+'------------------------------------------------------------------------------
+'                           COUNT A CHANGE OF A CELL
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Counts a cell change of the workbook, as
+'   ThisWorkbook.Workbook_SheetChange reports it (#956)
+'
+' WHY THIS EXISTS
+'   PressFeedback must know whether a cell changed while a button was
+'   pressed, so as not to mark such a change as saved
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Adds one to mSheetChanges, wrapping round before the largest Long
+'
+' ERROR POLICY
+'   None: it cannot fail
+'
+' DEPENDENCIES
+'   ThisWorkbook.Workbook_SheetChange
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-08
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' COUNT
+'------------------------------------------------------------------------------
+    'One more change, wrapping round rather than overflowing
+        If mSheetChanges = 2147483647 Then
+            mSheetChanges = 0
+        Else
+            mSheetChanges = mSheetChanges + 1
+        End If
+
+End Sub
+
+
+Public Function SheetChangeCount() As Long
+'
+'------------------------------------------------------------------------------
+'                         HOW MANY CELL CHANGES SO FAR
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The number of cell changes NoteSheetChange has counted (#956)
+'
+' WHY THIS EXISTS
+'   PressFeedback reads it before a press, and TEST_Buttons checks with
+'   it that a change during a press keeps the workbook marked as changed
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   The count since the workbook opened; it wraps round to 0 after the
+'   largest Long
+'
+' BEHAVIOR
+'   - Returns mSheetChanges
+'
+' ERROR POLICY
+'   None: it cannot fail
+'
+' DEPENDENCIES
+'   NoteSheetChange
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-08
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The count
+        SheetChangeCount = mSheetChanges
+
+End Function
 
 
 Public Function ClickDeferred( _

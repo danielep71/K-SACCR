@@ -10,8 +10,11 @@ the engine's own tables, which are kept in the result.
 """
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import hashlib
+import shutil
+import tempfile
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -63,6 +66,10 @@ class RunRecord:
     inputs: list[InputSnapshot]
     fingerprint: str
     finished: dt.datetime | None = None
+    # The FX rates and the holidays the request gave the engine; None when it kept the workbook's own table,
+    # an empty list when it gave an empty one.
+    fx_rates: list[dict[str, Any]] | None = None
+    holidays: list[str] | None = None
     engine: EngineVersion | None = None
     summary: dict[str, str] = field(default_factory=dict)
     checks: list[dict[str, Any]] = field(default_factory=list)
@@ -96,6 +103,22 @@ def snapshot_inputs(inputs: Mapping[str, Path]) -> list[InputSnapshot]:
         data = Path(inputs[kind]).read_bytes()
         snapshots.append(InputSnapshot(kind, Path(inputs[kind]).name, len(data), hashlib.sha256(data).hexdigest()))
     return snapshots
+
+
+def stage_inputs(inputs: Mapping[str, Path], folder: Path) -> tuple[list[InputSnapshot], dict[str, Path]]:
+    """Copy every input file into ``folder`` and describe the copies: the engine then reads the very bytes
+    the record names, even when the user's file changes during the run. Each file is read once, and the
+    copy and its SHA-256 are made from that one read."""
+    snapshots, copies = [], {}
+    for kind in sorted(inputs):
+        source = Path(inputs[kind])
+        data = source.read_bytes()
+        copy = folder / kind / source.name
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_bytes(data)
+        copies[kind] = copy
+        snapshots.append(InputSnapshot(kind, source.name, len(data), hashlib.sha256(data).hexdigest()))
+    return snapshots, copies
 
 
 def fingerprint(snapshots: list[InputSnapshot]) -> str:
@@ -145,20 +168,29 @@ class RunService:
         with self._lock:
             if self._active is not None and self._active.state not in FINAL_STATES:
                 raise RunBusy("A run is already in progress.")
-            snapshots = snapshot_inputs(request.inputs)
+            staged = Path(tempfile.mkdtemp(prefix="ksaccr-inputs-"))
+            try:
+                snapshots, copies = stage_inputs(request.inputs, staged)
+            except BaseException:
+                shutil.rmtree(staged, ignore_errors=True)
+                raise
+            request = dataclasses.replace(request, inputs=copies)
             record = RunRecord(
                 run_id=request.run_id, state=STATE_RUNNING, started=self._clock(), engine_name=self._engine.name,
                 settings={k: _text(v) for k, v in request.settings.items()},
                 parameter_overrides={k: _text(v) for k, v in request.parameter_overrides.items()},
-                inputs=snapshots, fingerprint=fingerprint(snapshots))
+                inputs=snapshots, fingerprint=fingerprint(snapshots),
+                fx_rates=None if request.fx_rates is None else [
+                    {"currency": rate.currency, "rate": rate.rate} for rate in request.fx_rates],
+                holidays=None if request.holidays is None else [day.isoformat() for day in sorted(request.holidays)])
             handle = RunHandle(record, CancelToken())
             self._active = handle
-        threading.Thread(target=self._work, args=(handle, request, timeout_s, on_event),
+        threading.Thread(target=self._work, args=(handle, request, timeout_s, on_event, staged),
                          name=f"ksaccr-run-{request.run_id}").start()
         return handle
 
     def _work(self, handle: RunHandle, request: RunRequest, timeout_s: float,
-              on_event: Callable[[RunEvent], None] | None) -> None:
+              on_event: Callable[[RunEvent], None] | None, staged: Path | None = None) -> None:
         record = handle.record
 
         def emit(event: RunEvent) -> None:
@@ -185,5 +217,7 @@ class RunService:
             record.error_message, record.error_detail = "The run failed unexpectedly.", f"{type(exc).__name__}: {exc}"
             record.finished = self._clock()
         finally:
+            if staged is not None:
+                shutil.rmtree(staged, ignore_errors=True)
             handle._done.set()
             emit(RunEvent("finished", record=record))
