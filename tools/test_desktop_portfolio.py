@@ -216,6 +216,25 @@ class RecordTest(Base):
                                                        market_value_amount="0"), index), [])
         self.assertIn("CSV-ECON-MTM-LEG", {p.code for p in book.check()})
 
+    def test_a_saved_entry_in_progress_reopens_but_is_not_imported(self) -> None:
+        book = pf.Portfolio(self.contract)
+        book.put("Counterparties", counterparty())
+        book.put("NettingSets", netting_set())
+        # The leg without the MtM is entered first: until its MtM leg follows, the economic trade breaks a rule.
+        self.assertEqual(book.put("Trades", ir_swap("T-LEG-2", economic_trade_id="E-1", mtm_leg="N",
+                                                    market_value_amount="0")), [])
+        book.write_folder(self.tmp)
+        strict, problems = pf.Portfolio.from_folder(self.tmp)
+        self.assertIsNone(strict)
+        self.assertTrue(any(p.code.startswith("CSV-ECON") for p in problems))
+        opened, problems = pf.Portfolio.from_folder(self.tmp, strict=False)
+        assert opened is not None
+        self.assertEqual(opened.rows, book.rows)
+        self.assertTrue(any(p.code.startswith("CSV-ECON") for p in problems))
+        # A file that breaks the contract keeps the folder closed either way.
+        (self.tmp / "netting-sets.csv").write_text("netting_set_id\nNS-1\n", encoding="utf-8")
+        self.assertIsNone(pf.Portfolio.from_folder(self.tmp, strict=False)[0])
+
     def test_a_problem_names_code_place_and_column_in_words(self) -> None:
         book = self.filled()
         problem = book.put("Trades", ir_swap("T-NEW", notional_amount=""))[0]

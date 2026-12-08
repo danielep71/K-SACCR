@@ -113,11 +113,14 @@ class Portfolio:
 
     # -- reading and writing ------------------------------------------------------------------------
     @classmethod
-    def from_folder(cls, folder: Path, contract: Mapping[str, Any] | None = None) -> tuple[Portfolio | None, list[Problem]]:
+    def from_folder(cls, folder: Path, contract: Mapping[str, Any] | None = None,
+                    strict: bool = True) -> tuple[Portfolio | None, list[Problem]]:
         """The portfolio of a folder, or ``None`` with the findings when a file breaks the contract.
 
         A missing file is an empty one. A file is read as the workbook reads it: accepted or rejected as a whole,
-        an earlier version's header included, its missing columns blank.
+        an earlier version's header included, its missing columns blank. ``strict`` (an import) also rejects the
+        folder when a rule between records fails; without it (the application's own folder, saved one record at a
+        time) the portfolio opens with those findings, so that an entry in progress can be finished.
         """
         portfolio = cls(contract)
         problems: list[Problem] = []
@@ -139,7 +142,7 @@ class Portfolio:
         if any(p.severity == ERROR for p in problems):
             return None, problems
         problems += portfolio.relations()
-        if any(p.severity == ERROR for p in problems):
+        if strict and any(p.severity == ERROR for p in problems):
             return None, problems
         return portfolio, problems
 

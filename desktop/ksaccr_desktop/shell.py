@@ -97,6 +97,7 @@ class MainWindow(QMainWindow):
         self.board: Dashboard | None = None
         self.portfolio: pf.Portfolio | None = None
         self.portfolio_problems: list[pf.Problem] = []
+        self.portfolio_folder: Path | None = None    # the folder the portfolio was read from
         self.input_pages: dict[str, InputPage] = {}
         self.relay = RunRelay()
         self.relay.event.connect(self._on_event)
@@ -254,14 +255,24 @@ class MainWindow(QMainWindow):
             return
         self.settings.application.input_folder = self.input_folder.text().strip()
         self.save_settings()
-        self.load_portfolio()
-        self._refresh_inputs()
 
     # -- portfolio -----------------------------------------------------------------------------------
     def load_portfolio(self) -> None:
-        """Read the portfolio: the demo's synthetic one in demo mode, else the portfolio folder's files."""
+        """Read the portfolio: the demo's synthetic one in demo mode, else the portfolio folder's files.
+
+        The application's own folder opens even while an economic trade lacks a leg, so that its entry can be
+        finished here; a file that breaks the contract still keeps it closed. The folder read is the one every
+        later save writes to, until the portfolio is read again.
+        """
         folder = DEMO_PORTFOLIO if self.demo else portfolio_dir(self.settings)
-        self.portfolio, self.portfolio_problems = pf.Portfolio.from_folder(folder)
+        self.portfolio_folder = folder
+        self.portfolio, self.portfolio_problems = pf.Portfolio.from_folder(folder, strict=False)
+
+    def _follow_portfolio_folder(self) -> None:
+        """Read the portfolio again when its folder has changed: chosen, reset, or moved with the data folder."""
+        if not self.demo and portfolio_dir(self.settings) != self.portfolio_folder:
+            self.load_portfolio()
+            self._refresh_inputs()
 
     def _portfolio_state(self) -> tuple[str, bool]:
         """What the input pages say above their list, and whether they can change the portfolio."""
@@ -272,22 +283,39 @@ class MainWindow(QMainWindow):
                     + problems_text(self.portfolio_problems[:20], pf.load_contract()), False)
         if self.demo:
             return "Demo mode: a synthetic portfolio, kept in memory and never saved.", True
+        open_rules = [p for p in self.portfolio_problems if p.severity == pf.ERROR]
+        if open_rules:
+            return (f"{len(open_rules)} findings between records, such as an economic trade still missing a leg: "
+                    "finish the entry; Check the portfolio lists them.", True)
         return "", True
 
     def _refresh_inputs(self) -> None:
         for page in self.input_pages.values():
             page.refresh()
 
-    def portfolio_changed(self) -> None:
-        """Save the portfolio after each change, except in demo mode; a failure is told, never raised."""
-        if self.portfolio is not None and not self.demo:
+    def portfolio_changed(self) -> bool:
+        """Save the portfolio after each change, except in demo mode, to the folder it was read from.
+
+        When the save fails, the change is undone by reading the folder again, so that the screens show what a
+        run would read; the failure is told on every input page and ``False`` is returned.
+        """
+        saved, reason = True, ""
+        if self.portfolio is not None and self.portfolio_folder is not None and not self.demo:
             try:
-                self.portfolio.write_folder(portfolio_dir(self.settings))
+                self.portfolio.write_folder(self.portfolio_folder)
             except OSError as error:
-                self._status(f"the portfolio could not be saved: {error.strerror or error}")
-                for page in self.input_pages.values():
-                    page.status.setText(f"Error: the portfolio could not be saved ({error.strerror or error}).")
+                saved = False
+                reason = error.strerror or str(error)
+                self.load_portfolio()
+                self._status(f"the portfolio could not be saved: {reason}")
+        if saved:
+            self.portfolio_problems = self.portfolio.relations() if self.portfolio is not None else []
         self._refresh_inputs()
+        if not saved:
+            for page in self.input_pages.values():
+                page.status.setText(f"Error: the change was not saved ({reason}) and is undone: "
+                                    f"{self.portfolio_folder} keeps what it held.")
+        return saved
 
     def import_folder(self, folder: Path, confirm: bool = True) -> bool:
         """Replace the portfolio with the files of a folder, when every file keeps the contract."""
@@ -303,7 +331,8 @@ class MainWindow(QMainWindow):
                 != QMessageBox.StandardButton.Yes:
             return False
         self.portfolio, self.portfolio_problems = book, problems
-        self.portfolio_changed()
+        if not self.portfolio_changed():
+            return False
         text = f"Imported {counts} from {folder}." + ("\n" + problems_text(problems, book.contract) if problems else "")
         for page in pages:
             page.status.setText(text)
@@ -351,8 +380,7 @@ class MainWindow(QMainWindow):
         folder = getattr(self, "input_folder", None)
         if folder is not None and folder.text() != self.settings.application.input_folder:
             folder.setText(self.settings.application.input_folder)    # after a reset of the settings
-            self.load_portfolio()
-            self._refresh_inputs()
+        self._follow_portfolio_folder()
         if self.settings_file is None:
             return
         try:
@@ -410,6 +438,7 @@ class MainWindow(QMainWindow):
 
     def _prepare_live_run(self) -> tuple[RunRequest | None, str]:
         """The engine and the request of the settings, or the reason in words why there are none."""
+        self._follow_portfolio_folder()
         engine, why = self.engine_factory(self.settings)
         if engine is None:
             return None, why

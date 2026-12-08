@@ -175,7 +175,7 @@ class RecordDialog(QDialog):
 class InputPage(QWidget):
     """The records of one input file: a filtered list, and New, Edit, Delete through the contract's checks."""
 
-    def __init__(self, kind: str, book: Callable[[], pf.Portfolio | None], on_change: Callable[[], None],
+    def __init__(self, kind: str, book: Callable[[], pf.Portfolio | None], on_change: Callable[[], bool],
                  actions: Mapping[str, Callable[[], None]], state: Callable[[], tuple[str, bool]]) -> None:
         super().__init__()
         self.kind = kind
@@ -295,7 +295,8 @@ class InputPage(QWidget):
     def _stored(self, dialog: RecordDialog) -> None:
         warnings = [p for p in dialog.problems if p.severity == pf.WARNING]
         key = dialog.book.key_of(self.kind, dialog.record())
-        self.on_change()
+        if not self.on_change():
+            return    # the window told why the change was not saved, and undid it
         self.select_key(key)
         self.status.setText(f"Saved {key}." + ("\n" + problems_text(warnings, dialog.contract) if warnings else ""))
 
@@ -327,7 +328,8 @@ class InputPage(QWidget):
         if why:
             self.status.setText(why)
             return False
-        self.on_change()
+        if not self.on_change():
+            return False
         self.status.setText(f"Deleted {key}.")
         return True
 

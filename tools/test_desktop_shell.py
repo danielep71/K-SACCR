@@ -498,6 +498,84 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(window.portfolio.counts()["Trades"], 0)
         self.assertEqual(window.input_pages["Trades"].model.rowCount(), 0)
 
+    def test_a_new_data_folder_moves_the_default_portfolio_before_any_save(self) -> None:
+        from ksaccr_app import app_settings as cfg
+        from ksaccr_app import portfolio as pf
+
+        assert QT is not None
+        first, second = self.tmp(), self.tmp()
+        settings = cfg.Settings()
+        settings.application.data_folder = str(first)
+        window = QT[2].MainWindow(None, demo=False, settings=settings)
+        self.addCleanup(window.close)
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        self.assertTrue((first / "portfolio" / "trades.csv").exists())
+        # The data folder changes while the portfolio folder is left at its default: the portfolio follows it.
+        window.settings.application.data_folder = str(second)
+        window.save_settings()
+        self.assertEqual(window.portfolio.counts()["Trades"], 0)
+        page = window.input_pages["Counterparties"]
+        dialog = page.dialog(None)
+        dialog.set_value("counterparty_id", "CP-9")
+        dialog.set_value("counterparty_name", "Synthetic Bank Nine")
+        dialog.set_value("report_category", "BANK")
+        self.assertTrue(dialog.save())
+        page._stored(dialog)
+        moved, _ = pf.Portfolio.from_folder(second / "portfolio")
+        assert moved is not None
+        self.assertEqual(moved.counts(), {"Counterparties": 1, "NettingSets": 0, "Trades": 0})
+        self.assertIn("CP-9", (second / "portfolio" / "counterparties.csv").read_text(encoding="utf-8"))
+        self.assertNotIn("CP-9", (first / "portfolio" / "counterparties.csv").read_text(encoding="utf-8"))
+        # A data folder changed without saving the settings is followed before a run reads it.
+        window.settings.application.data_folder = str(first)
+        window._prepare_live_run()
+        self.assertEqual(window.portfolio_folder, first / "portfolio")
+        self.assertEqual(window.portfolio.counts()["Trades"], 6)
+
+    def test_a_failed_autosave_is_told_and_undone_not_reported_as_saved(self) -> None:
+        from unittest import mock
+
+        from ksaccr_app import portfolio as pf
+
+        folder = self.tmp()
+        window = self.live_window(folder)
+        page = window.input_pages["Counterparties"]
+        dialog = page.dialog(None)
+        dialog.set_value("counterparty_id", "CP-1")
+        dialog.set_value("counterparty_name", "Synthetic Bank One")
+        dialog.set_value("report_category", "BANK")
+        self.assertTrue(dialog.save())
+        failure = OSError(13, "Permission denied")
+        with mock.patch.object(pf.Portfolio, "write_folder", side_effect=failure):
+            page._stored(dialog)
+        self.assertNotIn("Saved", page.status.text())
+        self.assertIn("not saved (Permission denied)", page.status.text())
+        self.assertEqual(window.portfolio.counts()["Counterparties"], 0)
+        self.assertEqual(page.model.rowCount(), 0)
+        # A delete and an import that cannot be saved are refused the same way.
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        trades = window.input_pages["Trades"]
+        trades.select_key(window.portfolio.rows["Trades"][0]["trade_id"])
+        with mock.patch.object(pf.Portfolio, "write_folder", side_effect=failure):
+            self.assertFalse(trades.delete_selected(confirm=False))
+            self.assertFalse(window.import_folder(ROOT / "tests" / "csv" / "valid", confirm=False))
+        self.assertNotIn("Deleted", trades.status.text())
+        self.assertEqual(window.portfolio.counts()["Trades"], 6)
+
+    def test_an_economic_trade_saved_with_one_leg_reopens_for_editing(self) -> None:
+        folder = self.tmp()
+        window = self.live_window(folder)
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        first = dict(window.portfolio.rows["Trades"][0])
+        first.update(trade_id="T-LEG-2", economic_trade_id="E-1", mtm_leg="N", market_value_amount="0")
+        self.assertEqual([p for p in window.portfolio.put("Trades", first) if p.severity == "ERROR"], [])
+        self.assertTrue(window.portfolio_changed())
+        again = self.live_window(folder)
+        self.assertIsNotNone(again.portfolio)
+        self.assertTrue(again.input_pages["Trades"].new_button.isEnabled())
+        self.assertIn("findings between records", again.input_pages["Trades"].banner.text())
+        self.assertIn("CSV-ECON", " ".join(p.code for p in again.check_portfolio()))
+
     def test_a_folder_that_breaks_the_contract_is_neither_imported_nor_edited(self) -> None:
         folder, bad = self.tmp(), self.tmp()
         (bad / "netting-sets.csv").write_text("netting_set_id\nNS-1\n", encoding="utf-8")
