@@ -562,6 +562,14 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- The user manual for 1.3.5, `docs/user-manual/v1.3.5/`, started from the 1.3.0 manual, which stays as
+  released. New chapters describe the Counterparties sheet (#831, #863, #873) and the COREP C 34 sheets
+  (#666, #903, #912); the manual covers the Help buttons and the pressed look of the sheet buttons (#863,
+  #926, #928), the K-SACCR tab in nine groups (#905) with K-SACCR Desktop as a preview (#861), the day count
+  with `ACTUAL`, `NONE`, `WEEKENDS` and the weekend mask (#884, #885, #892), the reporting-currency list and
+  the FX table of the ECB currencies (#875, #887), the CSV contract version 5 and the exports that
+  recalculate first (#930). The screenshots are those of 1.3.0, without the one of the K-SACCR tab, whose
+  nine groups the text describes. The README, the repository structure and the CSV contract link to it.
 - The README roadmap follows the milestones as reorganised by the owner on 2026-12-07:
   - v1.3.7 Client Ready is removed: the pseudo-real portfolio (#916) and its benchmark (#917) move
     to v1.3.6, which becomes the certified release, due by 22 January 2027; the calculator sheet
