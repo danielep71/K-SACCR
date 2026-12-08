@@ -11,11 +11,14 @@ Importing the package needs neither Qt nor Excel; only `shell.py` and `states.py
 | `demo.py` | `DemoEngine`: the same invented result on every run, steps reported, cancel honoured. It needs no workbook; it is not an SA-CCR calculation |
 | `states.py` | `StateView`: a page body that is empty, loading, in error or showing its content; a state is always told in words |
 | `shell.py` | `MainWindow`: sidebar (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Reports, Settings), a page per section, the status bar, Run and Cancel, and the Dashboard read through `ksaccr_app.dashboard` |
+| `widgets.py` | Labels, cards, amounts in the chosen units, and read-only tables of the engine's rows, shared by the pages |
+| `results_pages.py` | The Results page (netting sets, the hedging sets, buckets and trades of the one selected, the checks, the record of the run) and the Reports page (save the run as JSON or HTML, open a saved run) |
 | `settings_pages.py` | The Settings page: Run Settings, Application and the two planned tabs. It edits a `ksaccr_app.app_settings.Settings` in place and calls the window's save after every change |
 | `__main__.py` | `python -m ksaccr_desktop`: the entry point |
 
 A page that is not built yet says so and names the issue it comes with; it is never shown as working
-(ADR-001, section 5). The Settings page (#950) holds **Run Settings** and **Application**; Supervisory Parameters
+(ADR-001, section 5). Results and Reports (#698) show the last run, or a run opened from its JSON file, as the
+engine supplied it: a figure is never recalculated, and an opened run says it was opened from a file. The Settings page (#950) holds **Run Settings** and **Application**; Supervisory Parameters
 and FX Rates are still planned and say so (they exist in `desktop/preview`, which this package does not replace).
 The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
 on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,

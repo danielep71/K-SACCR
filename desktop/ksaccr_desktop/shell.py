@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 from ksaccr_app import app_settings as cfg
-from ksaccr_app.dashboard import Dashboard, Figures, build_dashboard
-from ksaccr_app.engines import EngineFactory, build_excel_engine, build_request
+from ksaccr_app.dashboard import Dashboard, build_dashboard
+from ksaccr_app.engines import EngineFactory, build_excel_engine, build_request, data_dir
 from ksaccr_app.run_service import (
     STATE_CANCELLED,
     STATE_DONE,
@@ -21,14 +21,11 @@ from ksaccr_app.run_service import (
 )
 from ksaccr_engine.contract import Engine, RunRequest, RunResult
 from PySide6.QtCore import QObject, Qt, Signal
-from PySide6.QtGui import QKeySequence, QShortcut, QStandardItem, QStandardItemModel
+from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView,
     QFileDialog,
     QFrame,
     QHBoxLayout,
-    QHeaderView,
-    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
@@ -37,14 +34,16 @@ from PySide6.QtWidgets import (
     QPushButton,
     QStackedWidget,
     QStatusBar,
-    QTableView,
     QVBoxLayout,
     QWidget,
 )
 
+from .demo import DEMO_NAME
+from .results_pages import ReportsPage, ResultsPage
 from .settings_pages import SettingsPage
 from .states import StateView
 from .tokens import LIGHT, Tokens
+from .widgets import figures_cards, label, netting_set_table
 
 # (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
 SECTIONS = (
@@ -53,80 +52,17 @@ SECTIONS = (
     ("Trades", "Planned", "#697"),
     ("Netting Sets", "Planned", "#697"),
     ("Calculation", "Needs the engine", None),
-    ("Results", "Planned", "#698"),
-    ("Reports", "Planned", "#698"),
+    ("Results", "Reads the engine's result", None),
+    ("Reports", "Writes the run out", None),
     ("Settings", "Independent", None),
 )
 WIDE_PX, NARROW_PX, COMPACT_BELOW = 220, 160, 900
-
-
-UNIT_DIVISORS = {"Units": 1.0, "Thousands": 1_000.0, "Millions": 1_000_000.0}
-
-
-def amount(value: float | None, units: str = "Units") -> str:
-    """A figure for display in the chosen units; the engine's value and the exports stay unscaled."""
-    return "n/a" if value is None else f"{value / UNIT_DIVISORS.get(units, 1.0):,.2f}"
 
 
 class RunRelay(QObject):
     """Brings the run service's events from its worker thread to the window's thread."""
 
     event = Signal(object)
-
-
-def card(*widgets: QWidget) -> QFrame:
-    frame = QFrame()
-    frame.setObjectName("card")
-    layout = QVBoxLayout(frame)
-    layout.setContentsMargins(16, 14, 16, 14)
-    for widget in widgets:
-        layout.addWidget(widget)
-    return frame
-
-
-def label(text: str, name: str = "", wrap: bool = False) -> QLabel:
-    widget = QLabel(text)
-    if name:
-        widget.setObjectName(name)
-    widget.setWordWrap(wrap)
-    return widget
-
-
-def figures_cards(title: str, figures: Figures, units: str = "Units") -> QFrame:
-    row = QWidget()
-    layout = QHBoxLayout(row)
-    layout.setContentsMargins(0, 0, 0, 0)
-    for name, value in (("RC", figures.rc), ("PFE", figures.pfe), ("EAD", figures.ead)):
-        column = QVBoxLayout()
-        column.addWidget(label(name, "kpilabel"))
-        column.addWidget(label(amount(value, units), "kpi"))
-        layout.addLayout(column)
-    return card(label(title, "formlabel"), row)
-
-
-def netting_set_table(board: Dashboard, units: str = "Units") -> QTableView:
-    suffix = "" if units == "Units" else f" ({units.lower()})"
-    headers = ["Netting set", "Counterparty", "Regime", "Status", "RC" + suffix, "PFE" + suffix, "EAD" + suffix]
-    model = QStandardItemModel(0, len(headers))
-    model.setHorizontalHeaderLabels(headers)
-    for line in board.top(len(board.netting_sets)):
-        values = [line.netting_set_id, line.counterparty, line.regime, line.status,
-                  amount(line.figures.rc, units), amount(line.figures.pfe, units),
-                  amount(line.figures.ead, units)]
-        items = [QStandardItem(text) for text in values]
-        for item in items[4:]:
-            item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
-        for item in items:
-            item.setEditable(False)
-        model.appendRow(items)
-    view = QTableView()
-    view.setModel(model)
-    view.setAlternatingRowColors(True)
-    view.setSelectionBehavior(QAbstractItemView.SelectRows)
-    view.verticalHeader().setVisible(False)
-    view.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-    view.setAccessibleName("Netting sets of the last run")
-    return view
 
 
 class MainWindow(QMainWindow):
@@ -225,6 +161,11 @@ class MainWindow(QMainWindow):
         if not self.demo:
             run = "Choose the engine workbook in Settings, Application, and the input folder on Calculation. " + run
         self.views["Dashboard"].show_empty("No run yet", run)
+        self.views["Results"].show_empty("No run yet", "The breakdown of a run shows here after a run (F5), or "
+                                         "open a saved run on the Reports page.")
+        self.results_page = ResultsPage()
+        self.reports_page = ReportsPage(lambda: data_dir(self.settings) / "exports", self.show_opened)
+        self.views["Reports"].set_content(self.reports_page)
         self.views["Calculation"].show_content()
         self.settings_page = SettingsPage(self.settings, self.notes, self.save_settings)
         self.views["Settings"].set_content(self.settings_page)
@@ -293,7 +234,7 @@ class MainWindow(QMainWindow):
         """Save the settings at every change; a failure is told, never raised."""
         shown = getattr(self, "_shown", None)
         if shown is not None and shown[2] != self.settings.application.amount_units:
-            self.show_result(shown[0], shown[1])    # the figures are shown again in the new units
+            self.show_result(shown[0], shown[1], shown[3])    # the figures are shown again in the new units
         folder = getattr(self, "input_folder", None)
         if folder is not None and folder.text() != self.settings.application.input_folder:
             folder.setText(self.settings.application.input_folder)    # after a reset of the settings
@@ -383,6 +324,8 @@ class MainWindow(QMainWindow):
         self.run_button.setEnabled(True)
         self.cancel_button.setEnabled(False)
         handle = self.handle
+        if record.state != STATE_DONE or handle is None or handle.result is None:
+            self._show_record(record, None)
         if record.state == STATE_DONE and handle is not None and handle.result is not None:
             self.run_state.setText(f"Done in {record.duration_s:.1f} s")
             self.show_result(handle.result, record)
@@ -398,18 +341,48 @@ class MainWindow(QMainWindow):
             self.views["Dashboard"].show_error(record.error_message or record.error_code, record.error_detail)
             self._status("run failed")
 
-    def show_result(self, result: RunResult, record: RunRecord) -> None:
-        """Fill the Dashboard from a result."""
+    def _show_record(self, record: RunRecord, result: RunResult | None, source: str = "") -> None:
+        """Results and Reports for a run, finished or not; the Dashboard is the finished run's alone."""
+        if result is None:
+            self._shown = None    # a run without result: changing the units must not bring back an earlier one
+        notes = self._notes(record, source)
+        self.results_page.show_run(record, result, self.settings.application.amount_units, tuple(notes))
+        if self.views["Results"].mode != "content":
+            self.views["Results"].set_content(self.results_page)
+        self.reports_page.show_run(record, result, source)
+
+    def _notes(self, record: RunRecord, source: str) -> list[str]:
+        """What a reader of the figures must know first: invented figures, or a run opened from a file."""
+        engine = record.engine.engine if record.engine is not None else record.engine_name
+        notes = []
+        if self.demo or engine == DEMO_NAME:
+            notes.append("Demo mode: the figures are invented and are not an SA-CCR calculation.")
+        if source:
+            notes.append(f"Opened from {source}: the run as it was saved, not a new calculation.")
+        return notes
+
+    def show_opened(self, record: RunRecord, result: RunResult | None, path: Path) -> None:
+        """Show a run opened from a saved file, as it was saved."""
+        if result is not None:
+            self.show_result(result, record, str(path))
+        else:
+            self._show_record(record, None, str(path))
+            self.views["Dashboard"].show_error(f"The opened run ended {record.state}: "
+                                               f"{record.error_message or record.error_code}", record.error_detail)
+        self._status(f"run {record.run_id} opened from file")
+
+    def show_result(self, result: RunResult, record: RunRecord, source: str = "") -> None:
+        """Fill the Dashboard, Results and Reports from a result."""
         board = build_dashboard(result, record.settings, record.fingerprint)
         self.board = board
         units = self.settings.application.amount_units
-        self._shown = (result, record, units)
+        self._shown = (result, record, units, source)
+        self._show_record(record, result, source)
         body = QWidget()
         layout = QVBoxLayout(body)
         layout.setContentsMargins(0, 0, 0, 0)
-        if self.demo:
-            layout.addWidget(label("Demo mode: the figures are invented and are not an SA-CCR calculation.",
-                                   "warn", wrap=True))
+        for note in self._notes(record, source):
+            layout.addWidget(label(note, "warn", wrap=True))
         for total in board.totals:
             title = total.label if units == "Units" else f"{total.label} ({units.lower()})"
             layout.addWidget(figures_cards(title, total.figures, units))
