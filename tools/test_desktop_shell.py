@@ -248,7 +248,7 @@ class WindowTest(unittest.TestCase):
 
     def test_the_amount_units_scale_the_display_only(self) -> None:
         assert QT is not None
-        shell = QT[2]
+        shell = importlib.import_module("ksaccr_desktop.widgets")
         self.assertEqual(shell.amount(1_234_567.0), "1,234,567.00")
         self.assertEqual(shell.amount(1_234_567.0, "Thousands"), "1,234.57")
         self.assertEqual(shell.amount(1_234_567.0, "Millions"), "1.23")
@@ -263,6 +263,79 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(window.views["Dashboard"].mode, "content")
         self.assertEqual(window._shown[2], "Thousands")
 
+    def test_results_show_the_breakdown_of_the_selected_netting_set(self) -> None:
+        window = self.window(demo.DemoEngine())
+        self.assertEqual(window.views["Results"].mode, "empty")
+        window.start_run()
+        self.finish(window)
+        self.assertEqual(window.views["Results"].mode, "content")
+        page = window.results_page
+        self.assertEqual([page.tabs.tabText(i) for i in range(page.tabs.count())],
+                         ["Netting sets", "Checks", "Run record"])
+        self.assertIn("Demo mode", page.notes.text())
+        self.assertEqual(page.netting_sets.model().rowCount(), 4)
+        page.select_netting_set("NS-DEMO-1")
+        counts = {name: view.model().rowCount() for name, view in page.breakdown.items()}
+        self.assertEqual(counts, {"hedging_sets": 2, "buckets": 1, "trades": 2})
+        # Selecting a row of the table fills the same breakdown.
+        page.netting_sets.selectRow(0)
+        self.app.processEvents()
+        self.assertEqual(page.breakdown_tabs.count(), 3)
+
+    def test_the_run_record_names_engine_settings_and_times(self) -> None:
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        pairs = dict(importlib.import_module("ksaccr_desktop.results_pages").record_pairs(window.handle.record))
+        self.assertEqual(pairs["Engine"], demo.DEMO_NAME)
+        self.assertEqual(pairs["Engine version"], demo.DEMO_VERSION)
+        self.assertIn("Setting: Regime", pairs)
+        self.assertTrue(pairs["Started"])
+
+    def test_reports_save_and_open_a_run_again(self) -> None:
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        window = self.window(demo.DemoEngine())
+        reports = window.reports_page
+        self.assertFalse(reports.save_json_button.isEnabled())
+        self.assertTrue(reports.open_button.isEnabled())
+        window.start_run()
+        self.finish(window)
+        self.assertTrue(reports.save_json_button.isEnabled())
+        self.assertTrue(reports.save_json(folder / "run.json"))
+        self.assertTrue(reports.save_report(folder / "run.html"))
+        self.assertIn("NS-DEMO-1", (folder / "run.html").read_text(encoding="utf-8"))
+        # A window without an engine shows the saved run as it was saved.
+        other = self.window(None, demo_mode=False)
+        self.assertTrue(other.reports_page.open_file(folder / "run.json"))
+        self.app.processEvents()
+        self.assertEqual(other.views["Dashboard"].mode, "content")
+        self.assertEqual(other.views["Results"].mode, "content")
+        self.assertEqual(other.board, window.board)
+        self.assertIn("Opened from", other.results_page.notes.text())
+        self.assertIn("Demo mode", other.results_page.notes.text())
+
+    def test_reports_tell_a_bad_file_or_folder_in_words(self) -> None:
+        import tempfile
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        (folder / "other.json").write_text("{}", encoding="utf-8")
+        window = self.window(demo.DemoEngine())
+        self.assertFalse(window.reports_page.open_file(folder / "other.json"))
+        self.assertTrue(window.reports_page.outcome.text().startswith("Error:"))
+        self.assertFalse(window.reports_page.open_file(folder / "missing.json"))
+        self.assertEqual(window.views["Dashboard"].mode, "empty")
+        window.start_run()
+        self.finish(window)
+        (folder / "a-file").write_text("x", encoding="utf-8")
+        self.assertFalse(window.reports_page.save_json(folder / "a-file" / "run.json"))
+        self.assertTrue(window.reports_page.outcome.text().startswith("Error:"))
+
     def test_a_failed_run_shows_an_error_in_words(self) -> None:
         class Failing(demo.DemoEngine):
             def run(self, request: RunRequest, **_: Any) -> Any:
@@ -276,6 +349,9 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.views["Dashboard"].problem.text().startswith("Error:"))
         self.assertIn("ENGINE-UNAVAILABLE", window.problem.text())
         self.assertTrue(window.run_button.isEnabled())
+        self.assertEqual(window.views["Results"].mode, "content")
+        self.assertEqual(window.results_page.tabs.count(), 1)
+        self.assertTrue(window.reports_page.save_json_button.isEnabled())
 
     def test_cancel_stops_a_slow_run(self) -> None:
         window = self.window(demo.DemoEngine(step_delay_s=0.3))
@@ -288,7 +364,7 @@ class WindowTest(unittest.TestCase):
 
     def test_planned_pages_say_they_are_planned(self) -> None:
         window = self.window(demo.DemoEngine())
-        for name, ticket in (("Counterparties", "#697"), ("Results", "#698")):
+        for name, ticket in (("Counterparties", "#697"), ("Trades", "#697")):
             view = window.views[name]
             self.assertEqual(view.mode, "empty")
             self.assertIn("planned", view.title.text())

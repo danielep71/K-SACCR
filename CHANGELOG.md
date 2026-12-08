@@ -97,6 +97,16 @@ Use only the categories needed by a release.
 
 ### Added
 
+- Results and Reports screens of the desktop application (#698, `desktop/ksaccr_desktop/results_pages.py`):
+  - Results shows the netting sets of a run and, for the one selected, its hedging sets, buckets and trades as
+    the engine supplied them; the checks; and the record of the run (engine, version and host, times, settings,
+    parameter overrides, input files with their SHA-256 and fingerprint, evidence; the error of a run that did
+    not finish);
+  - Reports saves the run as JSON and as an HTML report and opens a saved run again: `run_export.load_run`
+    gives back its record and result, and a test checks that the dashboard and the drill-down of the opened run
+    are those of the run itself; an opened run says so, and a bad file or folder is told in words;
+  - values of the engine's tables are shown digit for digit; only RC, PFE and EAD follow the amount units;
+  - 3 export tests and 4 window tests.
 - Settings of the desktop application (#950, `desktop/ksaccr_app/app_settings.py`, `engines.py`,
   `desktop/ksaccr_desktop/settings_pages.py`):
   - the Settings page holds Run Settings (reporting date, currency, regime, conventions, calendar, weekend) and

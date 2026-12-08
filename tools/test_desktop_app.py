@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import datetime as dt
 import io
 import json
@@ -226,6 +227,47 @@ class ExportTest(Base):
         loaded = run_export.load_json(run_export.export_json(handle.record, None, self.tmp / "f.json"))
         self.assertEqual(loaded["tables"], {})
         self.assertEqual(loaded["run"]["error_code"], "INPUT-REJECTED")
+
+    def test_a_saved_run_opens_with_the_same_dashboard_and_record(self) -> None:
+        # Display parity: the dashboard of the run opened from its file is the dashboard of the run itself.
+        engine = ScriptedEngine(lambda request, _c: dataclasses.replace(sample_result(), run_id=request.run_id))
+        service = RunService(engine, clock=lambda: NOW)
+        handle = service.start(self.request(), timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        record, result = handle.record, handle.result
+        assert result is not None
+        path = run_export.export_json(record, result, self.tmp / "run.json")
+        loaded_record, loaded_result = run_export.load_run(path)
+        assert loaded_result is not None
+        self.assertEqual(run_export.record_dict(loaded_record), run_export.record_dict(record))
+        self.assertEqual(dashboard.build_dashboard(loaded_result, loaded_record.settings, loaded_record.fingerprint),
+                         dashboard.build_dashboard(result, record.settings, record.fingerprint))
+        self.assertEqual(loaded_result.status, result.status)
+        self.assertEqual(dashboard.trace_netting_set(loaded_result, "NS-A"),
+                         dashboard.trace_netting_set(result, "NS-A"))
+
+    def test_a_saved_failed_run_opens_as_its_record_alone(self) -> None:
+        def fails(_request: RunRequest, _cancel: CancelToken | None) -> RunResult:
+            raise EngineError("INPUT-REJECTED", "Rejected.", "x")
+
+        handle = RunService(ScriptedEngine(fails)).start(self.request(), timeout_s=30)
+        handle.wait(5)
+        record, result = run_export.load_run(run_export.export_json(handle.record, None, self.tmp / "f.json"))
+        self.assertIsNone(result)
+        self.assertEqual(record.error_code, "INPUT-REJECTED")
+        self.assertEqual(record.state, handle.record.state)
+
+    def test_open_refuses_broken_files_in_words(self) -> None:
+        cases = {"list.json": "[]", "incomplete.json": json.dumps({"format": "ksaccr-run", "format_version": 1}),
+                 "nostart.json": json.dumps({"format": "ksaccr-run", "format_version": 1,
+                                             "run": {"run_id": "r", "state": "DONE", "started": ""}})}
+        for name, text in cases.items():
+            (self.tmp / name).write_text(text, encoding="utf-8")
+            with self.assertRaises(ValueError, msg=name):
+                run_export.load_run(self.tmp / name)
+        (self.tmp / "bytes.json").write_bytes(b"\xff\xfe{")
+        with self.assertRaises(ValueError):
+            run_export.load_run(self.tmp / "bytes.json")
 
     def test_load_refuses_other_files_and_newer_formats(self) -> None:
         other = self.tmp / "o.json"

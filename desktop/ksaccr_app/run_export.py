@@ -13,9 +13,9 @@ import json
 from pathlib import Path
 from typing import Any, Sequence
 
-from ksaccr_engine.contract import CONTRACT_VERSION, RunResult
+from ksaccr_engine.contract import CONTRACT_VERSION, EngineVersion, RunResult
 
-from .run_service import STATE_DONE, RunRecord
+from .run_service import STATE_DONE, InputSnapshot, RunRecord
 
 FORMAT = "ksaccr-run"
 FORMAT_VERSION = 1
@@ -48,7 +48,8 @@ def export_document(record: RunRecord, result: RunResult | None) -> dict[str, An
         tables = {name: [{k: _plain(v) for k, v in row.items()} for row in rows]
                   for name, rows in result.tables.items()}
     return {"format": FORMAT, "format_version": FORMAT_VERSION, "contract_version": CONTRACT_VERSION,
-            "run": record_dict(record), "tables": tables}
+            "run": record_dict(record), "result_status": result.status if result is not None else "",
+            "tables": tables}
 
 
 def export_json(record: RunRecord, result: RunResult | None, path: Path) -> Path:
@@ -63,11 +64,62 @@ def export_json(record: RunRecord, result: RunResult | None, path: Path) -> Path
 def load_json(path: Path) -> dict[str, Any]:
     """Read an exported run back; refuses a file that is not one, or of a newer format."""
     document: dict[str, Any] = json.loads(Path(path).read_text(encoding="utf-8"))
-    if document.get("format") != FORMAT:
+    if not isinstance(document, dict) or document.get("format") != FORMAT:
         raise ValueError("Not a K-SACCR run file.")
     if int(document.get("format_version", 0)) > FORMAT_VERSION:
         raise ValueError("The run file is of a newer format than this application knows.")
     return document
+
+
+def _when(value: Any) -> dt.datetime | None:
+    return dt.datetime.fromisoformat(value) if isinstance(value, str) and value else None
+
+
+def run_from_document(document: dict[str, Any]) -> tuple[RunRecord, RunResult | None]:
+    """The record and the result of an exported run, as they were shown; the result only for a finished run.
+
+    The tables come back as the file holds them: dates as ISO text, numbers as numbers. Nothing is recalculated.
+    """
+    try:
+        run = document["run"]
+        engine = run.get("engine")
+        version = EngineVersion(**engine) if isinstance(engine, dict) else None
+        started = _when(run["started"])
+        if started is None:
+            raise ValueError("the run has no start time")
+        record = RunRecord(
+            run_id=str(run["run_id"]), state=str(run["state"]), started=started,
+            engine_name=str(run.get("engine_name", "")), settings=dict(run.get("settings") or {}),
+            parameter_overrides=dict(run.get("parameter_overrides") or {}),
+            inputs=[InputSnapshot(**item) for item in run.get("inputs") or []],
+            fingerprint=str(run.get("fingerprint", "")), finished=_when(run.get("finished")), engine=version,
+            summary=dict(run.get("summary") or {}), checks=list(run.get("checks") or []),
+            evidence=str(run.get("evidence", "")), error_code=str(run.get("error_code", "")),
+            error_message=str(run.get("error_message", "")), error_detail=str(run.get("error_detail", "")))
+        tables = document.get("tables") or {}
+        if not isinstance(tables, dict):
+            raise ValueError("the tables are not an object")
+    except (KeyError, TypeError, AttributeError) as error:
+        raise ValueError(f"The run file is incomplete ({type(error).__name__}: {error}).") from error
+    if record.state != STATE_DONE or version is None:
+        return record, None
+    status = str(document.get("result_status") or record.summary.get("RESULT", ""))
+    result = RunResult(run_id=record.run_id, engine=version, status=status, summary=dict(record.summary),
+                       tables={str(name): [dict(row) for row in rows] for name, rows in tables.items()},
+                       evidence=Path(record.evidence) if record.evidence else None, started=record.started,
+                       finished=record.finished or record.started)
+    return record, result
+
+
+def load_run(path: Path) -> tuple[RunRecord, RunResult | None]:
+    """Read an exported run back, to show it again; a file that is not one raises ``ValueError``."""
+    try:
+        document = load_json(path)
+    except UnicodeDecodeError as error:
+        raise ValueError("The run file is not UTF-8 text.") from error
+    if not isinstance(document, dict):
+        raise ValueError("Not a K-SACCR run file.")
+    return run_from_document(document)
 
 
 _CSS = """
