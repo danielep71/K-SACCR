@@ -95,6 +95,11 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Documentation
+
+- The website's download buttons, checksum link, status line, certification note (fourteen suites), release
+  link and user manual link point to release 1.3.5, now published.
+
 ## [1.3.5] - 2026-12-08
 
 ### Added
