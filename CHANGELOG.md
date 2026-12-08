@@ -555,6 +555,15 @@ Use only the categories needed by a release.
     `docs/workbook/DASHBOARD.md` describes, and never add the two regimes together;
   - one test per finding, each failing without its fix. Found by the automated review of #936, #945, #947 and
     #948.
+- **Two findings of the review of the integration of 1.3.5** (#959), in the desktop application (preview of
+  v2.0.0):
+  - a run that sets a new reporting currency and brings no FX rates rebases the workbook's FX table on it
+    (`RebaseFxTable_Silent`), as the question the events no longer ask would have offered; before, the
+    rate of the new currency stayed different from 1 and the run stopped; a refused rebase stops the run
+    with the workbook's reason;
+  - the registry of the dedicated Excel processes names the application that started each one: while it
+    runs, its Excel is kept, so that a second instance on the same data folder never ends a run in
+    progress.
 
 - **Help and the navigation triangles no longer ask to save on closing** (#928). The pressed look of a sheet
   button moves and recolours the shape, which marks the workbook as changed, and putting the shape back

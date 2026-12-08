@@ -18,7 +18,10 @@ For each run the adapter:
 3. writes the run settings, and the FX rates and holidays when the run has them, to the
    Params sheet by the workbook names (`AsOfDate`, `Regime` ...), never by cell address, with
    the workbook's events off, so that a new reporting currency does not ask, in a message box
-   nobody sees, whether to rebase the FX table (#956);
+   nobody sees, whether to rebase the FX table (#956). When the run sets the reporting currency
+   and brings no FX rates, the workbook's table is then rebased on it with
+   `RebaseFxTable_Silent`, as the question would have offered; a refused rebase stops the run
+   with `INPUT-REJECTED` and the workbook's reason (#959);
 4. loads the CSV files with the workbook's silent entry points (`ImportBankCsv_Silent` for
    Counterparties and the bank files, `ImportCsv_Silent` for NettingSets and Trades), then
    `ValidateStaging_Silent` and `CommitStaging_Silent`;
@@ -83,7 +86,10 @@ The adapter records the process id and the creation time of each Excel it starts
 that is still running, **is still an Excel and started at the recorded time**, so an
 application that was killed does not leave Excel behind, and a process id that Windows reused
 after a crash or a restart, even by the user's own Excel, is never touched (#956). An entry
-without a creation time, written by an earlier version, is forgotten, never ended.
+without a creation time, written by an earlier version, is forgotten, never ended. Each entry
+also names the application process that started the Excel, with its creation time: while that
+application still runs, its Excel is in use and is kept, so that a second instance of the
+application on the same data folder never ends a run in progress (#959).
 
 ## 🧪 Tests
 
