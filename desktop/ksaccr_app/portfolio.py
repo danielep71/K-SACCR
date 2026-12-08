@@ -98,9 +98,13 @@ def csv_text(kind: str, rows: Sequence[Mapping[str, str]], contract: Mapping[str
 
 def _write(path: Path, text: str) -> None:
     """Through a temporary file, so that an interrupted write leaves the earlier file whole."""
+    _write_bytes(path, text.encode("utf-8"))
+
+
+def _write_bytes(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_bytes(text.encode("utf-8"))
+    temporary.write_bytes(data)
     os.replace(temporary, path)
 
 
@@ -147,13 +151,32 @@ class Portfolio:
         return portfolio, problems
 
     def write_folder(self, folder: Path) -> dict[str, Path]:
-        """Write the three files of the contract; returns them by kind, as a run request names its inputs."""
-        written: dict[str, Path] = {}
-        for kind in KINDS:
-            path = Path(folder) / FILE_NAMES[kind]
-            _write(path, csv_text(kind, self.rows[kind], self.contract))
-            written[kind] = path
-        return written
+        """Write the three files of the contract; returns them by kind, as a run request names its inputs.
+
+        All or none: every file is rendered first, and when writing one fails, the files already written are
+        put back as they were (or removed, when there was none), so that the folder never mixes the old
+        portfolio with the new. The error is then raised again.
+        """
+        paths = {kind: Path(folder) / FILE_NAMES[kind] for kind in KINDS}
+        texts = {kind: csv_text(kind, self.rows[kind], self.contract) for kind in KINDS}
+        before = {kind: path.read_bytes() if path.is_file() else None for kind, path in paths.items()}
+        done: list[str] = []
+        try:
+            for kind in KINDS:
+                _write(paths[kind], texts[kind])
+                done.append(kind)
+        except BaseException:
+            for kind in reversed(done):
+                try:
+                    old = before[kind]
+                    if old is None:
+                        paths[kind].unlink(missing_ok=True)
+                    else:
+                        _write_bytes(paths[kind], old)
+                except OSError:
+                    pass    # the first error is the one to report
+            raise
+        return dict(paths)
 
     # -- records ------------------------------------------------------------------------------------
     def key_of(self, kind: str, row: Mapping[str, str]) -> str:

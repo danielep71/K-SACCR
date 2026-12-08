@@ -29,7 +29,7 @@ Tests: `tools/test_desktop_app.py` (fake engine and fake Excel, no Qt) and `tool
 
 The portfolio folder (Calculation, *Portfolio folder*; by default `portfolio` in the data folder) holds
 `counterparties.csv`, `netting-sets.csv` and `trades.csv` in the current version of the CSV contract, the files a
-run reads. The input screens save it after each change; demo mode shows a synthetic portfolio and never saves it.
+run reads. The input screens save it after each change, all or none: a save whose write fails puts back the files it had already written (#959). Demo mode shows a synthetic portfolio and never saves it.
 
 | Check | Where it comes from | When |
 | --- | --- | --- |

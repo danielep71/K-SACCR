@@ -116,7 +116,7 @@ Use only the categories needed by a release.
     records holds, an earlier version included, and Export writes files the contract reads back byte for byte;
     demo mode shows a synthetic portfolio and never saves it;
   - what cannot be entered is documented in `desktop/ksaccr_app/README.md`;
-  - `tools/test_desktop_portfolio.py` (17 tests, round trips of IR, FX and economic trades and netting-set
+  - `tools/test_desktop_portfolio.py` (18 tests, round trips of IR, FX and economic trades and netting-set
     configurations) and 9 window tests.
 - Results and Reports screens of the desktop application (#698, `desktop/ksaccr_desktop/results_pages.py`):
   - Results shows the netting sets of a run and, for the one selected, its hedging sets, buckets and trades as
@@ -555,6 +555,17 @@ Use only the categories needed by a release.
     `docs/workbook/DASHBOARD.md` describes, and never add the two regimes together;
   - one test per finding, each failing without its fix. Found by the automated review of #936, #945, #947 and
     #948.
+- **Two findings of the review of the integration of 1.3.5** (#959), in the desktop application (preview of
+  v2.0.0):
+  - a run that sets a new reporting currency and brings no FX rates rebases the workbook's FX table on it
+    (`RebaseFxTable_Silent`), as the question the events no longer ask would have offered; before, the
+    rate of the new currency stayed different from 1 and the run stopped; a refused rebase stops the run
+    with the workbook's reason;
+  - the registry of the dedicated Excel processes names the application that started each one: while it
+    runs, its Excel is kept, so that a second instance on the same data folder never ends a run in
+    progress;
+  - saving the portfolio is all or none: when writing one of its files fails, the files already written are
+    put back as they were, so that an import never leaves the folder mixing the old portfolio with the new.
 
 - **Help and the navigation triangles no longer ask to save on closing** (#928). The pressed look of a sheet
   button moves and recolours the shape, which marks the workbook as changed, and putting the shape back

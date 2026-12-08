@@ -126,6 +126,7 @@ class FakeHost:
             "M_Main.CommitStaging_Silent": "RESULT=COMMITTED; nettingsets=1; trades=2",
             "M_Main.RunSACCR_Silent": "RESULT=OK; operation=run; errors=0; warnings=1; total_ead_crr=123.5",
             "M_Main.ExportEvidence_Silent": self._evidence,
+            "M_Main.RebaseFxTable_Silent": lambda code: f"RESULT=UNCHANGED; currency={code}",
         }[name]
         return str(answer(*args)) if callable(answer) else str(answer)
 
@@ -577,6 +578,30 @@ class RunTest(EngineTest):
             engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)
         self.assertEqual([args for name, args in host.calls if name == "events"], [(False,), (True,)])
 
+    def test_a_new_currency_without_rates_rebases_the_workbook_s_table(self) -> None:
+        # With events off, the workbook no longer offers the rebase: the adapter does it, silently (#959).
+        engine, host = self.engine(FakeHost(self.processes, {
+            "M_Main.RebaseFxTable_Silent": lambda code: f"RESULT=REBASED; currency={code}; divisor=1.16; rates=28"}))
+        engine.run(self.request(settings={"ReportingCcy": "usd"}), timeout_s=30)
+        names = [name for name, _ in host.calls]
+        rebase = names.index("M_Main.RebaseFxTable_Silent")
+        self.assertEqual(host.calls[rebase][1], ("USD",))
+        self.assertLess(len(names) - 1 - names[::-1].index("events"), rebase)    # after events are on again
+        self.assertLess(rebase, names.index("M_Main.ImportCsv_Silent"))           # before the inputs are read
+        # A request with its own rates, or without a reporting currency, keeps the table as given.
+        engine, host = self.engine()
+        engine.run(self.request(settings={"ReportingCcy": "USD"}, fx_rates=[FxRate("USD", 1.0)]), timeout_s=30)
+        engine.run(self.request(settings={}), timeout_s=30)
+        self.assertNotIn("M_Main.RebaseFxTable_Silent", [name for name, _ in host.calls])
+        # A refused rebase stops the run before it starts, with the workbook's reason.
+        engine, host = self.engine(FakeHost(self.processes, {
+            "M_Main.RebaseFxTable_Silent": "RESULT=REFUSED; reason=the rate of USD is a formula"}))
+        with self.assertRaises(EngineError) as caught:
+            engine.run(self.request(settings={"ReportingCcy": "USD"}), timeout_s=30)
+        self.assertEqual(caught.exception.code, contract.INPUT_REJECTED)
+        self.assertIn("the rate of USD is a formula", caught.exception.message)
+        self.assertNotIn("M_Main.RunSACCR_Silent", [name for name, _ in host.calls])
+
     def test_a_progress_callback_that_raises_on_closing_does_not_stop_the_cleanup(self) -> None:
         def progress(update: RunProgress) -> None:
             if update.message == "Closing the engine":
@@ -708,6 +733,28 @@ class RegistryTest(unittest.TestCase):
             self.assertEqual(registry.clean_stale(), [])
             self.assertEqual(processes.killed, [10])
             self.assertEqual(path.read_text(encoding="utf-8").strip(), "{}")
+
+    def test_the_excel_of_a_running_application_is_never_ended(self) -> None:
+        # Two instances share the data folder: the second must not end the first one's Excel (#959).
+        with tempfile.TemporaryDirectory() as folder:
+            processes = FakeProcesses()
+            processes.running = {10: True, 11: True, 12: True, 500: False}
+            path = Path(folder) / "p.json"
+            registry = PidRegistry(path, processes)
+            for pid in (10, 11, 12):
+                registry.add(pid)
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(data["10"]["owner"], os.getpid())
+            data["10"]["owner"], data["10"]["owner_created"] = 500, 1500.0       # an instance still running
+            data["11"]["owner"], data["11"]["owner_created"] = 501, 1501.0       # an instance that has ended
+            data["12"]["owner"], data["12"]["owner_created"] = 500, 777.0        # 500 is now another program
+            path.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(registry.clean_stale(), [11, 12])
+            self.assertIn(10, processes.running)
+            self.assertEqual(set(json.loads(path.read_text(encoding="utf-8"))), {"10"})
+            # Once its application has ended, its Excel is stale and is ended.
+            processes.running.pop(500)
+            self.assertEqual(registry.clean_stale(), [10])
 
     def test_a_damaged_registry_is_treated_as_empty(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

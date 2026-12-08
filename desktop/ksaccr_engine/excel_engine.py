@@ -14,6 +14,7 @@ from __future__ import annotations
 import datetime as dt
 import hashlib
 import json
+import os
 import shutil
 import threading
 import uuid
@@ -64,6 +65,7 @@ MACRO_VALIDATE = "M_Main.ValidateStaging_Silent"
 MACRO_COMMIT = "M_Main.CommitStaging_Silent"
 MACRO_RUN = "M_Main.RunSACCR_Silent"
 MACRO_EVIDENCE = "M_Main.ExportEvidence_Silent"
+MACRO_REBASE_FX = "M_Main.RebaseFxTable_Silent"
 STAGED_KINDS = ("NettingSets", "Trades")          # loaded to a staging sheet, then validated and committed
 DIRECT_KINDS = ("Counterparties", "BankNettingSets", "BankTrades")   # loaded straight to their sheet
 REQUIRED_NAMES = ("Params_Code", "Params_Value", "FX_Table", "Holiday_Table")
@@ -166,6 +168,10 @@ class PidRegistry:
     Excel and has the same creation time is ended, so a process id that the system reused after a crash or
     a restart, even by another Excel of the user, is never touched. An entry without a creation time is
     forgotten, never ended.
+
+    Each entry also names the application process that started the Excel, with its creation time. While
+    that application still runs, its Excel is not stale: it is kept, and never ended, so that a second
+    instance of the application, or a second engine of the same one, never stops a run in progress.
     """
 
     # Two readings of the same creation time agree to the tick; this leaves room for rounding only.
@@ -190,8 +196,10 @@ class PidRegistry:
 
     def add(self, pid: int) -> None:
         data = self._read()
+        owner = os.getpid()
         data[str(pid)] = {"recorded": dt.datetime.now().isoformat(timespec="seconds"),
-                          "created": self._tools.created(pid)}
+                          "created": self._tools.created(pid),
+                          "owner": owner, "owner_created": self._tools.created(owner)}
         self._write(data)
 
     def remove(self, pid: int) -> None:
@@ -208,7 +216,9 @@ class PidRegistry:
                 pid = int(key)
             except ValueError:
                 continue
-            if self._same_process(pid, entry):
+            if self._owner_alive(entry):
+                remaining[key] = entry
+            elif self._same_process(pid, entry):
                 try:
                     self._tools.kill(pid)
                     ended.append(pid)
@@ -216,6 +226,21 @@ class PidRegistry:
                     remaining[key] = entry
         self._write(remaining)
         return ended
+
+    def _owner_alive(self, entry: Any) -> bool:
+        """Whether the application that started the Excel still runs: then the Excel is in use, not stale.
+
+        The owner counts as running when its process id is alive and its creation time, where both readings
+        exist, is the one recorded; an entry with no owner (an older format) has none.
+        """
+        owner = entry.get("owner") if isinstance(entry, dict) else None
+        if not isinstance(owner, int) or isinstance(owner, bool) or not self._tools.alive(owner):
+            return False
+        recorded = entry.get("owner_created")
+        started = self._tools.created(owner)
+        if not isinstance(recorded, (int, float)) or started is None:
+            return True     # alive, and no creation time to tell a reused id: keep the Excel, on the safe side
+        return abs(started - recorded) <= self.SAME_START_S
 
     def _same_process(self, pid: int, entry: Any) -> bool:
         """Whether ``pid`` is still the Excel that was recorded: running, an Excel, started when it was."""
@@ -441,7 +466,9 @@ class ExcelVBAEngine:
     def _apply_settings(self, host: ExcelHost, request: RunRequest) -> None:
         # The workbook's events are off while the settings are written: a new reporting currency would
         # otherwise ask, in a message box nobody sees, whether to rebase the FX table, and the invisible
-        # Excel would wait for an answer until the timeout. The request brings its own rates.
+        # Excel would wait for an answer until the timeout. A request with its own rates brings them for the new
+        # currency; without them, the workbook's table is rebased on it silently afterwards, as the question
+        # would have offered.
         host.set_events(False)
         try:
             for values in (request.settings, request.parameter_overrides):
@@ -455,6 +482,19 @@ class ExcelVBAEngine:
                 host.write_block(HOLIDAY_TABLE, 1, 0, rows)
         finally:
             host.set_events(True)
+        currency = request.settings.get("ReportingCcy")
+        if currency is not None and request.fx_rates is None:
+            self._rebase_fx(host, str(currency))
+
+    @staticmethod
+    def _rebase_fx(host: ExcelHost, currency: str) -> None:
+        # The workbook's own FX table is expressed per unit of its reporting currency; a new one makes it
+        # wrong, and the run would stop on the rate of the new currency, which must be 1.
+        line = host.run_macro(MACRO_REBASE_FX, currency.strip().upper())
+        fields = parse_result_line(line)
+        if fields.get("RESULT") not in ("REBASED", "UNCHANGED"):
+            raise EngineError(INPUT_REJECTED, f"The FX table could not be rebased on {currency.strip().upper()}: "
+                              f"{fields.get('reason', 'no reason given')}.", str(line))
 
     @staticmethod
     def _write_fx(host: ExcelHost, rates: Sequence[FxRate]) -> None:
