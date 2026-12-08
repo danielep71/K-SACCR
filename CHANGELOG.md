@@ -95,6 +95,8 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+## [1.3.5] - 2026-12-08
+
 ### Added
 
 - Input screens of the desktop application (#697, `desktop/ksaccr_app/portfolio.py`,
@@ -3345,7 +3347,8 @@ For a workbook built from `release/1.0.0` or `main` before the release:
 
 ---
 
-[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.5...HEAD
+[1.3.5]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5
 [1.3.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0
 [1.2.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.2.0
 [1.1.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.1.0
