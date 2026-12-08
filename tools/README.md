@@ -67,7 +67,7 @@ run in `tool-tests`.
 
 `example_portfolio.py` builds the pseudo-real example portfolio of
 [`examples/pseudo-real`](../examples/pseudo-real/README.md) from a bank's own files (#847):
-`build` writes the six example files from a seed the owner keeps, `limits` sets the example
+`build` writes the six example files from a seed kept outside the repository, `limits` sets the example
 limits from the EAD of a run. `template_layout.py` finds a header row, a table or a parameter
 cell of the template from its workbook name, never from a row number (#756), and `_gatelib.py`
 holds primitives the gates share. None of the three is a gate.
@@ -159,7 +159,7 @@ Excel are in `QuickCheck-Report.ps1`; `test_quick_check_script.py` tests them an
 runs the script end to end against a fake verification; see the
 [automatic quick check](../docs/EXCEL_EVIDENCE.md#automatic-quick-check).
 
-`ExcelRunnerLock.ps1` keeps the Excel jobs of the owner's repositories, whose self-hosted
+`ExcelRunnerLock.ps1` keeps the Excel jobs of my repositories, whose self-hosted
 runners share one machine, from driving Excel at once: a check of one repository crashed with
 RPC 0x800706BE while another runner had Excel open. `excel-quick.yml` runs it with `-Acquire`
 right after the checkout and with `-Release` in a last step that always runs. The lock is the
