@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ksaccr_app.dashboard import Dashboard, build_dashboard, trace_netting_set
-from ksaccr_app.run_export import export_json, export_report, load_run
+from ksaccr_app.run_export import export_json, export_report, load_run, request_tables
 from ksaccr_app.run_service import STATE_DONE, RunRecord
 from ksaccr_engine.contract import RunResult
 from PySide6.QtWidgets import (
@@ -46,6 +46,7 @@ def record_pairs(record: RunRecord) -> list[tuple[str, Any]]:
                   ("Detail", record.error_detail)]
     pairs += [(f"Setting: {name}", value) for name, value in sorted(record.settings.items())]
     pairs += [(f"Parameter override: {name}", value) for name, value in sorted(record.parameter_overrides.items())]
+    pairs += request_tables(record)
     pairs += [(f"Engine result: {name}", value) for name, value in sorted(record.summary.items())]
     return pairs
 

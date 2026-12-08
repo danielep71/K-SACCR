@@ -6,7 +6,8 @@ Attribute VB_Name = "TEST_Buttons"
 '   Check the sheet buttons (#928): the Help button of every visible sheet
 '   at its fixed place with its macro, the command buttons of each sheet
 '   with their macros, bound to this workbook; the pressed look of every
-'   button and its release; and a simulated click of each command that
+'   button and its release, and the saved state it gives back (#956); and
+'   a simulated click of each command that
 '   opens no file dialog, which must keep its promise and leave Excel's
 '   settings as they were.
 '
@@ -42,7 +43,7 @@ Attribute VB_Name = "TEST_Buttons"
 ' USAGE
 '   Import with the production modules, compile, then run
 '   TEST_Buttons.RunButtonTests from the Immediate window. It ends with
-'   RESULT=PASS; cases=9; checks=27; failures=0; restore=PASS.
+'   RESULT=PASS; cases=10; checks=30; failures=0; restore=PASS.
 '
 ' UPDATED
 '   2026-12-06
@@ -61,8 +62,8 @@ Attribute VB_Name = "TEST_Buttons"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES      As Long = 9          'Cases in a complete run
-        Private Const EXPECTED_CHECKS     As Long = 27         'Checks in a complete run
+        Private Const EXPECTED_CASES      As Long = 10         'Cases in a complete run
+        Private Const EXPECTED_CHECKS     As Long = 30         'Checks in a complete run
         Private Const PRESS_OFFSET_POINTS As Double = 1.5      'M_Main's offset of a pressed shape: 2 px at 96 dpi
         Private Const OFFSET_TOLERANCE    As Double = 0.05     'Points a pressed or released shape may differ by
         Private Const PLACE_TOLERANCE     As Double = 3        'Points a button may lie from its place
@@ -145,6 +146,7 @@ Public Sub RunButtonTests()
         CaseHelpButtons
         CaseCommandButtons
         CasePressRelease
+        CasePressKeepsChanges
         CaseClickClearOutputs
         CaseClickRefusals
         CaseClickValidateStaging
@@ -336,6 +338,49 @@ Failed:
         M_Main.ReleaseShape
         On Error GoTo 0
         TEST_Kit.Fail TEST_Kit.CurrentCase(), ErrorText
+
+End Sub
+
+
+Private Sub CasePressKeepsChanges()
+'
+'==============================================================================
+' PURPOSE
+'   After the pressed look of a button, M_Main.RestoreSavedAfterPress
+'   marks a workbook that was saved as saved again only when no cell
+'   changed during the press, as M_Main.NoteSheetChange counts the changes
+'   (#956): a cell typed or pasted during the press keeps its mark, so
+'   closing asks to save it. The workbook's saved state is put back.
+'   3 checks.
+'
+' UPDATED
+'   2026-12-08
+'==============================================================================
+'
+    Dim WasSaved    As Boolean   'The workbook's saved state before the case
+    Dim Before      As Long      'The count of cell changes before a press
+
+        TEST_Kit.BeginCase "buttons.press-saved"
+        WasSaved = ThisWorkbook.Saved
+        On Error GoTo Failed
+        Before = M_Main.SheetChangeCount()
+        ThisWorkbook.Saved = False
+        M_Main.RestoreSavedAfterPress True, Before
+        TEST_Kit.Check ThisWorkbook.Saved, "a press with no cell change did not give the saved state back"
+        Before = M_Main.SheetChangeCount()
+        M_Main.NoteSheetChange
+        ThisWorkbook.Saved = False
+        M_Main.RestoreSavedAfterPress True, Before
+        TEST_Kit.Check Not ThisWorkbook.Saved, "a cell changed during a press was marked as saved"
+        Before = M_Main.SheetChangeCount()
+        M_Main.RestoreSavedAfterPress False, Before
+        TEST_Kit.Check Not ThisWorkbook.Saved, "a workbook not saved before the press was marked as saved"
+        ThisWorkbook.Saved = WasSaved
+        Exit Sub
+
+Failed:
+        ThisWorkbook.Saved = WasSaved
+        TEST_Kit.Fail TEST_Kit.CurrentCase(), "unexpected error " & Err.Number & ": " & Err.Description
 
 End Sub
 

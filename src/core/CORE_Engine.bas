@@ -1906,7 +1906,7 @@ Private Sub ReadConvention()
 '   pUseTarget, pWeekendMask (#892), pHolidays and mYearEnds.
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-08
 '==============================================================================
 '
 
@@ -1977,7 +1977,8 @@ Private Sub ReadConvention()
             mParamError = True
             LogMsg DIAG_PRM_WEEKEND, PRM_WEEKEND, SEV_ERROR, SH_PARAMS, PRM_WEEKEND, "Weekend mask must be a whole number " & _
                    "from 1 to 126 (Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64; " & _
-                   "96 = Saturday and Sunday) or day names such as SAT,SUN (found " & DescribeValue(RawValue) & ")."
+                   "96 = Saturday and Sunday) or day names such as SAT,SUN; a blank cell or 0 counts as 96 (found " & _
+                   DescribeValue(RawValue) & ")."
         Else
             pWeekendMask = CLng(Resolved)
         End If

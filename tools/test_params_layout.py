@@ -217,7 +217,8 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertEqual(date.column, "AQ")
         # the date of the prices in the template: the reporting date
         self.assertEqual(self.text(f"AQ{date.row}"), self.text(f"E{self.row('AsOfDate')}"))
-        self.assertEqual(self.text(stamp), "Closing prices of 2026-09-30")
+        # the rates of the template are the ECB reference rates of the reporting date (#956)
+        self.assertEqual(self.text(stamp), "ECB reference rates of 2026-09-30")
         formula = self.sheet.find(f'.//{MAIN}c[@r="{stamp}"]/{MAIN}f')
         assert formula is not None and formula.text is not None
         self.assertIn("FX_PriceDate", formula.text)
@@ -238,7 +239,7 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertEqual((source.column, source.row), ("D", self.row("FX_Table") - 1))
         self.assertEqual((kept.column, kept.row), ("AQ", self.row("FX_PriceDate") + 1))
         self.assertEqual(self.text(f"D{source.row}"), "Closing price")
-        self.assertEqual(self.text(f"AQ{kept.row}"), "Closing price")
+        self.assertEqual(self.text(f"AQ{kept.row}"), "ECB reference rate")  # the source of the template's rates
         self.assertEqual(self.validation(f"D{source.row}"), '"Closing price,ECB reference rate"')
         formula = self.sheet.find(f'.//{MAIN}c[@r="G{source.row}"]/{MAIN}f')
         assert formula is not None and formula.text is not None

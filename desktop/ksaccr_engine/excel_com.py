@@ -133,6 +133,12 @@ class ComExcelHost:
         except Exception as exc:
             raise _classify(exc) from exc
 
+    def set_events(self, enabled: bool) -> None:
+        try:
+            self._app.EnableEvents = bool(enabled)
+        except Exception as exc:
+            raise _classify(exc) from exc
+
     def _area(self, name: str, row_offset: int, column_offset: int, rows: int, columns: int) -> Any:
         top = self._range(name).Cells(1, 1)
         sheet = top.Worksheet
