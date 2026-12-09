@@ -104,6 +104,12 @@ Use only the categories needed by a release.
 
 - Set `release/1.3.6` as the active development branch and the target for
   Dependabot, after release 1.3.5; `release/1.3.5` is retained and takes no new work.
+- Code scanning moves to a versioned CodeQL workflow, `.github/workflows/codeql.yml`,
+  as in the template: it adds JavaScript (the label scripts) to the workflows and the
+  Python tools and runs the `security-extended` query suite. Pull requests into
+  `main` and the release branches are analyzed without uploading results; pushes to
+  `main` and a weekly run upload them. The default setup is turned off when the
+  workflow reaches `main`. It is not a required check.
 
 ## [1.3.5] - 2026-12-08
 

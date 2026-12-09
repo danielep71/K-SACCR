@@ -31,6 +31,7 @@ WRITE_ALLOWED: dict[tuple[str, str], set[str]] = {
     ("pr-milestones.yml", "reconcile"): {"pull-requests"},
     ("release-signing.yml", "sign"): {"contents", "id-token"},
     ("excel-quick.yml", "quick"): {"pull-requests"},
+    ("codeql.yml", "analyze"): {"security-events"},
 }
 INTEGRITY_FILE = "static-checks.yml"
 INTEGRITY_JOB = "repository-integrity"
@@ -59,6 +60,12 @@ SELF_HOSTED_GUARD = ("github.event_name == 'workflow_dispatch' || "
                      "github.event.pull_request.head.repo.full_name == github.repository")
 SELF_HOSTED_PERMISSIONS = {"contents": "read", "pull-requests": "write"}
 SELF_HOSTED_MAX_MINUTES = 220
+# Code scanning (advanced setup): the languages, the suite and the two analysis jobs.
+CODEQL_FILE = "codeql.yml"
+CODEQL_LANGUAGES = ["actions", "javascript-typescript", "python"]
+CODEQL_SUITE = "security-extended"
+CODEQL_PUSH_JOB = "analyze"
+CODEQL_PR_JOB = "analyze-pr"
 # Every ecosystem whose versions the repository pins.
 PINNED_ECOSYSTEMS = ("github-actions", "pip")
 PRIORITIES = ("P1", "P2", "P3")
@@ -216,6 +223,40 @@ def check_milestones(workflows: Docs) -> list[str]:
         findings.append(f"{MILESTONE_FILE}/reconcile: not exactly one inline run step")
     elif "${{" in str(job_steps[0]["run"]):
         findings.append(f"{MILESTONE_FILE}/reconcile: the inline script contains '${{{{'")
+    return findings
+
+
+def check_codeql(workflows: Docs) -> list[str]:
+    """CodeQL scans the three languages with security-extended; only pushes upload, pull requests do not."""
+    workflow = workflows.get(CODEQL_FILE)
+    if not isinstance(workflow, dict):
+        return [f"{CODEQL_FILE} is missing"]
+    findings = []
+    on = events(workflow) or {}
+    if (on.get("push") or {}).get("branches") != ["main"]:
+        findings.append(f"{CODEQL_FILE}: push branches are not ['main']")
+    if (on.get("pull_request") or {}).get("branches") != INTEGRITY_BRANCHES:
+        findings.append(f"{CODEQL_FILE}: pull_request branches are not {INTEGRITY_BRANCHES}")
+    for job_id, uploads in ((CODEQL_PUSH_JOB, True), (CODEQL_PR_JOB, False)):
+        job = jobs(workflow).get(job_id)
+        if not isinstance(job, dict):
+            findings.append(f"{CODEQL_FILE}: job '{job_id}' is missing")
+            continue
+        if ((job.get("strategy") or {}).get("matrix") or {}).get("language") != CODEQL_LANGUAGES:
+            findings.append(f"{CODEQL_FILE}/{job_id}: languages are not {CODEQL_LANGUAGES}")
+        condition = str(job.get("if", ""))
+        expected = "github.event_name != 'pull_request'" if uploads else "github.event_name == 'pull_request'"
+        if expected not in condition:
+            findings.append(f"{CODEQL_FILE}/{job_id}: condition lacks {expected!r}")
+        init = [step for step in steps(job) if str(step.get("uses", "")).startswith("github/codeql-action/init@")]
+        if len(init) != 1 or (init[0].get("with") or {}).get("queries") != CODEQL_SUITE:
+            findings.append(f"{CODEQL_FILE}/{job_id}: needs one init step with queries: {CODEQL_SUITE}")
+        analyze = [step for step in steps(job)
+                   if str(step.get("uses", "")).startswith("github/codeql-action/analyze@")]
+        if not uploads and (len(analyze) != 1 or (analyze[0].get("with") or {}).get("upload") != "never"):
+            findings.append(f"{CODEQL_FILE}/{job_id}: a pull request analysis must not upload")
+        if not uploads and write_scopes(job.get("permissions")):
+            findings.append(f"{CODEQL_FILE}/{job_id}: a pull request analysis holds a write permission")
     return findings
 
 
@@ -386,6 +427,7 @@ def all_findings(root: Path = ROOT) -> list[str]:
         lambda: check_label_sync(workflows),
         lambda: check_milestones(workflows),
         lambda: check_self_hosted(workflows),
+        lambda: check_codeql(workflows),
         lambda: check_triage_runtimes(workflows),
         lambda: check_supply_chain(workflows,
                                    {name: (root / ".github/workflows" / name).read_text(encoding="utf-8")
