@@ -99,6 +99,10 @@ Use only the categories needed by a release.
 
 - The website's download buttons, checksum link, status line, certification note (fourteen suites), release
   link and user manual link point to release 1.3.5, now published.
+- The VBA house style asks for a descriptive loop counter (`TradeIndex`,
+  `RowIndex`) in every loop that is added or changed, instead of a single
+  letter. Existing loops keep their counters until they are changed; there is
+  no bulk rename.
 
 ### Maintenance
 
