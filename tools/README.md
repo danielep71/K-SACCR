@@ -627,7 +627,8 @@ them against the repository and against a deliberate violation of each:
 | Code scanning | `codeql.yml` does not analyze `actions`, `javascript-typescript` and `python` with `security-extended` in both its push job and its pull-request job, its pull-request job uploads or holds a write permission, a job runs on the other kind of event, or its branches differ from `main` (push) and `main` plus `release/**` (pull request) |
 | Repository integrity | The `static-checks.yml` job has an `if` or a `strategy`, another name, `pull_request` or `push` filters other than branches `main` and `release/**`, a concurrency group that is not one per pull request (cancelling only its superseded run) and one per other run, or `docs/GOVERNANCE.md` no longer names it as the required check |
 | Label sync | The `reconcile` job of `labels-sync.yml` is not limited to the default branch |
-| Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group per pull request and one for the full scan) or its condition, or is not one inline step whose script contains no `${{` |
+| No `pull_request_target` | A workflow is triggered by `pull_request_target` |
+| Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group that never cancels a scan) or its condition (the schedule or the default branch), or is not one inline step whose script contains no `${{` |
 | Self-hosted runner | A job other than `excel-quick.yml`/`quick` may run on a self-hosted runner (an expression or a group counts as one), or that job is started by an event other than `pull_request` (with `branches`) and `workflow_dispatch`, loses its condition (this repository's branches, or a run by hand), holds permissions other than `contents: read` and `pull-requests: write`, has no `timeout-minutes` of at most 220, may be cancelled while running, uses a secret, has a `run` step with `${{` or a `run` step whose `shell` lacks `-ExecutionPolicy Bypass`; its workflow has top-level permissions other than `{}` |
 | Dependabot | An ecosystem the repository pins (`github-actions`, `pip`) has no block or more than one, or a block sets a milestone, lacks the `bug.yml` assignee, or has a priority other than exactly `P3` |
 
@@ -682,11 +683,14 @@ single job runs trusted inline Python, with no checkout, and is the only place
 the workflow has permissions: `issues: read`, to read the item, and
 `pull-requests: write`, so that it can clear a pull request's milestone
 through the issues API. It refuses to change an item
-that is not a pull request. It runs on `pull_request_target` (opened, reopened,
-edited, milestoned) for that pull request, and daily at 03:17 UTC, on manual
-dispatch and on a push to `main` that changes the workflow, for every pull
-request; the job runs only on `pull_request_target`, the schedule and the
-default branch. Its license notice is in
+that is not a pull request. It runs daily at 03:17 UTC, on manual dispatch and
+on a push to `main` that changes the workflow, for every pull request; the job
+runs only on the schedule and the default branch. It has no
+`pull_request_target` trigger: GitHub refuses that event on public
+repositories by default (#967), and the policy is not relaxed, so a milestone
+set on a pull request by mistake stays until the next daily run. The inline
+script still clears a single pull request when its event names one; the
+tests cover that path. Its license notice is in
 [`docs/licenses/THIRD_PARTY_NOTICES.md`](../docs/licenses/THIRD_PARTY_NOTICES.md).
 
 ### Issue triage workflow

@@ -145,6 +145,15 @@ class ViolationTests(unittest.TestCase):
             lambda w: job(w, "codeql.yml", "analyze")["permissions"].__setitem__("contents", "write"))),
             "codeql.yml/analyze: write permission ['contents']")
 
+    def test_no_pull_request_target(self) -> None:
+        for trigger in ({"pull_request_target": {"types": ["opened"]}}, "pull_request_target",
+                        ["push", "pull_request_target"]):
+            with self.subTest(trigger=trigger):
+                def change(w: dict[str, Any], value: Any = trigger) -> None:
+                    w["labels-drift.yml"]["on"] = value
+                self.assertFinds(cw.check_no_pull_request_target(mutated(change)),
+                                 "labels-drift.yml: triggered by pull_request_target")
+
     def test_label_sync_outside_the_default_branch(self) -> None:
         guard = job(WORKFLOWS, "labels-sync.yml", "reconcile")["if"]
         for condition in ("github.event_name != 'pull_request'", guard.replace("&&", "||")):
@@ -167,18 +176,22 @@ class ViolationTests(unittest.TestCase):
         name = "pr-milestones.yml"
         cases: list[tuple[Callable[[dict[str, Any]], None], str]] = [
             (lambda w: cw.events(w[name]).__setitem__("pull_request", None), "events changed"),
+            (lambda w: cw.events(w[name]).__setitem__(
+                "pull_request_target", {"types": ["opened"]}), "events changed"),
             (lambda w: w[name].__setitem__("permissions", {"contents": "read"}), "top-level permissions"),
             (lambda w: job(w, name, "reconcile")["permissions"].__setitem__("issues", "write"),
              "permissions must be"),
             (lambda w: job(w, name, "reconcile")["permissions"].pop("issues"), "permissions must be"),
             (lambda w: job(w, name, "reconcile")["permissions"].__setitem__("contents", "read"),
              "permissions must be"),
-            (lambda w: w[name]["concurrency"].__setitem__("group", "pr-milestones"), "concurrency"),
             (lambda w: w[name]["concurrency"].__setitem__(
                 "group", "pr-milestones-${{ github.event.pull_request.number }}"), "concurrency"),
             (lambda w: w[name]["concurrency"].__setitem__("cancel-in-progress", True), "concurrency"),
             (lambda w: w[name].pop("concurrency"), "concurrency"),
             (lambda w: job(w, name, "reconcile").__setitem__("if", "true"), "condition changed"),
+            (lambda w: job(w, name, "reconcile").__setitem__(
+                "if", "github.event_name == 'pull_request_target' || " + cw.MILESTONE_GUARD),
+             "condition changed"),
             (lambda w: job(w, name, "reconcile")["steps"].insert(
                 0, {"uses": "actions/checkout@" + "0" * 40}), "one inline run step"),
             (lambda w: job(w, name, "reconcile")["steps"][0].__setitem__(

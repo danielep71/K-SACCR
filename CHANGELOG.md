@@ -113,6 +113,12 @@ Use only the categories needed by a release.
   each have a run of their own and no longer cancel one another, so every push
   keeps its **Repository integrity** result. `tools/check_workflows.py` checks
   the concurrency group.
+- **Keep milestones issue-only** no longer has a `pull_request_target`
+  trigger. GitHub refuses that event on public repositories by default, so
+  every pull request event ended in `startup_failure` from 2026-12-03 (#967);
+  the policy that would allow it stays as it is. The daily run, unaffected,
+  clears any milestone a pull request carries, so one set by mistake stays at
+  most until the next run.
 - Code scanning moves to a versioned CodeQL workflow, `.github/workflows/codeql.yml`,
   as in the template: it adds JavaScript (the label scripts) to the workflows and the
   Python tools and runs the `security-extended` query suite. Pull requests into
