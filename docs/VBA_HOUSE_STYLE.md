@@ -29,7 +29,7 @@ prefixes for core, facade and test modules.
 | Worksheet function (`src/modules/`) | `SACCR_` + quantity; arguments use the regulatory symbols | `SACCR_ReplacementCost(V, C, ...)` |
 | Procedure | PascalCase verb phrase | `CalculateAddOn` |
 | Parameter, local variable | PascalCase noun, spelled out | `NotionalAmount` |
-| Loop counter | one lower-case letter | `i`, `j`, `r`, `c` |
+| Loop counter | PascalCase noun naming what it counts | `TradeIndex`, `RowIndex` |
 | Module-level variable | `m` + PascalCase | `mRunClass` |
 | Public variable | `g` + PascalCase | `gEngineFault` |
 | Constant | UPPER_SNAKE_CASE | `ALPHA_FACTOR` |
@@ -43,14 +43,18 @@ Names are English and spelled out; avoid abbreviations other than established
 SA-CCR terms (`EAD`, `RC`, `PFE`, `MPOR`), written in full in the procedure's
 comment the first time.
 
-A single letter is reserved for a loop counter, the variable a `For` loop, or
-a `Do` loop that steps through positions, counts with; it stays lower case.
-Every other variable and parameter names what it holds, also in a short
-helper (`Formatted`, not `s`; `CodePoint`, not `cp`). Worksheet functions
-are the exception the table gives: their arguments are the regulatory
-symbols. VBA names are case-insensitive and the VBE shows one spelling per
-name across the project, so the source files, not the editor, carry the
-convention.
+Every variable and parameter names what it holds, also in a short helper
+(`Formatted`, not `s`; `CodePoint`, not `cp`), and a loop counter names what
+it counts: `TradeIndex` or `RowIndex`, not `i` or `r`. The rule applies to new
+and modified code: a loop you add, or a loop whose `For`, `For Each` or `Do`
+line you change, uses a descriptive counter, renamed in its `Next` and its body
+too. The single letters that existing loops still use (`i`, `r`, `c`, `k`)
+stay until that loop is changed; do not rename them in bulk, because such a
+rename touches hundreds of lines with no change in behavior and hides the
+changes that matter in review. Worksheet functions are the exception the table
+gives: their arguments are the regulatory symbols. VBA names are
+case-insensitive and the VBE shows one spelling per name across the project, so
+the source files, not the editor, carry the convention.
 
 ## ⚙️ Module rules
 
