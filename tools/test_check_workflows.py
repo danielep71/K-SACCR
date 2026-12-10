@@ -103,6 +103,10 @@ class ViolationTests(unittest.TestCase):
                 "branches", ["main"]), "push branches"),
             (lambda w: cw.events(w["static-checks.yml"])["push"].__setitem__(
                 "paths", ["src/**"]), "push has a filter"),
+            (lambda w: w["static-checks.yml"]["concurrency"].__setitem__(
+                "group", "static-checks-${{ github.workflow }}-${{ github.ref }}"), "concurrency"),
+            (lambda w: w["static-checks.yml"]["concurrency"].__setitem__("cancel-in-progress", True), "concurrency"),
+            (lambda w: w["static-checks.yml"].pop("concurrency"), "concurrency"),
         ]
         for change, fragment in cases:
             with self.subTest(fragment=fragment):
