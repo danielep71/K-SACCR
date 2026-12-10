@@ -36,6 +36,13 @@ INTEGRITY_FILE = "static-checks.yml"
 INTEGRITY_JOB = "repository-integrity"
 INTEGRITY_NAME = "Repository integrity"
 INTEGRITY_BRANCHES = ["main", "release/**"]
+# A new commit on a pull request cancels the run it replaces; a push or a manual run has a group of its
+# own, so it is never cancelled by another run, nor queues behind one.
+INTEGRITY_CONCURRENCY = {
+    "group": "static-checks-${{ github.event_name == 'pull_request' && "
+             "format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}",
+    "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
+}
 MILESTONE_FILE = "pr-milestones.yml"
 MILESTONE_CONCURRENCY = {
     "group": "pr-milestones-${{ github.event.pull_request.number || 'reconcile-all' }}",
@@ -167,6 +174,8 @@ def check_integrity_job(workflows: Docs, governance: str) -> list[str]:
         findings.append(f"{INTEGRITY_FILE}: push branches are not {INTEGRITY_BRANCHES}")
     if (on.get("push") or {}).keys() - {"branches"}:
         findings.append(f"{INTEGRITY_FILE}: push has a filter besides branches")
+    if workflow.get("concurrency") != INTEGRITY_CONCURRENCY:
+        findings.append(f"{INTEGRITY_FILE}: concurrency must cancel only a superseded run of the same pull request")
     if f"**{INTEGRITY_NAME}** required" not in governance:
         findings.append(f"docs/GOVERNANCE.md does not name '{INTEGRITY_NAME}' as the required check")
     return findings
