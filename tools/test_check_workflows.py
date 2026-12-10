@@ -114,6 +114,37 @@ class ViolationTests(unittest.TestCase):
         self.assertFinds(cw.check_integrity_job(WORKFLOWS, GOVERNANCE.replace(
             "**Repository integrity** required", "**Integrity** required")), "GOVERNANCE")
 
+    def test_codeql(self) -> None:
+        def init(w: dict[str, Any], job_id: str) -> dict[str, Any]:
+            found: dict[str, Any] = job(w, "codeql.yml", job_id)["steps"][1]["with"]
+            return found
+
+        cases: list[tuple[Callable[[dict[str, Any]], None], str]] = [
+            (lambda w: w.pop("codeql.yml"), "codeql.yml is missing"),
+            (lambda w: job(w, "codeql.yml", "analyze")["strategy"]["matrix"].__setitem__(
+                "language", ["actions", "python"]), "languages"),
+            (lambda w: job(w, "codeql.yml", "analyze-pr")["strategy"]["matrix"]["language"].pop(), "languages"),
+            (lambda w: init(w, "analyze").__setitem__("queries", "security-and-quality"), "queries"),
+            (lambda w: init(w, "analyze-pr").pop("queries"), "queries"),
+            (lambda w: job(w, "codeql.yml", "analyze-pr")["steps"][2]["with"].pop("upload"), "must not upload"),
+            (lambda w: job(w, "codeql.yml", "analyze-pr").__setitem__(
+                "permissions", {"security-events": "write"}), "write permission"),
+            (lambda w: job(w, "codeql.yml", "analyze").__setitem__(
+                "if", "needs.availability.outputs.enabled == 'true'"), "condition"),
+            (lambda w: job(w, "codeql.yml", "analyze-pr").pop("if"), "condition"),
+            (lambda w: cw.events(w["codeql.yml"])["pull_request"].__setitem__("branches", ["main"]),
+             "pull_request branches"),
+            (lambda w: cw.events(w["codeql.yml"])["push"].__setitem__("branches", ["main", "release/**"]),
+             "push branches"),
+            (lambda w: job(w, "codeql.yml", "analyze").pop("strategy"), "languages"),
+        ]
+        for change, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.assertFinds(cw.check_codeql(mutated(change)), fragment)
+        self.assertFinds(cw.check_write_permissions(mutated(
+            lambda w: job(w, "codeql.yml", "analyze")["permissions"].__setitem__("contents", "write"))),
+            "codeql.yml/analyze: write permission ['contents']")
+
     def test_label_sync_outside_the_default_branch(self) -> None:
         guard = job(WORKFLOWS, "labels-sync.yml", "reconcile")["if"]
         for condition in ("github.event_name != 'pull_request'", guard.replace("&&", "||")):
