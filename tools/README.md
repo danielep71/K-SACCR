@@ -594,6 +594,16 @@ checks out no code and refuses a release that already carries signatures.
 release, [`INSTALLATION.md`](../INSTALLATION.md#released-workbook) the user's
 verification.
 
+`.github/workflows/codeql.yml`, **CodeQL**, is the code scanning advanced
+setup, laid out as in the template: `actions`, `javascript-typescript` and
+`python` with the `security-extended` suite. Pushes to `main`, the weekly run
+and manual runs upload to code scanning from a job holding
+`security-events: write`; pull requests into `main` or `release/**` run a job
+with `contents: read` only, which uploads nothing and keeps the SARIF as a
+30-day artifact. It is not a required check. See
+[GitHub settings](../docs/GOVERNANCE.md#github-settings) for the switch from
+the default setup.
+
 `.github/workflows/excel-quick.yml`, **Excel quick check**, runs the smoke check of
 a pull request, or by hand the full quick check, the smoke check (#801) or the
 documentation screenshots (#616), on the
@@ -613,8 +623,9 @@ them against the repository and against a deliberate violation of each:
 | --- | --- |
 | Pins | A `uses:` is not pinned to a 40-character commit SHA, or an `actions/checkout` lacks `persist-credentials: false` |
 | Limits | A workflow declares no top-level `permissions`, or a job has no `timeout-minutes` |
-| Write permissions | A job holds a write permission other than `pull-requests` in `excel-quick.yml`/`quick`, `issues` in `labels-sync.yml`/`reconcile`, `issues` in `external-links.yml`/`audit`, `contents` in `daily-traffic.yml`/`traffic`, `issues` in `daily-traffic.yml`/`alert`, `pull-requests` in `pr-milestones.yml`/`reconcile`, or `contents` and `id-token` in `release-signing.yml`/`sign`; or a workflow grants one at its top level |
-| Repository integrity | The `static-checks.yml` job has an `if` or a `strategy`, another name, `pull_request` or `push` filters other than branches `main` and `release/**`, or `docs/GOVERNANCE.md` no longer names it as the required check |
+| Write permissions | A job holds a write permission other than `pull-requests` in `excel-quick.yml`/`quick`, `issues` in `labels-sync.yml`/`reconcile`, `issues` in `external-links.yml`/`audit`, `contents` in `daily-traffic.yml`/`traffic`, `issues` in `daily-traffic.yml`/`alert`, `pull-requests` in `pr-milestones.yml`/`reconcile`, `contents` and `id-token` in `release-signing.yml`/`sign`, or `security-events` in `codeql.yml`/`analyze`; or a workflow grants one at its top level |
+| Code scanning | `codeql.yml` does not analyze `actions`, `javascript-typescript` and `python` with `security-extended` in both its push job and its pull-request job, its pull-request job uploads or holds a write permission, a job runs on the other kind of event, or its branches differ from `main` (push) and `main` plus `release/**` (pull request) |
+| Repository integrity | The `static-checks.yml` job has an `if` or a `strategy`, another name, `pull_request` or `push` filters other than branches `main` and `release/**`, a concurrency group that is not one per pull request (cancelling only its superseded run) and one per other run, or `docs/GOVERNANCE.md` no longer names it as the required check |
 | Label sync | The `reconcile` job of `labels-sync.yml` is not limited to the default branch |
 | Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group per pull request and one for the full scan) or its condition, or is not one inline step whose script contains no `${{` |
 | Self-hosted runner | A job other than `excel-quick.yml`/`quick` may run on a self-hosted runner (an expression or a group counts as one), or that job is started by an event other than `pull_request` (with `branches`) and `workflow_dispatch`, loses its condition (this repository's branches, or a run by hand), holds permissions other than `contents: read` and `pull-requests: write`, has no `timeout-minutes` of at most 220, may be cancelled while running, uses a secret, has a `run` step with `${{` or a `run` step whose `shell` lacks `-ExecutionPolicy Bypass`; its workflow has top-level permissions other than `{}` |

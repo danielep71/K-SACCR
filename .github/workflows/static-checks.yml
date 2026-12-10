@@ -17,8 +17,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: static-checks-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A new commit on a pull request cancels the run of the commit it replaces.
+  # Every other run has a group of its own, so a push or a manual run is never
+  # cancelled, nor queued behind another run.
+  group: static-checks-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 defaults:
   run:
