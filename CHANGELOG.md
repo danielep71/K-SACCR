@@ -104,6 +104,11 @@ Use only the categories needed by a release.
 
 - Set `release/1.3.6` as the active development branch and the target for
   Dependabot, after release 1.3.5; `release/1.3.5` is retained and takes no new work.
+- A new commit on a pull request cancels only the static-checks run of the
+  commit it replaces. Pushes to `main` and the release branches and manual runs
+  each have a run of their own and no longer cancel one another, so every push
+  keeps its **Repository integrity** result. `tools/check_workflows.py` checks
+  the concurrency group.
 - Code scanning moves to a versioned CodeQL workflow, `.github/workflows/codeql.yml`,
   as in the template: it adds JavaScript (the label scripts) to the workflows and the
   Python tools and runs the `security-extended` query suite. Pull requests into
