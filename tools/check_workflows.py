@@ -46,18 +46,17 @@ INTEGRITY_CONCURRENCY = {
 }
 MILESTONE_FILE = "pr-milestones.yml"
 MILESTONE_CONCURRENCY = {
-    "group": "pr-milestones-${{ github.event.pull_request.number || 'reconcile-all' }}",
+    "group": "pr-milestones",
     "cancel-in-progress": False,
 }
 MILESTONE_EVENTS: dict[str, Any] = {
     "push": {"branches": ["main"], "paths": [".github/workflows/pr-milestones.yml"]},
-    "pull_request_target": {"types": ["opened", "reopened", "edited", "milestoned"]},
     "schedule": [{"cron": "17 3 * * *"}],
     "workflow_dispatch": None,
 }
 LABEL_SYNC_GUARD = "github.event_name != 'pull_request' && " + DEFAULT_BRANCH_GUARD
-MILESTONE_GUARD = ("github.event_name == 'pull_request_target' || "
-                   "github.event_name == 'schedule' || " + DEFAULT_BRANCH_GUARD)
+# No pull_request_target: GitHub refuses it on public repositories by default (#967).
+MILESTONE_GUARD = "github.event_name == 'schedule' || " + DEFAULT_BRANCH_GUARD
 # The one job that may run on a self-hosted runner, and what keeps it safe (#713): the owner's machine
 # runs the code of the branch, so only a branch of this repository, or a run started by hand, may start it.
 SELF_HOSTED_FILE = "excel-quick.yml"
@@ -74,6 +73,10 @@ CODEQL_SUITE = "security-extended"
 CODEQL_PUSH_JOB = "analyze"
 CODEQL_PR_JOB = "analyze-pr"
 # Every ecosystem whose versions the repository pins.
+SETTINGS_FILE = "settings-drift.yml"
+SETTINGS_JOB = "detect"
+SETTINGS_EVENTS = {"schedule", "workflow_dispatch"}
+SETTINGS_READ = {"contents": "read"}
 PINNED_ECOSYSTEMS = ("github-actions", "pip")
 PRIORITIES = ("P1", "P2", "P3")
 # A version update waits this many days after its release (Dependabot cooldown); security updates do not.
@@ -219,7 +222,7 @@ def check_milestones(workflows: Docs) -> list[str]:
     if workflow.get("permissions") != {}:
         findings.append(f"{MILESTONE_FILE}: top-level permissions are not {{}}")
     if workflow.get("concurrency") != MILESTONE_CONCURRENCY:
-        findings.append(f"{MILESTONE_FILE}: concurrency must isolate each PR and the full scan")
+        findings.append(f"{MILESTONE_FILE}: concurrency must be one group that never cancels a scan")
     if list(jobs(workflow)) != ["reconcile"]:
         return findings + [f"{MILESTONE_FILE}: jobs are not exactly ['reconcile']"]
     job = jobs(workflow)["reconcile"]
@@ -232,6 +235,18 @@ def check_milestones(workflows: Docs) -> list[str]:
         findings.append(f"{MILESTONE_FILE}/reconcile: not exactly one inline run step")
     elif "${{" in str(job_steps[0]["run"]):
         findings.append(f"{MILESTONE_FILE}/reconcile: the inline script contains '${{{{'")
+    return findings
+
+
+def check_no_pull_request_target(workflows: Docs) -> list[str]:
+    """No workflow is triggered by pull_request_target (#967)."""
+    findings = []
+    for name, workflow in workflows.items():
+        on = events(workflow)
+        # A trigger is a mapping key, a list item or a single string.
+        triggers = [on] if isinstance(on, str) else list(on or [])
+        if "pull_request_target" in triggers:
+            findings.append(f"{name}: triggered by pull_request_target")
     return findings
 
 
@@ -266,6 +281,29 @@ def check_codeql(workflows: Docs) -> list[str]:
             findings.append(f"{CODEQL_FILE}/{job_id}: a pull request analysis must not upload")
         if not uploads and write_scopes(job.get("permissions")):
             findings.append(f"{CODEQL_FILE}/{job_id}: a pull request analysis holds a write permission")
+    return findings
+
+
+def check_settings_drift(workflows: Docs) -> list[str]:
+    """The settings-drift check stays read-only, scheduled and on the default branch (#978)."""
+    workflow = workflows.get(SETTINGS_FILE)
+    if not isinstance(workflow, dict):
+        return [f"{SETTINGS_FILE} is missing"]
+    findings = []
+    on = events(workflow)
+    if set(on if isinstance(on, (dict, list)) else [on]) != SETTINGS_EVENTS:
+        findings.append(f"{SETTINGS_FILE}: events are not {sorted(SETTINGS_EVENTS)}")
+    if workflow.get("permissions") != SETTINGS_READ:
+        findings.append(f"{SETTINGS_FILE}: top-level permissions are not {SETTINGS_READ}")
+    job = jobs(workflow).get(SETTINGS_JOB)
+    if not isinstance(job, dict):
+        return findings + [f"{SETTINGS_FILE}: job '{SETTINGS_JOB}' is missing"]
+    if job.get("permissions") != SETTINGS_READ:
+        findings.append(f"{SETTINGS_FILE}/{SETTINGS_JOB}: permissions are not {SETTINGS_READ}")
+    if job.get("if") != DEFAULT_BRANCH_GUARD:
+        findings.append(f"{SETTINGS_FILE}/{SETTINGS_JOB}: not limited to the default branch")
+    if not any("tools/check_settings.py" in str(step.get("run", "")) for step in steps(job)):
+        findings.append(f"{SETTINGS_FILE}/{SETTINGS_JOB}: does not run tools/check_settings.py")
     return findings
 
 
@@ -437,6 +475,8 @@ def all_findings(root: Path = ROOT) -> list[str]:
         lambda: check_milestones(workflows),
         lambda: check_self_hosted(workflows),
         lambda: check_codeql(workflows),
+        lambda: check_settings_drift(workflows),
+        lambda: check_no_pull_request_target(workflows),
         lambda: check_triage_runtimes(workflows),
         lambda: check_supply_chain(workflows,
                                    {name: (root / ".github/workflows" / name).read_text(encoding="utf-8")

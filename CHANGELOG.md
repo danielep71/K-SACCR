@@ -103,6 +103,9 @@ Use only the categories needed by a release.
   `RowIndex`) in every loop that is added or changed, instead of a single
   letter. Existing loops keep their counters until they are changed; there is
   no bulk rename.
+- The GitHub settings table records that auto-merge is off by owner decision,
+  a deliberate difference from the template, and that the CodeQL default setup
+  is now off.
 
 ### Maintenance
 
@@ -113,12 +116,25 @@ Use only the categories needed by a release.
   each have a run of their own and no longer cancel one another, so every push
   keeps its **Repository integrity** result. `tools/check_workflows.py` checks
   the concurrency group.
+- **Keep milestones issue-only** no longer has a `pull_request_target`
+  trigger. GitHub refuses that event on public repositories by default, so
+  every pull request event ended in `startup_failure` from 2026-12-03 (#967);
+  the policy that would allow it stays as it is. The daily run, unaffected,
+  clears any milestone a pull request carries, so one set by mistake stays at
+  most until the next run.
 - Code scanning moves to a versioned CodeQL workflow, `.github/workflows/codeql.yml`,
   as in the template: it adds JavaScript (the label scripts) to the workflows and the
   Python tools and runs the `security-extended` query suite. Pull requests into
   `main` and the release branches are analyzed without uploading results; pushes to
   `main` and a weekly run upload them. The default setup is turned off when the
   workflow reaches `main`. It is not a required check.
+- A weekly, read-only check, **Detect settings drift** (`settings-drift.yml`),
+  compares the live rulesets and merge settings with
+  `docs/setup/repository-settings.json` and fails on any difference (#978).
+  What its token cannot read, the merge settings and the bypass lists, is
+  listed as not checked; the owner runs `tools/check_settings.py` with an
+  administrator's token before an integration. `tools/check.py` validates the
+  manifest, and `tools/check_workflows.py` keeps the workflow read-only.
 
 ## [1.3.5] - 2026-12-08
 

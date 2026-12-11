@@ -1,10 +1,14 @@
 # Keeps milestones on issues only. Pull requests are never given a milestone:
-# the reconcile job removes one when a pull request is opened, reopened,
-# edited or given a milestone, and the daily run clears any that remain. The
+# the daily run clears any that a pull request carries, open or closed. The
 # job summary lists each removal: the number of the pull request and the title
 # of the milestone. It runs trusted inline code only, with no checkout and
 # pull-requests: write in its job alone. Adapted under the MIT License; see
 # docs/licenses/THIRD_PARTY_NOTICES.md.
+#
+# There is no pull_request_target trigger: GitHub refuses that event on public
+# repositories by default (#967), and the policy that allows it is not
+# relaxed. A milestone set on a pull request by mistake stays until the next
+# daily run, or until a manual run from the default branch.
 
 name: Keep milestones issue-only
 
@@ -12,8 +16,6 @@ on:
   push:
     branches: [main]
     paths: [.github/workflows/pr-milestones.yml]
-  pull_request_target:
-    types: [opened, reopened, edited, milestoned]
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -21,18 +23,16 @@ on:
 permissions: {}
 
 concurrency:
-  # Keep independent PR events out of the same pending-run slot.
-  group: pr-milestones-${{ github.event.pull_request.number || 'reconcile-all' }}
+  # One full scan at a time; a scan that is running is never cancelled.
+  group: pr-milestones
   cancel-in-progress: false
 
 jobs:
   reconcile:
     name: Remove PR milestone assignments
-    # Manual dispatch and the path-filtered push can select any branch's copy
-    # of this workflow; only pull_request_target, the schedule and the default
-    # branch run the reviewed copy.
+    # Manual dispatch can select any branch's copy of this workflow; only the
+    # schedule and the default branch run the reviewed copy.
     if: >-
-      github.event_name == 'pull_request_target' ||
       github.event_name == 'schedule' ||
       github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04

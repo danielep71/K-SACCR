@@ -8,9 +8,10 @@ notice applies only to the files it lists.
 
 `.github/workflows/pr-milestones.yml` is adapted from a workflow by the same
 author published under the MIT License. The modifications are a
-header comment, a condition that limits the job to `pull_request_target`,
-the schedule and the default branch, a concurrency group per pull request,
-and an explicit `issues: read` permission. The original is distributed under the
+header comment, the removal of the `pull_request_target` trigger, a condition
+that limits the job to the schedule and the default branch, a single
+concurrency group that never cancels a scan, and an explicit `issues: read`
+permission. The original is distributed under the
 MIT License:
 
 ```text

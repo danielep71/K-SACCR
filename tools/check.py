@@ -46,6 +46,9 @@ def main() -> int:
                      [sys.executable, "tools/check_excel_evidence.py", "--root", str(root), "--check-policy"]))
     commands.append(("generated-case-tests",
                      [sys.executable, "tools/generate_case_tests.py", "--root", str(root), "--check"]))
+    commands.append(("settings-manifest",
+                     [sys.executable, "tools/check_settings.py", "--manifest",
+                      str(root / "docs" / "setup" / "repository-settings.json"), "--check-manifest"]))
     commands.append(("issue-config",
                      [sys.executable, "tools/check_issues.py", "--root", str(root), "--check-config"]))
     commands.append(("generated-csv-modules",

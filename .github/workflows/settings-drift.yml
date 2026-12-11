@@ -1,0 +1,44 @@
+name: Detect settings drift
+run-name: Settings drift — ${{ github.ref_name }} @ ${{ github.sha }}
+
+# Compares the live rulesets and merge settings with
+# docs/setup/repository-settings.json (tools/check_settings.py, #978), using
+# the job's read-only token. It fails on drift in what that token can read.
+# What it cannot read, such as the merge settings and the bypass lists, is
+# listed as not checked in the job summary, never as a match; the owner runs
+# the same tool with an administrator's token (docs/GOVERNANCE.md). It never
+# writes a setting and is not a required check.
+
+on:
+  schedule:
+    # Weekly, off the hour; GitHub may start scheduled runs late.
+    - cron: "43 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: settings-drift
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Live settings drift
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.10.19"
+      - name: Compare the live settings with the manifest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python tools/check_settings.py --repo "$GITHUB_REPOSITORY" --summary "$GITHUB_STEP_SUMMARY"
