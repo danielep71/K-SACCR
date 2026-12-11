@@ -73,6 +73,10 @@ CODEQL_SUITE = "security-extended"
 CODEQL_PUSH_JOB = "analyze"
 CODEQL_PR_JOB = "analyze-pr"
 # Every ecosystem whose versions the repository pins.
+SETTINGS_FILE = "settings-drift.yml"
+SETTINGS_JOB = "detect"
+SETTINGS_EVENTS = {"schedule", "workflow_dispatch"}
+SETTINGS_READ = {"contents": "read"}
 PINNED_ECOSYSTEMS = ("github-actions", "pip")
 PRIORITIES = ("P1", "P2", "P3")
 # A version update waits this many days after its release (Dependabot cooldown); security updates do not.
@@ -280,6 +284,29 @@ def check_codeql(workflows: Docs) -> list[str]:
     return findings
 
 
+def check_settings_drift(workflows: Docs) -> list[str]:
+    """The settings-drift check stays read-only, scheduled and on the default branch (#978)."""
+    workflow = workflows.get(SETTINGS_FILE)
+    if not isinstance(workflow, dict):
+        return [f"{SETTINGS_FILE} is missing"]
+    findings = []
+    on = events(workflow)
+    if set(on if isinstance(on, (dict, list)) else [on]) != SETTINGS_EVENTS:
+        findings.append(f"{SETTINGS_FILE}: events are not {sorted(SETTINGS_EVENTS)}")
+    if workflow.get("permissions") != SETTINGS_READ:
+        findings.append(f"{SETTINGS_FILE}: top-level permissions are not {SETTINGS_READ}")
+    job = jobs(workflow).get(SETTINGS_JOB)
+    if not isinstance(job, dict):
+        return findings + [f"{SETTINGS_FILE}: job '{SETTINGS_JOB}' is missing"]
+    if job.get("permissions") != SETTINGS_READ:
+        findings.append(f"{SETTINGS_FILE}/{SETTINGS_JOB}: permissions are not {SETTINGS_READ}")
+    if job.get("if") != DEFAULT_BRANCH_GUARD:
+        findings.append(f"{SETTINGS_FILE}/{SETTINGS_JOB}: not limited to the default branch")
+    if not any("tools/check_settings.py" in str(step.get("run", "")) for step in steps(job)):
+        findings.append(f"{SETTINGS_FILE}/{SETTINGS_JOB}: does not run tools/check_settings.py")
+    return findings
+
+
 def runs_on_self_hosted(job: Mapping[str, Any]) -> bool:
     """True when the job may run on a self-hosted runner; an expression or a group counts as one."""
     runs_on = job.get("runs-on")
@@ -448,6 +475,7 @@ def all_findings(root: Path = ROOT) -> list[str]:
         lambda: check_milestones(workflows),
         lambda: check_self_hosted(workflows),
         lambda: check_codeql(workflows),
+        lambda: check_settings_drift(workflows),
         lambda: check_no_pull_request_target(workflows),
         lambda: check_triage_runtimes(workflows),
         lambda: check_supply_chain(workflows,
