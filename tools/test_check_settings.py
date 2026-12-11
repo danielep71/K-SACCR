@@ -152,6 +152,16 @@ class CompareTests(unittest.TestCase):
         self.assertIn("rulesets: the token cannot list them", unchecked)
         self.assertEqual(len(unchecked), len(cs.MERGE_SETTINGS) + 1)
 
+    def test_an_unreadable_detail_keeps_the_other_rulesets(self) -> None:
+        answers = recorded()
+        answers[f"/repos/{REPO}/rulesets/{IDS['Protect main']}"]["enforcement"] = "disabled"
+        answers[f"/repos/{REPO}/rulesets/{IDS['Protect release tags']}"] = cs.Unreadable
+        drift, unchecked = run(MANIFEST, answers)
+        self.assertEqual(len(drift), 1)
+        self.assertTrue(drift[0].startswith('ruleset "Protect main": enforcement differs'))
+        self.assertEqual(unchecked, [f'ruleset "Protect release tags" {key}'
+                                     for key in ("conditions", "rules", "bypass_actors")])
+
     def test_listing_crosses_pages(self) -> None:
         manifest = copy.deepcopy(MANIFEST)
         template = manifest["rulesets"][0]

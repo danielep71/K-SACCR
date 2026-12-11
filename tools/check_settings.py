@@ -89,6 +89,18 @@ def api_get(token: str | None) -> Get:
     return get
 
 
+def ruleset_detail(repository: str, item: Json, get: Get) -> Json:
+    """The ruleset with its rules; the listing's summary when the detail is unreadable.
+
+    The summary has no conditions, rules or bypass list, so only those values
+    are reported as not checked, and the rest is still compared.
+    """
+    try:
+        return get(f"/repos/{repository}/rulesets/{item['id']}")
+    except Unreadable:
+        return {key: item[key] for key in ("name", "target", "enforcement") if key in item}
+
+
 def live_rulesets(repository: str, get: Get) -> list[Json]:
     """Each ruleset defined on the repository itself, with its rules."""
     found: list[Json] = []
@@ -96,7 +108,7 @@ def live_rulesets(repository: str, get: Get) -> list[Json]:
     while True:
         batch = get(f"/repos/{repository}/rulesets?includes_parents=false"
                     f"&per_page=100&page={page}")
-        found += [get(f"/repos/{repository}/rulesets/{item['id']}") for item in batch]
+        found += [ruleset_detail(repository, item, get) for item in batch]
         if len(batch) < 100:
             return found
         page += 1
