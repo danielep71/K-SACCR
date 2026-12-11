@@ -90,7 +90,7 @@ Attribute VB_Name = "TEST_Reconcile"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const EXPECTED_CASES    As Long = 26              'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 293              'Checks in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 294              'Checks in a complete run
         Private Const TOL               As Double = 0.000001      'Tolerance of numeric checks
 
 '------------------------------------------------------------------------------
@@ -2218,7 +2218,8 @@ Private Sub CaseRunHistoryFile()
 '   The RunHistory file (#832): the export follows the CSV contract and is
 '   read back as it was recorded, an import replaces the rows only on
 '   request and marks them IMPORTED with the file's name, a file that does
-'   not follow the contract changes nothing, and a RunHistory without rows
+'   not follow the contract changes nothing, counts beyond the range of a
+'   Long are exported as they were imported, and a RunHistory without rows
 '   is not exported.
 '
 ' UPDATED
@@ -2294,6 +2295,17 @@ Private Sub CaseRunHistoryFile()
         TEST_Kit.Check SafeStr(Imported(1, RH_SOURCE)) = RH_IMPORTED_SOURCE And _
                        SafeStr(Imported(1, RH_SOURCE_FILE)) = FileName, _
                        "source: " & SafeStr(Imported(1, RH_SOURCE)) & " " & SafeStr(Imported(1, RH_SOURCE_FILE))
+
+    'Counts beyond the range of a Long are exported as they were imported.
+        ReDim Lines(1 To 2)
+        Lines(1) = CSV_RH_HEADER
+        Lines(2) = "2026-12-31;BCBS;1;1;1;2147483648;999999999999999;0A1B2C3D;2027-01-04 17:40:12"
+        WriteBankTestFile CsvFile, Lines
+        ResultLine = M_Main.ImportRunHistory_Silent(CsvFile, True)
+        RemoveFile CsvFile
+        ResultLine = M_Main.ExportRunHistory_Silent(CsvFile)
+        TEST_Kit.Check ResultLine = "RESULT=OK; records=1; file=" & CsvFile And _
+                       Split(FileText(CsvFile), vbLf)(1) = Lines(2), "counts beyond a Long: " & ResultLine
 
     'A file that does not follow the contract changes nothing.
         ReDim Lines(1 To 2)

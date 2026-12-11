@@ -118,7 +118,7 @@ Use only the categories needed by a release.
 - `RecordRun_Silent`, `ExportRunHistory_Silent` and `ImportRunHistory_Silent`
   for automation and tests; `TEST_Reconcile` covers the record, the
   replacement, the refusals, a failed write, the export and the import
-  (26 cases, 293 checks), and `TEST_CsvReader` the two new fixtures
+  (26 cases, 294 checks), and `TEST_CsvReader` the two new fixtures
   (168 cases, 466 checks). Static checks only so far: the Excel run is the
   owner's.
 

@@ -8414,7 +8414,7 @@ Private Function RunHistoryCsvText( _
                     Case RH_EAD, RH_RC, RH_PFE
                         Fields(ColumnIndex) = CORE_Export.NumberText(CDbl(Block(RowIndex, ColumnIndex)))
                     Case RH_SETS, RH_LEGS
-                        Fields(ColumnIndex) = VBA.CStr(CLng(Block(RowIndex, ColumnIndex)))
+                        Fields(ColumnIndex) = VBA.Format$(CDbl(Block(RowIndex, ColumnIndex)), "0")
                     Case Else
                         Fields(ColumnIndex) = CORE_Export.CsvField(SafeStr(Block(RowIndex, ColumnIndex)))
                 End Select
