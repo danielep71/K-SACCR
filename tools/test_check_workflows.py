@@ -145,6 +145,25 @@ class ViolationTests(unittest.TestCase):
             lambda w: job(w, "codeql.yml", "analyze")["permissions"].__setitem__("contents", "write"))),
             "codeql.yml/analyze: write permission ['contents']")
 
+    def test_settings_drift(self) -> None:
+        cases: list[tuple[Callable[[dict[str, Any]], None], str]] = [
+            (lambda w: w.pop("settings-drift.yml"), "settings-drift.yml is missing"),
+            (lambda w: cw.events(w["settings-drift.yml"]).__setitem__("push", {"branches": ["main"]}),
+             "events"),
+            (lambda w: w["settings-drift.yml"].__setitem__("permissions", {"contents": "write"}),
+             "top-level permissions"),
+            (lambda w: job(w, "settings-drift.yml", "detect").__setitem__(
+                "permissions", {"contents": "read", "administration": "read"}), "permissions"),
+            (lambda w: job(w, "settings-drift.yml", "detect").pop("if"), "default branch"),
+            (lambda w: job(w, "settings-drift.yml", "detect")["steps"][2].__setitem__(
+                "run", "echo skipped"), "check_settings.py"),
+            (lambda w: w["settings-drift.yml"]["jobs"].__setitem__(
+                "other", w["settings-drift.yml"]["jobs"].pop("detect")), "job 'detect' is missing"),
+        ]
+        for change, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.assertFinds(cw.check_settings_drift(mutated(change)), fragment)
+
     def test_no_pull_request_target(self) -> None:
         for trigger in ({"pull_request_target": {"types": ["opened"]}}, "pull_request_target",
                         ["push", "pull_request_target"]):

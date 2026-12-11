@@ -128,6 +128,13 @@ Use only the categories needed by a release.
   `main` and the release branches are analyzed without uploading results; pushes to
   `main` and a weekly run upload them. The default setup is turned off when the
   workflow reaches `main`. It is not a required check.
+- A weekly, read-only check, **Detect settings drift** (`settings-drift.yml`),
+  compares the live rulesets and merge settings with
+  `docs/setup/repository-settings.json` and fails on any difference (#978).
+  What its token cannot read, the merge settings and the bypass lists, is
+  listed as not checked; the owner runs `tools/check_settings.py` with an
+  administrator's token before an integration. `tools/check.py` validates the
+  manifest, and `tools/check_workflows.py` keeps the workflow read-only.
 
 ## [1.3.5] - 2026-12-08
 
