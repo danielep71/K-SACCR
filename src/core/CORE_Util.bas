@@ -784,7 +784,8 @@ Public Function TableHeaderName( _
 ' PURPOSE
 '   Return the workbook name of the first header cell of a sheet's table:
 '   NM_NS_HEADER, NM_TR_HEADER and NM_CP_HEADER for the inputs (#831),
-'   NM_RS_HEADER and the others for the output tables.
+'   NM_RS_HEADER and the others for the output tables, NM_RH_HEADER for
+'   the RunHistory sheet (#832).
 '
 ' WHY THIS EXISTS
 '   Tables are located through workbook names, so that a moved table is
@@ -810,7 +811,7 @@ Public Function TableHeaderName( _
 '   None
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-11
 '==============================================================================
 '
 
@@ -839,6 +840,8 @@ Public Function TableHeaderName( _
                 TableHeaderName = NM_RECON_HEADER
             Case SH_TRADE_RECON
                 TableHeaderName = NM_TRECON_HEADER
+            Case SH_RUN_HISTORY
+                TableHeaderName = NM_RH_HEADER
             Case Else
                 TableHeaderName = vbNullString
         End Select

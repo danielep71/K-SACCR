@@ -70,6 +70,9 @@
     "Checks": [
       "Checks_Header"
     ],
+    "RunHistory": [
+      "RunHistory_Header"
+    ],
     "Counterparties": [
       "Counterparties_Header"
     ],

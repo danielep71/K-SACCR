@@ -13,7 +13,8 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 
 CONTRACT_VERSION = 1
 
-# The input files of the CSV contract (docs/csv/CSV_CONTRACT.md, version 5), by kind.
+# The input files of the CSV contract (docs/csv/CSV_CONTRACT.md, version 6), by kind; the
+# RunHistory file of the recorded run totals is not an input.
 INPUT_KINDS = ("NettingSets", "Trades", "Counterparties", "BankNettingSets", "BankTrades")
 
 # Result statuses.

@@ -1,19 +1,22 @@
 # CSV input contract
 
-This document specifies version 5 of the contract for the CSV files of the
+This document specifies version 6 of the contract for the CSV files of the
 workbook: the two files that carry the inputs of the `NettingSets` and `Trades`
-sheets, the `Counterparties` file of the counterparty input, and the two that
-carry a bank's own figures for the `BankNettingSets` and `BankTrades` sheets. It
+sheets, the `Counterparties` file of the counterparty input, the two that
+carry a bank's own figures for the `BankNettingSets` and `BankTrades` sheets,
+and the `RunHistory` file of the totals of recorded runs. It
 says what a file must contain, how each field is written and read, and how a
 file is rejected. It covers NettingSets files of version 3, which still reads
 versions 1 and 2, Trades files of version 1, Counterparties files of version 2,
-which still reads version 1, and BankNettingSets and BankTrades files of
-version 1. The contract came with the CSV import of v1.1.0 (#206); parsing,
+which still reads version 1, and BankNettingSets, BankTrades and RunHistory
+files of version 1. The contract came with the CSV import of v1.1.0 (#206); parsing,
 staging, validation and commit are built on it in #207 to #211, NettingSets
 version 2 adds the counterparty sector (#674) and version 3 the counterparty ID
 (#831), the Counterparties file comes with the counterparty input (#831) and its
-version 2 adds the investment-firm flag (#873), and the two bank files are the
-contract of the import of the reconciliation inputs (#718).
+version 2 adds the investment-firm flag (#873), the two bank files are the
+contract of the import of the reconciliation inputs (#718), and version 6 of the
+contract adds the RunHistory file, the `datetime` type and keys of two columns
+(#832).
 
 The machine-readable contract is [`contract.json`](contract.json). The field
 tables below are generated from it, and
@@ -33,6 +36,7 @@ workbook exports, this document's tables and the
 | Counterparties | 2 | `Counterparties` | `counterparty_id` | [`K-SACCR_Counterparties_v2.csv`](templates/K-SACCR_Counterparties_v2.csv) |
 | BankNettingSets | 1 | `BankNettingSets` | `netting_set_id` | [`K-SACCR_BankNettingSets_v1.csv`](templates/K-SACCR_BankNettingSets_v1.csv) |
 | BankTrades | 1 | `BankTrades` | `trade_id` | [`K-SACCR_BankTrades_v1.csv`](templates/K-SACCR_BankTrades_v1.csv) |
+| RunHistory | 1 | `RunHistory` | `reference_date` + `regime` | [`K-SACCR_RunHistory_v1.csv`](templates/K-SACCR_RunHistory_v1.csv) |
 
 A template is the header record alone. The version 1 and 2 NettingSets templates,
 [`K-SACCR_NettingSets_v1.csv`](templates/K-SACCR_NettingSets_v1.csv) and
@@ -54,7 +58,7 @@ and the hidden `Lists` sheet of the workbook hold the same list, and the
 change of that file, then of the two others.
 
 In the workbook, **NettingSets template**, **Trades template**, **Counterparties
-template**, **BankNettingSets template** and **BankTrades template** in the **Templates** menu of the K-SACCR Ribbon
+template**, **BankNettingSets template**, **BankTrades template** and **RunHistory template** in the **Templates** menu of the K-SACCR Ribbon
 tab write the same file, byte for byte, to a file the user chooses. The macros take the header line from constants in `CORE_Config`,
 which the `check_csv_contract` gate compares with the contract.
 
@@ -88,8 +92,8 @@ this rule (see the
   Every finding names the physical line on which its record starts and the
   record number, counted from 1 after the header; the header is record 0.
 - **Spaces.** Spaces are part of a field. A value of type `id`, `code`,
-  `flag`, `currency`, `integer`, `number` or `date` with a leading or trailing
-  space is rejected, never trimmed.
+  `flag`, `currency`, `lei`, `country`, `integer`, `number`, `date` or `datetime`
+  with a leading or trailing space is rejected, never trimmed.
 
 ## 🏷️ Header and schema version
 
@@ -115,6 +119,7 @@ guessing what a column means.
 | Counterparties | 1 | The 9 columns from `counterparty_id` to `comment` (#831) |
 | Counterparties | 2 | Adds `investment_firm`, after `intragroup`: the detailed OFC sector of COREP C 34.06 (#873) |
 | Trades | 1 | The 28 columns (v1.1.0) |
+| RunHistory | 1 | The 9 columns from `reference_date` to `recorded_at` (#832) |
 
 A file is read as an earlier version only when its header is exactly that
 version's column set, each column once, in any order. Version 1 and 2
@@ -143,11 +148,12 @@ read in the same way, with `investment_firm` blank in each record.
 | `integer` | `-?digits` | No sign `+`, no leading zero, no decimal point |
 | `number` | `-?digits[.digits][e±digits]` | Decimal point `.`, no thousands separator, no sign `+`, no leading zero (`0.5` is a number, `007.5` is not); at most 15 significant digits, so a value is never rounded when it is read; a non-zero magnitude from 2.2250738585072014e-308 to 9.99999999999999e307, as a worksheet cell holds; `NaN` and `inf` are not numbers |
 | `date` | `yyyy-mm-dd` | A calendar date from 1950-01-01 to 2200-12-31, as the sheet's validation allows; `31/03/2027` and serial numbers are rejected |
+| `datetime` | `yyyy-mm-dd hh:mm:ss` | A `date` as above, one space, then a time of day from `00:00:00` to `23:59:59`, local time with no zone (#832); `2027-01-04T17:40:12` and `2027-01-04 17:40` are rejected |
 
 Text that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is
 rejected (`CSV-FORMULA`), so a field can never become a formula when it is
 written to a sheet. The rule covers every type except `number` and
-`integer` (`id`, `text`, `code`, `flag`, `currency`, `lei`, `country` and `date`), so a date
+`integer` (`id`, `text`, `code`, `flag`, `currency`, `lei`, `country`, `date` and `datetime`), so a date
 written as `-2027-03-31` is a `CSV-FORMULA` finding, not a `CSV-TYPE` one; a
 negative `number` or `integer` is a value, not a formula.
 
@@ -173,6 +179,7 @@ negative `number` or `integer` is a value, not a formula.
 | Counterparties | 10,000 |
 | BankNettingSets | 10,000 |
 | BankTrades | 50,000 |
+| RunHistory | 10,000 |
 
 A file of more than 128 MiB (134,217,728 bytes, a byte-order mark included)
 is rejected from its size alone, before any of it is read
@@ -348,6 +355,27 @@ reports as the type of code, LEI or national code.
 | `comment` | Comment | text (<= 500 characters) | no |  | Free text, not read by the reconciliation. | `Month-end figures` |
 <!-- END GENERATED: BankTrades -->
 
+## 📋 RunHistory columns
+
+`reference_date` and `regime` together are the key: no two records have the
+same reference date and regime, compared as the other keys are (#832). The
+sheet adds two columns the file does not carry; see
+[the RunHistory file](#-the-runhistory-file).
+
+<!-- BEGIN GENERATED: RunHistory -->
+| CSV column | Sheet header | Type | Required | Blank means | Description | Example |
+| --- | --- | --- | --- | --- | --- | --- |
+| `reference_date` | Reference date | date | yes |  | Reporting date (Params AsOfDate) of the recorded run; with the regime, the key of the record. | `2026-12-31` |
+| `regime` | Regime | code: `BCBS`, `CRR` | yes |  | Regime of the run's TOTAL row; a run with both regimes gives two records. | `CRR` |
+| `ead` | EAD | number (>= 0) | yes |  | EAD of the regime's TOTAL row on Results, in the reporting currency. | `1310000` |
+| `rc` | RC | number (>= 0) | yes |  | Replacement cost of the regime's TOTAL row on Results, in the reporting currency. | `420000` |
+| `pfe` | PFE | number (>= 0) | yes |  | PFE of the regime's TOTAL row on Results, in the reporting currency. | `515714.29` |
+| `netting_sets` | Netting sets | integer (>= 0) | yes |  | VALID netting sets of the regime, the ones its TOTAL row sums. | `13` |
+| `trade_legs` | Trade legs | integer (>= 0) | yes |  | Trade legs calculated (status OK on TradeCalc) in those netting sets. | `361` |
+| `input_fingerprint` | Input fingerprint | id (<= 64 characters) | yes |  | Fingerprint of the inputs of the recorded run, as the results status compares it. | `7F00E19A` |
+| `recorded_at` | Recorded at | datetime: `yyyy-mm-dd hh:mm:ss` | yes |  | Local date and time at which the run was recorded. | `2027-01-04 17:40:12` |
+<!-- END GENERATED: RunHistory -->
+
 ## 🔗 Rules between fields of a record
 
 | File | Rule | Requirement |
@@ -454,7 +482,7 @@ Each finding has a stable code, the physical line, the record and the column.
 | `CSV-ALLOWED` | A value not among the allowed values |
 | `CSV-LENGTH` | Text longer than its type allows |
 | `CSV-FORMULA` | Text that starts like a formula |
-| `CSV-DUPLICATE-KEY` | A key that repeats an earlier record, ignoring case |
+| `CSV-DUPLICATE-KEY` | A key that repeats an earlier record, ignoring case; a key of two columns repeats when both values do |
 | `CSV-RESERVED-KEY` | A reserved key |
 | `CSV-ROW-RULE` | A rule between fields of the record broken |
 | `CSV-NETTING-SET-UNKNOWN` | A leg whose netting set is not on NettingSets |
@@ -600,6 +628,33 @@ the reconciliation reports what does not match.
   settings.
 - `ImportBankCsv_Silent` is the entry point for automation and tests
   ([INSTALLATION](../../INSTALLATION.md#importbankcsv_silent)).
+
+## 🕘 The RunHistory file
+
+A `RunHistory` file carries the totals of recorded runs (#832), so that the
+history of a workbook moves to the workbook of the next period or release. It
+has no staging sheet: **Export RunHistory file...** in the History group of the
+K-SACCR tab writes the rows of the `RunHistory` sheet to a file, and **Import
+RunHistory file...** reads a file with the reader of this contract and writes it
+onto the sheet at once, as for a bank file.
+
+- Rows reach the sheet only from **Record run** or from this file: the sheet is
+  protected and nothing on it is typed. **Record run** writes one row per TOTAL
+  row of Results, `TOTAL CRR` and `TOTAL BCBS`, only while the results are
+  current.
+- The sheet has two columns after the file's: `Source`, `RECORDED` for a row of
+  **Record run** and `IMPORTED` for a row of a file, and `Source file`, the name
+  of the file an imported row came from. The export writes the nine columns of
+  the file and leaves these two out; an import sets them on every row it writes.
+- A file is accepted or rejected **as a whole**. One finding, a record too many
+  (`CSV-TOO-MANY-RECORDS`) or a header-only file changes nothing.
+- A sheet that holds rows asks before they are replaced, with No as the default.
+- The dates and the time are written as dates, the totals and the counts as
+  numbers, read with the point of the file in every locale, and the regime and the
+  fingerprint as text, so a fingerprint such as `00731E2F` keeps its leading zeros.
+- An export writes numbers with the point and up to 15 significant digits, the
+  dates as `yyyy-mm-dd` and the time as `yyyy-mm-dd hh:mm:ss`, in every locale, so
+  that the file it writes is read back unchanged.
 
 ## 📦 Staging
 

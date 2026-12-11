@@ -25,6 +25,7 @@ from csv_contract import (
     check_portfolio,
     check_staged,
     country_codes,
+    key_columns,
     load_contract,
     readable,
     validate,
@@ -35,7 +36,7 @@ from import_spec import example_text, render
 SCHEMA = "src/core/CORE_CsvSchema.bas"
 # The constant of the expected sheet headers of each file, which the engine compares with the header row (#35).
 HEADER_CONSTANTS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS", "Counterparties": "CP_HEADERS",
-                    "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS"}
+                    "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS"}
 UNREAD_COLUMNS = {"comment"}   # Columns the engine does not read: an empty entry in the expected headers
 HEADER_PIECE = 80              # Characters of a header constant per continuation line
 SPECIFICATION_MODULE = "src/core/CORE_ImportSpec.bas"
@@ -53,7 +54,9 @@ REJECTED_FIXTURE = "invalid/trades-fields-and-rules.csv"
 # What the reader implements for each type; a contract that asks for anything else needs reader code first.
 TYPES = {"id": {"max_length", "forbidden"}, "text": {"max_length"}, "code": set(), "flag": {"allowed"},
          "currency": {"pattern"}, "lei": {"pattern", "check"}, "country": {"pattern", "codes"},
-         "integer": set(), "number": set(), "date": {"min", "max"}}
+         "integer": set(), "number": set(), "date": {"min", "max"}, "datetime": {"format"}}
+# The form CORE_CsvReader checks for a date and time (DateTimeProblem), #832.
+DATETIME_FORMAT = "yyyy-mm-dd hh:mm:ss"
 CURRENCY_PATTERN = "^[A-Z]{3}$"
 # The forms CORE_CsvReader checks for an LEI (IsLeiForm, LeiChecksumOk) and a country (IsCountryCode), #831.
 LEI_TYPE = {"pattern": "^[A-Z0-9]{18}[0-9]{2}$", "check": "ISO 7064 MOD 97-10"}
@@ -110,6 +113,8 @@ def check_supported(contract: dict[str, Any]) -> None:
         raise ValueError("currency pattern differs from what CORE_CsvReader implements")
     if contract["types"]["lei"] != LEI_TYPE or contract["types"]["country"]["pattern"] != COUNTRY_PATTERN:
         raise ValueError("LEI or country form differs from what CORE_CsvReader implements")
+    if contract["types"]["datetime"]["format"] != DATETIME_FORMAT:
+        raise ValueError("datetime format differs from what CORE_CsvReader implements")
     for spec in contract["files"].values():
         for rule in spec.get("row_rules", []):
             if not ({"when", "required", "otherwise_blank"} == set(rule) - {"id"} or
@@ -135,9 +140,9 @@ SCHEMA_HEADER = '''Attribute VB_Name = "CORE_CsvSchema"
 '   of the contract, with its columns (1 To ColumnCount, in contract
 '   order) and rules (1 To RuleCount; erased when there is none); the CSV_
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
-'   CP_HEADERS, BN_HEADERS and BT_HEADERS the sheet headers the engine
-'   expects (#756, #831), and CSV_COUNTRY_CODES the assigned country codes
-'   (#863).
+'   CP_HEADERS, BN_HEADERS, BT_HEADERS and RH_HEADERS the sheet headers
+'   the engine expects (#756, #831, #832), and CSV_COUNTRY_CODES the
+'   assigned country codes (#863).
 '   Allowed values, reserved keys and column lists are separated by "|",
 '   which no listed value contains.
 '
@@ -164,7 +169,7 @@ SCHEMA_TYPES = '''
     'One column of a file.
         Public Type CsvColumn
             ColumnName          As String     'CSV column name
-            Kind                As String     'id, text, code, flag, currency, lei, country, integer, number or date
+            Kind                As String     'id, text, code, flag, currency, lei, country, integer, number, date or datetime
             Required            As Boolean    'A blank value is an error
             Allowed             As String     'Allowed values of a code or flag; "" otherwise
             HasMin              As Boolean    'MinValue applies
@@ -193,9 +198,9 @@ SCHEMA_TYPES = '''
 
     'One file of the contract; its columns and rules are separate arrays.
         Public Type CsvSpec
-            Kind                As String     'Trades, NettingSets, Counterparties or a bank file
+            Kind                As String     'Trades, NettingSets, Counterparties, a bank file or RunHistory
             Sheet               As String     'Sheet the file carries
-            Key                 As String     'Column whose values must be unique
+            Key                 As String     'Key column, or "|"-joined key columns
             ReservedKeys        As String     'Keys a record may not use
             MaxRecords          As Long       'Records per file
             Version             As Long       'Version of the file: its column set
@@ -344,7 +349,7 @@ def schema_module(contract: dict[str, Any]) -> str:
         lines += [f'            Case "{kind}"',
                   f'                Spec.Kind = "{kind}"',
                   f'                Spec.Sheet = {vba_string(spec["sheet"])}',
-                  f'                Spec.Key = {vba_string(spec["key"])}',
+                  f'                Spec.Key = {vba_string(joined(key_columns(spec)))}',
                   f'                Spec.ReservedKeys = {vba_string(joined(spec.get("reserved_keys", [])))}',
                   f'                Spec.MaxRecords = {spec["max_records"]}',
                   f'                Spec.Version = {spec["version"]}',

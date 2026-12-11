@@ -70,6 +70,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `Import_Trades` | Staging | Columns `D:AE` below `ImportTrades_Header` | Inserting rows |
 | `Dashboard` | Output | — | — (written by every run, #675) |
 | `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks` | Output | — | Filtering (#754) |
+| `RunHistory` | Output | — | Filtering; written only by Record run and the import of a RunHistory file (#832) |
 | `BankNettingSets` | Bank figures | `BankNS_Scale`, `BankNS_AbsTol`, `BankNS_RelTol` (amount scale and tolerances) and columns `C:P` below `BankNettingSets_Header` | Sorting, inserting rows |
 | `Reconciliation` | Working | — | Never protected: sort, filter, add columns and notes |
 | `BankTrades` | Bank figures | `BankTR_Scale`, `BankTR_AbsTol`, `BankTR_RelTol` and columns `C:O` below `BankTrades_Header` | Sorting, inserting rows |
@@ -84,7 +85,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 Selecting and copying any cell is always allowed. Deleting rows or columns,
 formatting cells and inserting columns are not: to remove an input row, clear
 its cells. Filtering works through the AutoFilter the template gives a sheet
-(`Trades`, `Basel_vs_CRR` and the five output sheets); a protected sheet cannot get a new one.
+(`Trades`, `Basel_vs_CRR` and the six output sheets); a protected sheet cannot get a new one.
 
 ## 📏 Rules
 
@@ -118,8 +119,8 @@ its cells. Filtering works through the AutoFilter the template gives a sheet
 - Rows and columns cannot be deleted, and columns cannot be inserted,
   resized or formatted, on a protected sheet. To remove an input row, clear
   its cells; to change the layout, unprotect the sheet for maintenance.
-- Filtering works only on `Trades`, `Basel_vs_CRR` and the five output sheets
-  (`Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`), through the
+- Filtering works only on `Trades`, `Basel_vs_CRR` and the six output sheets
+  (`Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory`), through the
   AutoFilter the template gives them, over the rows it covers: on an output
   sheet from the header row to the last row of the sheet, so that a run of any size is inside it. A run, a validation and
   Clear outputs keep the buttons and apply again a filter the user set (#754).

@@ -1,7 +1,7 @@
 {
   "schema": "ksaccr-csv-contract",
-  "contract_version": 5,
-  "description": "Field-level contract of the K-SACCR CSV files, version 5: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 2, which still reads its version 1 files) and the BankNettingSets and BankTrades files of the bank's own figures (version 1). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
+  "contract_version": 6,
+  "description": "Field-level contract of the K-SACCR CSV files, version 6: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 2, which still reads its version 1 files), the BankNettingSets and BankTrades files of the bank's own figures (version 1) and the RunHistory file of the recorded run totals (version 1). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
   "format": {
     "encoding": "UTF-8, with or without a byte-order mark",
     "delimiter": ";",
@@ -22,7 +22,8 @@
     "country": {"pattern": "^[A-Z]{2}$", "codes": "iso3166-1.csv"},
     "integer": {},
     "number": {},
-    "date": {"min": "1950-01-01", "max": "2200-12-31"}
+    "date": {"min": "1950-01-01", "max": "2200-12-31"},
+    "datetime": {"format": "yyyy-mm-dd hh:mm:ss"}
   },
   "files": {
     "NettingSets": {
@@ -274,6 +275,30 @@
         {"name": "effective_notional_margined", "sheet_header": "Effective notional margined", "type": "number", "required": false, "blank": "not compared", "description": "Bank effective notional of a margined netting set, in the amount scale of the sheet.", "example": "4200000"},
         {"name": "standalone_addon", "sheet_header": "Stand-alone add-on", "type": "number", "required": false, "blank": "not compared", "description": "Bank stand-alone add-on, in the amount scale of the sheet.", "example": "70000"},
         {"name": "comment", "sheet_header": "Comment", "type": "text", "required": false, "description": "Free text, not read by the reconciliation.", "example": "Month-end figures"}
+      ]
+    },
+    "RunHistory": {
+      "version": 1,
+      "template": "K-SACCR_RunHistory_v1.csv",
+      "sheet": "RunHistory",
+      "key": ["reference_date", "regime"],
+      "reserved_keys": [],
+      "max_records": 10000,
+      "examples": [
+        {"reference_date": "2026-09-30", "regime": "CRR", "ead": "1250000.5", "rc": "400000", "pfe": "500000.36", "netting_sets": "12", "trade_legs": "348", "input_fingerprint": "0A1B2C3D", "recorded_at": "2026-10-02 09:15:00"},
+        {"reference_date": "2026-09-30", "regime": "BCBS", "ead": "0", "rc": "0", "pfe": "0", "netting_sets": "0", "trade_legs": "0", "input_fingerprint": "0A1B2C3D", "recorded_at": "2026-10-02 09:15:00"},
+        {"reference_date": "2026-12-31", "regime": "CRR", "ead": "1310000", "rc": "420000", "pfe": "515714.29", "netting_sets": "13", "trade_legs": "361", "input_fingerprint": "7F00E19A", "recorded_at": "2027-01-04 17:40:12"}
+      ],
+      "columns": [
+        {"name": "reference_date", "sheet_header": "Reference date", "type": "date", "required": true, "description": "Reporting date (Params AsOfDate) of the recorded run; with the regime, the key of the record.", "example": "2026-12-31"},
+        {"name": "regime", "sheet_header": "Regime", "type": "code", "allowed": ["BCBS", "CRR"], "required": true, "description": "Regime of the run's TOTAL row; a run with both regimes gives two records.", "example": "CRR"},
+        {"name": "ead", "sheet_header": "EAD", "type": "number", "min": 0, "required": true, "description": "EAD of the regime's TOTAL row on Results, in the reporting currency.", "example": "1310000"},
+        {"name": "rc", "sheet_header": "RC", "type": "number", "min": 0, "required": true, "description": "Replacement cost of the regime's TOTAL row on Results, in the reporting currency.", "example": "420000"},
+        {"name": "pfe", "sheet_header": "PFE", "type": "number", "min": 0, "required": true, "description": "PFE of the regime's TOTAL row on Results, in the reporting currency.", "example": "515714.29"},
+        {"name": "netting_sets", "sheet_header": "Netting sets", "type": "integer", "min": 0, "required": true, "description": "VALID netting sets of the regime, the ones its TOTAL row sums.", "example": "13"},
+        {"name": "trade_legs", "sheet_header": "Trade legs", "type": "integer", "min": 0, "required": true, "description": "Trade legs calculated (status OK on TradeCalc) in those netting sets.", "example": "361"},
+        {"name": "input_fingerprint", "sheet_header": "Input fingerprint", "type": "id", "required": true, "description": "Fingerprint of the inputs of the recorded run, as the results status compares it.", "example": "7F00E19A"},
+        {"name": "recorded_at", "sheet_header": "Recorded at", "type": "datetime", "required": true, "description": "Local date and time at which the run was recorded.", "example": "2027-01-04 17:40:12"}
       ]
     }
   },

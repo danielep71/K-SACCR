@@ -81,8 +81,11 @@
             <button id="ksTemplateBankTrades" label="BankTrades template..." image="ksiBankTradesSmall" keytip="L"
                     supertip="Write the blank BankTrades CSV template, its header line alone."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksTemplateRunHistory" label="RunHistory template..." image="ksiHistorySmall" keytip="H"
+                    supertip="Write the blank RunHistory CSV template, its header line alone."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <button id="ksImportSpecification" label="Import specification..." image="ksiSpecificationSmall" keytip="S"
-                    supertip="Save one HTML page describing the five CSV files, every column, rule and finding code, with an example of each file."
+                    supertip="Save one HTML page describing the six CSV files, every column, rule and finding code, with an example of each file."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
           </menu>
         </group>
@@ -128,6 +131,25 @@
                   screentip="Export report"
                   supertip="Write a formatted report of the current run, as a PDF or an XLSX workbook: the Dashboard, the totals, Results, Checks by code and the reconciliations. Refused while the results are out of date or edited."
                   onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+        </group>
+
+        <group id="ksGrpHistory" label="History">
+          <menu id="ksHistoryMenu" label="Run history" size="large" image="ksiHistoryLarge" keytip="U" itemSize="normal"
+                screentip="Run history"
+                supertip="Record the totals of the current run on RunHistory, and carry the history to another workbook as a RunHistory CSV file."
+                getEnabled="RibbonGetEnabled">
+            <button id="ksRecordRun" label="Record run" image="ksiHistorySmall" keytip="R"
+                    supertip="Add the TOTAL rows of Results to RunHistory, one row per regime. Refused while the results are out of date or edited; asks before it replaces a row of the same reference date and regime."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksExportRunHistory" label="Export RunHistory file..." image="ksiEvidenceSmall" keytip="E"
+                    supertip="Write the rows of RunHistory to a RunHistory CSV file, to import into the workbook of the next period."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksImportRunHistory" label="Import RunHistory file..." image="ksiImportSmall" keytip="I"
+                    supertip="Replace the rows of RunHistory with those of a RunHistory CSV file that follows the contract, after a confirmation; nothing changes if it does not."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <menuSeparator id="ksHistorySepOpen"/>
+            <button id="ksHistoryRunHistory" label="RunHistory" image="ksiHistorySmall" onAction="RibbonGoTo" supertip="The totals of the recorded runs, one row per reference date and regime."/>
+          </menu>
         </group>
 
         <group id="ksGrpParameters" label="Parameters">
@@ -177,6 +199,7 @@
               <button id="ksGoBuckets" label="Buckets" image="ksiCalculatorSmall" onAction="RibbonGoTo" supertip="Maturity buckets, FX pairs, entities and commodity types."/>
               <button id="ksGoTradeCalc" label="TradeCalc" image="ksiCalculatorSmall" onAction="RibbonGoTo" supertip="Every trade-level quantity, or why a trade was excluded."/>
               <button id="ksGoChecks" label="Checks" image="ksiChecklistSmall" onAction="RibbonGoTo" supertip="Errors, warnings and information lines."/>
+              <button id="ksGoRunHistory" label="RunHistory" image="ksiHistorySmall" onAction="RibbonGoTo" supertip="The totals of the recorded runs, one row per reference date and regime."/>
               <menuSeparator id="ksGoSepReconciliation" title="Reconciliation"/>
               <button id="ksGoBankNettingSets" label="BankNettingSets" image="ksiBankNettingSetsSmall" onAction="RibbonGoTo" supertip="A bank's own figures per netting set."/>
               <button id="ksGoReconciliation" label="Reconciliation" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Bank figures against Results."/>

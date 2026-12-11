@@ -20,6 +20,7 @@ from csv_contract import (
     DELIMITER,
     check_portfolio,
     check_staged,
+    key_columns,
     load_contract,
     readable,
     rule_columns,
@@ -39,19 +40,24 @@ CASES = "tests/csv/cases.json"
 PORTFOLIO = "tests/csv/portfolio.json"
 STAGED = "tests/csv/staged.json"
 ENGINE_HEADERS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS", "Counterparties": "CP_HEADERS",
-                  "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS"}
+                  "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS"}
 ENGINE_WIDTH = {"NettingSets": "NS_NCOLS", "Trades": "TR_NCOLS", "Counterparties": "CP_NCOLS",
-                "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS"}
+                "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS", "RunHistory": "RH_NCOLS"}
 EXPORT_CONSTANTS = {"NettingSets": ("CSV_NS_FILE", "CSV_NS_HEADER"), "Trades": ("CSV_TR_FILE", "CSV_TR_HEADER"),
                     "Counterparties": ("CSV_CP_FILE", "CSV_CP_HEADER"),
-                    "BankNettingSets": ("CSV_BN_FILE", "CSV_BN_HEADER"), "BankTrades": ("CSV_BT_FILE", "CSV_BT_HEADER")}
+                    "BankNettingSets": ("CSV_BN_FILE", "CSV_BN_HEADER"), "BankTrades": ("CSV_BT_FILE", "CSV_BT_HEADER"),
+                    "RunHistory": ("CSV_RH_FILE", "CSV_RH_HEADER")}
 KEY_COLUMN = {"NettingSets": "NettingSetID", "Trades": "TradeID", "Counterparties": "CounterpartyID",
-              "BankNettingSets": "NettingSetID", "BankTrades": "TradeID"}
+              "BankNettingSets": "NettingSetID", "BankTrades": "TradeID", "RunHistory": "Reference date"}
+# Columns of a sheet after the file's own: RunHistory says where each row came from (#832).
+SHEET_ONLY = {"RunHistory": ["Source", "Source file"]}
+# Sheets nobody types on, so their code columns have no drop-down (#832).
+NO_LISTS = {"RunHistory"}
 # Staging sheet and its header anchor per file (#208); the header row starts with the CSV line column.
 STAGING = {"NettingSets": ("Import_NettingSets", "ImportNettingSets_Header"),
            "Trades": ("Import_Trades", "ImportTrades_Header")}
 STAGING_KEY = "CSV line"
-TYPES = {"id", "text", "code", "flag", "currency", "lei", "country", "integer", "number", "date"}
+TYPES = {"id", "text", "code", "flag", "currency", "lei", "country", "integer", "number", "date", "datetime"}
 NAME = re.compile(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$")
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
@@ -205,8 +211,7 @@ def check_shape(contract: dict[str, Any]) -> list[str]:
                 findings.append(f"{kind}.{column['name']}: unknown type {column['type']!r}")
             if column["type"] == "code" and not column.get("allowed"):
                 findings.append(f"{kind}.{column['name']}: a code column needs allowed values")
-        if spec["key"] not in names:
-            findings.append(f"{kind}: key {spec['key']!r} is not a column")
+        findings += [f"{kind}: key {name!r} is not a column" for name in key_columns(spec) if name not in names]
         findings += version_findings(kind, spec, names)
         for rule in spec.get("row_rules", []):
             findings += [f"{kind}: row rule {rule['id']} names unknown column {n!r}"
@@ -236,12 +241,12 @@ def check_workbook(root: Path, contract: dict[str, Any]) -> list[str]:
             findings.append(f"{kind}: {ENGINE_WIDTH[kind]} in {CONFIG} is not the contract's {len(headers)} columns")
         sheet = workbook.sheet(spec["sheet"])
         first, template = workbook.header(sheet, KEY_COLUMN[kind])
-        if [header_key(h) for h in template] != headers:
+        if [header_key(h) for h in template] != headers + [header_key(h) for h in SHEET_ONLY.get(kind, [])]:
             findings.append(f"{kind}: sheet headers differ from the {spec['sheet']} header row of {TEMPLATE}")
         if kind in STAGING:  # the bank files are loaded onto their sheet, with no staging sheet (#718)
             findings += check_staging(workbook, kind, spec)
         lists = workbook.lists(sheet)
-        for offset, column in enumerate(spec["columns"]):
+        for offset, column in enumerate(spec["columns"] if kind not in NO_LISTS else []):
             if column["type"] in ("code", "flag"):
                 allowed = set(column.get("allowed", contract["types"]["flag"]["allowed"]))
                 if lists.get(first + offset) != allowed:

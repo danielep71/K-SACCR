@@ -1,4 +1,4 @@
-"""Tests of the filter buttons of the five output sheets of the workbook template (#754)."""
+"""Tests of the filter buttons of the six output sheets of the workbook template (#754, #832)."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 # sheet: the header row, and the first and last column, of its table
 OUTPUT_SHEETS = {"Results": (6, "C", "AE"), "HedgingSets": (5, "C", "P"), "Buckets": (5, "C", "M"),
-                 "TradeCalc": (5, "C", "AA"), "Checks": (5, "C", "J")}
+                 "TradeCalc": (5, "C", "AA"), "Checks": (5, "C", "J"),
+                 "RunHistory": (5, "C", "M")}
 LAST_ROW = 1048576  # the last row of a sheet: a run of any size is inside the filter
 
 

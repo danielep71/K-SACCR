@@ -16,9 +16,9 @@ Attribute VB_Name = "CORE_CsvSchema"
 '   of the contract, with its columns (1 To ColumnCount, in contract
 '   order) and rules (1 To RuleCount; erased when there is none); the CSV_
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
-'   CP_HEADERS, BN_HEADERS and BT_HEADERS the sheet headers the engine
-'   expects (#756, #831), and CSV_COUNTRY_CODES the assigned country codes
-'   (#863).
+'   CP_HEADERS, BN_HEADERS, BT_HEADERS and RH_HEADERS the sheet headers
+'   the engine expects (#756, #831, #832), and CSV_COUNTRY_CODES the
+'   assigned country codes (#863).
 '   Allowed values, reserved keys and column lists are separated by "|",
 '   which no listed value contains.
 '
@@ -36,7 +36,7 @@ Attribute VB_Name = "CORE_CsvSchema"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Public Const CSV_CONTRACT_VERSION As Long = 5    'Contract version
+        Public Const CSV_CONTRACT_VERSION As Long = 6    'Contract version
         Public Const CSV_DELIMITER        As String = ";"    'Field separator
         Public Const CSV_MAX_BYTES        As Long = 134217728    'Largest file, in bytes
         Public Const CSV_MAX_DIGITS       As Long = 15    'Significant digits of a number
@@ -84,6 +84,9 @@ Attribute VB_Name = "CORE_CsvSchema"
             "TradeID|Notional (rep ccy)|MtM (rep ccy)|M (years)|Supervisory duration|" & _
             "Adjusted notional d|Supervisory delta|MF unmargined|MF margined|" & _
             "Effective notional unmargined|Effective notional margined|Stand-alone add-on|"
+        Public Const RH_HEADERS As String = _
+            "Reference date|Regime|EAD|RC|PFE|Netting sets|Trade legs|Input fingerprint|" & _
+            "Recorded at"
 
 '------------------------------------------------------------------------------
 ' TYPES
@@ -91,7 +94,7 @@ Attribute VB_Name = "CORE_CsvSchema"
     'One column of a file.
         Public Type CsvColumn
             ColumnName          As String     'CSV column name
-            Kind                As String     'id, text, code, flag, currency, lei, country, integer, number or date
+            Kind                As String     'id, text, code, flag, currency, lei, country, integer, number, date or datetime
             Required            As Boolean    'A blank value is an error
             Allowed             As String     'Allowed values of a code or flag; "" otherwise
             HasMin              As Boolean    'MinValue applies
@@ -120,9 +123,9 @@ Attribute VB_Name = "CORE_CsvSchema"
 
     'One file of the contract; its columns and rules are separate arrays.
         Public Type CsvSpec
-            Kind                As String     'Trades, NettingSets, Counterparties or a bank file
+            Kind                As String     'Trades, NettingSets, Counterparties, a bank file or RunHistory
             Sheet               As String     'Sheet the file carries
-            Key                 As String     'Column whose values must be unique
+            Key                 As String     'Key column, or "|"-joined key columns
             ReservedKeys        As String     'Keys a record may not use
             MaxRecords          As Long       'Records per file
             Version             As Long       'Version of the file: its column set
@@ -297,6 +300,28 @@ Public Function CsvSpecOf( _
                 SetColumn Columns(11), "effective_notional_margined", "number", False, "", False, 0, False, 0, False, 0
                 SetColumn Columns(12), "standalone_addon", "number", False, "", False, 0, False, 0, False, 0
                 SetColumn Columns(13), "comment", "text", False, "", False, 0, False, 0, False, 0
+                Spec.RuleCount = 0
+                Erase Rules
+                CsvSpecOf = True
+            Case "RunHistory"
+                Spec.Kind = "RunHistory"
+                Spec.Sheet = "RunHistory"
+                Spec.Key = "reference_date|regime"
+                Spec.ReservedKeys = ""
+                Spec.MaxRecords = 10000
+                Spec.Version = 1
+                Spec.EarlierColumns = ""
+                Spec.ColumnCount = 9
+                ReDim Columns(1 To 9)
+                SetColumn Columns(1), "reference_date", "date", True, "", False, 0, False, 0, False, 0
+                SetColumn Columns(2), "regime", "code", True, "BCBS|CRR", False, 0, False, 0, False, 0
+                SetColumn Columns(3), "ead", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(4), "rc", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(5), "pfe", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(6), "netting_sets", "integer", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(7), "trade_legs", "integer", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(8), "input_fingerprint", "id", True, "", False, 0, False, 0, False, 0
+                SetColumn Columns(9), "recorded_at", "datetime", True, "", False, 0, False, 0, False, 0
                 Spec.RuleCount = 0
                 Erase Rules
                 CsvSpecOf = True
