@@ -36,6 +36,7 @@
     "src/workbook/shReconSummary.cls",
     "src/workbook/shReconciliation.cls",
     "src/workbook/shResults.cls",
+    "src/workbook/shRunHistory.cls",
     "src/workbook/shTestCatalogue.cls",
     "src/workbook/shTests.cls",
     "src/workbook/shTradeCalc.cls",

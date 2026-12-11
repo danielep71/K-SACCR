@@ -95,6 +95,33 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Added
+
+- **Run history** (#832): a new protected output sheet, `RunHistory`, after
+  `Checks`, keeps the totals of the runs you choose to keep, so that two
+  periods can be compared. **Record run** (K-SACCR tab, new **History** group)
+  writes one row per `TOTAL` row of `Results`: the reporting date (Params
+  `AsOfDate`), the regime, EAD, RC and PFE, the VALID netting sets the total
+  covers, the trade legs calculated in them, the input fingerprint of the run
+  and the time of the record. It refuses results that are not current (out of
+  date, edited, or no run) and asks before replacing a row with the same
+  reporting date and regime. Nothing on the sheet is typed; **Clear outputs**
+  leaves it as it is.
+- **Export RunHistory file** and **Import RunHistory file** carry the history
+  to the next workbook as a CSV file with a contract of its own (RunHistory
+  version 1); an import replaces the rows of the sheet, after asking, only
+  when the whole file follows the contract, and marks them `IMPORTED` with the
+  file's name. The blank template is on the **Templates** menu. The CSV
+  contract goes to version 6: it adds the RunHistory file, a key of two
+  columns (reporting date and regime) and the `datetime` type
+  (`yyyy-mm-dd hh:mm:ss`). The other files and their versions are unchanged.
+- `RecordRun_Silent`, `ExportRunHistory_Silent` and `ImportRunHistory_Silent`
+  for automation and tests; `TEST_Reconcile` covers the record, the
+  replacement, the refusals, a failed write, the export and the import
+  (26 cases, 294 checks), and `TEST_CsvReader` the two new fixtures
+  (168 cases, 466 checks). Static checks only so far: the Excel run is the
+  owner's.
+
 ### Documentation
 
 - The website's download buttons, checksum link, status line, certification note (fourteen suites), release

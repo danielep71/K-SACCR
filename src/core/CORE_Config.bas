@@ -69,6 +69,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const SH_TRADE_RECON As String = "TradeReconciliation"    'Bank figures against TradeCalc (#45)
         Public Const SH_IMPORT_NS   As String = "Import_NettingSets"     'Staged NettingSets CSV records (#208)
         Public Const SH_IMPORT_TR   As String = "Import_Trades"          'Staged Trades CSV records (#208)
+        Public Const SH_RUN_HISTORY As String = "RunHistory"             'Totals of the recorded runs (#832)
 
 '------------------------------------------------------------------------------
 ' PROTECTION
@@ -84,7 +85,7 @@ Attribute VB_Name = "CORE_Config"
     'compares these lists with the matrix and the template.
         Public Const PROTECT_SORTING        As String = "|NettingSets|Counterparties|Trades|BankNettingSets|BankTrades|"    'Sorting allowed
         Public Const PROTECT_FILTERING      As String = _
-            "|Trades|Basel_vs_CRR|Results|HedgingSets|Buckets|TradeCalc|Checks|"                              'Filtering of the sheet's AutoFilter allowed (#754)
+            "|Trades|Basel_vs_CRR|Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|"                   'Filtering of the sheet's AutoFilter allowed (#754)
         Public Const PROTECT_INSERTING_ROWS As String = _
             "|NettingSets|Counterparties|Trades|Import_NettingSets|Import_Trades|BankNettingSets|BankTrades|"    'Inserting rows allowed
         Public Const PROTECT_OUTLINING      As String = "|README|"                                          'Row groups open and close
@@ -92,7 +93,7 @@ Attribute VB_Name = "CORE_Config"
     'The output sheets whose header row carries the filter buttons (#754): an operation keeps them
     'and applies again the filter the user set. The template's filter runs to the last row of the
     'sheet, so that a run of any size, 500,000 legs included, is inside it.
-        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|HedgingSets|Buckets|TradeCalc|Checks"
+        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory"
 
 '------------------------------------------------------------------------------
 ' COMMON LAYOUT
@@ -452,6 +453,9 @@ Attribute VB_Name = "CORE_Config"
         Public Const CSV_BT_HEADER As String = "trade_id;notional;mtm;maturity;supervisory_duration;" & _
             "adjusted_notional;supervisory_delta;mf_unmargined;mf_margined;" & _
             "effective_notional_unmargined;effective_notional_margined;standalone_addon;comment"
+        Public Const CSV_RH_FILE As String = "K-SACCR_RunHistory_v1.csv"
+        Public Const CSV_RH_HEADER As String = "reference_date;regime;ead;rc;pfe;netting_sets;trade_legs;" & _
+            "input_fingerprint;recorded_at"
 
 '------------------------------------------------------------------------------
 ' CSV STAGING
@@ -596,6 +600,33 @@ Attribute VB_Name = "CORE_Config"
         Public Const BT_NOTIONAL    As Long = 2     'Notional; the figures follow in the order of the measures
         Public Const BT_COMMENT     As Long = 13    'Free-text comment, not read
         Public Const BT_NCOLS       As Long = 13    'Number of columns
+
+'------------------------------------------------------------------------------
+' RUN HISTORY
+'------------------------------------------------------------------------------
+    'The RunHistory sheet holds the totals of the recorded runs (#832): one
+    'row per reference date and regime, written by Record run or by the
+    'import of a RunHistory file, never typed. Its table is located through
+    'the workbook name of its first header cell, with data from the next
+    'row. The file carries columns 1 to RH_NCOLS; the sheet adds the source
+    'of the row and the file it was imported from.
+        Public Const NM_RH_HEADER   As String = "RunHistory_Header"    'Header cell "Reference date"
+        Public Const RH_DATE        As Long = 1     'Reference date: Params AsOfDate of the run
+        Public Const RH_REGIME      As Long = 2     'BCBS or CRR
+        Public Const RH_EAD         As Long = 3     'EAD of the regime's TOTAL row
+        Public Const RH_RC          As Long = 4     'RC of the regime's TOTAL row
+        Public Const RH_PFE         As Long = 5     'PFE of the regime's TOTAL row
+        Public Const RH_SETS        As Long = 6     'VALID netting sets of the regime
+        Public Const RH_LEGS        As Long = 7     'OK trade legs in those netting sets
+        Public Const RH_FINGERPRINT As Long = 8     'Input fingerprint of the run
+        Public Const RH_RECORDED    As Long = 9     'Date and time the run was recorded
+        Public Const RH_NCOLS       As Long = 9     'Columns of the file
+        Public Const RH_SOURCE      As Long = 10    'RECORDED or IMPORTED
+        Public Const RH_SOURCE_FILE As Long = 11    'Name of the imported file; blank for a recorded row
+        Public Const RH_SHEET_COLS  As Long = 11    'Columns of the sheet
+    'The Source of a row says where it came from.
+        Public Const RH_RECORDED_SOURCE As String = "RECORDED"    'Source of a row of Record run
+        Public Const RH_IMPORTED_SOURCE As String = "IMPORTED"    'Source of a row of an imported file
 
 '------------------------------------------------------------------------------
 ' RECONCILIATION

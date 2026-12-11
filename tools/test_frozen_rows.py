@@ -21,13 +21,14 @@ GROUPS = {
                           "ReconSummary", "FormulaTest", "README", "C_34.02.a(0001)", "C_34.02.a(0002)",
                           "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0001)", "C_34.03(0002)", "C_34.06", "C_34.10"),
                          120.75),  # row 4 holds the bar's top block: four inputs since #831; the COREP sheets (#666)
-    "tables": (("Results", "HedgingSets", "Buckets", "TradeCalc", "Checks", "TestCatalogue", "Basel_vs_CRR"), 173.85),
+    "tables": (("Results", "HedgingSets", "Buckets", "TradeCalc", "Checks", "RunHistory", "TestCatalogue", "Basel_vs_CRR"),
+               173.85),  # RunHistory: the totals of the recorded runs (#832)
     "staging sheets": (("Import_NettingSets", "Import_Trades"), 235.35),
     "bank sheets": (("BankNettingSets", "BankTrades"), 205.5),  # loaded from a CSV file; Counterparties moved (#863)
     "reconciliation sheets": (("Reconciliation", "TradeReconciliation"), 269.85),
 }
-OUTPUT_HEADERS = {"Results": 6, "HedgingSets": 5, "Buckets": 5, "TradeCalc": 5, "Checks": 5, "TestCatalogue": 6,
-                  "Basel_vs_CRR": 5}
+OUTPUT_HEADERS = {"Results": 6, "HedgingSets": 5, "Buckets": 5, "TradeCalc": 5, "Checks": 5, "RunHistory": 5,
+                  "TestCatalogue": 6, "Basel_vs_CRR": 5}
 
 
 class FrozenRowTests(unittest.TestCase):

@@ -2583,21 +2583,28 @@ Private Sub CheckKeys( _
 ' PURPOSE
 '   Report a reserved key and a key that repeats an earlier record. Keys
 '   are compared in upper case, as the engine compares IDs with UCase$;
-'   blank keys are left to the required-field check.
+'   blank keys are left to the required-field check. A key of several
+'   columns (Spec.Key "|"-joined, #832) is their values joined by a space,
+'   judged only when every one is filled; its findings name the first
+'   column, as the reference's do.
 '
 ' METHOD
 '   An open-addressing hash table of the upper-case keys, compared as
 '   binary strings, so that no locale rule makes two keys equal.
 '
 ' UPDATED
-'   2026-10-23
+'   2026-12-11
 '==============================================================================
 '
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim KeyColumn       As Long       'Contract column of the key
+    Dim KeyNames        As Variant    'Columns of the key
+    Dim KeyColumns()    As Long       'Contract column of each
+    Dim KeyName         As String     'First column of the key: the column of a finding
+    Dim Part            As String     'Value of one key column
+    Dim k               As Long       'Key column counter
     Dim Reserved        As Variant    'Reserved keys
     Dim TableSize       As Long       'Slots of the hash table, a power of two
     Dim TableKeys()     As String     'Upper-case key in each slot
@@ -2612,7 +2619,12 @@ Private Sub CheckKeys( _
 '------------------------------------------------------------------------------
 ' PREPARE
 '------------------------------------------------------------------------------
-        KeyColumn = ColumnIndex(Spec, Columns, Spec.Key)
+        KeyNames = Split(Spec.Key, "|")
+        ReDim KeyColumns(0 To UBound(KeyNames))
+        For k = 0 To UBound(KeyNames)
+            KeyColumns(k) = ColumnIndex(Spec, Columns, CStr(KeyNames(k)))
+        Next k
+        KeyName = CStr(KeyNames(0))
         Reserved = Split(Spec.ReservedKeys, "|")
         TableSize = 16
         Do While TableSize < 2 * RowCount
@@ -2625,7 +2637,15 @@ Private Sub CheckKeys( _
 ' CHECK EACH KEY
 '------------------------------------------------------------------------------
         For r = 1 To RowCount
-            Key = Values(r, KeyColumn)
+            Key = vbNullString
+            For k = 0 To UBound(KeyColumns)
+                Part = Values(r, KeyColumns(k))
+                If Len(Part) = 0 Then
+                    Key = vbNullString
+                    Exit For
+                End If
+                Key = Key & IIf(k > 0, " ", vbNullString) & Part
+            Next k
             If Len(Key) > 0 Then
                 Folded = UCase$(Key)
                 IsReserved = False
@@ -2635,7 +2655,7 @@ Private Sub CheckKeys( _
                     End If
                 Next n
                 If IsReserved Then
-                    AddFinding Result, Findings, CSV_RESERVED_KEY, Lines(r), RowRecord(r), Spec.Key, _
+                    AddFinding Result, Findings, CSV_RESERVED_KEY, Lines(r), RowRecord(r), KeyName, _
                                "'" & Key & "' is reserved"
                 Else
                     Slot = HashOf(Folded, TableSize)
@@ -2646,7 +2666,7 @@ Private Sub CheckKeys( _
                         Slot = (Slot + 1) And (TableSize - 1)
                     Loop
                     If TableRecord(Slot) > 0 Then
-                        AddFinding Result, Findings, CSV_DUPLICATE_KEY, Lines(r), RowRecord(r), Spec.Key, _
+                        AddFinding Result, Findings, CSV_DUPLICATE_KEY, Lines(r), RowRecord(r), KeyName, _
                                    "'" & Key & "' repeats record " & TableRecord(Slot)
                     Else
                         TableKeys(Slot) = Folded
@@ -2791,6 +2811,8 @@ Private Function FieldProblem( _
                 NumberProblem Value, Column, Code, Message
             Case "date"
                 DateProblem Value, Code, Message
+            Case "datetime"
+                DateTimeProblem Value, Code, Message
         End Select
         FieldProblem = (Len(Code) > 0)
 
@@ -3134,6 +3156,70 @@ Private Sub DateProblem( _
                StrComp(Value, CSV_DATE_MAX, vbBinaryCompare) > 0 Then
             Code = CSV_RANGE
             Message = "outside " & CSV_DATE_MIN & " to " & CSV_DATE_MAX
+        End If
+
+End Sub
+
+
+Private Sub DateTimeProblem( _
+    ByRef Value As String, _
+    ByRef Code As String, _
+    ByRef Message As String)
+'
+'==============================================================================
+'                               DateTimeProblem
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Check a yyyy-mm-dd hh:mm:ss local time (#832): ASCII digits in that
+'   form, the date as DateProblem judges it, then a time of day from
+'   00:00:00 to 23:59:59.
+'
+' RETURNS
+'   Code and Message for the problem; unchanged when none.
+'
+' UPDATED
+'   2026-12-11
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim DayText         As String     'The first ten characters
+    Dim CharIndex       As Long       'Character counter
+    Dim WellFormed      As Boolean    'Digits, dashes, the space and colons in place
+
+'------------------------------------------------------------------------------
+' FORM
+'------------------------------------------------------------------------------
+        WellFormed = (Len(Value) = 19)
+        For CharIndex = 1 To Len(Value)
+            Select Case CharIndex
+                Case 5, 8
+                    If Mid$(Value, CharIndex, 1) <> "-" Then WellFormed = False
+                Case 11
+                    If Mid$(Value, CharIndex, 1) <> " " Then WellFormed = False
+                Case 14, 17
+                    If Mid$(Value, CharIndex, 1) <> ":" Then WellFormed = False
+                Case Else
+                    If Not IsDigit(Mid$(Value, CharIndex, 1)) Then WellFormed = False
+            End Select
+        Next CharIndex
+        If Not WellFormed Then
+            Code = CSV_TYPE
+            Message = "'" & Value & "' is not a yyyy-mm-dd hh:mm:ss date and time"
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' DATE, THEN TIME OF DAY
+'------------------------------------------------------------------------------
+        DayText = Left$(Value, 10)
+        DateProblem DayText, Code, Message
+        If Len(Code) > 0 Then Exit Sub
+        If Val(Mid$(Value, 12, 2)) > 23 Or Val(Mid$(Value, 15, 2)) > 59 Or Val(Mid$(Value, 18, 2)) > 59 Then
+            Code = CSV_TYPE
+            Message = "'" & Value & "' is not a time of day"
         End If
 
 End Sub

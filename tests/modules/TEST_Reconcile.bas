@@ -22,7 +22,11 @@ Attribute VB_Name = "TEST_Reconcile"
 '   its cause in the run message and the summary (#318). The blank CSV
 '   templates (M_Main.ExportCsvTemplate_Silent) are the header line and a
 '   line feed, byte for byte, and are written through the same
-'   replacement (#206).
+'   replacement (#206). Record run (#832) writes one RunHistory row per
+'   TOTAL row of current results, with its totals and the run's input
+'   fingerprint, refuses results that are not current and replaces a row
+'   of the same reference date and regime only on request; the RunHistory
+'   file is exported under the CSV contract and imported back unchanged.
 '
 ' PUBLIC SURFACE
 '   RunReconcileTests is the entry point. Option Private Module keeps it out
@@ -45,10 +49,12 @@ Attribute VB_Name = "TEST_Reconcile"
 '   the bank tables and settings back, also after an unexpected error. The
 '   export cases write files to the TEMP folder
 '   (K-SACCR_evidence_test_a.csv, _b.csv and _c.csv, and
-'   K-SACCR_template_test_NettingSets.csv and _Trades.csv) and delete them;
+'   K-SACCR_template_test_NettingSets.csv and _Trades.csv, and
+'   K-SACCR_bank_import_test_RunHistory.csv) and delete them;
 '   export.workbook also edits an input, a bank cell and an output cell and
-'   adds a currency below the FX table, and puts them back. They leave the
-'   outputs of a normal run. Use a development workbook.
+'   adds a currency below the FX table, and puts them back. The history
+'   cases empty RunHistory before and after. They leave the outputs of a
+'   normal run. Use a development workbook.
 '
 ' STATE OWNERSHIP
 '   Restores the caller's calculation mode, M_Main.gSilent and
@@ -83,8 +89,8 @@ Attribute VB_Name = "TEST_Reconcile"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES    As Long = 24              'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 253              'Checks in a complete run
+        Private Const EXPECTED_CASES    As Long = 26              'Cases in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 294              'Checks in a complete run
         Private Const TOL               As Double = 0.000001      'Tolerance of numeric checks
 
 '------------------------------------------------------------------------------
@@ -155,6 +161,8 @@ Public Sub RunReconcileTests()
         CaseBankImport
         CaseBankTradesImport
         CaseBankClear
+        CaseRunHistoryRecord
+        CaseRunHistoryFile
 
         Application.Calculation = CallerCalculation
         M_Main.gSilent = CallerSilent
@@ -1733,7 +1741,7 @@ Private Sub CaseExportCsvTemplates()
         If Len(TempFolder) = 0 Then
             TempFolder = ThisWorkbook.Path
         End If
-        Kinds = Array("NettingSets", "Trades", "BankNettingSets", "BankTrades")
+        Kinds = Array("NettingSets", "Trades", "BankNettingSets", "BankTrades", "RunHistory")
         For Each Kind In Kinds
             TargetFile = TempFolder & Application.PathSeparator & "K-SACCR_template_test_" & Kind & ".csv"
             Select Case Kind
@@ -1743,6 +1751,8 @@ Private Sub CaseExportCsvTemplates()
                     Expected = CSV_TR_HEADER & vbLf
                 Case "BankNettingSets"
                     Expected = CSV_BN_HEADER & vbLf
+                Case "RunHistory"
+                    Expected = CSV_RH_HEADER & vbLf
                 Case Else
                     Expected = CSV_BT_HEADER & vbLf
             End Select
@@ -2073,6 +2083,367 @@ Unexpected:
         RestoreBankTable BankSheet, FirstRow, BT_NCOLS, SavedTable, SavedSettings, NM_BT_SCALE, NM_BT_ABSTOL, NM_BT_RELTOL
 
 End Sub
+
+
+Private Sub CaseRunHistoryRecord()
+'
+'==============================================================================
+'                            CaseRunHistoryRecord
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Record run (#832): refused without current results; a current run
+'   gives one RunHistory row per TOTAL row of Results, equal to its EAD,
+'   RC and PFE, with the reporting date, the VALID netting sets, the legs
+'   calculated in them and the run's input fingerprint; a row of the same
+'   reporting date and regime is replaced only on request; a failure while
+'   writing puts RunHistory back; results out of date are refused.
+'
+' UPDATED
+'   2026-12-11
+'==============================================================================
+'
+
+    Dim HistorySheet    As Worksheet    'RunHistory
+    Dim ResultsSheet    As Worksheet    'Results
+    Dim FirstRow        As Long         'First row of RunHistory
+    Dim TotalRow        As Long         'First TOTAL row of Results
+    Dim TotalCount      As Long         'TOTAL rows of Results
+    Dim RegimeCode      As String       'Regime of the first TOTAL row
+    Dim ResultLine      As String       'Result line of a run or a record
+    Dim Before          As Variant      'RunHistory before a record that must change nothing
+    Dim MtmCell         As Range        'MtM of the first trade, edited and restored
+    Dim SavedFormula    As Variant      'Its formula
+    Dim ErrorNumber     As Long         'Error raised by a record
+    Dim RowIndex        As Long         'Row of Results
+
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "history.record-run"
+        Application.Calculation = xlCalculationAutomatic
+        M_Main.gSilent = True
+        M_Main.ProtectWorkbook
+        Set HistorySheet = GetSheet(SH_RUN_HISTORY)
+        Set ResultsSheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RUN_HISTORY)
+        ClearHistory
+
+    'Without results nothing is recorded.
+        ResultLine = M_Main.ClearOutputs_Silent()
+        ResultLine = M_Main.RecordRun_Silent()
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED", "record without results: " & ResultLine
+        TEST_Kit.Check HistoryRowCount() = 0, "a refused record wrote " & HistoryRowCount() & " rows"
+
+    'A current run gives one row per TOTAL row, in their order.
+        ResultLine = M_Main.RunSACCR_Silent()
+        TotalCount = CountTotals(ResultsSheet)
+        For RowIndex = LastDataRow(ResultsSheet, OutputFirstRow(SH_RESULTS), RS_ID) To OutputFirstRow(SH_RESULTS) Step -1
+            If Left$(UTxt(TableCell(ResultsSheet, RowIndex, RS_ID).Value2), 6) = "TOTAL " Then
+                TotalRow = RowIndex
+            End If
+        Next RowIndex
+        RegimeCode = UTxt(TableCell(ResultsSheet, TotalRow, RS_REGIME).Value2)
+        ResultLine = M_Main.RecordRun_Silent()
+        TEST_Kit.Check Left$(ResultLine, 16) = "RESULT=RECORDED;", "record of a current run: " & ResultLine
+        TEST_Kit.Check TotalCount > 0 And HistoryRowCount() = TotalCount, _
+                       "rows recorded: " & HistoryRowCount() & ", TOTAL rows: " & TotalCount
+
+    'The first row is the first TOTAL row of Results.
+        TEST_Kit.Check TableCell(HistorySheet, FirstRow, RH_DATE).Value2 = ToSerial(NamedCell(PRM_ASOF).Value2), _
+                       "reference date: " & TableCell(HistorySheet, FirstRow, RH_DATE).Value2
+        TEST_Kit.Check SafeStr(TableCell(HistorySheet, FirstRow, RH_REGIME).Value2) = RegimeCode, _
+                       "regime: " & SafeStr(TableCell(HistorySheet, FirstRow, RH_REGIME).Value2) & ", expected " & RegimeCode
+        TEST_Kit.Check TableCell(HistorySheet, FirstRow, RH_EAD).Value2 = TableCell(ResultsSheet, TotalRow, RS_EAD).Value2, _
+                       "EAD: " & TableCell(HistorySheet, FirstRow, RH_EAD).Value2
+        TEST_Kit.Check TableCell(HistorySheet, FirstRow, RH_RC).Value2 = TableCell(ResultsSheet, TotalRow, RS_RC).Value2, _
+                       "RC: " & TableCell(HistorySheet, FirstRow, RH_RC).Value2
+        TEST_Kit.Check TableCell(HistorySheet, FirstRow, RH_PFE).Value2 = TableCell(ResultsSheet, TotalRow, RS_PFE).Value2, _
+                       "PFE: " & TableCell(HistorySheet, FirstRow, RH_PFE).Value2
+        TEST_Kit.Check TableCell(HistorySheet, FirstRow, RH_SETS).Value2 = ValidSetCount(RegimeCode), _
+                       "netting sets: " & TableCell(HistorySheet, FirstRow, RH_SETS).Value2 & ", expected " & ValidSetCount(RegimeCode)
+        TEST_Kit.Check TableCell(HistorySheet, FirstRow, RH_LEGS).Value2 = CalculatedLegCount(RegimeCode), _
+                       "trade legs: " & TableCell(HistorySheet, FirstRow, RH_LEGS).Value2 & ", expected " & CalculatedLegCount(RegimeCode)
+        TEST_Kit.Check SafeStr(TableCell(HistorySheet, FirstRow, RH_FINGERPRINT).Value2) = CORE_Engine.LastRunInputs() And _
+                       CORE_Engine.LastRunInputs() = CORE_Engine.InputFingerprint(), _
+                       "fingerprint: " & SafeStr(TableCell(HistorySheet, FirstRow, RH_FINGERPRINT).Value2)
+        TEST_Kit.Check SafeStr(TableCell(HistorySheet, FirstRow, RH_SOURCE).Value2) = RH_RECORDED_SOURCE And _
+                       Len(SafeStr(TableCell(HistorySheet, FirstRow, RH_SOURCE_FILE).Value2)) = 0, _
+                       "source: " & SafeStr(TableCell(HistorySheet, FirstRow, RH_SOURCE).Value2)
+
+    'The same reference date and regime are replaced only on request.
+        Before = HistoryBlock()
+        ResultLine = M_Main.RecordRun_Silent()
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED", "record of the same key: " & ResultLine
+        TEST_Kit.Check SameBlock(Before, HistoryBlock()), "a refused record changed RunHistory"
+        ResultLine = M_Main.RecordRun_Silent(True)
+        TEST_Kit.Check InStr(ResultLine, "; replaced=" & TotalCount & ";") > 0, "record replacing the same key: " & ResultLine
+        TEST_Kit.Check HistoryRowCount() = TotalCount, "rows after the replacement: " & HistoryRowCount()
+
+    'A failure while writing puts RunHistory back.
+        Before = HistoryBlock()
+        M_Main.gTestFault = "history-write"
+        ErrorNumber = 0
+        On Error Resume Next
+        ResultLine = M_Main.RecordRun_Silent(True)
+        ErrorNumber = Err.Number
+        On Error GoTo Unexpected
+        M_Main.gTestFault = vbNullString
+        TEST_Kit.Check ErrorNumber = ERR_INJECTED_FAULT, "record with a failure: error " & ErrorNumber
+        TEST_Kit.Check SameBlock(Before, HistoryBlock()), "a failed record did not put RunHistory back"
+
+    'Results out of date are not recorded.
+        Set MtmCell = TableCell(GetSheet(SH_TRADES), TableFirstRow(SH_TRADES), TR_MTM)
+        SavedFormula = MtmCell.Formula
+        MtmCell.Value = ToDbl(MtmCell.Value, 0#) + 1#
+        ResultLine = M_Main.RecordRun_Silent(True)
+        MtmCell.Formula = SavedFormula
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED", "record of results out of date: " & ResultLine
+        ClearHistory
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        M_Main.gTestFault = vbNullString
+        On Error Resume Next
+        If Not MtmCell Is Nothing Then MtmCell.Formula = SavedFormula
+        ClearHistory
+
+End Sub
+
+
+Private Sub CaseRunHistoryFile()
+'
+'==============================================================================
+'                             CaseRunHistoryFile
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The RunHistory file (#832): the export follows the CSV contract and is
+'   read back as it was recorded, an import replaces the rows only on
+'   request and marks them IMPORTED with the file's name, a file that does
+'   not follow the contract changes nothing, counts beyond the range of a
+'   Long are exported as they were imported, and a RunHistory without rows
+'   is not exported.
+'
+' UPDATED
+'   2026-12-11
+'==============================================================================
+'
+
+    Dim TotalCount      As Long         'TOTAL rows of Results
+    Dim ResultLine      As String       'Result line
+    Dim Recorded        As Variant      'RunHistory as recorded
+    Dim Imported        As Variant      'RunHistory as imported
+    Dim Before          As Variant      'RunHistory before an import that must change nothing
+    Dim CsvFile         As String       'The file
+    Dim FileName        As String       'Its name
+    Dim FileLines       As Variant      'Its lines
+    Dim Fields          As Variant      'Fields of its first record
+    Dim Lines()         As String       'Lines of a file that does not follow the contract
+    Dim SameValues      As Boolean      'Imported rows equal the recorded ones
+    Dim RowIndex        As Long         'Row
+    Dim ColumnIndex     As Long         'Column
+
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "history.export-import"
+        Application.Calculation = xlCalculationAutomatic
+        M_Main.gSilent = True
+        M_Main.ProtectWorkbook
+        CsvFile = BankTestFile("RunHistory")
+        FileName = Mid$(CsvFile, InStrRev(CsvFile, Application.PathSeparator) + 1)
+        RemoveFile CsvFile
+        ClearHistory
+        ResultLine = M_Main.RunSACCR_Silent()
+        TotalCount = CountTotals(GetSheet(SH_RESULTS))
+        ResultLine = M_Main.RecordRun_Silent()
+        Recorded = HistoryBlock()
+
+    'The export: the header line of the contract, then one line per row.
+        ResultLine = M_Main.ExportRunHistory_Silent(CsvFile)
+        TEST_Kit.Check ResultLine = "RESULT=OK; records=" & TotalCount & "; file=" & CsvFile, "export: " & ResultLine
+        FileLines = Split(FileText(CsvFile), vbLf)
+        TEST_Kit.Check FileLines(0) = CSV_RH_HEADER, "header line: " & FileLines(0)
+        TEST_Kit.Check UBound(FileLines) = TotalCount + 1 And Len(FileLines(UBound(FileLines))) = 0, _
+                       "lines after the header, each ended by a line feed: " & UBound(FileLines)
+        Fields = Split(FileLines(1), CSV_DELIMITER)
+        TEST_Kit.Check Fields(0) = CORE_Export.ReportDateText(Recorded(1, RH_DATE)) And _
+                       Fields(RH_FINGERPRINT - 1) = CORE_Engine.LastRunInputs(), "first record: " & FileLines(1)
+        ResultLine = M_Main.ReadCsv_Silent("RunHistory", CsvFile)
+        TEST_Kit.Check Left$(ResultLine, Len("RESULT=ACCEPTED; records=" & TotalCount & ";")) = _
+                       "RESULT=ACCEPTED; records=" & TotalCount & ";", "the exported file read back: " & ResultLine
+
+    'The import replaces the rows only on request, with the values recorded.
+        ResultLine = M_Main.ImportRunHistory_Silent(CsvFile)
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED", "import onto a sheet with rows: " & ResultLine
+        ResultLine = M_Main.ImportRunHistory_Silent(CsvFile, True)
+        TEST_Kit.Check ResultLine = "RESULT=LOADED; records=" & TotalCount & "; file=" & CsvFile, "import: " & ResultLine
+        Imported = HistoryBlock()
+        SameValues = True
+        For RowIndex = 1 To TotalCount
+            For ColumnIndex = 1 To RH_NCOLS
+                Select Case ColumnIndex
+                    Case RH_REGIME, RH_FINGERPRINT
+                        If SafeStr(Imported(RowIndex, ColumnIndex)) <> SafeStr(Recorded(RowIndex, ColumnIndex)) Then
+                            SameValues = False
+                        End If
+                    Case Else
+                        If Abs(ToDbl(Imported(RowIndex, ColumnIndex), -1#) - ToDbl(Recorded(RowIndex, ColumnIndex), -2#)) > _
+                           TOL * (1# + Abs(ToDbl(Recorded(RowIndex, ColumnIndex), 0#))) Then
+                            SameValues = False
+                        End If
+                End Select
+            Next ColumnIndex
+        Next RowIndex
+        TEST_Kit.Check SameValues, "the imported rows are not the recorded ones"
+        TEST_Kit.Check SafeStr(Imported(1, RH_SOURCE)) = RH_IMPORTED_SOURCE And _
+                       SafeStr(Imported(1, RH_SOURCE_FILE)) = FileName, _
+                       "source: " & SafeStr(Imported(1, RH_SOURCE)) & " " & SafeStr(Imported(1, RH_SOURCE_FILE))
+
+    'Counts beyond the range of a Long are exported as they were imported.
+        ReDim Lines(1 To 2)
+        Lines(1) = CSV_RH_HEADER
+        Lines(2) = "2026-12-31;BCBS;1;1;1;2147483648;999999999999999;0A1B2C3D;2027-01-04 17:40:12"
+        WriteBankTestFile CsvFile, Lines
+        ResultLine = M_Main.ImportRunHistory_Silent(CsvFile, True)
+        RemoveFile CsvFile
+        ResultLine = M_Main.ExportRunHistory_Silent(CsvFile)
+        TEST_Kit.Check ResultLine = "RESULT=OK; records=1; file=" & CsvFile And _
+                       Split(FileText(CsvFile), vbLf)(1) = Lines(2), "counts beyond a Long: " & ResultLine
+
+    'A file that does not follow the contract changes nothing.
+        ReDim Lines(1 To 2)
+        Lines(1) = CSV_RH_HEADER
+        Lines(2) = "2026-12-31;EU;1;1;1;1;1;0A1B2C3D;2027-01-04 17:40:12"
+        WriteBankTestFile CsvFile, Lines
+        Before = HistoryBlock()
+        ResultLine = M_Main.ImportRunHistory_Silent(CsvFile, True)
+        TEST_Kit.Check Left$(ResultLine, 15) = "RESULT=REJECTED", "import of a regime EU: " & ResultLine
+        TEST_Kit.Check SameBlock(Before, HistoryBlock()), "a rejected import changed RunHistory"
+
+    'A RunHistory without rows is not exported.
+        ClearHistory
+        RemoveFile CsvFile
+        ResultLine = M_Main.ExportRunHistory_Silent(CsvFile)
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED" And Len(Dir$(CsvFile, vbHidden)) = 0, _
+                       "export without rows: " & ResultLine
+        RemoveFile CsvFile
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        On Error Resume Next
+        RemoveFile CsvFile
+        ClearHistory
+
+End Sub
+
+
+Private Sub ClearHistory()
+'
+'==============================================================================
+' PURPOSE
+'   Empty RunHistory, which the macros protect for the user interface only
+'   (#832), so that a case starts from no row and leaves none.
+'==============================================================================
+'
+    Dim HistorySheet   As Worksheet    'RunHistory
+    Dim FirstRow       As Long         'Its first data row
+    Dim LastRow        As Long         'Its last used row
+
+        Set HistorySheet = GetSheet(SH_RUN_HISTORY)
+        FirstRow = OutputFirstRow(SH_RUN_HISTORY)
+        LastRow = UsedLastRow(HistorySheet)
+        If LastRow >= FirstRow Then
+            TableRange(HistorySheet, FirstRow, 1, LastRow, RH_SHEET_COLS).ClearContents
+        End If
+
+End Sub
+
+
+Private Function HistoryBlock() As Variant
+'
+'==============================================================================
+' PURPOSE
+'   The first ten rows of RunHistory, all its columns, as Value2 (#832).
+'==============================================================================
+'
+        HistoryBlock = TableRange(GetSheet(SH_RUN_HISTORY), OutputFirstRow(SH_RUN_HISTORY), 1, _
+                                  OutputFirstRow(SH_RUN_HISTORY) + 9, RH_SHEET_COLS).Value2
+
+End Function
+
+
+Private Function HistoryRowCount() As Long
+'
+'==============================================================================
+' PURPOSE
+'   The rows of RunHistory with a reference date (#832).
+'==============================================================================
+'
+        HistoryRowCount = LastDataRow(GetSheet(SH_RUN_HISTORY), OutputFirstRow(SH_RUN_HISTORY), RH_DATE) - _
+                          OutputFirstRow(SH_RUN_HISTORY) + 1
+
+End Function
+
+
+Private Function ValidSetCount( _
+    ByVal RegimeCode As String) _
+    As Long
+'
+'==============================================================================
+' PURPOSE
+'   The VALID netting sets of a regime on Results, the ones its TOTAL row
+'   sums (#832).
+'==============================================================================
+'
+    Dim ResultsSheet   As Worksheet    'Results
+    Dim RowIndex       As Long         'Row of Results
+
+        Set ResultsSheet = GetSheet(SH_RESULTS)
+        For RowIndex = OutputFirstRow(SH_RESULTS) To LastDataRow(ResultsSheet, OutputFirstRow(SH_RESULTS), RS_ID)
+            If UTxt(TableCell(ResultsSheet, RowIndex, RS_REGIME).Value2) = RegimeCode And _
+               UTxt(TableCell(ResultsSheet, RowIndex, RS_STATUS_COL).Value2) = "VALID" Then
+                ValidSetCount = ValidSetCount + 1
+            End If
+        Next RowIndex
+
+End Function
+
+
+Private Function CalculatedLegCount( _
+    ByVal RegimeCode As String) _
+    As Long
+'
+'==============================================================================
+' PURPOSE
+'   The legs of TradeCalc with status OK in the VALID netting sets of a
+'   regime on Results (#832), counted one leg at a time.
+'==============================================================================
+'
+    Dim ResultsSheet   As Worksheet    'Results
+    Dim CalcSheet      As Worksheet    'TradeCalc
+    Dim SetRows        As Variant      'The rows of Results
+    Dim LegRows        As Variant      'The rows of TradeCalc
+    Dim LegRow         As Long         'Row of TradeCalc
+    Dim SetRow         As Long         'Row of Results
+
+        Set ResultsSheet = GetSheet(SH_RESULTS)
+        Set CalcSheet = GetSheet(SH_TRADECALC)
+        SetRows = TableRange(ResultsSheet, OutputFirstRow(SH_RESULTS), 1, _
+                             LastDataRow(ResultsSheet, OutputFirstRow(SH_RESULTS), RS_ID), RS_NCOLS).Value2
+        LegRows = TableRange(CalcSheet, OutputFirstRow(SH_TRADECALC), 1, _
+                             LastDataRow(CalcSheet, OutputFirstRow(SH_TRADECALC), 1), TC_REGIME).Value2
+        For LegRow = 1 To UBound(LegRows, 1)
+            If UTxt(LegRows(LegRow, TC_STATUS)) = "OK" And UTxt(LegRows(LegRow, TC_REGIME)) = RegimeCode Then
+                For SetRow = 1 To UBound(SetRows, 1)
+                    If UTxt(SetRows(SetRow, RS_ID)) = UTxt(LegRows(LegRow, TC_NS)) And _
+                       UTxt(SetRows(SetRow, RS_REGIME)) = RegimeCode And _
+                       UTxt(SetRows(SetRow, RS_STATUS_COL)) = "VALID" Then
+                        CalculatedLegCount = CalculatedLegCount + 1
+                        Exit For
+                    End If
+                Next SetRow
+            End If
+        Next LegRow
+
+End Function
 
 
 Private Function BankTestFile( _

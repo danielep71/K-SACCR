@@ -35,6 +35,7 @@ STRUCTURAL = frozenset({"CSV-ENCODING", "CSV-SYNTAX", "CSV-EMPTY", "CSV-DELIMITE
 NUMBER = re.compile(r"^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$")
 INTEGER = re.compile(r"^-?(?:0|[1-9][0-9]*)$")
 DATE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+DATETIME = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$")
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 # The magnitudes a worksheet cell can hold: larger values overflow, smaller non-zero ones underflow.
 EXCEL_LARGEST = 9.99999999999999e307
@@ -201,7 +202,7 @@ def significant_digits(text: str) -> int:
 def check_text(value: str, column: dict[str, Any], types: dict[str, Any]) -> tuple[str, str] | None:
     kind = column["type"]
     limit = types.get(kind, {}).get("max_length")
-    if kind in ("id", "code", "flag", "currency", "lei", "country", "integer", "number", "date") and value != value.strip():
+    if kind != "text" and value != value.strip():
         return "CSV-TYPE", "leading or trailing spaces"
     if value.startswith(FORMULA_START) and kind not in ("number", "integer"):
         return "CSV-FORMULA", "text starts with a formula character"
@@ -255,6 +256,8 @@ def check_value(value: str, column: dict[str, Any], types: dict[str, Any]) -> tu
         return check_range(number, column)
     if kind == "date":
         return check_date(value, types["date"])
+    if kind == "datetime":
+        return check_datetime(value, types["date"])
     return None
 
 
@@ -278,6 +281,20 @@ def check_date(value: str, limits: dict[str, str]) -> tuple[str, str] | None:
         return "CSV-TYPE", f"{value!r} is not a calendar date"
     if not date.fromisoformat(limits["min"]) <= day <= date.fromisoformat(limits["max"]):
         return "CSV-RANGE", f"outside {limits['min']} to {limits['max']}"
+    return None
+
+
+def check_datetime(value: str, limits: dict[str, str]) -> tuple[str, str] | None:
+    """A yyyy-mm-dd hh:mm:ss local time (#832): a date as check_date reads it, a space, then a time of day
+    from 00:00:00 to 23:59:59."""
+    if not DATETIME.match(value):
+        return "CSV-TYPE", f"{value!r} is not a yyyy-mm-dd hh:mm:ss date and time"
+    problem = check_date(value[:10], limits)
+    if problem:
+        return problem
+    hours, minutes, seconds = (int(part) for part in value[11:].split(":"))
+    if hours > 23 or minutes > 59 or seconds > 59:
+        return "CSV-TYPE", f"{value!r} is not a time of day"
     return None
 
 
@@ -348,19 +365,30 @@ def fold(key: str) -> str:
     return "".join(char.upper() if len(char.upper()) == 1 else char for char in key)
 
 
+def key_columns(spec: dict[str, Any]) -> list[str]:
+    """The columns of a file's key: one name, or a list of names whose values together are the key (#832)."""
+    key = spec["key"]
+    return [key] if isinstance(key, str) else list(key)
+
+
 def check_keys(records: list[tuple[int, Record, dict[str, str]]], spec: dict[str, Any]) -> list[Finding]:
+    """A reserved key and a key that repeats an earlier record, compared folded. A key of several columns is
+    their values joined by a space and is judged only when every one is filled; its findings name the first
+    column, as the VBA reader's do."""
     findings: list[Finding] = []
     first: dict[str, int] = {}
     reserved = {fold(key) for key in spec.get("reserved_keys", [])}
+    columns = key_columns(spec)
     for index, record, row in records:
-        key = row.get(spec["key"], "")
-        if not key:
+        parts = [row.get(name, "") for name in columns]
+        if not all(parts):
             continue
+        key = " ".join(parts)
         folded = fold(key)
         if folded in reserved:
-            findings.append(Finding("CSV-RESERVED-KEY", record.line, index, spec["key"], f"{key!r} is reserved"))
+            findings.append(Finding("CSV-RESERVED-KEY", record.line, index, columns[0], f"{key!r} is reserved"))
         elif folded in first:
-            findings.append(Finding("CSV-DUPLICATE-KEY", record.line, index, spec["key"],
+            findings.append(Finding("CSV-DUPLICATE-KEY", record.line, index, columns[0],
                                     f"{key!r} repeats record {first[folded]}"))
         else:
             first[folded] = index
@@ -695,6 +723,8 @@ def describe_type(column: dict[str, Any], types: dict[str, Any]) -> str:
         return "LEI: 20 characters, ISO 17442 check digits"
     if kind == "country":
         return "country: ISO 3166-1 alpha-2, assigned"
+    if kind == "datetime":
+        return "datetime: `yyyy-mm-dd hh:mm:ss`"
     limits = [f"{label} {column[key]}" for key, label in (("min", ">="), ("min_exclusive", ">"), ("max", "<="))
               if key in column]
     if kind in ("id", "text"):
@@ -743,7 +773,7 @@ def template_findings(root: Path, contract: dict[str, Any]) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--kind", choices=("Trades", "NettingSets", "Counterparties", "BankNettingSets", "BankTrades"), help="Kind of the file to validate")
+    parser.add_argument("--kind", choices=("Trades", "NettingSets", "Counterparties", "BankNettingSets", "BankTrades", "RunHistory"), help="Kind of the file to validate")
     parser.add_argument("file", nargs="?", type=Path, help="CSV file to validate")
     parser.add_argument("--write-templates", action="store_true", help="Write the blank templates and the field tables of CSV_CONTRACT.md")
     args = parser.parse_args()

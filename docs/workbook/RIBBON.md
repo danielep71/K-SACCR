@@ -53,9 +53,10 @@ the user. They never replace those gates.
 | Group | Controls |
 | --- | --- |
 | Calculation | Split button **Run SA-CCR** (#905): the primary click runs SA-CCR; the menu holds Run SA-CCR and Validate inputs · **Clear outputs**, a button of its own beside it (#719) |
-| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, Import specification) |
+| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, RunHistory template, Import specification) |
 | Reconciliation | The bank's figures and their comparison with the results (#905): menu **Import bank figures** (BankNettingSets file, BankTrades file) · menu **Clear bank figures** (BankNettingSets, BankTrades) · menu **Open** (BankNettingSets, Reconciliation, BankTrades, TradeReconciliation, ReconSummary). The bank templates stay in Templates. |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
+| History | Menu **Run history** (#832): **Record run**, which adds the TOTAL rows of the current run to RunHistory · **Export RunHistory file** · **Import RunHistory file** · RunHistory, which opens the sheet |
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in seven titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
@@ -100,9 +101,13 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksTemplateCounterparties` | Counterparties template... | P, C | `ExportCounterpartiesCsvTemplate` |
 | `ksTemplateBankNettingSets` | BankNettingSets template... | P, B | `ExportBankNettingSetsCsvTemplate` |
 | `ksTemplateBankTrades` | BankTrades template... | P, L | `ExportBankTradesCsvTemplate` |
+| `ksTemplateRunHistory` | RunHistory template... | P, H | `ExportRunHistoryCsvTemplate` |
 | `ksImportSpecification` | Import specification... | P, S | `ExportImportSpecification` |
 | `ksExportEvidence` | Export evidence | E | `ExportEvidence` |
 | `ksExportReport` | Export report | O | `ExportReport` |
+| `ksRecordRun` | Record run | U, R | `RecordRun` |
+| `ksExportRunHistory` | Export RunHistory file... | U, E | `ExportRunHistoryCsv` |
+| `ksImportRunHistory` | Import RunHistory file... | U, I | `ImportRunHistoryCsv` |
 | `ksRestoreParameters` | Restore parameters | A | `RestoreRegulatoryParameters` |
 | `ksOpenDesktopPreview` | K-SACCR Desktop | D | `OpenDesktopPreview` |
 
@@ -197,6 +202,7 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Outputs | `ksGoBuckets` | Buckets | `shBuckets` |
 | Outputs | `ksGoTradeCalc` | TradeCalc | `shTradeCalc` |
 | Outputs | `ksGoChecks` | Checks | `shChecks` |
+| Outputs | `ksGoRunHistory` | RunHistory | `shRunHistory` |
 | Reconciliation | `ksGoBankNettingSets` | BankNettingSets | `shBankNettingSets` |
 | Reconciliation | `ksGoReconciliation` | Reconciliation | `shReconciliation` |
 | Reconciliation | `ksGoBankTrades` | BankTrades | `shBankTrades` |
@@ -220,6 +226,7 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Reconciliation group, Open | `ksReconBankTrades` | BankTrades | `shBankTrades` |
 | Reconciliation group, Open | `ksReconTradeReconciliation` | TradeReconciliation | `shTradeReconciliation` |
 | Reconciliation group, Open | `ksReconReconSummary` | ReconSummary | `shReconSummary` |
+| History group | `ksHistoryRunHistory` | RunHistory | `shRunHistory` |
 | COREP group | `ksCorepExposuresAll` | C_34.02.a(0001) | `shC3402aAll` |
 | COREP group | `ksCorepExposuresNoCCP` | C_34.02.a(0002) | `shC3402aNoCCP` |
 | COREP group | `ksCorepMethodsAll` | C_34.02.b(0001) | `shC3402bAll` |
@@ -369,7 +376,7 @@ enforce the same rules again, whatever the Ribbon shows.
 | Every command and toggle | No operation is running |
 | `ksValidateStaging` | A staging sheet holds rows: its status is not `EMPTY` |
 | `ksCommitImport` | A staging sheet reads `VALID` |
-| `ksExportEvidence`, `ksExportReport` | Results C5 says the inputs are unchanged since the last run: not `OUT OF DATE` and not `NONE`. The two exports refuse in the same cases, so they share the rule |
+| `ksExportEvidence`, `ksExportReport`, `ksRecordRun` | Results C5 says the inputs are unchanged since the last run: not `OUT OF DATE` and not `NONE`. The two exports refuse in the same cases, so they share the rule; Record run shares it, and refuses results that are edited when it is clicked (#832) |
 | Every other control, `ksNavigationBar` included | Always, apart from a running operation |
 
 A status that cannot be read enables its control, and so does an error or a
