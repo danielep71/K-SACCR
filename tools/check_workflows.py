@@ -46,18 +46,17 @@ INTEGRITY_CONCURRENCY = {
 }
 MILESTONE_FILE = "pr-milestones.yml"
 MILESTONE_CONCURRENCY = {
-    "group": "pr-milestones-${{ github.event.pull_request.number || 'reconcile-all' }}",
+    "group": "pr-milestones",
     "cancel-in-progress": False,
 }
 MILESTONE_EVENTS: dict[str, Any] = {
     "push": {"branches": ["main"], "paths": [".github/workflows/pr-milestones.yml"]},
-    "pull_request_target": {"types": ["opened", "reopened", "edited", "milestoned"]},
     "schedule": [{"cron": "17 3 * * *"}],
     "workflow_dispatch": None,
 }
 LABEL_SYNC_GUARD = "github.event_name != 'pull_request' && " + DEFAULT_BRANCH_GUARD
-MILESTONE_GUARD = ("github.event_name == 'pull_request_target' || "
-                   "github.event_name == 'schedule' || " + DEFAULT_BRANCH_GUARD)
+# No pull_request_target: GitHub refuses it on public repositories by default (#967).
+MILESTONE_GUARD = "github.event_name == 'schedule' || " + DEFAULT_BRANCH_GUARD
 # The one job that may run on a self-hosted runner, and what keeps it safe (#713): the owner's machine
 # runs the code of the branch, so only a branch of this repository, or a run started by hand, may start it.
 SELF_HOSTED_FILE = "excel-quick.yml"
@@ -219,7 +218,7 @@ def check_milestones(workflows: Docs) -> list[str]:
     if workflow.get("permissions") != {}:
         findings.append(f"{MILESTONE_FILE}: top-level permissions are not {{}}")
     if workflow.get("concurrency") != MILESTONE_CONCURRENCY:
-        findings.append(f"{MILESTONE_FILE}: concurrency must isolate each PR and the full scan")
+        findings.append(f"{MILESTONE_FILE}: concurrency must be one group that never cancels a scan")
     if list(jobs(workflow)) != ["reconcile"]:
         return findings + [f"{MILESTONE_FILE}: jobs are not exactly ['reconcile']"]
     job = jobs(workflow)["reconcile"]
@@ -232,6 +231,18 @@ def check_milestones(workflows: Docs) -> list[str]:
         findings.append(f"{MILESTONE_FILE}/reconcile: not exactly one inline run step")
     elif "${{" in str(job_steps[0]["run"]):
         findings.append(f"{MILESTONE_FILE}/reconcile: the inline script contains '${{{{'")
+    return findings
+
+
+def check_no_pull_request_target(workflows: Docs) -> list[str]:
+    """No workflow is triggered by pull_request_target (#967)."""
+    findings = []
+    for name, workflow in workflows.items():
+        on = events(workflow)
+        # A trigger is a mapping key, a list item or a single string.
+        triggers = [on] if isinstance(on, str) else list(on or [])
+        if "pull_request_target" in triggers:
+            findings.append(f"{name}: triggered by pull_request_target")
     return findings
 
 
@@ -437,6 +448,7 @@ def all_findings(root: Path = ROOT) -> list[str]:
         lambda: check_milestones(workflows),
         lambda: check_self_hosted(workflows),
         lambda: check_codeql(workflows),
+        lambda: check_no_pull_request_target(workflows),
         lambda: check_triage_runtimes(workflows),
         lambda: check_supply_chain(workflows,
                                    {name: (root / ".github/workflows" / name).read_text(encoding="utf-8")

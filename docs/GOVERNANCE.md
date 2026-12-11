@@ -154,9 +154,9 @@ release branch it targets. Milestones are for issues only: a pull request
 links its issue and never carries a milestone. The **Keep milestones
 issue-only** workflow
 ([`.github/workflows/pr-milestones.yml`](../.github/workflows/pr-milestones.yml))
-removes one when a pull request is opened, reopened, edited or given a
-milestone, and clears any left on open or closed pull requests every day at
-03:17 UTC. Include objective, acceptance checklist, a
+clears any left on open or closed pull requests every day at 03:17 UTC; it
+has no `pull_request_target` trigger, which GitHub refuses on public
+repositories by default (#967). Include objective, acceptance checklist, a
 **Dependencies and blocking status** section and required evidence. The
 section names each prerequisite as an issue link (`#12`) or on a line
 starting `External condition:`, or says `None`; it may also name related
