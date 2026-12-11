@@ -103,6 +103,9 @@ Use only the categories needed by a release.
   `RowIndex`) in every loop that is added or changed, instead of a single
   letter. Existing loops keep their counters until they are changed; there is
   no bulk rename.
+- The GitHub settings table records that auto-merge is off by owner decision,
+  a deliberate difference from the template, and that the CodeQL default setup
+  is now off.
 
 ### Maintenance
 
