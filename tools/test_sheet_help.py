@@ -1,8 +1,9 @@
-"""The Help buttons of the workbook template and their texts (#863).
+"""The sheet help of the workbook and its texts (#863, #988).
 
-Every Help button runs M_Main.ShowSheetHelp, which shows the text M_Main.SheetHelpText gives for the sheet's code
-name in a message box. A message box shows about 1,024 characters: each text stays within HELP_LIMIT, and every
-sheet with a Help button has a text.
+Sheet help, on the Help group of the Ribbon (#988), runs M_Main.ShowSheetHelp, which shows the text
+M_Main.SheetHelpText gives for the code name of the active sheet in a message box; until #988 every sheet carried
+a Help button for it. A message box shows about 1,024 characters: each text stays within HELP_LIMIT, and every
+visible sheet has a text.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 MAIN_MODULE = ROOT / "src" / "workbook" / "M_Main.bas"
+RIBBON_MODULE = ROOT / "src" / "workbook" / "M_Ribbon.bas"
 HELP_LIMIT = 1000
 LINE_FEEDS = {"vbLf": "\n", "vbCrLf": "\r\n", "vbNewLine": "\r\n"}
 
@@ -36,48 +38,31 @@ def help_texts() -> dict[str, str]:
     return texts
 
 
-def help_buttons() -> dict[str, str]:
-    """The macro of the Help button of each sheet that has one, by the sheet's code name."""
+def code_names() -> set[str]:
+    """The code name of every sheet of the template."""
     package = zipfile.ZipFile(TEMPLATE)
-    found: dict[str, str] = {}
+    found = set()
     for part in (n for n in package.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)):
-        sheet = package.read(part).decode("utf-8")
-        code_name = re.search(r'<sheetPr codeName="(\w+)"', sheet)
-        rels_part = part.replace("worksheets/", "worksheets/_rels/") + ".rels"
-        if code_name is None or rels_part not in package.namelist():
-            continue
-        target = re.search(r'Target="\.\./drawings/(drawing\d+\.xml)"', package.read(rels_part).decode("utf-8"))
-        if target is None:
-            continue
-        drawing = package.read("xl/drawings/" + target.group(1)).decode("utf-8")
-        button = re.search(r'<xdr:sp macro="([^"]*)"[^>]*><xdr:nvSpPr><xdr:cNvPr id="\d+" name="btn_Help"', drawing)
-        if button is not None:
-            found[code_name.group(1)] = button.group(1)
+        match = re.search(r'<sheetPr codeName="(\w+)"', package.read(part).decode("utf-8"))
+        if match is not None:
+            found.add(match.group(1))
     return found
 
 
 class SheetHelpTests(unittest.TestCase):
-    def test_every_help_button_runs_show_sheet_help(self) -> None:
-        buttons = help_buttons()
-        self.assertIn("shCounterparties", buttons)
-        for code_name, macro in buttons.items():
-            self.assertEqual(macro, "[0]!ShowSheetHelp", code_name)
+    def test_the_ribbon_runs_show_sheet_help(self) -> None:
+        source = RIBBON_MODULE.read_text(encoding="cp1252")
+        self.assertRegex(source, r'Case "ksHelp"\s+RibbonMacro = "ShowSheetHelp"')
+        self.assertRegex(source, r'Case "ShowSheetHelp"\s+M_Main\.ShowSheetHelp')
 
-    def test_every_visible_sheet_has_a_help_button_and_a_text(self) -> None:
+    def test_every_visible_sheet_has_a_text(self) -> None:
         # Part B of #863: every sheet but the hidden Lists, whose drop-down lists nobody reads on screen.
-        package = zipfile.ZipFile(TEMPLATE)
-        code_names = set()
-        for part in (n for n in package.namelist() if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n)):
-            match = re.search(r'<sheetPr codeName="(\w+)"', package.read(part).decode("utf-8"))
-            if match is not None:
-                code_names.add(match.group(1))
-        self.assertEqual(code_names - set(help_buttons()), {"shLists"})
-        self.assertEqual(set(help_texts()), code_names - {"shLists"})
-
-    def test_every_sheet_with_a_help_button_has_a_text(self) -> None:
+        names = code_names()
+        self.assertIn("shCounterparties", names)
         texts = help_texts()
-        for code_name in help_buttons():
-            self.assertTrue(texts.get(code_name, "").strip(), code_name)
+        self.assertEqual(set(texts), names - {"shLists"})
+        for code_name in names - {"shLists"}:
+            self.assertTrue(texts[code_name].strip(), code_name)
 
     def test_every_text_fits_a_message_box(self) -> None:
         for code_name, text in help_texts().items():

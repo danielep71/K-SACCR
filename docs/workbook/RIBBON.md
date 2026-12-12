@@ -9,7 +9,7 @@ controls, callbacks and targets.
 
 The Ribbon reaches the existing macros; it is not a new implementation.
 Since #217 it is the only place for the calculation and export commands: the
-sheet buttons left are the rounded shapes of the staging sheets, of FormulaTest, of Counterparties and the two bank sheets (Import CSV, Export CSV template and Clear; #718, #831), **Download prices** on Params (#745), the Clear outputs shapes of the output sheets (#727), and the Help button and navigation triangle of every sheet (#863, #926). Every command runs an `M_Main` macro, and that macro keeps
+sheet buttons left are the rounded shapes of the staging sheets, of FormulaTest, of Counterparties and the two bank sheets (Import CSV, Export CSV template and Clear; #718, #831), **Download prices** on Params (#745), the Clear outputs shapes of the output sheets (#727), and the navigation triangle of every sheet (#777). The help of a sheet is on the Ribbon since #988: its Help button, on every sheet since #863 and #926, is gone. Every command runs an `M_Main` macro, and that macro keeps
 its protection, busy guard, error handling and every gate: staging
 validation, commit and export eligibility. The Ribbon's enabled states help
 the user. They never replace those gates.
@@ -61,6 +61,7 @@ the user. They never replace those gates.
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in seven titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
 | COREP | Menu **COREP**: the eight COREP C 34 sheets, as in the COREP section of Go to (#905) |
+| Help | **Sheet help**, which shows the help of the active sheet in a message box (#988) · **README** · **Checks**, which open those sheets |
 | Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
@@ -109,6 +110,7 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksExportRunHistory` | Export RunHistory file... | U, E | `ExportRunHistoryCsv` |
 | `ksImportRunHistory` | Import RunHistory file... | U, I | `ImportRunHistoryCsv` |
 | `ksRestoreParameters` | Restore parameters | A | `RestoreRegulatoryParameters` |
+| `ksHelp` | Sheet help | S | `ShowSheetHelp` |
 | `ksOpenDesktopPreview` | K-SACCR Desktop | D | `OpenDesktopPreview` |
 
 A completed run leaves the user on Results; a run that stops, and Validate
@@ -138,6 +140,14 @@ set, the one every run is compared with:
 - **Effect:** Results reads `OUT OF DATE` until the next run, and the
   evidence export refuses until then. Automation calls
   `RestoreRegulatoryParameters_Silent`, which returns a result line.
+
+**Sheet help** (#988) runs `ShowSheetHelp` on the active sheet: a message box
+gives what the sheet is for, how to fill or read it and where its figures
+come from, the text `SheetHelpText` holds for the sheet's CodeName, with the
+sheet's name in its title. It changes nothing and leaves the user on the
+sheet. The sheets carried a Help button for this from #863 to #988; the
+Ribbon is now the only way to the help, so with macros disabled there is
+none, as before.
 
 **K-SACCR Desktop** (#861; called Desktop preview before #905) helps start
 `desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v2.0.0 desktop
@@ -235,6 +245,8 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | COREP group | `ksCorepRiskSimplified` | C_34.03(0002) | `shC3403Simple` |
 | COREP group | `ksCorepTopTwenty` | C_34.06 | `shC3406` |
 | COREP group | `ksCorepCCPs` | C_34.10 | `shC3410` |
+| Help group | `ksHelpReadme` | README | `shReadme` |
+| Help group | `ksHelpChecks` | Checks | `shChecks` |
 
 `shHome` is the Home sheet (#330), the first sheet of the workbook. `RibbonGoTo` reports a target sheet the
 workbook does not have and changes nothing, so an entry can never act on
