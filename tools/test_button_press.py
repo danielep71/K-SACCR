@@ -72,7 +72,7 @@ def constant(source: str, name: str) -> float:
 class ButtonMacroTests(unittest.TestCase):
     def test_every_button_macro_presses_before_its_command(self) -> None:
         macros = template_macros()
-        self.assertGreaterEqual(len(macros), 20)
+        self.assertGreaterEqual(len(macros), 19)  # 20 until the Help buttons left the sheets (#988)
         for macro in sorted(macros):
             with self.subTest(macro=macro):
                 module = module_of(macro)
@@ -177,14 +177,10 @@ class ButtonSuiteTests(unittest.TestCase):
         found = dict(entry.split("=", 1) for entry in text.split("|"))
         expected = {}
         for sheet, buttons in template_buttons.EXPECTED.items():
-            commands = [f"{name}:{macro}" for name, macro, _, _ in buttons if name != "btn_Help"]
+            commands = [f"{name}:{macro}" for name, macro, _, _ in buttons]
             if commands:
                 expected[sheet] = ",".join(commands)
         self.assertEqual(found, expected)
-
-    def test_the_help_place_is_the_template_s(self) -> None:
-        self.assertEqual(constant(self.suite, "HELP_LEFT_POINTS"), template_buttons.HELP_LEFT_PX * PX_TO_POINTS)
-        self.assertEqual(constant(self.suite, "HELP_TOP_POINTS"), template_buttons.HELP_TOP_PX * PX_TO_POINTS)
 
     def test_the_counts_match_the_source_the_usage_and_the_policy(self) -> None:
         cases = int(re.search(r"EXPECTED_CASES\s+As Long = (\d+)", self.suite).group(1))  # type: ignore[union-attr]

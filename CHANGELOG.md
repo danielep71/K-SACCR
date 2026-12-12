@@ -121,6 +121,19 @@ Use only the categories needed by a release.
   (26 cases, 294 checks), and `TEST_CsvReader` the two new fixtures
   (168 cases, 466 checks). Static checks only so far: the Excel run is the
   owner's.
+- A **Help** group on the K-SACCR tab (#988), before Python app: **Sheet
+  help** shows the help of the sheet you are on, the text the Help button of
+  every sheet showed until now, and **README** and **Checks** open those
+  sheets. The Ribbon has a new icon for Sheet help.
+
+### Changed
+
+- The sheets no longer carry a **Help** button (#988): the help of a sheet is
+  on the Ribbon only, through **Sheet help**. The other sheet buttons, the
+  navigation bar and the charts, cards and tiles stay where they are. The
+  subtitle of Counterparties points to Sheet help. `TEST_Buttons` checks that
+  no sheet holds a Help button and runs Sheet help on every sheet (10 cases,
+  29 checks).
 
 ### Documentation
 

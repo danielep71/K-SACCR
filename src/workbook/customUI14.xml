@@ -244,6 +244,15 @@
           </menu>
         </group>
 
+        <group id="ksGrpHelp" label="Help">
+          <button id="ksHelp" label="Sheet help" size="large" image="ksiInfoLarge" keytip="S"
+                  screentip="Sheet help"
+                  supertip="Show the help of the active sheet: what it is for, how to fill or read it and where its figures come from."
+                  onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+          <button id="ksHelpReadme" label="README" image="ksiInfoSmall" onAction="RibbonGoTo" supertip="Conventions, methodology summary and reference card."/>
+          <button id="ksHelpChecks" label="Checks" image="ksiChecklistSmall" onAction="RibbonGoTo" supertip="Errors, warnings and information lines."/>
+        </group>
+
         <group id="ksGrpDesktop" label="Python app">
           <button id="ksOpenDesktopPreview" label="K-SACCR Desktop" size="large" image="ksiDesktopLarge" keytip="D"
                   screentip="K-SACCR Desktop"

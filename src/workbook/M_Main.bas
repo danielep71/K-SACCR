@@ -9799,8 +9799,8 @@ Public Sub ShowSheetHelp()
 '   read it and its rules (#863)
 '
 ' WHY THIS EXISTS
-'   The explanations above a table took the room of its rows; the Help
-'   button of a sheet keeps them one click away instead
+'   The explanations above a table took the room of its rows; Sheet help
+'   on the Ribbon (#988) keeps them one click away instead
 '
 ' INPUTS
 '   None
@@ -9811,26 +9811,27 @@ Public Sub ShowSheetHelp()
 ' BEHAVIOR
 '   - Reads the help text of the active sheet, found by its code name, from
 '     SheetHelpText
-'   - Shows the pressed button first and runs again once Excel has drawn
-'     it back (PressFeedback, ClickDeferred, #928), so that the button is
-'     not drawn pressed behind the message box
+'   - Runs again once Excel is idle (PressFeedback, ClickDeferred, #928),
+'     so that the Ribbon button is drawn back before the message box;
+'     PressFeedback presses no shape, as no shape runs it since #988
 '   - Shows it with the sheet's name in the title, or says that the sheet
 '     has no help yet; in silent mode prints it instead (Notify)
 '
 ' ERROR POLICY
 '   An error is reported in a message box (Notify), never raised: the
-'   macro runs from a button
+'   macro runs from the Ribbon
 '
 ' DEPENDENCIES
 '   SheetHelpText, PressFeedback, ClickDeferred, Notify
 '
 ' NOTES
-'   The Help button of a sheet; one macro for every sheet, which a sheet
-'   joins by a Case of SheetHelpText. A message box shows about 1,000
-'   characters, which tools/test_sheet_help.py checks
+'   Sheet help on the Ribbon (ksHelp, #988), which the Help button of
+'   every sheet ran from #863 to #988; one macro for every sheet, which a
+'   sheet joins by a Case of SheetHelpText. A message box shows about
+'   1,000 characters, which tools/test_sheet_help.py checks
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-12
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -9927,8 +9928,8 @@ Private Function SheetHelpText( _
 '
 ' NOTES
 '   One Case per sheet, every sheet but the hidden Lists (#863); each text
-'   stays under 1,000 characters, which tools/test_sheet_help.py checks
-'   with the Help buttons of the template
+'   stays under 1,000 characters, which tools/test_sheet_help.py checks;
+'   Sheet help on the Ribbon shows it (#988)
 '
 ' UPDATED
 '   2026-12-08

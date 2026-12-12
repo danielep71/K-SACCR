@@ -3,20 +3,21 @@ Attribute VB_Name = "TEST_Buttons"
 ' MODULE: TEST_Buttons
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Check the sheet buttons (#928): the Help button of every visible sheet
-'   at its fixed place with its macro, the command buttons of each sheet
-'   with their macros, bound to this workbook; the pressed look of every
+'   Check the sheet buttons (#928): no Help button on any sheet, the help
+'   of a sheet being on the Ribbon (#988), the command buttons of each
+'   sheet with their macros, bound to this workbook; the pressed look of every
 '   button and its release, and the saved state it gives back (#956); and
 '   a simulated click of each command that
-'   opens no file dialog, which must keep its promise and leave Excel's
-'   settings as they were.
+'   opens no file dialog, and of Sheet help on every sheet, which must
+'   keep its promise and leave Excel's settings as they were.
 '
 ' PUBLIC SURFACE
 '   RunButtonTests is the entry point. Option Private Module keeps it out
 '   of the external workbook automation API.
 '
 ' DEPENDENCIES
-'   M_Main for the button macros, PressShape, ReleaseShape, ResultsStatus,
+'   M_Main for the button macros and ShowSheetHelp, M_Ribbon.RibbonMacro
+'   for the macro of Sheet help, PressShape, ReleaseShape, ResultsStatus,
 '   RunSACCR_Silent, NavigationBarShown, SetNavigationBar_Silent and its
 '   flags gSilent, gQuietLog and gLastMessage; and TEST_Kit for the suite
 '   lifecycle and the log lines (#536).
@@ -43,10 +44,10 @@ Attribute VB_Name = "TEST_Buttons"
 ' USAGE
 '   Import with the production modules, compile, then run
 '   TEST_Buttons.RunButtonTests from the Immediate window. It ends with
-'   RESULT=PASS; cases=10; checks=30; failures=0; restore=PASS.
+'   RESULT=PASS; cases=10; checks=29; failures=0; restore=PASS.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-12
 '
 ' AUTHOR
 '   Daniele Penza
@@ -63,14 +64,14 @@ Attribute VB_Name = "TEST_Buttons"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const EXPECTED_CASES      As Long = 10         'Cases in a complete run
-        Private Const EXPECTED_CHECKS     As Long = 30         'Checks in a complete run
+        Private Const EXPECTED_CHECKS     As Long = 29         'Checks in a complete run
         Private Const PRESS_OFFSET_POINTS As Double = 1.5      'M_Main's offset of a pressed shape: 2 px at 96 dpi
         Private Const OFFSET_TOLERANCE    As Double = 0.05     'Points a pressed or released shape may differ by
         Private Const PLACE_TOLERANCE     As Double = 3        'Points a button may lie from its place
-        Private Const HELP_LEFT_POINTS    As Double = 942      'Help button: 1256 px from the sheet's left edge (#926)
-        Private Const HELP_TOP_POINTS     As Double = 24.75    'Help button: 33 px from the top, in row 2
-        Private Const HELP_NAME           As String = "btn_Help"
-        Private Const HELP_MACRO          As String = "ShowSheetHelp"
+        Private Const HELP_NAME           As String = "btn_Help"       'The Help button of #926, on no sheet since #988
+        Private Const HELP_MACRO          As String = "ShowSheetHelp"  'Sheet help on the Ribbon
+        Private Const HELP_CONTROL        As String = "ksHelp"         'Its Ribbon control
+        Private Const BUTTON_ROW          As Long = 2                  'The title row of the command buttons
         Private Const TOGGLE_MACRO        As String = "ToggleNavigationBar"
         Private Const PRICES_SHEET        As String = "Params"  'Its button sits beside the FX table, not in row 2
         Private Const SEED_NAME           As String = "FormulaTest_Seed"
@@ -143,7 +144,7 @@ Public Sub RunButtonTests()
         M_Main.gSilent = True
         M_Main.gQuietLog = True
     'Every case, in order
-        CaseHelpButtons
+        CaseNoHelpButton
         CaseCommandButtons
         CasePressRelease
         CasePressKeepsChanges
@@ -152,7 +153,7 @@ Public Sub RunButtonTests()
         CaseClickValidateStaging
         CaseClickNavigationBar
         CaseClickFormulaTest
-        CaseClickHelp
+        CaseRibbonSheetHelp
     'Put back what the suite changed, then the flags
         Restored = PutBack()
         M_Main.gSilent = WasSilent
@@ -170,45 +171,33 @@ End Sub
 '------------------------------------------------------------------------------
 '
 
-Private Sub CaseHelpButtons()
+Private Sub CaseNoHelpButton()
 '
 '==============================================================================
 ' PURPOSE
-'   Every visible sheet has one Help button, outside any group, at 1256 px
-'   from its left edge in row 2, running ShowSheetHelp in this workbook.
-'   3 checks.
+'   No sheet carries a Help button any more, in a group or not, and no
+'   shape runs ShowSheetHelp: the help of a sheet is on the Ribbon (#988).
+'   2 checks.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-12
 '==============================================================================
 '
-    Dim Sheet       As Object    'A visible sheet
-    Dim Button      As Object    'Its Help button
-    Dim Missing     As String    'Sheets without one
-    Dim Misplaced   As String    'Sheets whose button is elsewhere
-    Dim Unbound     As String    'Sheets whose button runs another macro
+    Dim Sheet       As Object     'A sheet
+    Dim Item        As Variant    'A macro shape of the sheet
+    Dim Named       As String     'Sheets with a shape named btn_Help
+    Dim Running     As String     'Shapes that run ShowSheetHelp
 
-        TEST_Kit.BeginCase "buttons.help"
+        TEST_Kit.BeginCase "buttons.no-help"
         On Error GoTo Failed
         For Each Sheet In ThisWorkbook.Worksheets
-            If Sheet.Visible = xlSheetVisible Then
-                Set Button = TopShape(Sheet, HELP_NAME)
-                If Button Is Nothing Then
-                    Missing = Missing & " " & Sheet.Name
-                Else
-                    If Abs(Button.Left - HELP_LEFT_POINTS) > PLACE_TOLERANCE Or _
-                       Abs(Button.Top - HELP_TOP_POINTS) > PLACE_TOLERANCE Then
-                        Misplaced = Misplaced & " " & Sheet.Name & "(" & Button.Left & "," & Button.Top & ")"
-                    End If
-                    If MacroOf(Button) <> HELP_MACRO Or Not BoundHere(Button) Then
-                        Unbound = Unbound & " " & Sheet.Name & "(" & Button.OnAction & ")"
-                    End If
-                End If
-            End If
+            If Not AnyShape(Sheet, HELP_NAME) Is Nothing Then Named = Named & " " & Sheet.Name
+            For Each Item In MacroShapes(Sheet)
+                If MacroOf(Item) = HELP_MACRO Then Running = Running & " " & Sheet.Name & "!" & Item.Name
+            Next Item
         Next Sheet
-        TEST_Kit.Check Len(Missing) = 0, "sheets without a top-level " & HELP_NAME & ":" & Missing
-        TEST_Kit.Check Len(Misplaced) = 0, "Help not at " & HELP_LEFT_POINTS & "," & HELP_TOP_POINTS & " pt:" & Misplaced
-        TEST_Kit.Check Len(Unbound) = 0, "Help not bound to " & HELP_MACRO & " of this workbook:" & Unbound
+        TEST_Kit.Check Len(Named) = 0, "sheets with a " & HELP_NAME & " shape:" & Named
+        TEST_Kit.Check Len(Running) = 0, "shapes that run " & HELP_MACRO & ":" & Running
         Exit Sub
 
 Failed:
@@ -223,11 +212,11 @@ Private Sub CaseCommandButtons()
 ' PURPOSE
 '   The command buttons of each visible sheet, in order from the left,
 '   with their macros, as COMMANDS lists them; every button bound to this
-'   workbook; the commands in row 2 left of the Help button (Params: left
-'   of it). 3 checks.
+'   workbook; the commands in row 2 (Params: beside its FX table). 3
+'   checks.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-12
 '==============================================================================
 '
     Dim Sheet       As Object    'A visible sheet
@@ -235,26 +224,22 @@ Private Sub CaseCommandButtons()
     Dim Expected    As String    'The commands COMMANDS lists
     Dim Wrong       As String    'Sheets whose commands differ
     Dim Unbound     As String    'Buttons bound elsewhere
-    Dim Misplaced   As String    'Commands out of row 2 or over the Help button
-    Dim Help        As Object    'The Help button of the sheet
+    Dim Misplaced   As String    'Commands out of row 2
     Dim Item        As Variant   'A macro shape of the sheet
 
         TEST_Kit.BeginCase "buttons.commands"
         On Error GoTo Failed
         For Each Sheet In ThisWorkbook.Worksheets
             If Sheet.Visible = xlSheetVisible Then
-                Set Help = TopShape(Sheet, HELP_NAME)
                 Found = vbNullString
                 For Each Item In MacroShapes(Sheet)
                     If Not BoundHere(Item) Then Unbound = Unbound & " " & Sheet.Name & "!" & Item.Name & "(" & Item.OnAction & ")"
                     If IsCommand(Item) Then
                         Found = Found & IIf(Len(Found) = 0, vbNullString, ",") & Item.Name & ":" & MacroOf(Item)
-                        If Not Help Is Nothing Then
-                            If Item.Left + Item.Width > Help.Left + OFFSET_TOLERANCE Then
-                                Misplaced = Misplaced & " " & Sheet.Name & "!" & Item.Name & "(over Help)"
-                            ElseIf Sheet.Name <> PRICES_SHEET And Abs(Item.Top - Help.Top) > PLACE_TOLERANCE Then
-                                Misplaced = Misplaced & " " & Sheet.Name & "!" & Item.Name & "(top " & Item.Top & ")"
-                            End If
+                        If Sheet.Name <> PRICES_SHEET And _
+                           (Item.Top < Sheet.Rows(BUTTON_ROW).Top - PLACE_TOLERANCE Or _
+                            Item.Top >= Sheet.Rows(BUTTON_ROW + 1).Top) Then
+                            Misplaced = Misplaced & " " & Sheet.Name & "!" & Item.Name & "(top " & Item.Top & ")"
                         End If
                     End If
                 Next Item
@@ -267,11 +252,9 @@ Private Sub CaseCommandButtons()
         TEST_Kit.Check Len(Wrong) = 0, "commands differ from the table:" & Wrong
         TEST_Kit.Check Len(Unbound) = 0, "buttons bound to another workbook:" & Unbound
         TEST_Kit.Check Len(Misplaced) = 0, "commands out of place:" & Misplaced
-        Set Help = Nothing
         Exit Sub
 
 Failed:
-        Set Help = Nothing
         TEST_Kit.Fail TEST_Kit.CurrentCase(), "unexpected error " & Err.Number & ": " & Err.Description
 
 End Sub
@@ -556,31 +539,42 @@ Failed:
 End Sub
 
 
-Private Sub CaseClickHelp()
+Private Sub CaseRibbonSheetHelp()
 '
 '==============================================================================
 ' PURPOSE
-'   A click of Help on every visible sheet raises nothing, gives the help
-'   (printed in silent mode) and keeps its sheet active; the settings stay
-'   as they were. 3 checks.
+'   Sheet help of the Ribbon (#988) runs ShowSheetHelp; run on every
+'   visible sheet, as RibbonAction runs it, it raises nothing, gives the
+'   help (printed in silent mode) and keeps its sheet active; the settings
+'   stay as they were. 3 checks.
+'
+' NOTES
+'   IRibbonControl cannot be created from VBA: the case reads the macro of
+'   the control from M_Ribbon.RibbonMacro, whose calls of M_Main
+'   tools/test_ribbon_contract.py checks, and calls ShowSheetHelp with the
+'   sheet active.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-12
 '==============================================================================
 '
     Dim Sheet       As Object    'A visible sheet
-    Dim Failed      As String    'Sheets whose Help raised or gave nothing
+    Dim Failed      As String    'Sheets whose help raised or gave nothing
     Dim Moved       As String    'Sheets that did not stay active
 
-        TEST_Kit.BeginCase "buttons.click-help"
+        TEST_Kit.BeginCase "ribbon.sheet-help"
         On Error GoTo Unexpected
         KeepSettings
+        If M_Ribbon.RibbonMacro(HELP_CONTROL) <> HELP_MACRO Then
+            Failed = " " & HELP_CONTROL & " runs " & M_Ribbon.RibbonMacro(HELP_CONTROL)
+        End If
         For Each Sheet In ThisWorkbook.Worksheets
             If Sheet.Visible = xlSheetVisible Then
                 M_Main.gLastMessage = vbNullString
                 Err.Clear
                 On Error Resume Next
-                ClickButton Sheet.Name, HELP_NAME
+                Sheet.Activate
+                M_Main.ShowSheetHelp
                 If Err.Number <> 0 Then
                     Failed = Failed & " " & Sheet.Name & "(error " & Err.Number & ": " & Err.Description & ")"
                 ElseIf Len(M_Main.gLastMessage) = 0 Or InStr(1, M_Main.gLastMessage, "could not be shown", _
@@ -591,9 +585,9 @@ Private Sub CaseClickHelp()
                 If Not ActiveSheet Is Sheet Then Moved = Moved & " " & Sheet.Name
             End If
         Next Sheet
-        TEST_Kit.Check Len(Failed) = 0, "Help clicks that raised or gave no help:" & Failed
-        TEST_Kit.Check Len(Moved) = 0, "Help clicks that left their sheet:" & Moved
-        TEST_Kit.Check SettingsKept(), "the Help clicks changed the settings: " & SettingsText()
+        TEST_Kit.Check Len(Failed) = 0, "Sheet help that raised or gave no help:" & Failed
+        TEST_Kit.Check Len(Moved) = 0, "Sheet help that left its sheet:" & Moved
+        TEST_Kit.Check SettingsKept(), "Sheet help changed the settings: " & SettingsText()
         Exit Sub
 
 Unexpected:
@@ -671,8 +665,6 @@ Private Sub RunMacro( _
         Select Case MacroName
             Case "ClearOutputs"
                 M_Main.ClearOutputs
-            Case "ShowSheetHelp"
-                M_Main.ShowSheetHelp
             Case "ToggleNavigationBar"
                 M_Main.ToggleNavigationBar
             Case "ValidateStaging"
@@ -902,14 +894,13 @@ Private Function IsCommand( _
 '
 '==============================================================================
 ' PURPOSE
-'   True for a command button: neither the Help button nor a triangle of
-'   the navigation bar.
+'   True for a command button: not a triangle of the navigation bar.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-12
 '==============================================================================
 '
-        IsCommand = (Item.Name <> HELP_NAME) And (MacroOf(Item) <> TOGGLE_MACRO)
+        IsCommand = (MacroOf(Item) <> TOGGLE_MACRO)
 
 End Function
 
