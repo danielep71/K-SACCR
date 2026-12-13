@@ -75,6 +75,7 @@ Code/Field alongside its existing origin, cell-link and message contract.
 | `CP-LEI-REQUIRED` | active | A counterparty of report category BANK without an LEI (WARNING): COREP C 34.06 reports an institution by its LEI (#903). |
 | `CP-LIMIT` | active | An internal EAD limit that is not a number, or is negative (#831). |
 | `CP-NAME` | active | A counterparty without a name (#831). |
+| `CP-NO-NETTING-SET` | active | INFO: a counterparty that no netting set names in its Counterparty ID; the reverse of the reference netting-set-counterparty of the CSV contract (#864). |
 | `CSV-ALLOWED` | active | Existing CSV contract diagnostic; meaning unchanged. |
 | `CSV-BLANK-RECORD` | active | Existing CSV contract diagnostic; meaning unchanged. |
 | `CSV-CONTEXT-CURRENCY` | active | Existing CSV contract diagnostic; meaning unchanged. |
@@ -187,6 +188,7 @@ Code/Field alongside its existing origin, cell-link and message contract.
 | `PRM-READ` | active | Params cannot be read; the message gives the reason. |
 | `PRM-REGIME` | active | Regime must be BCBS or CRR (found an error value). |
 | `PRM-REGIME-DEFAULT` | active | Regime missing - CRR assumed. |
+| `REF-SUMMARY` | active | INFO: one line per reference between the input sheets declared in the CSV contract that has an orphan or a row that no row refers to, with the number of each (#864). |
 | `RUN-CLEAN` | active | No issues found. |
 | `RUN-ERROR` | active | The run stopped on an unexpected error; the message gives its number and description. |
 | `RUN-TOTAL` | active | INFO: the trade exposures to CCPs in a regime's total, with their EAD; risk weights are not applied. |

@@ -18,8 +18,10 @@ from typing import Any
 from _gatelib import parse_report_args, run_gate
 from csv_contract import (
     DELIMITER,
+    SEVERITIES,
     check_portfolio,
     check_staged,
+    foreign_keys,
     key_columns,
     load_contract,
     readable,
@@ -39,6 +41,7 @@ EXPECTED = "tests/csv/expected.json"
 CASES = "tests/csv/cases.json"
 PORTFOLIO = "tests/csv/portfolio.json"
 STAGED = "tests/csv/staged.json"
+DIAGNOSTICS = "docs/diagnostics.json"  # The registry every code a reference declares must be in (#864)
 ENGINE_HEADERS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS", "Counterparties": "CP_HEADERS",
                   "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS"}
 ENGINE_WIDTH = {"NettingSets": "NS_NCOLS", "Trades": "TR_NCOLS", "Counterparties": "CP_NCOLS",
@@ -225,6 +228,38 @@ def check_shape(contract: dict[str, Any]) -> list[str]:
                 findings.append(f"{label} {rule['id']}: code {rule['code']} is not in errors")
             findings += [f"{label} {rule['id']} names unknown column {n!r}"
                          for n in rule["columns"] if n not in trade_names]
+    return findings
+
+
+def check_references(root: Path, contract: dict[str, Any]) -> list[str]:
+    """Each reference between files (#864): an id of its own, a column of its file, a file referred to whose
+    key is one column, a known severity for each finding, codes that are active in the diagnostics registry,
+    and an import rule, when it names one, that is a portfolio rule on the same column."""
+    findings: list[str] = []
+    registry = json.loads((root / DIAGNOSTICS).read_text(encoding="utf-8"))["codes"]
+    rules = {rule["id"]: rule for rule in contract["portfolio_rules"]}
+    ids = [reference["id"] for _, reference in foreign_keys(contract)]
+    findings += [f"reference {i!r} repeats" for i in sorted(set(ids)) if ids.count(i) > 1]
+    for kind, reference in foreign_keys(contract):
+        label = f"{kind} reference {reference['id']}"
+        names = [c["name"] for c in contract["files"][kind]["columns"]]
+        if reference["column"] not in names:
+            findings.append(f"{label}: column {reference['column']!r} is not a column of {kind}")
+        target = contract["files"].get(reference["references"])
+        if target is None:
+            findings.append(f"{label}: file {reference['references']!r} is not in the contract")
+        elif not isinstance(target["key"], str):
+            findings.append(f"{label}: {reference['references']} has a key of several columns")
+        for finding in ("orphan", "unreferenced"):
+            if reference[f"{finding}_severity"] not in SEVERITIES:
+                findings.append(f"{label}: {finding} severity {reference[f'{finding}_severity']!r} is not one of "
+                                f"{', '.join(SEVERITIES)}")
+            code = reference[f"{finding}_code"]
+            if registry.get(code, {}).get("status") != "active":
+                findings.append(f"{label}: {finding} code {code} is not active in {DIAGNOSTICS}")
+        rule = reference.get("file_rule")
+        if rule is not None and (rule not in rules or rules[rule]["columns"] != [reference["column"]]):
+            findings.append(f"{label}: import rule {rule!r} is not a portfolio rule on {reference['column']!r}")
     return findings
 
 
@@ -481,6 +516,7 @@ def check_staged_cases(root: Path, contract: dict[str, Any]) -> tuple[list[str],
 def run_check(root: Path) -> dict[str, Any]:
     contract = load_contract(root)
     findings = check_shape(contract)
+    findings += check_references(root, contract)
     findings += check_workbook(root, contract)
     findings += check_country_list(root, contract)
     findings += check_currency_list(root)

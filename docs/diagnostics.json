@@ -946,6 +946,16 @@
       "description": "A country that is not an assigned ISO 3166-1 alpha-2 code, as listed on the hidden Lists sheet (#831, #863).",
       "status": "active"
     },
+    "CP-NO-NETTING-SET": {
+      "constant": "DIAG_CP_NO_NS",
+      "description": "INFO: a counterparty that no netting set names in its Counterparty ID; the reverse of the reference netting-set-counterparty of the CSV contract (#864).",
+      "status": "active"
+    },
+    "REF-SUMMARY": {
+      "constant": "DIAG_REF_SUMMARY",
+      "description": "INFO: one line per reference between the input sheets declared in the CSV contract that has an orphan or a row that no row refers to, with the number of each (#864).",
+      "status": "active"
+    },
     "NS-COUNTERPARTY-UNKNOWN": {
       "constant": "DIAG_NS_CPTY_UNKNOWN",
       "description": "A netting set names a counterparty ID that is not on Counterparties; its EAD is unaffected (#831).",

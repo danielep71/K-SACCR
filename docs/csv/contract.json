@@ -1,7 +1,7 @@
 {
   "schema": "ksaccr-csv-contract",
   "contract_version": 6,
-  "description": "Field-level contract of the K-SACCR CSV files, version 6: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 2, which still reads its version 1 files), the BankNettingSets and BankTrades files of the bank's own figures (version 1) and the RunHistory file of the recorded run totals (version 1). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
+  "description": "Field-level contract of the K-SACCR CSV files, version 6: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 2, which still reads its version 1 files), the BankNettingSets and BankTrades files of the bank's own figures (version 1) and the RunHistory file of the recorded run totals (version 1), and the references between the input files (#864). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
   "format": {
     "encoding": "UTF-8, with or without a byte-order mark",
     "delimiter": ";",
@@ -37,6 +37,12 @@
       ],
       "sheet": "NettingSets",
       "key": "netting_set_id",
+      "foreign_keys": [
+        {"id": "netting-set-counterparty", "column": "counterparty_id", "references": "Counterparties",
+         "orphan_severity": "WARNING", "orphan_code": "NS-COUNTERPARTY-UNKNOWN",
+         "unreferenced_severity": "INFO", "unreferenced_code": "CP-NO-NETTING-SET",
+         "description": "A netting set's Counterparty ID names a counterparty on Counterparties; a blank ID is not linked. An orphan leaves the EAD unchanged; a counterparty that no netting set names is reported for information."}
+      ],
       "reserved_keys": ["TOTAL", "TOTAL CRR", "TOTAL BCBS"],
       "max_records": 10000,
       "examples": [
@@ -109,6 +115,12 @@
       "template": "K-SACCR_Trades_v1.csv",
       "sheet": "Trades",
       "key": "trade_id",
+      "foreign_keys": [
+        {"id": "trade-netting-set", "column": "netting_set_id", "references": "NettingSets",
+         "orphan_severity": "ERROR", "orphan_code": "TR-NETTING-SET", "file_rule": "netting-set-known",
+         "unreferenced_severity": "INFO", "unreferenced_code": "NS-NO-TRADES",
+         "description": "Each trade leg names a netting set on NettingSets. An orphan leg is rejected and the import refuses it; a netting set that no leg names has no EAD and is reported for information."}
+      ],
       "reserved_keys": [],
       "max_records": 100000,
       "examples": [

@@ -363,7 +363,8 @@ class GateTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         for path in (csv.CONTRACT, csv.DOCUMENT, gate.CONFIG, gate.SCHEMA, gate.TEMPLATE, gate.EXPECTED, gate.CASES,
-                     gate.PORTFOLIO, gate.STAGED, import_spec.SPECIFICATION, COUNTRY_LIST, gate.CURRENCIES):
+                     gate.PORTFOLIO, gate.STAGED, import_spec.SPECIFICATION, COUNTRY_LIST, gate.CURRENCIES,
+                     gate.DIAGNOSTICS):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy(ROOT / path, self.root / path)
         shutil.copytree(ROOT / csv.TEMPLATES, self.root / csv.TEMPLATES)
