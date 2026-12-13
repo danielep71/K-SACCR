@@ -105,7 +105,9 @@ Use only the categories needed by a release.
   covers, the trade legs calculated in them, the input fingerprint of the run
   and the time of the record. It refuses results that are not current (out of
   date, edited, or no run) and asks before replacing a row with the same
-  reporting date and regime. Nothing on the sheet is typed; **Clear outputs**
+  reporting date and regime. The netting set, status and regime columns of
+  `TradeCalc`, from which it counts the legs, are part of the check of edited
+  outputs, so a leg changed after the run makes the results `EDITED`. Nothing on the sheet is typed; **Clear outputs**
   leaves it as it is.
 - **Export RunHistory file** and **Import RunHistory file** carry the history
   to the next workbook as a CSV file with a contract of its own (RunHistory

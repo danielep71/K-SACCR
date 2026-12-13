@@ -6598,13 +6598,14 @@ Private Function OutputFingerprint() As String
 ' PURPOSE
 '   Fingerprint what the evidence report copies from the output sheets:
 '   the run summary on Results, the summary of each reconciliation sheet
-'   and the output tables.
+'   and the output tables, with the TradeCalc columns Record run counts
+'   the legs from (#832).
 '
 ' ERROR POLICY
 '   Raises when a sheet cannot be read.
 '
 ' UPDATED
-'   2026-10-17
+'   2026-12-13
 '==============================================================================
 '
 
@@ -6623,7 +6624,63 @@ Private Function OutputFingerprint() As String
                 FingerprintText = FingerprintText & Chr$(29) & CORE_Export.CsvField(GetSheet(ReconSheetOf(kind)).Range(RECON_INFO_CELL).Value2)
             End If
         Next kind
-        OutputFingerprint = TextHash(FingerprintText & Chr$(29) & OutputTableLines())
+        OutputFingerprint = TextHash(FingerprintText & Chr$(29) & OutputTableLines() & Chr$(29) & _
+            TradeCalcLegLines())
+
+End Function
+
+
+Private Function TradeCalcLegLines() As String
+'
+'==============================================================================
+'                              TradeCalcLegLines
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The TradeCalc columns Record run counts the legs from: netting set,
+'   status and regime, with their headers, one line per row.
+'
+' WHY THIS EXISTS
+'   OutputFingerprint covers them, so that a leg edited on TradeCalc after
+'   a run makes the results EDITED and Record run refuses them (#832).
+'   Three columns, not the whole sheet, keep the fingerprint quick.
+'
+' UPDATED
+'   2026-12-13
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim CalcSheet     As Worksheet    'TradeCalc
+    Dim HeaderRow     As Long         'Header row of the table
+    Dim LastRow       As Long         'Last row of the table
+    Dim LegColumns    As Variant      'The three columns read
+    Dim Values        As Variant      'One column, header included
+    Dim Block()       As Variant      'The three columns side by side
+    Dim RowIndex      As Long         'Row of the block
+    Dim ColumnIndex   As Long         'Column of the block
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+    'The rows from the header to the last leg, as Record run reads them
+        Set CalcSheet = GetSheet(SH_TRADECALC)
+        HeaderRow = OutputFirstRow(SH_TRADECALC) - 1
+        LastRow = LastDataRow(CalcSheet, HeaderRow + 1, 1)
+        If LastRow < HeaderRow Then
+            LastRow = HeaderRow
+        End If
+    'The three columns side by side
+        LegColumns = Array(TC_NS, TC_STATUS, TC_REGIME)
+        ReDim Block(1 To LastRow - HeaderRow + 1, 1 To 3)
+        For ColumnIndex = 1 To 3
+            Values = ColumnValues(CalcSheet, HeaderRow, LastRow, CLng(LegColumns(ColumnIndex - 1)))
+            For RowIndex = 1 To UBound(Block, 1)
+                Block(RowIndex, ColumnIndex) = Values(RowIndex, 1)
+            Next RowIndex
+        Next ColumnIndex
+        TradeCalcLegLines = CORE_Export.TableLines("TRADECALC_LEGS", Block)
 
 End Function
 
