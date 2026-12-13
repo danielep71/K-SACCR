@@ -125,8 +125,40 @@ Use only the categories needed by a release.
   help** shows the help of the sheet you are on, the text the Help button of
   every sheet showed until now, and **README** and **Checks** open those
   sheets. The Ribbon has a new icon for Sheet help.
+- **References between the input sheets** (#864): the CSV contract declares,
+  beside each file's key, the columns that hold another file's key, with the
+  severity and code of an orphan and of a row that no row names: a trade
+  leg's netting set (ERROR `TR-NETTING-SET`, and `CSV-NETTING-SET-UNKNOWN` on
+  import, as before) and a netting set's counterparty (WARNING
+  `NS-COUNTERPARTY-UNKNOWN`, as before; a blank ID is not linked). The
+  workbook (the generated `CORE_CsvSchema`), the Python reference
+  (`check_references`) and the table in `CSV_CONTRACT.md` read the same
+  declaration, and the gate fails when they differ or when a declared code is
+  not in the diagnostics registry. The contract stays at version 6: no file
+  gains or loses a column.
+- **Run SA-CCR** and **Validate inputs** write, for each reference that does
+  not hold together, one INFO line `REF-SUMMARY` with the number of orphans
+  and of rows that no row names, and a counterparty that no netting set names
+  is a new INFO line, `CP-NO-NETTING-SET`, with its row. A reference that holds
+  together gives no line, so a clean run still reads "No issues found." No
+  EAD, status or run class changes.
+- **Drop-downs on the referring columns** (#864): `Counterparty ID` on
+  NettingSets offers the IDs of Counterparties, and `NettingSetID` on Trades
+  the IDs of NettingSets, through the new workbook names `Counterparties_IDs`
+  and `NettingSets_IDs`, which follow the rows of their sheet. A value outside
+  the list is kept with a warning, and an import is never blocked: the run
+  judges the value.
 
 ### Changed
+
+- `NS-NO-TRADES` gives the netting set's row on its sheet, and an INVALID
+  netting set that no trade leg names now has the line too, so that the
+  summary counts every such set (#864). `TEST_InputValidation` covers the
+  orphans, the rows that no row names, the summary in a run and in Validate
+  inputs, references that hold together, IDs in another case or with spaces,
+  and the drop-downs (221 cases, 421 checks). The pseudo-real examples of
+  #847 hold together: no orphan and no unreferenced row in either reference.
+  Static checks only so far: the Excel run is the owner's.
 
 - The sheets no longer carry a **Help** button (#988): the help of a sheet is
   on the Ribbon only, through **Sheet help**. The other sheet buttons, the

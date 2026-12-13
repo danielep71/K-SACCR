@@ -13,7 +13,7 @@
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
 [![Release](https://img.shields.io/badge/Release-1.3.5-2ea44f?style=for-the-badge)](#status)
 [![Excel suites](https://img.shields.io/badge/Excel_suites-15%2F15_PASS-2ea44f?style=for-the-badge)](#validation)
-[![Regression](https://img.shields.io/badge/Regression-624_cases_%C2%B7_2842_checks-2ea44f?style=for-the-badge)](#test-suites)
+[![Regression](https://img.shields.io/badge/Regression-628_cases_%C2%B7_2863_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
 
@@ -176,7 +176,7 @@ inspected. This toolkit is the opposite:
 | Evidence export | One CSV file per run, refused while anything is out of date ([how](#3-run)) |
 | Worksheet functions | Twelve `SACCR_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, DLL or extra VBA reference, and no COM object but the late-bound `MSXML2.XMLHTTP.6.0` request of **Download prices** ([details](SECURITY.md#runtime-risk-surface)) |
-| Testing | Fifteen Excel suites (624 cases, 2842 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
+| Testing | Fifteen Excel suites (628 cases, 2863 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
 | Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)) |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
@@ -423,7 +423,7 @@ SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Formulas         cases=12; checks=149; failures=0; restore=PASS  (0,1 s)
   PASS  TEST_MainState        cases=50; checks=751; failures=0; restore=PASS  (27,8 s)
   PASS  TEST_Cases            cases=41; checks=261; failures=0; restore=PASS  (7,4 s)
-  PASS  TEST_InputValidation  cases=217; checks=400; failures=0; restore=PASS  (28,4 s)
+  PASS  TEST_InputValidation  cases=221; checks=421; failures=0; restore=PASS  (28,4 s)
   PASS  TEST_Aggregation      cases=12; checks=15; failures=0; restore=PASS  (3,3 s)
   PASS  TEST_Invariants       cases=5; checks=26; failures=0; restore=PASS  (1,6 s)
   PASS  TEST_Reconcile        cases=26; checks=294; failures=0; restore=PASS  (10,7 s)
@@ -502,7 +502,7 @@ the exposure value (select it to open it full size):
 | --- | --- |
 | `Home` | Start page: what the workbook does, the steps of a run and a link to every sheet; the workbook opens on it |
 | `Params` | Run parameters, supervisory-factor table, FX rates as the market quotes them: units of the currency per 1 unit of the reporting currency, such as EUR/USD 1.16 with EUR as reporting currency, an amount being divided by its rate (#725) |
-| `Counterparties` | Counterparty input (#831): ID, name, report category, intragroup flag, internal EAD limit, LEI, national code and country, which a netting set names in the Counterparty ID column of NettingSets. No SA-CCR rule reads it; **Run SA-CCR** and **Validate inputs** check it: an invalid field is an ERROR line on Checks (`CP-*`) and a netting set naming an ID that is not on the sheet a WARNING (`NS-COUNTERPARTY-UNKNOWN`), and neither changes an EAD. Sheet help on the Ribbon explains the columns; the Country column offers the ISO 3166-1 codes of the hidden `Lists` sheet (#863) |
+| `Counterparties` | Counterparty input (#831): ID, name, report category, intragroup flag, internal EAD limit, LEI, national code and country, which a netting set names in the Counterparty ID column of NettingSets. No SA-CCR rule reads it; **Run SA-CCR** and **Validate inputs** check it: an invalid field is an ERROR line on Checks (`CP-*`), a netting set naming an ID that is not on the sheet a WARNING (`NS-COUNTERPARTY-UNKNOWN`) and a counterparty that no netting set names an INFO line (`CP-NO-NETTING-SET`), with a `REF-SUMMARY` line for each reference between the input sheets that does not hold together (#864); none of them changes an EAD. The Counterparty ID column of NettingSets offers the IDs of this sheet, and NettingSetID on Trades those of NettingSets, a value outside the list being kept with a warning. Sheet help on the Ribbon explains the columns; the Country column offers the ISO 3166-1 codes of the hidden `Lists` sheet (#863) |
 | `NettingSets` · `Trades` | Inputs |
 | `Import_NettingSets` · `Import_Trades` | CSV staging: a file's records as text, to check and correct before they replace the inputs |
 | `Dashboard` | The last run in one page: EAD, RC and PFE per regime, netting sets and trade legs, EAD by counterparty sector and clearing role, add-on by asset class, the ten largest netting sets and the concentration, the maturity profile, data quality, reconciliation and the path from notional to EAD, with their charts; each regime apart ([contract](docs/workbook/DASHBOARD.md)) |
@@ -783,7 +783,7 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_Formulas` | Domain and Excel-error contract of every worksheet function, and the engine's calendar against `SACCR_BusinessDays` | 12 | 149 |
 | `TEST_MainState` | Excel state, stale-result detection, failure paths of the workbook macros, the output-table names, the workbook protection, Restore regulatory parameters, the Ribbon's states, the navigation bar toggle, the refusal of a dirty workbook and Download prices from both sources and the rebase of the FX table and the filter buttons of the output sheets, and the text hash that every fingerprint uses, and the lambda format of the commodity rows of TradeCalc, and the text of the progress indicator and when it is written | 50 | 751 |
 | `TEST_Cases` | The numerical cases, generated from `tests/fixtures/` and `tests/expected/` | 41 | 261 |
-| `TEST_InputValidation` | Rejection of malformed inputs and the input conventions, FX conversion in several currencies included, and the counterparty input (#831, #863, #873) and the COREP C 34 run checks (#903, #873) | 217 | 400 |
+| `TEST_InputValidation` | Rejection of malformed inputs and the input conventions, FX conversion in several currencies included, and the counterparty input (#831, #863, #873), the COREP C 34 run checks (#903, #873) and the references between the input sheets with their drop-downs (#864) | 221 | 421 |
 | `TEST_Aggregation` | Row-order independence, offsets and a mixed clearing population | 12 | 15 |
 | `TEST_Invariants` | Relations every result must satisfy | 5 | 26 |
 | `TEST_Reconcile` | Netting-set and trade-leg reconciliation, the evidence export and the CSV templates, and Clear bank figures, which gives the cleared rows their height back, and Record run with the RunHistory file | 26 | 294 |
@@ -794,7 +794,7 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_Corep` | The COREP C 34 sheets: the figures of the reference portfolios of `tools/test_corep.py` (C 34.02.a on both z-axes, the rows of C 34.03, the ranking and codes of C 34.06, a transaction with legs in two asset classes, the independent portfolio of #903, the detailed OFC sector of C 34.06 by the investment-firm flag of #873, its CCP type by a QCCP flag written as TRUE or 0 (#933), the CMV of credit and equity netted per single-name or multi-name sub-set of #912), the targets and the completeness indicator; after a run of the demonstration portfolio, every filled cell at the cell its codes name, C 34.02.a and C 34.03 against Results, the credit and equity rows of C 34.03 equal to the sums of their sub-rows, C 34.06 ranked and covering every linked netting set, the cells waiting for #850 and #851 untouched, the indicator and the status formula; Clear outputs and a failed run | 9 | 27 |
 | `TEST_Report` | The formatted run report: the text a PDF writes for amounts, ratios, counts and dates, the examples of `docs/workbook/report.json`, whatever the regional settings; a reconciled figure in the format of its measure; a value in the format of its cell; Checks by code; the refusals of Export evidence, a Dashboard changed after the run and a recalculation that never finishes; an XLSX read back from its file with its sheets in order, values only, no link and no macro, and the figures of the run; a PDF with the Dashboard's charts; a failure before the save, during the replacement and on a read-only file, each leaving the older report as it was; the results still current afterwards | 5 | 56 |
 | `TEST_Buttons` | The sheet buttons (#928): no Help button on any sheet, the help being on the Ribbon (#988), the command buttons of each sheet with their macros, all bound to this workbook; the pressed look of every button and its release; simulated clicks, in silent mode, of Clear outputs, of the commands that ask first, which refuse and change nothing, of Validate staging, of the navigation-bar triangles, of the FormulaTest buttons, and Sheet help of the Ribbon on every sheet, each leaving the Excel settings as they were; a cell changed during a press keeps the workbook marked as changed (#956) | 10 | 29 |
-| **Total** | | **624** | **2842** |
+| **Total** | | **628** | **2863** |
 
 The harness counts assertions as its checks. The counts are those of 64-bit
 Excel; on 32-bit, `TEST_Formulas` skips two `LongLong` checks (147).

@@ -535,6 +535,58 @@ def check_portfolio(trades: list[tuple[int, dict[str, str]]], netting_sets: list
     return findings
 
 
+SEVERITIES = ("ERROR", "WARNING", "INFO")  # The severities of a reference's findings, as Checks writes them
+
+
+def foreign_keys(contract: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
+    """Every reference between the files, (the referring file, its declaration), in the contract's file order
+    (#864). A reference names a column of the referring file and the file whose key it holds."""
+    return [(kind, reference) for kind, spec in contract["files"].items()
+            for reference in spec.get("foreign_keys", [])]
+
+
+@dataclass(frozen=True)
+class ReferenceResult:
+    """What one reference finds: the referring rows whose value is no key of the referenced file, and the
+    referenced rows that no referring row names; each entry is (1-based row position, value as given)."""
+    reference: str
+    orphans: list[tuple[int, str]]
+    unreferenced: list[tuple[int, str]]
+
+
+def check_references(tables: dict[str, list[dict[str, str]]],
+                     contract: dict[str, Any]) -> list[ReferenceResult]:
+    """Each reference of the contract judged on tables, the rows of each file by kind (#864), as CORE_Engine
+    judges the sheets: IDs compare folded and trimmed; a referenced row without a key, or repeating one, is
+    no key; a referring value that is a key links its row, whether or not the row has a key of its own; a
+    value that is no key is an orphan of a row with its own key, a row without one being reported by its
+    own rule; a blank value is not linked when the column is optional and an orphan when it is required."""
+    results: list[ReferenceResult] = []
+    for kind, reference in foreign_keys(contract):
+        spec, target = contract["files"][kind], contract["files"][reference["references"]]
+        own_key, target_key = spec["key"], target["key"]
+        required = next(c["required"] for c in spec["columns"] if c["name"] == reference["column"])
+        keys: dict[str, int] = {}
+        for position, row in enumerate(tables.get(reference["references"], []), start=1):
+            key = row.get(target_key, "").strip()
+            if key:
+                keys.setdefault(fold(key), position)
+        linked: set[str] = set()
+        orphans: list[tuple[int, str]] = []
+        for position, row in enumerate(tables.get(kind, []), start=1):
+            value = row.get(reference["column"], "").strip()
+            if not value and not required:
+                continue
+            if value and fold(value) in keys:
+                linked.add(fold(value))
+            elif row.get(own_key, "").strip():
+                orphans.append((position, value))
+        unreferenced = [(position, tables[reference["references"]][position - 1][target_key].strip())
+                        for folded, position in keys.items() if folded not in linked]
+        results.append(ReferenceResult(reference["id"], orphans, sorted(unreferenced)))
+    return results
+
+
 def check_economic_trade(legs: list[int], rows: list[dict[str, str]], add: Adder) -> None:
     """The rules between the legs of one economic trade, each leg compared with the first as the engine does."""
     name, first = rows[0]["economic_trade_id"], rows[0]
@@ -745,15 +797,36 @@ def field_table(kind: str, contract: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def reference_table(contract: dict[str, Any]) -> str:
+    """The Markdown table of the references between the files, as CSV_CONTRACT.md shows it (#864)."""
+    lines = ["| Reference | Column | Refers to | Orphan | Not referred to | Import rule | Description |",
+             "| --- | --- | --- | --- | --- | --- | --- |"]
+    for kind, reference in foreign_keys(contract):
+        target = contract["files"][reference["references"]]
+        rule = reference.get("file_rule")
+        cells = [f"`{reference['id']}`", f"{kind}.`{reference['column']}`",
+                 f"{reference['references']}.`{target['key']}`",
+                 f"{reference['orphan_severity']} `{reference['orphan_code']}`",
+                 f"{reference['unreferenced_severity']} `{reference['unreferenced_code']}`",
+                 f"`{rule}`" if rule else "", reference["description"]]
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def with_tables(text: str, contract: dict[str, Any]) -> str:
-    """text with each generated field table replaced by the contract's current one."""
+    """text with each generated field table, and the table of the references, replaced by the contract's
+    current one."""
     for kind in contract["files"]:
         begin, end = f"<!-- BEGIN GENERATED: {kind} -->\n", f"<!-- END GENERATED: {kind} -->"
         start, stop = text.find(begin), text.find(end)
         if start < 0 or stop < start:
             raise ValueError(f"{DOCUMENT}: markers of the {kind} table not found")
         text = text[:start + len(begin)] + field_table(kind, contract) + text[stop:]
-    return text
+    begin, end = "<!-- BEGIN GENERATED: references -->\n", "<!-- END GENERATED: references -->"
+    start, stop = text.find(begin), text.find(end)
+    if start < 0 or stop < start:
+        raise ValueError(f"{DOCUMENT}: markers of the references table not found")
+    return text[:start + len(begin)] + reference_table(contract) + text[stop:]
 
 
 def template_findings(root: Path, contract: dict[str, Any]) -> list[str]:
