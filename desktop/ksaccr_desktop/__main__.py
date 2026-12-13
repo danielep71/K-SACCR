@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -13,6 +14,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--size", metavar="WxH", help="window size, such as 1100x700")
     parser.add_argument("--settings", metavar="FILE", help="the settings file (default: the user's K-SACCR folder)")
     parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page after a demo run, and exit")
+    parser.add_argument("--scale", metavar="FACTOR", default=None,
+                        help="screen scale of the run, 1 to 4 (1.5 or 150%% is a high-DPI screen); named in the files")
     args = parser.parse_args(argv)
 
     try:
@@ -26,12 +29,21 @@ def main(argv: list[str] | None = None) -> int:
 
     from .demo import DemoEngine
     from .shell import SECTIONS, MainWindow
+    from .shots import parse_scale, shot_name
     from .stylesheet import build_stylesheet
     from .tokens import THEMES
 
     if args.theme not in THEMES:
         print(f"Unknown theme {args.theme!r}; one of {', '.join(THEMES)}.")
         return 2
+    try:
+        scale = parse_scale(args.scale) if args.scale is not None else 1.0
+    except ValueError as error:
+        print(error)
+        return 2
+    # Qt reads the factor when the application starts; the window then lays itself out as on that screen.
+    if args.scale is not None:
+        os.environ["QT_SCALE_FACTOR"] = f"{scale:g}"
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("K-SACCR")
@@ -60,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
             for number, (name, _, _) in enumerate(SECTIONS, start=1):
                 window.show_page(number - 1)
                 app.processEvents()
-                window.grab().save(str(folder / f"{number:02d}-{name.lower().replace(' ', '-')}.png"))
+                window.grab().save(str(folder / shot_name(number, name, scale)))
             app.quit()
 
         QTimer.singleShot(300, shoot)
