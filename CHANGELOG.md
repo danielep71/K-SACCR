@@ -148,6 +148,16 @@ Use only the categories needed by a release.
   and `NettingSets_IDs`, which follow the rows of their sheet. A value outside
   the list is kept with a warning, and an import is never blocked: the run
   judges the value.
+- **Desktop application, traceable results** (#698, preview of v2.0.0): the
+  Excel/VBA adapter reads back the parameter list of the Params sheet as the
+  run left it, from `Params_Code` down to the first row without a code, as the
+  table `parameters` of the result (`AsOfDate` as an ISO date). The Run record
+  tab of Results, the JSON export and the HTML report show the parameter set
+  the run used. The Dashboard page and the report also show the add-on of each
+  asset class summed per regime (CRR and BCBS never added together) and the
+  number of netting sets by status, values the engine supplied and the
+  dashboard already read but did not show. No figure is calculated by the
+  application.
 
 ### Changed
 

@@ -96,8 +96,8 @@ class RunResult:
     """The outcome of a run.
 
     ``summary`` holds the fields of the workbook's result line. ``tables`` holds the named tables
-    (``netting_sets``, ``totals``, ``hedging_sets``, ``buckets``, ``trades``, ``checks``), each a list of
-    rows keyed by the column headers of the workbook's sheet.
+    (``netting_sets``, ``totals``, ``hedging_sets``, ``buckets``, ``trades``, ``checks``, and ``parameters``,
+    the parameter set the run used), each a list of rows keyed by the column headers of the workbook's sheet.
     """
 
     run_id: str

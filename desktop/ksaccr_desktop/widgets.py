@@ -84,6 +84,18 @@ def netting_set_table(board: Dashboard, units: str = "Units") -> QTableView:
     return view
 
 
+def addon_table(board: Dashboard, units: str = "Units") -> QTableView:
+    """The add-on of each asset class summed over the netting sets of one regime, CRR first; regimes never added."""
+    suffix = "" if units == "Units" else f" ({units.lower()})"
+    rows = [{"Regime": row["Regime"], "Asset class": row["Asset class"],
+             "Add-on (sum)" + suffix: amount(row["Add-on (sum)"], units)} for row in board.addon_rows()]
+    view = rows_table(rows, "Add-on by asset class and regime", ("Regime", "Asset class", "Add-on (sum)" + suffix))
+    model = view.model()
+    for index in range(model.rowCount()):
+        model.item(index, 2).setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+    return view
+
+
 def cell_text(value: Any) -> str:
     """A value of an engine table as text, without rounding: the figure is the engine's, digit for digit."""
     if value is None:

@@ -88,6 +88,15 @@ REQUIRED_HEADERS = {
     "TradeCalc": ("TradeID", "NettingSetID", "Status"),
     "Checks": ("Severity", "Code", "Message"),
 }
+# The parameter list of the Params sheet, read back after the run as the parameter set it used (#698): from its
+# header cell Params_Code, four columns (Code, Description, Value, Reference), down to the first row without a
+# code. The sheet holds other tables below it, so the list is read as a block, not as the sheet's used range.
+PARAMS_HEADER = "Params_Code"
+PARAMS_COLUMNS = 4
+PARAMS_ROWS = 60         # the most parameter rows read below the header
+PARAMS_REQUIRED = ("Code", "Value")
+# The parameters whose value is a date: Value2 gives its serial number, the record keeps it as ISO text.
+DATE_PARAMETERS = ("AsOfDate",)
 TOTAL_LABELS = ("TOTAL", "TOTAL CRR", "TOTAL BCBS")
 
 _EXCEL_EPOCH = dt.date(1899, 12, 30)
@@ -524,7 +533,30 @@ class ExcelVBAEngine:
                 raise EngineError(ENGINE_FAILED, f"The sheet {sheet} of the workbook lacks the column(s) "
                                   f"{', '.join(missing)}: the workbook does not match this adapter.")
             tables[table] = [dict(zip(headers, row)) for row in rows]
+        tables["parameters"] = self._read_parameters(host)
         return tables
+
+    @staticmethod
+    def _read_parameters(host: ExcelHost) -> list[dict[str, Any]]:
+        """The parameter list of the Params sheet as the run left it, keyed by its headers; a date parameter's
+        serial number becomes its ISO date. Nothing is interpreted: the values are the workbook's."""
+        block = host.read_block(PARAMS_HEADER, 0, PARAMS_ROWS + 1, PARAMS_COLUMNS)
+        headers = [str(cell).strip() if cell is not None else "" for cell in (block[0] if block else [])]
+        missing = [h for h in PARAMS_REQUIRED if h not in headers]
+        if missing:
+            raise EngineError(ENGINE_FAILED, f"The parameter list of the workbook lacks the column(s) "
+                              f"{', '.join(missing)}: the workbook does not match this adapter.")
+        rows = []
+        for line in block[1:]:
+            row = {header: value for header, value in zip(headers, line) if header}
+            if str(row.get("Code") or "").strip() == "":
+                break
+            value = row.get("Value")
+            if str(row["Code"]).strip() in DATE_PARAMETERS and isinstance(value, (int, float)) \
+                    and not isinstance(value, bool):
+                row["Value"] = (_EXCEL_EPOCH + dt.timedelta(days=int(value))).isoformat()
+            rows.append(row)
+        return rows
 
     @staticmethod
     def _split_totals(tables: dict[str, list[dict[str, Any]]]) -> dict[str, list[dict[str, Any]]]:

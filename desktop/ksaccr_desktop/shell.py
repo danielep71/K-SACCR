@@ -52,7 +52,7 @@ from .results_pages import ReportsPage, ResultsPage
 from .settings_pages import SettingsPage
 from .states import StateView
 from .tokens import LIGHT, Tokens
-from .widgets import figures_cards, label, netting_set_table
+from .widgets import addon_table, figures_cards, label, netting_set_table, rows_table
 
 # (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
 SECTIONS = (
@@ -534,6 +534,21 @@ class MainWindow(QMainWindow):
             layout.addWidget(label("Missing from the engine's result: " + ", ".join(board.missing_columns),
                                    "warn", wrap=True))
         layout.addWidget(netting_set_table(board, units), 1)
+        # The breakdowns the engine's columns allow: the add-on of each asset class, per regime, and the statuses.
+        breakdowns = QHBoxLayout()
+        add_ons = QVBoxLayout()
+        add_ons.addWidget(label("Add-on by asset class, per regime (a sum of the engine's columns; CRR and BCBS "
+                                "are never added together)", "formlabel", wrap=True))
+        if board.addon_shares:
+            add_ons.addWidget(addon_table(board, units))
+        else:
+            add_ons.addWidget(label("The engine supplied no add-on column.", "note", wrap=True))
+        statuses = QVBoxLayout()
+        statuses.addWidget(label("Netting sets by status", "formlabel"))
+        statuses.addWidget(rows_table(board.status_rows(), "Netting sets by status", ("Status", "Netting sets")))
+        breakdowns.addLayout(add_ons, 3)
+        breakdowns.addLayout(statuses, 2)
+        layout.addLayout(breakdowns, 1)
         counts = ", ".join(f"{k} {v}" for k, v in board.diagnostics.counts.items())
         p = board.provenance
         layout.addWidget(label(f"Checks: {counts}.  Engine {p.engine} {p.engine_version} ({p.host}); "

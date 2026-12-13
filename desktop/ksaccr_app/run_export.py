@@ -15,11 +15,13 @@ from typing import Any, Sequence
 
 from ksaccr_engine.contract import CONTRACT_VERSION, EngineVersion, RunResult
 
+from .dashboard import build_dashboard
 from .run_service import STATE_DONE, InputSnapshot, RunRecord
 
 FORMAT = "ksaccr-run"
 FORMAT_VERSION = 1
 SHOWN_TABLES = (("netting_sets", "Netting sets"), ("totals", "Totals"), ("checks", "Checks"))
+PARAMETER_COLUMNS = ("Code", "Value", "Description", "Reference")
 
 
 def _plain(value: Any) -> Any:
@@ -171,10 +173,10 @@ def _cell(value: Any) -> str:
     return f'<td class="n">{html.escape(text)}</td>' if numeric else f"<td>{html.escape(text)}</td>"
 
 
-def _table(rows: Sequence[dict[str, Any]]) -> str:
+def _table(rows: Sequence[dict[str, Any]], columns: Sequence[str] | None = None) -> str:
     if not rows:
         return "<p>None.</p>"
-    columns = list(dict.fromkeys(key for row in rows for key in row))
+    columns = list(columns) if columns is not None else list(dict.fromkeys(key for row in rows for key in row))
     head = "".join(f"<th>{html.escape(c)}</th>" for c in columns)
     body = "".join("<tr>" + "".join(_cell(row.get(c)) for c in columns) + "</tr>" for row in rows)
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
@@ -211,9 +213,17 @@ def export_report(record: RunRecord, result: RunResult | None, path: Path) -> Pa
     if record.summary:
         parts += ["<h2>Result line of the engine</h2>", _pairs(sorted(record.summary.items()))]
     if result is not None:
+        board = build_dashboard(result, record.settings, record.fingerprint)
+        parts += ["<h2>Parameters the run used</h2>",
+                  _table([{k: _plain(v) for k, v in row.items()} for row in board.parameters], PARAMETER_COLUMNS)
+                  if board.parameters else "<p>The engine did not supply the parameter set of the run.</p>"]
         for name, title in SHOWN_TABLES:
             parts += [f"<h2>{title}</h2>", _table([{k: _plain(v) for k, v in row.items()}
                                                     for row in result.tables.get(name, [])])]
+        parts += ["<h2>Netting sets by status</h2>", _table(board.status_rows()),
+                  "<h2>Add-on by asset class, per regime</h2>",
+                  "<p>A sum of the engine's add-on columns over the netting sets of each regime; CRR and BCBS are "
+                  "never added together.</p>", _table(board.addon_rows())]
     parts.append("<p>Every figure is the engine's own; this report recalculates nothing.</p></body></html>")
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

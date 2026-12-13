@@ -86,7 +86,14 @@ class FakeHost:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
         self.values: dict[str, Any] = {}
         self.blocks: dict[str, list[list[Any]]] = {
-            "FX_Table": [["EUR", "Euro", 1.0], ["USD", "US dollar", 1.1], ["GBP", "Pound", 0.85], [None, None, None]]}
+            "FX_Table": [["EUR", "Euro", 1.0], ["USD", "US dollar", 1.1], ["GBP", "Pound", 0.85], [None, None, None]],
+            # The parameter list from its header cell, then the first row without a code, then another table.
+            "Params_Code": [["Code", "Description", "Value", "Reference"],
+                            ["AsOfDate", "Reporting date", 46295.0, None],
+                            ["ReportingCcy", "Reporting currency", "EUR", None],
+                            ["Alpha", "Alpha multiplier", 1.4, "CRE52.1"],
+                            [None, None, None, None],
+                            ["SF_Key", "Asset class", "Category", "Supervisory factor"]]}
         self.written: list[tuple[str, int, int, list[list[Any]]]] = []
         self.pid = 4242
         self.closed = False
@@ -349,6 +356,25 @@ class ParseTest(unittest.TestCase):
 
 
 class RunTest(EngineTest):
+    def test_the_parameter_set_the_run_used_is_read_back(self) -> None:
+        # From the header cell Params_Code down to the first row without a code: the table below is not read,
+        # and the reporting date comes back as an ISO date, not as Excel's serial number (#698).
+        engine, _ = self.engine()
+        result = engine.run(self.request(), timeout_s=30)
+        self.assertEqual(result.tables["parameters"], [
+            {"Code": "AsOfDate", "Description": "Reporting date", "Value": "2026-09-30", "Reference": None},
+            {"Code": "ReportingCcy", "Description": "Reporting currency", "Value": "EUR", "Reference": None},
+            {"Code": "Alpha", "Description": "Alpha multiplier", "Value": 1.4, "Reference": "CRE52.1"}])
+
+    def test_a_parameter_list_without_its_headers_is_refused(self) -> None:
+        engine, host = self.engine()
+        host.blocks["Params_Code"] = [["Key", "Description", "Amount", "Reference"], ["Alpha", "", 1.4, None]]
+        with self.assertRaises(EngineError) as caught:
+            engine.run(self.request(), timeout_s=30)
+        self.assertEqual(caught.exception.code, contract.ENGINE_FAILED)
+        self.assertIn("Code, Value", caught.exception.message)
+        self.assertTrue(host.closed)
+
     def test_happy_path_order_tables_and_cleanup(self) -> None:
         engine, host = self.engine(evidence_dir=self.tmp / "evidence")
         result = engine.run(self.request(settings={"AsOfDate": dt.date(2026, 9, 30), "Regime": "CRR",
