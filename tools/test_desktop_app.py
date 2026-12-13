@@ -326,6 +326,26 @@ class ExportTest(Base):
         with self.assertRaises(ValueError):
             run_export.load_json(newer)
 
+    def test_the_report_shows_the_parameters_and_the_breakdowns(self) -> None:
+        record, _ = self.done()
+        result = sample_result()
+        rows = result.tables["netting_sets"]
+        rows.append(dict(rows[0], NettingSetID="NS-D", Regime="BCBS", **{"AddOn IR": 100.0, "AddOn FX": None}))
+        result.tables["parameters"] = [{"Code": "AsOfDate", "Description": "Reporting date", "Value": "2026-09-30",
+                                        "Reference": None}]
+        text = run_export.export_report(record, result, self.tmp / "r.html").read_text(encoding="utf-8")
+        for heading in ("Parameters the run used", "Netting sets by status", "Add-on by asset class, per regime"):
+            self.assertIn(f"<h2>{heading}</h2>", text)
+        self.assertIn("<td>AsOfDate</td><td>2026-09-30</td>", text)
+        # Each regime keeps its own add-on line: 95 for CRR, 100 for BCBS, never 195.
+        self.assertIn('<td>CRR</td><td>IR</td><td class="n">95.00</td>', text)
+        self.assertIn('<td>BCBS</td><td>IR</td><td class="n">100.00</td>', text)
+        self.assertNotIn("195.00", text)
+        self.assertIn('<td>VALID</td><td class="n">3</td>', text)
+        # Without the table the report says so.
+        bare = run_export.export_report(record, sample_result(), self.tmp / "b.html").read_text(encoding="utf-8")
+        self.assertIn("The engine did not supply the parameter set of the run.", bare)
+
     def test_the_report_escapes_values_and_names_the_run(self) -> None:
         record, result = self.done()
         text = run_export.export_report(record, result, self.tmp / "r.html").read_text(encoding="utf-8")
@@ -409,6 +429,19 @@ class DashboardTest(unittest.TestCase):
         shares = [(s.regime, s.asset_class, s.total) for s in dashboard.build_dashboard(result).addon_shares]
         self.assertEqual(shares, [("CRR", "IR", 95.0), ("CRR", "FX", 5.0), ("CRR", "CO", 30.0),
                                   ("BCBS", "IR", 100.0)])
+
+    def test_breakdown_rows_and_parameters_are_the_engines_own(self) -> None:
+        result = sample_result()
+        result.tables["parameters"] = [{"Code": "Alpha", "Description": "Alpha", "Value": 1.4, "Reference": "x"}]
+        board = dashboard.build_dashboard(result)
+        self.assertEqual(board.addon_rows(), [{"Regime": "CRR", "Asset class": "IR", "Add-on (sum)": 95.0},
+                                              {"Regime": "CRR", "Asset class": "FX", "Add-on (sum)": 5.0},
+                                              {"Regime": "CRR", "Asset class": "CO", "Add-on (sum)": 30.0}])
+        self.assertEqual(board.status_rows(), [{"Status": "VALID", "Netting sets": 2},
+                                               {"Status": "INCOMPLETE", "Netting sets": 1}])
+        self.assertEqual(list(board.parameters), result.tables["parameters"])
+        # A result without the table (an older run file) has no parameters, rather than invented ones.
+        self.assertEqual(list(dashboard.build_dashboard(sample_result()).parameters), [])
 
     def test_status_and_check_counts(self) -> None:
         board = dashboard.build_dashboard(sample_result())

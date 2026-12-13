@@ -10,10 +10,10 @@ Importing the package needs neither Qt nor Excel; only `shell.py` and `states.py
 | `stylesheet.py` | The Qt style sheet, built from a token set. No colour is written anywhere else |
 | `demo.py` | `DemoEngine`: the same invented result on every run, steps reported, cancel honoured. It needs no workbook; it is not an SA-CCR calculation |
 | `states.py` | `StateView`: a page body that is empty, loading, in error or showing its content; a state is always told in words |
-| `shell.py` | `MainWindow`: sidebar (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Reports, Settings), a page per section, the status bar, Run and Cancel, and the Dashboard read through `ksaccr_app.dashboard` |
+| `shell.py` | `MainWindow`: sidebar (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Reports, Settings), a page per section, the status bar, Run and Cancel, and the Dashboard read through `ksaccr_app.dashboard` (totals, netting sets, add-on by asset class per regime, netting sets by status, checks and provenance) |
 | `widgets.py` | Labels, cards, amounts in the chosen units, and read-only tables of the engine's rows, shared by the pages |
 | `input_pages.py` | The Counterparties, Netting Sets and Trades pages: a filtered, sortable list and New, Edit, Delete through a form the contract describes (fields, order, allowed values, required ones marked); a refused record stays in its form with each finding's code and message; Import, Export and *Check the portfolio* |
-| `results_pages.py` | The Results page (netting sets, the hedging sets, buckets and trades of the one selected, the checks, the record of the run) and the Reports page (save the run as JSON or HTML, open a saved run) |
+| `results_pages.py` | The Results page (netting sets, the hedging sets, buckets and trades of the one selected, the checks, the record of the run with the parameters it used) and the Reports page (save the run as JSON or HTML, open a saved run) |
 | `settings_pages.py` | The Settings page: Run Settings, Application and the two planned tabs. It edits a `ksaccr_app.app_settings.Settings` in place and calls the window's save after every change |
 | `__main__.py` | `python -m ksaccr_desktop`: the entry point |
 

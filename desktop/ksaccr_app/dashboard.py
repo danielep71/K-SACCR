@@ -117,6 +117,18 @@ class Dashboard:
     status_counts: Mapping[str, int]
     diagnostics: Diagnostics
     missing_columns: Sequence[str]
+    # The parameter set the run used, as the engine read it back (Code, Description, Value, Reference); empty when
+    # the engine did not supply it.
+    parameters: Sequence[Mapping[str, Any]] = ()
+
+    def addon_rows(self) -> list[dict[str, Any]]:
+        """The add-on shares as table rows, one per regime and asset class, CRR first; never across regimes."""
+        return [{"Regime": share.regime or "-", "Asset class": share.asset_class, "Add-on (sum)": share.total}
+                for share in self.addon_shares]
+
+    def status_rows(self) -> list[dict[str, Any]]:
+        """How many netting sets have each status, in the order the engine first gave each status."""
+        return [{"Status": status or "-", "Netting sets": count} for status, count in self.status_counts.items()]
 
     def top(self, count: int = 10) -> list[NettingSetLine]:
         """The ``count`` netting sets with the largest EAD; one without an EAD comes last."""
@@ -167,7 +179,8 @@ def build_dashboard(result: RunResult, settings: Mapping[str, str] | None = None
         started=result.started.isoformat(timespec="seconds"), finished=result.finished.isoformat(timespec="seconds"),
         settings=dict(settings or {}), inputs_fingerprint=fingerprint)
     return Dashboard(provenance, totals, netting_sets, shares, status_counts,
-                     Diagnostics(counts, [dict(row) for row in checks]), missing)
+                     Diagnostics(counts, [dict(row) for row in checks]), missing,
+                     [dict(row) for row in result.tables.get("parameters", [])])
 
 
 @dataclass(frozen=True)

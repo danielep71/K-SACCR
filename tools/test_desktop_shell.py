@@ -205,6 +205,28 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.run_button.isEnabled())
         self.assertIn("run", window.statusBar().currentMessage())
 
+    def test_the_dashboard_shows_the_breakdowns_and_results_the_parameters(self) -> None:
+        assert QT is not None
+        widgets = QT[0]
+        window = self.window(demo.DemoEngine())
+        window.start_run()
+        self.finish(window)
+        page = window.views["Dashboard"]
+        tables = {view.accessibleName(): view.model() for view in page.findChildren(widgets.QTableView)}
+        add_ons = tables["Add-on by asset class and regime"]
+        self.assertEqual([add_ons.item(i, 1).text() for i in range(add_ons.rowCount())],
+                         ["IR", "FX", "CR", "EQ", "CO"])
+        self.assertEqual(add_ons.item(0, 2).text(), "2,400,000.00")
+        statuses = tables["Netting sets by status"]
+        self.assertEqual([(statuses.item(i, 0).text(), statuses.item(i, 1).text())
+                          for i in range(statuses.rowCount())], [("VALID", "3"), ("INCOMPLETE", "1")])
+        record_tab = window.results_page.tabs.widget(window.results_page.tabs.count() - 1)
+        names = {view.accessibleName(): view.model() for view in record_tab.findChildren(widgets.QTableView)}
+        parameters = names["Parameters of the run"]
+        self.assertEqual([parameters.item(i, 0).text() for i in range(parameters.rowCount())],
+                         ["AsOfDate", "ReportingCcy", "Alpha"])
+        self.assertEqual(parameters.item(0, 1).text(), "2026-09-30")
+
     def test_without_a_workbook_the_run_says_why_in_words(self) -> None:
         window = self.window(None, demo_mode=False)
         self.assertIn("Settings", window.views["Dashboard"].hint.text())

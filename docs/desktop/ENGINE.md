@@ -27,7 +27,9 @@ For each run the adapter:
    `ValidateStaging_Silent` and `CommitStaging_Silent`;
 5. calls `RunSACCR_Silent` and reads its result line;
 6. reads the output sheets (Results, HedgingSets, Buckets, TradeCalc, Checks) **by column
-   header**, and writes the evidence with `ExportEvidence_Silent` when an evidence folder
+   header**, and the parameter list of the Params sheet as the run left it, from its header
+   `Params_Code` down to the first row without a code: it becomes the table `parameters` of the
+   result, the parameter set the run used, with `AsOfDate` as an ISO date (#698); then it writes the evidence with `ExportEvidence_Silent` when an evidence folder
    is set;
 7. closes the copy without saving, quits Excel, and checks that the process has ended; if it
    has not, or if the close itself blocks longer than the exit wait, ends **that** process
