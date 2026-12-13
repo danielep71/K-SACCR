@@ -411,6 +411,45 @@ line the row's CSV line, 0 for a row added on a staging sheet. A
 `market_value_amount` counts as other than 0 when it is a number with a
 non-zero digit before its exponent.
 
+## 🔗 References between files
+
+Beside its key, a file declares in `foreign_keys` the columns that hold
+another file's key (#864): each reference names its column, the file it
+refers to, and the severity and code of its two findings, an **orphan** (a
+value that is no key of the file referred to) and a row of that file that no
+row refers to. The workbook, the reference implementation and this table read
+the same declaration: `CORE_CsvSchema` is generated from it, and the gate
+fails when the declared codes are not in the diagnostics registry, a reference
+names an unknown column or file, or its import rule is not a portfolio rule on
+the same column.
+
+<!-- BEGIN GENERATED: references -->
+| Reference | Column | Refers to | Orphan | Not referred to | Import rule | Description |
+| --- | --- | --- | --- | --- | --- | --- |
+| `netting-set-counterparty` | NettingSets.`counterparty_id` | Counterparties.`counterparty_id` | WARNING `NS-COUNTERPARTY-UNKNOWN` | INFO `CP-NO-NETTING-SET` |  | A netting set's Counterparty ID names a counterparty on Counterparties; a blank ID is not linked. An orphan leaves the EAD unchanged; a counterparty that no netting set names is reported for information. |
+| `trade-netting-set` | Trades.`netting_set_id` | NettingSets.`netting_set_id` | ERROR `TR-NETTING-SET` | INFO `NS-NO-TRADES` | `netting-set-known` | Each trade leg names a netting set on NettingSets. An orphan leg is rejected and the import refuses it; a netting set that no leg names has no EAD and is reported for information. |
+<!-- END GENERATED: references -->
+
+IDs compare case-insensitively and trimmed, as every key does. A blank value
+is not linked when its column is optional, such as a netting set's
+`counterparty_id`; a blank `netting_set_id` is a finding of its own. A
+referred-to row without a key, or repeating one, is no key. A value that is a
+key links its row even when the row has no key of its own, and a value that
+is no key is an orphan only of a row with a key, a row without one being
+reported by its own rule. The reference implementation applies the
+declaration with `check_references`.
+
+**Run SA-CCR** and **Validate inputs** apply both references to the sheets:
+each orphan and each row not referred to is a line on Checks with its sheet,
+row and ID, under the declared code, and each reference that has either adds
+one INFO line, `REF-SUMMARY`, with the number of each; references that hold
+together add none, so that a clean run still reads "No issues found." No line changes an EAD or the run
+class, except that a leg whose netting set is unknown stays rejected, as it
+always was. Only the reference of the legs to their netting sets is judged on
+import (`netting-set-known`), because a NettingSets file may be loaded before
+its counterparties. The bank files' references to NettingSets and Trades stay
+with the reconciliation, which reports both sides.
+
 ## 📅 Rules against Params
 
 `context_rules` in the contract judge the `Trades` records against what a run
@@ -599,7 +638,8 @@ its code: `CP-ID` (a row without an ID, or an ID longer than 64 characters or
 holding `|` or `#`), `CP-ID-DUPLICATE`, `CP-NAME`, `CP-CATEGORY`,
 `CP-INTRAGROUP` and `CP-INVESTMENT-FIRM` (Y or N, as the engine reads a flag), `CP-LIMIT`, `CP-LEI` and
 `CP-COUNTRY` are **ERROR** lines, and a netting set whose `counterparty_id` is
-not on the sheet is a **WARNING** line, `NS-COUNTERPARTY-UNKNOWN`. None of them
+not on the sheet is a **WARNING** line, `NS-COUNTERPARTY-UNKNOWN`; a counterparty that no netting set
+names is an **INFO** line, `CP-NO-NETTING-SET` (see [References between files](#-references-between-files)). None of them
 withholds an EAD or changes the run class, because no SA-CCR rule reads the
 counterparty input; an empty sheet gives no line. An Excel error value in a field, or in
 a netting set's Counterparty ID, is a finding, never a blank; a row with a comment only is not a

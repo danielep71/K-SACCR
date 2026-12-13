@@ -25,6 +25,7 @@ from csv_contract import (
     check_portfolio,
     check_staged,
     country_codes,
+    foreign_keys,
     key_columns,
     load_contract,
     readable,
@@ -142,7 +143,9 @@ SCHEMA_HEADER = '''Attribute VB_Name = "CORE_CsvSchema"
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
 '   CP_HEADERS, BN_HEADERS, BT_HEADERS and RH_HEADERS the sheet headers
 '   the engine expects (#756, #831, #832), and CSV_COUNTRY_CODES the
-'   assigned country codes (#863).
+'   assigned country codes (#863). CsvReferenceOf fills a CsvReference
+'   for each of the CSV_REFERENCE_COUNT references between the files
+'   (#864), which the engine's summary on Checks reads.
 '   Allowed values, reserved keys and column lists are separated by "|",
 '   which no listed value contains.
 '
@@ -207,6 +210,21 @@ SCHEMA_TYPES = '''
             EarlierColumns      As String     'Earlier versions' column sets still read: "|"-joined, space-separated
             ColumnCount         As Long       'Number of columns
             RuleCount           As Long       'Number of rules
+        End Type
+
+    'One reference between files (#864): a column of the Kind file holds
+    'the key of the References file. An orphan is a value that is no key
+    'of it; an unreferenced row is a row of it that no row names.
+        Public Type CsvReference
+            Id                  As String     'Reference identifier
+            Kind                As String     'File whose column refers
+            ColumnName          As String     'The referring column
+            References          As String     'File referred to, by its key
+            OrphanSeverity      As String     'ERROR, WARNING or INFO
+            OrphanCode          As String     'Checks code of an orphan
+            UnreferencedSeverity As String    'ERROR, WARNING or INFO
+            UnreferencedCode    As String     'Checks code of a row no row names
+            FileRule            As String     'Portfolio rule judging it on import; "" for none
         End Type
 
 
@@ -282,6 +300,22 @@ Private Sub SetRule( _
 End Sub
 '''
 
+REFERENCE_HEADER = '''
+
+Public Function CsvReferenceOf( _
+    ByVal Index As Long, _
+    ByRef Reference As CsvReference) _
+    As Boolean
+        Select Case Index
+'''
+
+REFERENCE_FOOTER = '''            Case Else
+                CsvReferenceOf = False
+        End Select
+
+End Function
+'''
+
 
 def header_constant_lines(contract: dict[str, Any]) -> list[str]:
     """The expected sheet headers of each file, "|"-separated in column order, an unread column empty (#756)."""
@@ -336,6 +370,7 @@ def schema_module(contract: dict[str, Any]) -> str:
         ("CSV_FLAG_VALUES", "String", vba_string(joined(types["flag"]["allowed"])), "Allowed values of a flag"),
         ("CSV_DATE_MIN", "String", vba_string(types["date"]["min"]), "Earliest date, yyyy-mm-dd"),
         ("CSV_DATE_MAX", "String", vba_string(types["date"]["max"]), "Latest date, yyyy-mm-dd"),
+        ("CSV_REFERENCE_COUNT", "Long", str(len(foreign_keys(contract))), "References between files (#864)"),
     ]
     width = max(len(name) for name, _, _, _ in constants)
     lines = [SCHEMA_HEADER.rstrip("\n")]
@@ -384,6 +419,18 @@ def schema_module(contract: dict[str, Any]) -> str:
             lines.append(f"                SetRule Rules({index}), " + ", ".join(arguments))
         lines.append("                CsvSpecOf = True")
     lines.append(SCHEMA_FOOTER.rstrip("\n"))
+    lines.append(REFERENCE_HEADER.rstrip("\n"))
+    for index, (kind, reference) in enumerate(foreign_keys(contract), start=1):
+        lines.append(f"            Case {index}")
+        values = [("Id", reference["id"]), ("Kind", kind), ("ColumnName", reference["column"]),
+                  ("References", reference["references"]), ("OrphanSeverity", reference["orphan_severity"]),
+                  ("OrphanCode", reference["orphan_code"]),
+                  ("UnreferencedSeverity", reference["unreferenced_severity"]),
+                  ("UnreferencedCode", reference["unreferenced_code"]),
+                  ("FileRule", reference.get("file_rule", ""))]
+        lines += [f"                Reference.{name} = {vba_string(value)}" for name, value in values]
+        lines.append("                CsvReferenceOf = True")
+    lines.append(REFERENCE_FOOTER.rstrip("\n"))
     return "\r\n".join(lines) + "\r\n"
 
 

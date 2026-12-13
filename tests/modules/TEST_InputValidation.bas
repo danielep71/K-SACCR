@@ -116,8 +116,8 @@ Attribute VB_Name = "TEST_InputValidation"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of every case
-        Private Const CASES       As Long = 217               'Cases in a complete run
-        Private Const CHECKS      As Long = 400               'Checks in a complete run
+        Private Const CASES       As Long = 221               'Cases in a complete run
+        Private Const CHECKS      As Long = 421               'Checks in a complete run
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#831)
 
 '------------------------------------------------------------------------------
@@ -345,9 +345,115 @@ Public Sub RunInputValidationTests()
     'an institution by its LEI (#903); no other counterparty line.
         TEST_CaseRunner.ExpectChecksCode "bank-without-lei", SEV_WARN, DIAG_CP_LEI_REQUIRED, "illustrative", "LEI"
         TEST_CaseRunner.ExpectTrue "no-counterparty-lines", _
-                                   ChecksCodeCount("", "CP-") - ChecksCodeCount("", DIAG_CP_LEI_REQUIRED) + _
+                                   ChecksCodeCount("", "CP-") - ChecksCodeCount("", DIAG_CP_LEI_REQUIRED) - _
+                                   ChecksCodeCount("", DIAG_CP_NO_NS) + _
                                    ChecksCodeCount("", DIAG_NS_CPTY_UNKNOWN) = 0, _
                                    "valid counterparty rows gave Checks lines", "illustrative"
+    'CP-A and CP-G are named by no netting set: an INFO line each (#864).
+        TEST_CaseRunner.ExpectTrue "unlinked-counterparties", ChecksCodeCount(SEV_INFO, DIAG_CP_NO_NS) = 2, _
+                                   ChecksCodeCount(SEV_INFO, DIAG_CP_NO_NS) & " CP-NO-NETTING-SET lines, not 2", _
+                                   "illustrative"
+
+    'The references between the sheets that the CSV contract declares
+    '(#864). T2 names NS9, which is not on NettingSets, and NS2 has no
+    'trade; NS2 names CP-X, which is not on Counterparties, and CP-B is
+    'named by no netting set. Each is a line with its sheet and row, and
+    'each reference one REF-SUMMARY line with the counts; Validate inputs
+    'writes the same lines. " cp-a" is CP-A, as every ID compares.
+        StartCase "references-orphans", "N"
+        EmptyCounterpartyRows
+        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", "", "K5ACCR0ALPHA0BANK057", "", "GB")
+        SetCounterparty 2, Array("CP-B", "Corporate B", "CORPORATE", "N", "", "", "", "")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, " cp-a"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_ID, "NS2"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_CPTY_ID, "CP-X"
+        AddSwap "T1"
+        AddSwap "T2"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 2, TR_NS, "NS9"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectChecksCode "leg-orphan", SEV_ERROR, DIAG_TR_NETTING_SET, "illustrative", "Netting set ID"
+        TEST_CaseRunner.ExpectChecksCode "counterparty-orphan", SEV_WARN, DIAG_NS_CPTY_UNKNOWN, "illustrative", _
+                                         "Counterparty ID"
+        TEST_CaseRunner.ExpectTrue "netting-set-without-legs", _
+                                   ChecksPlace(DIAG_NS_NO_TRADES, "NS2") = SH_NS & "|" & (TableFirstRow(SH_NS) + 1), _
+                                   "NS-NO-TRADES of NS2 at " & ChecksPlace(DIAG_NS_NO_TRADES, "NS2"), "illustrative"
+        TEST_CaseRunner.ExpectTrue "counterparty-without-netting-sets", _
+                                   ChecksPlace(DIAG_CP_NO_NS, "CP-B") = SH_CPTY & "|" & (TableFirstRow(SH_CPTY) + 1), _
+                                   "CP-NO-NETTING-SET of CP-B at " & ChecksPlace(DIAG_CP_NO_NS, "CP-B"), "illustrative"
+        TEST_CaseRunner.ExpectTrue "linked-in-any-case", Len(ChecksPlace(DIAG_CP_NO_NS, "CP-A")) = 0, _
+                                   "' cp-a' did not link CP-A", "illustrative"
+        TEST_CaseRunner.ExpectTrue "summary-of-the-legs", ChecksMessageHas(DIAG_REF_SUMMARY, _
+                                   "Trades netting_set_id refers to NettingSets: 1 orphan(s) (ERROR TR-NETTING-SET), " & _
+                                   "1 row(s) of NettingSets that no row names (INFO NS-NO-TRADES)."), _
+                                   "no REF-SUMMARY line of trade-netting-set with 1 and 1", "illustrative"
+        TEST_CaseRunner.ExpectTrue "summary-of-the-netting-sets", ChecksMessageHas(DIAG_REF_SUMMARY, _
+                                   "NettingSets counterparty_id refers to Counterparties: 1 orphan(s) (WARNING " & _
+                                   "NS-COUNTERPARTY-UNKNOWN), 1 row(s) of Counterparties that no row names (INFO " & _
+                                   "CP-NO-NETTING-SET)."), _
+                                   "no REF-SUMMARY line of netting-set-counterparty with 1 and 1", "illustrative"
+        TEST_CaseRunner.ExpectTrue "summary-lines", ChecksCodeCount(SEV_INFO, DIAG_REF_SUMMARY) = 2, _
+                                   ChecksCodeCount(SEV_INFO, DIAG_REF_SUMMARY) & " REF-SUMMARY lines, not 2", "illustrative"
+        M_Main.ValidateInputs_Silent
+        TEST_CaseRunner.ExpectTrue "validate-only", ChecksCodeCount(SEV_INFO, DIAG_REF_SUMMARY) = 2 And _
+                                   Len(ChecksPlace(DIAG_CP_NO_NS, "CP-B")) > 0 And _
+                                   Len(ChecksPlace(DIAG_NS_NO_TRADES, "NS2")) > 0, _
+                                   "Validate inputs did not write the reference lines", "illustrative"
+
+    'References that hold together give no line, so that a clean run still
+    'reads "No issues found." (#864).
+        StartCase "references-hold-together", "N"
+        EmptyCounterpartyRows
+        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", "", "K5ACCR0ALPHA0BANK057", "", "GB")
+        TEST_CaseRunner.SetInputCell SH_NS, 1, NS_CPTY_ID, "CP-A"
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectTrue "no-reference-lines", ChecksCodeCount("", DIAG_REF_SUMMARY) + _
+                                   ChecksCodeCount("", DIAG_CP_NO_NS) + ChecksCodeCount("", DIAG_NS_NO_TRADES) = 0, _
+                                   "references that hold together gave Checks lines", "illustrative"
+
+    'An INVALID netting set that no trade names is reported as one without
+    'trades too, so that the summary counts every such set (#864).
+        StartCase "references-invalid-netting-set", "N"
+        EmptyCounterpartyRows
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_ID, "NS2"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_SECTOR, "BANK"
+        AddSwap "T1"
+        ExpectStatus "VALID"
+        TEST_CaseRunner.ExpectTrue "invalid-without-legs", _
+                                   ChecksPlace(DIAG_NS_NO_TRADES, "NS2") = SH_NS & "|" & (TableFirstRow(SH_NS) + 1), _
+                                   "NS-NO-TRADES of the INVALID NS2 at " & ChecksPlace(DIAG_NS_NO_TRADES, "NS2"), _
+                                   "illustrative"
+
+    'The drop-downs of the referring columns (#864): NettingSetID on Trades
+    'and Counterparty ID on NettingSets offer the IDs of the sheet referred
+    'to, through workbook names that follow its rows, gaps included; a
+    'value outside the list is a warning only, and a value written by an
+    'import or a macro is kept.
+        StartCase "references-drop-downs", "N"
+        EmptyCounterpartyRows
+        TEST_CaseRunner.ExpectTrue "trades-list", _
+                                   ListOf(SH_TRADES, TR_NS) = "=NettingSets_IDs|" & xlValidAlertWarning, _
+                                   "NettingSetID on Trades: " & ListOf(SH_TRADES, TR_NS), "illustrative"
+        TEST_CaseRunner.ExpectTrue "netting-sets-list", _
+                                   ListOf(SH_NS, NS_CPTY_ID) = "=Counterparties_IDs|" & xlValidAlertWarning, _
+                                   "Counterparty ID on NettingSets: " & ListOf(SH_NS, NS_CPTY_ID), "illustrative"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_ID, "NS2"
+        TEST_CaseRunner.SetInputCell SH_NS, 3, NS_ID, "NS3"
+        TEST_CaseRunner.ExpectTrue "ids-follow-the-rows", NamedIds("NettingSets_IDs") = "3|NS3", _
+                                   "NettingSets_IDs: " & NamedIds("NettingSets_IDs"), "illustrative"
+        TEST_CaseRunner.SetInputCell SH_NS, 5, NS_ID, "NS5"
+        TEST_CaseRunner.ExpectTrue "ids-follow-a-gap", NamedIds("NettingSets_IDs") = "5|NS5", _
+                                   "NettingSets_IDs: " & NamedIds("NettingSets_IDs"), "illustrative"
+        SetCounterparty 1, Array("CP-A", "Bank A", "BANK", "N", "", "", "", "")
+        SetCounterparty 2, Array("CP-B", "Corporate B", "CORPORATE", "N", "", "", "", "")
+        TEST_CaseRunner.ExpectTrue "counterparty-ids", NamedIds("Counterparties_IDs") = "2|CP-B", _
+                                   "Counterparties_IDs: " & NamedIds("Counterparties_IDs"), "illustrative"
+        AddSwap "T1"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 1, TR_NS, "NS-NOT-LISTED"
+        TEST_CaseRunner.ExpectTrue "value-not-listed-kept", _
+                                   SafeStr(TableCell(GetSheet(SH_TRADES), TableFirstRow(SH_TRADES), TR_NS).Value2) = _
+                                   "NS-NOT-LISTED", "a value outside the list was not kept", "illustrative"
+
 
     'The COREP C 34 run checks (#903). NS1 is linked to CP-N, which has no
     'code, and has no sector; NS2 has no Counterparty ID, so C 34.06 cannot
@@ -2690,6 +2796,97 @@ Private Sub SetCounterparty( _
         Next f
 
 End Sub
+
+
+Private Function ChecksPlace( _
+    ByVal Code As String, _
+    ByVal Reference As String) _
+    As String
+'
+'==============================================================================
+'                                 ChecksPlace
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The sheet and row of the first Checks line with Code and Reference, as
+'   "sheet|row"; "" when there is none (#864).
+'
+' UPDATED
+'   2026-12-13
+'==============================================================================
+'
+
+    Dim Sheet   As Worksheet    'Checks
+    Dim r       As Long         'Data row
+
+        Set Sheet = GetSheet(SH_CHECKS)
+        For r = OutputFirstRow(SH_CHECKS) To UsedLastRow(Sheet)
+            If SafeStr(TableCell(Sheet, r, CK_CODE_COL).Value2) = Code And _
+               SafeStr(TableCell(Sheet, r, 4).Value2) = Reference Then
+                ChecksPlace = SafeStr(TableCell(Sheet, r, 2).Value2) & "|" & SafeStr(TableCell(Sheet, r, 3).Value2)
+                Exit Function
+            End If
+        Next r
+
+End Function
+
+
+Private Function ListOf( _
+    ByVal SheetName As String, _
+    ByVal TableColumn As Long) _
+    As String
+'
+'==============================================================================
+'                                    ListOf
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The list of the first data cell of a column and its alert style, as
+'   "formula|style"; "none" when the cell has no list (#864).
+'
+' UPDATED
+'   2026-12-13
+'==============================================================================
+'
+
+    Dim Cell    As Range    'First data cell of the column
+
+        Set Cell = TableCell(GetSheet(SheetName), TableFirstRow(SheetName), TableColumn)
+        ListOf = "none"
+        On Error Resume Next
+        If Cell.Validation.Type = xlValidateList Then
+            ListOf = Cell.Validation.Formula1 & "|" & Cell.Validation.AlertStyle
+        End If
+        On Error GoTo 0
+
+End Function
+
+
+Private Function NamedIds( _
+    ByVal NameText As String) _
+    As String
+'
+'==============================================================================
+'                                   NamedIds
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The rows of the range a dynamic workbook name returns and the value of
+'   its last cell, as "rows|value"; "none" when it returns no range (#864).
+'
+' UPDATED
+'   2026-12-13
+'==============================================================================
+'
+
+    Dim Ids     As Range    'The range the name returns
+
+        NamedIds = "none"
+        On Error Resume Next
+        Set Ids = ThisWorkbook.Names(NameText).RefersToRange
+        On Error GoTo 0
+        If Not Ids Is Nothing Then
+            NamedIds = Ids.Rows.Count & "|" & SafeStr(Ids.Cells(Ids.Rows.Count, 1).Value2)
+        End If
+
+End Function
 
 
 Private Function CounterpartyRows() As Range

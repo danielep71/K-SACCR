@@ -18,7 +18,9 @@ Attribute VB_Name = "CORE_CsvSchema"
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
 '   CP_HEADERS, BN_HEADERS, BT_HEADERS and RH_HEADERS the sheet headers
 '   the engine expects (#756, #831, #832), and CSV_COUNTRY_CODES the
-'   assigned country codes (#863).
+'   assigned country codes (#863). CsvReferenceOf fills a CsvReference
+'   for each of the CSV_REFERENCE_COUNT references between the files
+'   (#864), which the engine's summary on Checks reads.
 '   Allowed values, reserved keys and column lists are separated by "|",
 '   which no listed value contains.
 '
@@ -46,6 +48,7 @@ Attribute VB_Name = "CORE_CsvSchema"
         Public Const CSV_FLAG_VALUES      As String = "Y|N"    'Allowed values of a flag
         Public Const CSV_DATE_MIN         As String = "1950-01-01"    'Earliest date, yyyy-mm-dd
         Public Const CSV_DATE_MAX         As String = "2200-12-31"    'Latest date, yyyy-mm-dd
+        Public Const CSV_REFERENCE_COUNT  As Long = 2    'References between files (#864)
     'The assigned ISO 3166-1 alpha-2 codes, from docs/csv/iso3166-1.csv, each between two
     '"|": a country of a file or of the Counterparties sheet must be one (#863).
         Public Const CSV_COUNTRY_CODES As String = _
@@ -132,6 +135,21 @@ Attribute VB_Name = "CORE_CsvSchema"
             EarlierColumns      As String     'Earlier versions' column sets still read: "|"-joined, space-separated
             ColumnCount         As Long       'Number of columns
             RuleCount           As Long       'Number of rules
+        End Type
+
+    'One reference between files (#864): a column of the Kind file holds
+    'the key of the References file. An orphan is a value that is no key
+    'of it; an unreferenced row is a row of it that no row names.
+        Public Type CsvReference
+            Id                  As String     'Reference identifier
+            Kind                As String     'File whose column refers
+            ColumnName          As String     'The referring column
+            References          As String     'File referred to, by its key
+            OrphanSeverity      As String     'ERROR, WARNING or INFO
+            OrphanCode          As String     'Checks code of an orphan
+            UnreferencedSeverity As String    'ERROR, WARNING or INFO
+            UnreferencedCode    As String     'Checks code of a row no row names
+            FileRule            As String     'Portfolio rule judging it on import; "" for none
         End Type
 
 
@@ -378,3 +396,37 @@ Private Sub SetRule( _
         Rule.Columns = Columns
 
 End Sub
+
+
+Public Function CsvReferenceOf( _
+    ByVal Index As Long, _
+    ByRef Reference As CsvReference) _
+    As Boolean
+        Select Case Index
+            Case 1
+                Reference.Id = "netting-set-counterparty"
+                Reference.Kind = "NettingSets"
+                Reference.ColumnName = "counterparty_id"
+                Reference.References = "Counterparties"
+                Reference.OrphanSeverity = "WARNING"
+                Reference.OrphanCode = "NS-COUNTERPARTY-UNKNOWN"
+                Reference.UnreferencedSeverity = "INFO"
+                Reference.UnreferencedCode = "CP-NO-NETTING-SET"
+                Reference.FileRule = ""
+                CsvReferenceOf = True
+            Case 2
+                Reference.Id = "trade-netting-set"
+                Reference.Kind = "Trades"
+                Reference.ColumnName = "netting_set_id"
+                Reference.References = "NettingSets"
+                Reference.OrphanSeverity = "ERROR"
+                Reference.OrphanCode = "TR-NETTING-SET"
+                Reference.UnreferencedSeverity = "INFO"
+                Reference.UnreferencedCode = "NS-NO-TRADES"
+                Reference.FileRule = "netting-set-known"
+                CsvReferenceOf = True
+            Case Else
+                CsvReferenceOf = False
+        End Select
+
+End Function

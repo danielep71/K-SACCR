@@ -144,6 +144,7 @@ Attribute VB_Name = "CORE_Engine"
     'reporting currency.
     Private Type tNettingSet
         ID                As String     'Netting-set ID, upper case
+        SheetRow          As Long       'Row of the netting set on its sheet, for its Checks lines (#864)
         Counterparty      As String     'Counterparty name
         Margined          As Boolean    'Subject to a margin agreement
         ClearingRole      As String     'Client-clearing role: N, CM, CLIENT, CCP or MULTI
@@ -375,6 +376,7 @@ Attribute VB_Name = "CORE_Engine"
         Private mCpKeys()     As String          'Accepted counterparty IDs, upper case
         Private mCpCodes()    As Boolean         'The counterparty has an LEI or a national code
         Private mCpFirm()     As String          'Investment firm: "Y", "N", or "" when blank or not a flag (#873)
+        Private mCpRows()     As Long            'Row of each accepted counterparty on its sheet (#864)
         Private mCpCount      As Long            'Accepted counterparties
 
 '------------------------------------------------------------------------------
@@ -492,8 +494,9 @@ Public Function Calculate( _
 ' DEPENDENCIES
 '   ResetState, ClearOutputSheets, ValidateSchema, LoadParams,
 '   LoadSFTable, LoadFXTable, LoadNettingSets, ClassifyRun,
-'   ProcessTrades, ComputeHedgingSets, ComputeNettingSets, WriteBuckets,
-'   WriteHedgingSets, WriteChecks, WithdrawOutputs, InputFingerprint,
+'   ProcessTrades, ComputeHedgingSets, ComputeNettingSets,
+'   CheckCounterparties, CheckCorepInputs, SummarizeReferences,
+'   WriteBuckets, WriteHedgingSets, WriteChecks, WithdrawOutputs, InputFingerprint,
 '   RememberRunInputs, ForgetRunInputs, WriteRunInfo, LogMsg,
 '   ReportProgress
 '
@@ -558,6 +561,7 @@ Public Function Calculate( _
         ReportProgress 0.75, "calculating the netting sets"
         ComputeNettingSets WriteOutputs
         CheckCorepInputs
+        SummarizeReferences
     'The bucket and hedging-set tables
         If WriteOutputs Then
             ReportProgress 0.85, "writing Buckets and HedgingSets"
@@ -1093,6 +1097,7 @@ Private Sub ResetState()
         ReDim mCpKeys(1 To 16)
         ReDim mCpCodes(1 To 16)
         ReDim mCpFirm(1 To 16)
+        ReDim mCpRows(1 To 16)
         ReDim mNS(1 To 16)
         ReDim mSF(1 To 32)
         ReDim mFXRate(1 To 32)
@@ -4406,6 +4411,7 @@ Private Function LoadNettingSets() As Boolean
     '(#147). A remargining frequency of 0 is raised to 1 with a warning.
                 FieldErrors = 0
                 .ID = NettingSetRef
+                .SheetRow = RowNumber
                 .Counterparty = SafeStr(InputBlock(i, NS_CPTY))
                 .Margined = NsFlag(InputBlock(i, NS_MARGINED), False, "Margined", NettingSetRef, RowNumber, FieldErrors)
                 .ClearingRole = NsCode(InputBlock(i, NS_CLEARED), CL_NONE, _
@@ -4709,12 +4715,14 @@ Private Sub CheckCounterparties()
 '   - A netting set whose Counterparty ID is not on the sheet, or is an
 '     error value, is a WARNING line; a blank Counterparty ID is not
 '     linked and gives none
+'   - An accepted counterparty that no row of NettingSets names is an
+'     INFO line CP-NO-NETTING-SET with its row (#864)
 '   - A counterparty of report category BANK without an LEI is a WARNING
 '     line, since COREP C 34.06 reports an institution by its LEI (#903)
 '   - Each accepted counterparty, whether it has an LEI or a national
 '     code, and its investment-firm flag ("Y", "N", or "" when blank or
 '     not a flag) are kept in mCpIndex, mCpKeys, mCpCodes and mCpFirm
-'     for CheckCorepInputs
+'     for CheckCorepInputs, and its row in mCpRows
 '
 ' ERROR POLICY
 '   None of its own: a sheet or name that cannot be located has stopped
@@ -4722,17 +4730,18 @@ Private Sub CheckCounterparties()
 '
 ' DEPENDENCIES
 '   GetSheet, TableFirstRow, LastDataRowAny, TableRange, RowHasData, UTxt,
-'   SafeStr, IsBlankCell, IsNum, TryBool, KeyAdd (CORE_Util); IsValidLei,
+'   SafeStr, IsBlankCell, IsNum, TryBool, KeyAdd, KeyIndex (CORE_Util); IsValidLei,
 '   IsValidCountry (CORE_CsvReader); LogMsg, DescribeValue, InCollection
 '
 ' NOTES
 '   No finding changes a netting set's status or EAD, and the run class
 '   is unchanged: SA-CCR does not read the counterparty input. IsBlankCell
 '   reads an error value as blank, so each field is tested with IsError
-'   first (Codex on #855)
+'   first (Codex on #855). The two references are those the CSV contract
+'   declares (#864); SummarizeReferences counts their lines
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-13
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4752,6 +4761,8 @@ Private Sub CheckCounterparties()
     Dim FlagValue       As Boolean       'Intragroup or investment firm as read
     Dim CodeText        As String        'A coded or checked field as text
     Dim CategoryInvalid As Boolean       'The report category is not a code or blank
+    Dim Position        As Long          'Accepted counterparty, position in mCpKeys; 0 for none
+    Dim Referenced()    As Boolean       'Whether a netting set names each accepted counterparty
 
 '------------------------------------------------------------------------------
 ' INITIALIZE
@@ -4801,8 +4812,10 @@ Private Sub CheckCounterparties()
                     ReDim Preserve mCpKeys(1 To 2 * UBound(mCpKeys))
                     ReDim Preserve mCpCodes(1 To 2 * UBound(mCpCodes))
                     ReDim Preserve mCpFirm(1 To 2 * UBound(mCpFirm))
+                    ReDim Preserve mCpRows(1 To 2 * UBound(mCpRows))
                 End If
                 mCpKeys(mCpCount) = CptyKey
+                mCpRows(mCpCount) = RowNumber
                 mCpCodes(mCpCount) = Len(Trim$(SafeStr(Block(i, CP_LEI)))) > 0 Or _
                                      Len(Trim$(SafeStr(Block(i, CP_NATIONAL)))) > 0
                 KeyAdd mCpIndex, CptyKey, mCpCount
@@ -4895,7 +4908,11 @@ NextCounterparty:
 '------------------------------------------------------------------------------
 ' CHECK THE NETTING SETS' REFERENCES
 '------------------------------------------------------------------------------
-    'A netting set without a usable ID has been reported by LoadNettingSets
+    'A Counterparty ID that is an accepted counterparty links it, whether or
+    'not its row has a netting-set ID; one that is not, or an error value,
+    'is a WARNING line of a netting set with an ID, a row without one being
+    'reported by LoadNettingSets; a blank one is not linked (#864)
+        ReDim Referenced(0 To mCpCount)
         Set NsSheet = GetSheet(SH_NS)
         TopRow = TableFirstRow(SH_NS)
         LastRow = LastDataRowAny(NsSheet, TopRow, NS_NCOLS, 0)
@@ -4903,19 +4920,37 @@ NextCounterparty:
             Block = TableRange(NsSheet, TopRow, 1, LastRow, NS_NCOLS).Value2
             For i = 1 To LastRow - TopRow + 1
                 NettingSetRef = UTxt(Block(i, NS_ID))
-                If Len(NettingSetRef) > 0 And _
-                   (IsError(Block(i, NS_CPTY_ID)) Or Not IsBlankCell(Block(i, NS_CPTY_ID))) Then
-                    CptyKey = UTxt(Block(i, NS_CPTY_ID))
-                    If IsError(Block(i, NS_CPTY_ID)) Or Not InCollection(Known, CptyKey) Then
-                        LogMsg DIAG_NS_CPTY_UNKNOWN, "Counterparty ID", SEV_WARN, SH_NS, _
-                               NettingSetRef, _
-                               "Counterparty ID " & DescribeValue(Block(i, NS_CPTY_ID)) & " is not on " & SH_CPTY & _
-                               " - the netting set is not linked to a counterparty; its EAD is unaffected.", _
-                               TopRow + i - 1
-                    End If
+                If IsError(Block(i, NS_CPTY_ID)) Then
+                    Position = 0
+                ElseIf IsBlankCell(Block(i, NS_CPTY_ID)) Then
+                    GoTo NextNettingSet
+                Else
+                    Position = KeyIndex(mCpIndex, UTxt(Block(i, NS_CPTY_ID)))
                 End If
+                If Position > 0 Then
+                    Referenced(Position) = True
+                ElseIf Len(NettingSetRef) > 0 Then
+                    LogMsg DIAG_NS_CPTY_UNKNOWN, "Counterparty ID", SEV_WARN, SH_NS, _
+                        NettingSetRef, _
+                        "Counterparty ID " & DescribeValue(Block(i, NS_CPTY_ID)) & " is not on " & SH_CPTY & _
+                        " - the netting set is not linked to a counterparty; its EAD is unaffected.", _
+                        TopRow + i - 1
+                End If
+NextNettingSet:
             Next i
         End If
+
+'------------------------------------------------------------------------------
+' REPORT THE COUNTERPARTIES NO NETTING SET NAMES
+'------------------------------------------------------------------------------
+    'An INFO line for each, with its row: the reverse of the reference of
+    'the netting sets to their counterparties (#864)
+        For Position = 1 To mCpCount
+            If Not Referenced(Position) Then
+                LogMsg DIAG_CP_NO_NS, "Counterparty ID", SEV_INFO, SH_CPTY, mCpKeys(Position), _
+                    "No netting set names this counterparty in its Counterparty ID.", mCpRows(Position)
+            End If
+        Next Position
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -5089,6 +5124,107 @@ Private Sub CheckCorepInputs()
                    ", EAD " & Format$(UnrankedEAD, "#,##0") & ", are not ranked in COREP C 34.06. " & _
                    "The EAD is unaffected."
         End If
+
+End Sub
+
+
+Private Sub SummarizeReferences()
+'
+'------------------------------------------------------------------------------
+'                   SUMMARIZE THE REFERENCES BETWEEN SHEETS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Writes one INFO line REF-SUMMARY for each reference between the input
+'   sheets that the CSV contract declares (#864) and that has an orphan or
+'   a row that no row refers to, with the number of each
+'
+' WHY THIS EXISTS
+'   The rules between the sheets each report their own lines under their
+'   own codes; the user also needs one view of what does not hold
+'   together. The references, their codes and their sheets come from the
+'   contract (CsvReferenceOf, generated into CORE_CsvSchema), so that the
+'   workbook, the Python reference and the documentation read one
+'   declaration
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - For each reference, counts the lines already logged under its
+'     orphan code and under its unreferenced code: TR-NETTING-SET and
+'     NS-NO-TRADES for the legs and their netting sets, NS-COUNTERPARTY-
+'     UNKNOWN and CP-NO-NETTING-SET for the netting sets and their
+'     counterparties
+'   - Writes one INFO line on the referring sheet, its reference the
+'     reference's identifier, when either count is above zero: a
+'     reference that holds together gives no line, so that a clean run
+'     still reads "No issues found." (RUN-CLEAN)
+'
+' ERROR POLICY
+'   None of its own: a reference the generated module does not fill is
+'   skipped, which the CSV contract gate prevents
+'
+' DEPENDENCIES
+'   CsvReferenceOf, CsvSpecOf, CSV_REFERENCE_COUNT (CORE_CsvSchema); mLog,
+'   mLogCount; LogMsg
+'
+' NOTES
+'   Called after ComputeNettingSets, which writes the NS-NO-TRADES lines,
+'   so that every line it counts has been logged; it changes no EAD and
+'   no run class
+'
+' UPDATED
+'   2026-12-13
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "CORE_Engine.SummarizeReferences"
+
+    Dim Reference       As CsvReference    'One reference of the contract
+    Dim Spec            As CsvSpec         'The referring file, for its sheet
+    Dim Columns()       As CsvColumn       'Its columns, unused
+    Dim Rules()         As CsvRule         'Its rules, unused
+    Dim Target          As CsvSpec         'The file referred to, for its sheet
+    Dim Index           As Long            'Reference, 1 To CSV_REFERENCE_COUNT
+    Dim LogIndex        As Long            'Line of the log
+    Dim Orphans         As Long            'Lines under the orphan code
+    Dim Unreferenced    As Long            'Lines under the unreferenced code
+
+'------------------------------------------------------------------------------
+' COUNT AND WRITE
+'------------------------------------------------------------------------------
+    'One line per reference that does not hold together, with the counts
+    'of the lines logged so far
+        For Index = 1 To CSV_REFERENCE_COUNT
+            If CsvReferenceOf(Index, Reference) Then
+                If CsvSpecOf(Reference.Kind, Spec, Columns, Rules) And _
+                    CsvSpecOf(Reference.References, Target, Columns, Rules) Then
+                    Orphans = 0
+                    Unreferenced = 0
+                    For LogIndex = 1 To mLogCount
+                        Select Case CStr(mLog(CK_CODE_COL, LogIndex))
+                            Case Reference.OrphanCode
+                                Orphans = Orphans + 1
+                            Case Reference.UnreferencedCode
+                                Unreferenced = Unreferenced + 1
+                            Case Else
+                        End Select
+                    Next LogIndex
+                    If Orphans + Unreferenced > 0 Then
+                        LogMsg DIAG_REF_SUMMARY, "", SEV_INFO, Spec.Sheet, Reference.Id, _
+                            Spec.Sheet & " " & Reference.ColumnName & " refers to " & Target.Sheet & ": " & _
+                            Orphans & " orphan(s) (" & Reference.OrphanSeverity & " " & Reference.OrphanCode & _
+                            "), " & Unreferenced & " row(s) of " & Target.Sheet & " that no row names (" & _
+                            Reference.UnreferencedSeverity & " " & Reference.UnreferencedCode & ")."
+                    End If
+                End If
+            End If
+        Next Index
 
 End Sub
 
@@ -7304,7 +7440,9 @@ Private Sub ComputeNettingSets( _
 '   row for each regime that has netting sets.
 '   A netting set with a rejected trade is INCOMPLETE: its EAD is withheld,
 '   because a figure on the remaining trades would understate the exposure
-'   (#36). One without trades is NO TRADES.
+'   (#36). One without trades is NO TRADES. Every netting set that no
+'   trade leg names, INVALID ones included, is an INFO line NS-NO-TRADES
+'   with its sheet row (#864).
 '
 ' INPUTS
 '   WriteOutputs: True writes the Results sheet.
@@ -7328,7 +7466,7 @@ Private Sub ComputeNettingSets( _
 '   #903).
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-13
 '==============================================================================
 '
 
@@ -7397,6 +7535,13 @@ Private Sub ComputeNettingSets( _
                 mRegWithheld(RegimePosition) = mRegWithheld(RegimePosition) + 1
                 LogMsg DIAG_NS_INPUT_INCOMPLETE, "", SEV_ERROR, SH_NS, mNS(k).ID, "EAD withheld: " & mNS(k).InputErrors & _
                        " invalid netting-set field(s)."
+    'An INVALID netting set that no trade leg names is reported as one
+    'without trades too, so that the reference of the legs to their
+    'netting sets counts every such set (#864)
+                If mNS(k).Trades + mNS(k).Rejected = 0 Then
+                    LogMsg DIAG_NS_NO_TRADES, "", SEV_INFO, SH_NS, mNS(k).ID, "Netting set has no trades - no EAD.", _
+                        mNS(k).SheetRow
+                End If
                 Select Case mNS(k).ClearingRole
                     Case CL_MULTI
                         StatusText = "INVALID: multi-level client structure, not supported"
@@ -7428,7 +7573,8 @@ Private Sub ComputeNettingSets( _
                 GoTo NextNS
             End If
             If mNS(k).Trades = 0 Then
-                LogMsg DIAG_NS_NO_TRADES, "", SEV_INFO, SH_NS, mNS(k).ID, "Netting set has no trades - no EAD."
+                LogMsg DIAG_NS_NO_TRADES, "", SEV_INFO, SH_NS, mNS(k).ID, "Netting set has no trades - no EAD.", _
+                    mNS(k).SheetRow
                 OutputCount = OutputCount + 1
                 WriteStatusRow OutputBlock, OutputCount, k, "NO TRADES"
                 GoTo NextNS
