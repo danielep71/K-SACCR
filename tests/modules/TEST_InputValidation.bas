@@ -2870,6 +2870,8 @@ Private Function NamedIds( _
 ' PURPOSE
 '   The rows of the range a dynamic workbook name returns and the value of
 '   its last cell, as "rows|value"; "none" when it returns no range (#864).
+'   The name's formula is evaluated on the NettingSets sheet: RefersToRange
+'   works only for a name that refers to a fixed range.
 '
 ' UPDATED
 '   2026-12-13
@@ -2880,7 +2882,7 @@ Private Function NamedIds( _
 
         NamedIds = "none"
         On Error Resume Next
-        Set Ids = ThisWorkbook.Names(NameText).RefersToRange
+        Set Ids = GetSheet(SH_NS).Evaluate(ThisWorkbook.Names(NameText).RefersTo)
         On Error GoTo 0
         If Not Ids Is Nothing Then
             NamedIds = Ids.Rows.Count & "|" & SafeStr(Ids.Cells(Ids.Rows.Count, 1).Value2)
