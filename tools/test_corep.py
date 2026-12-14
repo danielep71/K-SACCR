@@ -280,14 +280,20 @@ class Issue903(unittest.TestCase):
         self.assertEqual(cp.pre_crm_ead(-5.0, 1.4, 0.0), 0.0)
 
     def test_cmv_is_netted_within_each_hedging_set(self) -> None:
-        # IR hedging sets: NS-A EUR +30 - 20 = +10, NS-A USD 0, NS-B USD -90; 0060 negative as the layout requires.
-        self.assertEqual((self.values[(C3, "0050", "0050")], self.values[(C3, "0050", "0060")]), (10.0, -90.0))
-        self.assertEqual((self.values[(C3, "0010", "0050")], self.values[(C3, "0010", "0060")]), (10.0, -90.0))
+        # IR hedging sets, split by category sub-set (#922, decision 19): NS-A EUR holds CCS1-EUR (+30, a trade in
+        # two categories) and S2 (-20, in one), netted apart; NS-A USD 0, NS-B USD -90; 0060 negative as required.
+        self.assertEqual((self.values[(C3, "0050", "0050")], self.values[(C3, "0050", "0060")]), (30.0, -110.0))
+        self.assertEqual((self.values[(C3, "0010", "0050")], self.values[(C3, "0010", "0060")]), (30.0, -110.0))
+        self.assertEqual((self.values[(C3, "0060", "0050")], self.values[(C3, "0060", "0060")]), (0.0, -110.0))
+        self.assertEqual((self.values[(C3, "0020", "0050")], self.values[(C3, "0020", "0060")]), (30.0, 0.0))
 
     def test_currencies_rank_by_the_absolute_cmv_of_their_legs(self) -> None:
         self.assertEqual((self.values[(C3, "0070", "0010")], self.values[(C3, "0080", "0010")]), ("USD", "EUR"))
-        self.assertEqual(self.values[(C3, "0070", "0040")], 160.0)   # USD: CCS1 110 + S3 50
-        self.assertEqual(self.values[(C3, "0080", "0040")], 300.0)   # EUR: CCS1 100 + S2 200
+        # CCS1 counts in the row of its larger IR leg, USD 110, only (#922, decision 20)
+        self.assertEqual((self.values[(C3, "0070", "0030")], self.values[(C3, "0070", "0040")]), (2, 160.0))  # CCS1, S3
+        self.assertEqual((self.values[(C3, "0080", "0030")], self.values[(C3, "0080", "0040")]), (1, 200.0))  # S2
+        # the CMV stays on the hedging sets: EUR holds CCS1-EUR +30 and S2 -20, in their category sub-sets
+        self.assertEqual((self.values[(C3, "0080", "0050")], self.values[(C3, "0080", "0060")]), (30.0, -20.0))
 
     def test_c_34_06_code_and_national_code(self) -> None:
         rows = {r["id"]: r for r in cp.counterparty_rows(self.run_)}
@@ -381,6 +387,82 @@ class Classification(unittest.TestCase):
         self.assertEqual(cp.leg_hedging_set(Leg("c", "N", "CR", "OK", risk_factor="X")), "CR|STD")
         self.assertEqual(cp.leg_hedging_set(Leg("d", "N", "IR", "OK", hedging_set="ir|eur|basis")), "IR|EUR|BASIS")
 
+
+
+def legs_in_one_hedging_set() -> Run:
+    """#922, point 1: T2 (IR EUR, MtM -300) joins the FX trade X1, so the IR EUR hedging set of N1 holds T1 (+700,
+    a trade in one category) and T2 (-300, a trade in two)."""
+    run = portfolio()
+    run.legs[1].economic_trade, run.legs[1].risk_factor = "X1", "EUR"
+    return run
+
+
+def legs_in_two_pairs() -> Run:
+    """#922, point 2 for FX: the economic trade P1 has an FX EUR/USD leg (notional 100) and an FX GBP/USD leg (300),
+    and the trade P2 an IR GBP leg and an IR USD leg of the same notional (200 each); a trade in three categories
+    (IR, FX, CO) and one in four (IR, FX, EQ, CR) complete the multi-category rows."""
+    run = portfolio()
+    run.legs += [
+        Leg("P1-A", "N1", "FX", "OK", risk_factor="EUR/USD", notional=100.0, mtm=20.0, economic_trade="P1"),
+        Leg("P1-B", "N1", "FX", "OK", risk_factor="GBP/USD", notional=-300.0, mtm=-5.0, economic_trade="P1"),
+        Leg("P2-A", "N1", "IR", "OK", risk_factor="USD", notional=200.0, mtm=15.0, economic_trade="P2"),
+        Leg("P2-B", "N1", "IR", "OK", risk_factor="GBP", notional=-200.0, mtm=-40.0, economic_trade="P2"),
+        Leg("M3-A", "N2", "IR", "OK", risk_factor="EUR", notional=50.0, mtm=60.0, economic_trade="M3"),
+        Leg("M3-B", "N2", "FX", "OK", risk_factor="EUR/USD", notional=40.0, mtm=-10.0, economic_trade="M3"),
+        Leg("M3-C", "N2", "CO", "OK", sub_class="OIL_GAS", notional=30.0, mtm=25.0, economic_trade="M3"),
+        Leg("M4-A", "N2", "IR", "OK", risk_factor="EUR", notional=10.0, mtm=-70.0, economic_trade="M4"),
+        Leg("M4-B", "N2", "FX", "OK", risk_factor="EUR/USD", notional=20.0, mtm=5.0, economic_trade="M4"),
+        Leg("M4-C", "N2", "EQ", "OK", sub_class="SINGLE", notional=30.0, mtm=40.0, economic_trade="M4"),
+        Leg("M4-D", "N2", "CR", "OK", sub_class="SINGLE", notional=40.0, mtm=-1.0, economic_trade="M4"),
+    ]
+    run.hedging_sets += [HedgingSet("N1", "FX", "GBP/USD", 30.0), HedgingSet("N1", "IR", "GBP", 10.0)]
+    run.netting_sets[0].add_ons = {"IR": 610.0, "FX": 130.0}   # the netting set's add-ons follow its hedging sets
+    return run
+
+
+class Issue922(unittest.TestCase):
+    """The EBA 4.2 rules of C 34.03 (#922): decisions 19 and 20 of docs/corep/C34.md."""
+
+    def test_a_category_row_never_shows_more_cmv_than_its_total(self) -> None:
+        # Decision 19: T1 and T2 net apart, so 0050 = 700 / -300 (it was 400 / 0) and 0060 = 700 / 0.
+        v = cp.compute(legs_in_one_hedging_set())
+        cells = {row: (v[(C3, row, "0050")], v[(C3, row, "0060")]) for row in ("0010", "0020", "0050", "0060")}
+        self.assertEqual(cells, {"0010": (950.0, -550.0), "0020": (100.0, -300.0), "0050": (700.0, -300.0),
+                                 "0060": (700.0, 0.0)})
+
+    def test_a_trade_counts_in_the_currency_or_pair_of_its_largest_leg(self) -> None:
+        v = cp.compute(legs_in_two_pairs())
+        rows = {v[(C3, row, "0010")] + "/" + (v.get((C3, row, "0020")) or ""): row
+                for row in ("0070", "0080", "0090", "0140", "0150") if v[(C3, row, "0010")]}
+        # P1 counts in GBP/USD (300 > 100) only; the EUR/USD row keeps X1, M3 and M4, and P1-A's MtM in its CMV
+        self.assertEqual((v[(C3, rows["GBP/USD"], "0030")], v[(C3, rows["GBP/USD"], "0040")]), (1, 300.0))
+        self.assertEqual((v[(C3, rows["EUR/USD"], "0030")], v[(C3, rows["EUR/USD"], "0040")]), (3, 2060.0))
+        # P2: two IR legs of 200, the tie goes to GBP, the first code
+        self.assertEqual((v[(C3, rows["GBP/"], "0030")], v[(C3, rows["GBP/"], "0040")]), (1, 200.0))
+        self.assertEqual((v[(C3, rows["USD/"], "0030")], v[(C3, rows["USD/"], "0040")]), (1, 3000.0))
+        self.assertEqual(cp.home_buckets(legs_in_two_pairs().legs, "IR")[("E", "P2")], "GBP")
+
+    def test_every_active_rule_holds_on_the_test_portfolios(self) -> None:
+        inflation = portfolio()
+        inflation.legs.append(Leg("T11", "N1", "IR", "OK", risk_factor="EUR-INFL", notional=500.0, mtm=10.0))
+        several = portfolio()
+        several.legs[1].economic_trade = "X1"
+        runs = {"portfolio": portfolio(), "several classes": several, "inflation": inflation,
+                "one hedging set": legs_in_one_hedging_set(), "two pairs": legs_in_two_pairs(),
+                "#903": issue_903(), "#912": issue_912()}
+        for name, run in runs.items():
+            self.assertEqual(cp.c3403_rule_findings(cp.compute(run)), [], name)
+        v = cp.compute(legs_in_two_pairs())
+        self.assertEqual((v[(C3, "0030", "0030")], v[(C3, "0040", "0030")]), (1, 1))
+
+    def test_a_broken_rule_is_named(self) -> None:
+        v = cp.compute(issue_903())
+        v[(C3, "0080", "0030")] = 2
+        v[(C3, "0130", "0050")] = -1.0
+        findings = cp.c3403_rule_findings(v)
+        self.assertEqual(len(findings), 2, findings)
+        self.assertTrue(findings[0].startswith("v09817_m c0030"))
+        self.assertTrue(findings[1].startswith("v90215_s r0130 c0050"))
 
 
 class VbaWriter(unittest.TestCase):
