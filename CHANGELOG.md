@@ -216,6 +216,24 @@ Use only the categories needed by a release.
   no sheet holds a Help button and runs Sheet help on every sheet (10 cases,
   29 checks).
 
+### Fixed
+
+- **COREP C 34.03 meets the EBA 4.2 validation rules** (#922; decisions 19 and
+  20 of `docs/corep/C34.md`). The CMV of every row is also netted per category
+  sub-set, the number of risk categories of the leg's transaction, so a row of
+  trades in one category, or in two, three or more, no longer shows more CMV
+  than its total row (rules v09815_m and v09816_m to v09824_m, column 0050).
+  The largest-currency and largest-pair rows count a transaction, and its
+  notional, in the currency or pair of its largest leg only, so a
+  cross-currency swap no longer counts in two currency rows (v09817_m and
+  v09819_m, columns 0030 and 0040); their CMV and add-on stay those of their
+  hedging sets. Some C 34.03 cells change on portfolios with trades in several
+  risk categories or cross-currency swaps; no input, EAD, RC, PFE, C 34.02.a
+  or C 34.06 cell changes. `tools/corep.py` evaluates every active rule on the
+  test portfolios, and `TEST_Corep` on the sheet after a run of the
+  demonstration portfolio (10 cases, 30 checks). Static checks only so far:
+  the Excel run is the owner's.
+
 ### Documentation
 
 - The desktop application's README (`desktop/ksaccr_desktop/README.md`) has a Setup section:

@@ -40,7 +40,7 @@ Attribute VB_Name = "CORE_Corep"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-14
 '
 ' AUTHOR
 '   Daniele Penza
@@ -140,6 +140,8 @@ Attribute VB_Name = "CORE_Corep"
         Private mTradeCount    As Long          'Transactions
         Private mTradeClasses() As String       'Its distinct asset classes, as |IR|FX|
         Private mTradeClassCount() As Long      'Their number
+        Private mTradeHomeIR() As String        'Currency row that counts it (#922, decision 20)
+        Private mTradeHomeFX() As String        'Pair row that counts it (#922, decision 20)
     'Hedging sets of the netting sets read.
         Private mHsCount       As Long          'Hedging sets read
         Private mHsAC()        As String        'Asset class
@@ -367,11 +369,12 @@ Private Sub LoadRun( _
 ' PURPOSE
 '   Keep the CRR VALID netting sets with their inputs, the legs that are OK
 '   in them with their Trades inputs and transactions, their hedging sets,
-'   the counterparties, and the ranking of currencies and pairs. The QCCP
-'   flag is read as the run reads it, so TRUE or YES counts as Y (#933).
+'   the counterparties, the ranking of currencies and pairs, and the
+'   currency and pair row of each transaction (#922). The QCCP flag is read
+'   as the run reads it, so TRUE or YES counts as Y (#933).
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-14
 '==============================================================================
 '
     Dim Inputs       As Collection   'NettingSets row of each ID, first one kept
@@ -528,9 +531,12 @@ Private Sub LoadRun( _
             End If
         Next RowIndex
 
-    'The largest currencies and pairs.
+    'The largest currencies and pairs, and the row that counts each
+    'transaction among them.
         mRankIR = RankedKeys("IR")
         mRankFX = RankedKeys("FX")
+        mTradeHomeIR = HomeBuckets("IR")
+        mTradeHomeFX = HomeBuckets("FX")
 
 End Sub
 
@@ -544,7 +550,7 @@ Private Sub ReleaseRun()
 '   Empty the module arrays.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-14
 '==============================================================================
 '
         mNsCount = 0
@@ -553,7 +559,7 @@ Private Sub ReleaseRun()
         mLegCount = 0
         Erase mLegSet, mLegAC, mLegSub, mLegFactor, mLegInstr, mLegHs, mLegNotional, mLegMtm, mLegTrade
         mTradeCount = 0
-        Erase mTradeClasses, mTradeClassCount
+        Erase mTradeClasses, mTradeClassCount, mTradeHomeIR, mTradeHomeFX
         mHsCount = 0
         Erase mHsAC, mHsKey, mHsAddOn
         mCpCount = 0
@@ -971,12 +977,19 @@ Private Function RowFigures( _
 '   currencies or pairs is all Empty; the currencies of a row that has none
 '   and the add-on of a row without one are Empty.
 '
+' NOTES
+'   A currency or pair row counts the transactions, and their notional,
+'   whose largest leg of the asset class is in its currency or pair
+'   (#922, decision 20); its CMV and add-on stay on its hedging sets.
+'
 ' UPDATED
-'   2026-12-04
+'   2026-12-14
 '==============================================================================
 '
     Dim Values(1 To 7)   As Variant    'The result
     Dim Legs()           As Boolean    'The legs of the row
+    Dim Counted()        As Boolean    'The legs whose transactions it counts, when fewer
+    Dim HasCounted       As Boolean    'Counted holds the legs counted
     Dim AddOn            As Variant    'Its add-on; Empty when it has none
     Dim First            As String     'Its currency, or first currency of the pair
     Dim SecondCcy        As String     'Second currency of the pair
@@ -1049,6 +1062,19 @@ Private Function RowFigures( _
                 For Leg = 1 To mLegCount
                     Legs(Leg) = (mLegAC(Leg) = AssetClass And Bucket(AssetClass, mLegFactor(Leg)) = First)
                 Next Leg
+                If mLegCount > 0 Then
+                    ReDim Counted(1 To mLegCount)
+                    HasCounted = True
+                    For Leg = 1 To mLegCount
+                        If Legs(Leg) Then
+                            If AssetClass = "IR" Then
+                                Counted(Leg) = (mTradeHomeIR(mLegTrade(Leg)) = First)
+                            Else
+                                Counted(Leg) = (mTradeHomeFX(mLegTrade(Leg)) = First)
+                            End If
+                        End If
+                    Next Leg
+                End If
                 AddOn = 0#
                 For Hs = 1 To mHsCount
                     If mHsAC(Hs) = AssetClass And Bucket(AssetClass, mHsKey(Hs)) = First Then AddOn = AddOn + mHsAddOn(Hs)
@@ -1081,8 +1107,13 @@ Private Function RowFigures( _
         If Len(First) > 0 Then Values(1) = First
         If Len(SecondCcy) > 0 Then Values(2) = SecondCcy
         If mLegCount > 0 Then
-            Values(3) = Transactions(Legs)
-            Values(4) = NotionalOf(Legs)
+            If HasCounted Then
+                Values(3) = Transactions(Counted)
+                Values(4) = NotionalOf(Counted)
+            Else
+                Values(3) = Transactions(Legs)
+                Values(4) = NotionalOf(Legs)
+            End If
             Cmv = HedgingSetCmv(Legs)
             Values(5) = Cmv(0)
             Values(6) = Cmv(1)
@@ -1107,15 +1138,19 @@ Private Function HedgingSetCmv( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The CMV of the hedging sets of the chosen legs (#903, decision 3): the
-'   MtM netted per netting set and hedging set and, for credit and equity,
-'   per single-name or multi-name sub-set (#912, decision 18), so that rows
-'   0190 and 0230 equal the sums of their sub-rows; gross of collateral.
+'   MtM netted per netting set and hedging set, per single-name or
+'   multi-name sub-set for credit and equity (#912, decision 18), and per
+'   category sub-set, the number of risk categories of the leg's
+'   transaction, 1, 2, 3 or more (#922, decision 19); gross of collateral.
+'   No row of trades in one category, or in two, three or more, nets legs
+'   that its total row nets apart, and rows 0190 and 0230 equal the sums
+'   of their sub-rows.
 '
 ' RETURNS
 '   Array(sum of the positive nets, sum of the negative ones).
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-14
 '==============================================================================
 '
     Dim Lookup       As Collection   'Position of each (netting set, hedging set, sub-set)
@@ -1123,14 +1158,17 @@ Private Function HedgingSetCmv( _
     Dim Count        As Long         'Hedging sets met
     Dim Leg          As Long         'Leg
     Dim Position     As Long         'A lookup's result
-    Dim Key          As String       'netting set|hedging set|sub-set
+    Dim Key          As String       'netting set|hedging set|sub-set|category sub-set
+    Dim Subset       As Long         'Risk categories of the transaction, 4 for more than three
     Dim Positive     As Double       'Sum of the positive ones
     Dim Negative     As Double       'Sum of the negative ones
         Set Lookup = New Collection
         ReDim Net(1 To mLegCount)
         For Leg = 1 To mLegCount
             If Legs(Leg) Then
-                Key = mLegSet(Leg) & "|" & mLegHs(Leg) & "|" & NameSubset(Leg)
+                Subset = mTradeClassCount(mLegTrade(Leg))
+                If Subset > 4 Then Subset = 4
+                Key = mLegSet(Leg) & "|" & mLegHs(Leg) & "|" & NameSubset(Leg) & "|" & Subset
                 Position = KeyIndex(Lookup, Key)
                 If Position = 0 Then
                     Count = Count + 1
@@ -1148,6 +1186,64 @@ Private Function HedgingSetCmv( _
             End If
         Next Position
         HedgingSetCmv = Array(Positive, Negative)
+
+End Function
+
+
+Private Function HomeBuckets( _
+    ByVal AssetClass As String) _
+    As String()
+'
+'==============================================================================
+'                                 HomeBuckets
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The currency (IR) or pair (FX) row of each transaction (#922, decision
+'   20): the bucket of its leg of that asset class with the largest
+'   absolute notional, ties by the bucket's code. A cross-currency swap
+'   with IR legs in EUR and USD is counted in the row of its larger leg.
+'
+' RETURNS
+'   A String array (1 To transactions), vbNullString for a transaction
+'   without a leg of the class; an unallocated array when there is no
+'   transaction, so that the module arrays can take it in every case.
+'
+' NOTES
+'   tools/corep.py (home_buckets) is the reference.
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+    Dim Home()   As String     'The bucket of each transaction
+    Dim Best()   As Double     'Its largest notional so far
+    Dim Seen()   As Boolean    'A leg of the class was met
+    Dim Leg      As Long       'Leg
+    Dim Trade    As Long       'Its transaction
+    Dim Code     As String     'Its bucket
+    Dim Size     As Double     'Its absolute notional
+        If mTradeCount = 0 Then Exit Function
+        ReDim Home(1 To mTradeCount)
+        ReDim Best(1 To mTradeCount)
+        ReDim Seen(1 To mTradeCount)
+        For Leg = 1 To mLegCount
+            If mLegAC(Leg) = AssetClass Then
+                Trade = mLegTrade(Leg)
+                Code = Bucket(AssetClass, mLegFactor(Leg))
+                Size = Abs(mLegNotional(Leg))
+                If Not Seen(Trade) Then
+                    Seen(Trade) = True
+                    Best(Trade) = Size
+                    Home(Trade) = Code
+                ElseIf Size > Best(Trade) Then
+                    Best(Trade) = Size
+                    Home(Trade) = Code
+                ElseIf Size = Best(Trade) And StrComp(Code, Home(Trade), vbBinaryCompare) < 0 Then
+                    Home(Trade) = Code
+                End If
+            End If
+        Next Leg
+        HomeBuckets = Home
 
 End Function
 
