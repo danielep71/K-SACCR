@@ -17,6 +17,7 @@ from typing import Any
 
 from _gatelib import parse_report_args, run_gate
 from csv_contract import (
+    DATABASE_RULES,
     DELIMITER,
     SEVERITIES,
     check_portfolio,
@@ -234,7 +235,8 @@ def check_shape(contract: dict[str, Any]) -> list[str]:
 def check_references(root: Path, contract: dict[str, Any]) -> list[str]:
     """Each reference between files (#864): an id of its own, a column of its file, a file referred to whose
     key is one column, a known severity for each finding, codes that are active in the diagnostics registry,
-    and an import rule, when it names one, that is a portfolio rule on the same column."""
+    and an import rule, when it names one, that is a portfolio rule on the same column, and whether the
+    desktop application's database enforces it (#865)."""
     findings: list[str] = []
     registry = json.loads((root / DIAGNOSTICS).read_text(encoding="utf-8"))["codes"]
     rules = {rule["id"]: rule for rule in contract["portfolio_rules"]}
@@ -257,6 +259,9 @@ def check_references(root: Path, contract: dict[str, Any]) -> list[str]:
             code = reference[f"{finding}_code"]
             if registry.get(code, {}).get("status") != "active":
                 findings.append(f"{label}: {finding} code {code} is not active in {DIAGNOSTICS}")
+        if reference.get("database") not in DATABASE_RULES:
+            findings.append(f"{label}: database {reference.get('database')!r} is not one of "
+                            f"{', '.join(DATABASE_RULES)}")
         rule = reference.get("file_rule")
         if rule is not None and (rule not in rules or rules[rule]["columns"] != [reference["column"]]):
             findings.append(f"{label}: import rule {rule!r} is not a portfolio rule on {reference['column']!r}")

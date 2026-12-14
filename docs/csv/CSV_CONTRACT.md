@@ -421,13 +421,16 @@ row refers to. The workbook, the reference implementation and this table read
 the same declaration: `CORE_CsvSchema` is generated from it, and the gate
 fails when the declared codes are not in the diagnostics registry, a reference
 names an unknown column or file, or its import rule is not a portfolio rule on
-the same column.
+the same column. Its `database` value, `enforced` or `not enforced`, says
+whether the desktop application's portfolio database refuses an orphan with a
+foreign key ([PORTFOLIO_DATABASE.md](../desktop/PORTFOLIO_DATABASE.md), #865);
+the workbook still reports an orphan with the declared severity.
 
 <!-- BEGIN GENERATED: references -->
-| Reference | Column | Refers to | Orphan | Not referred to | Import rule | Description |
-| --- | --- | --- | --- | --- | --- | --- |
-| `netting-set-counterparty` | NettingSets.`counterparty_id` | Counterparties.`counterparty_id` | WARNING `NS-COUNTERPARTY-UNKNOWN` | INFO `CP-NO-NETTING-SET` |  | A netting set's Counterparty ID names a counterparty on Counterparties; a blank ID is not linked. An orphan leaves the EAD unchanged; a counterparty that no netting set names is reported for information. |
-| `trade-netting-set` | Trades.`netting_set_id` | NettingSets.`netting_set_id` | ERROR `TR-NETTING-SET` | INFO `NS-NO-TRADES` | `netting-set-known` | Each trade leg names a netting set on NettingSets. An orphan leg is rejected and the import refuses it; a netting set that no leg names has no EAD and is reported for information. |
+| Reference | Column | Refers to | Orphan | Not referred to | Import rule | Database | Description |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `netting-set-counterparty` | NettingSets.`counterparty_id` | Counterparties.`counterparty_id` | WARNING `NS-COUNTERPARTY-UNKNOWN` | INFO `CP-NO-NETTING-SET` |  | enforced | A netting set's Counterparty ID names a counterparty on Counterparties; a blank ID is not linked. An orphan leaves the EAD unchanged in the workbook, and the desktop application's portfolio database refuses it (#865); a counterparty that no netting set names is reported for information. |
+| `trade-netting-set` | Trades.`netting_set_id` | NettingSets.`netting_set_id` | ERROR `TR-NETTING-SET` | INFO `NS-NO-TRADES` | `netting-set-known` | enforced | Each trade leg names a netting set on NettingSets. An orphan leg is rejected and the import refuses it; a netting set that no leg names has no EAD and is reported for information. |
 <!-- END GENERATED: references -->
 
 IDs compare case-insensitively and trimmed, as every key does. A blank value
