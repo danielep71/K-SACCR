@@ -193,8 +193,9 @@ planned. A planned screen is shown as planned, never as working.
 ### 6. Local data
 
 - Application settings in the user's folder (`%APPDATA%\K-SACCR`), as the
-  preview does (#871); portfolios and runs in one SQLite file in a data folder
-  the user chooses (#865).
+  preview does (#871); each portfolio, with the runs made on it, in one
+  SQLite file the user chooses, `portfolio.sqlite` in the data folder by
+  default (#865, [`PORTFOLIO_DATABASE.md`](PORTFOLIO_DATABASE.md)).
 - Run folders, holding the input files, the workbook copy and the evidence,
   live under the data folder and are deleted after a run unless the user
   keeps the evidence.

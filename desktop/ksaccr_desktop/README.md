@@ -26,7 +26,9 @@ every run sends the parameters shown), **FX Rates** and **Application**. A table
 the FX rates, leaves the engine workbook's own in place at a run; the supervisory factors are shown, not edited. `desktop/preview` stays the design mock-up and is not replaced.
 The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
 on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,
-Application, and the portfolio the input pages edit (#697), kept in the portfolio folder of the Calculation page;
+Application, and the portfolio the input pages edit (#697), kept in the portfolio file of the Calculation page
+(a SQLite file, `portfolio.sqlite` in the data folder by default, with its **Back up** button; #865,
+[`PORTFOLIO_DATABASE.md`](../../docs/desktop/PORTFOLIO_DATABASE.md));
 when either is missing the page says why in words.
 
 ## Setup
