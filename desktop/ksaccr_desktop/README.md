@@ -38,6 +38,24 @@ cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR\desktop
 
 `--size 1100x700` sets the window size; `--screenshots FOLDER` runs the demonstration and saves one PNG per page.
 
+### Screenshots on a high-DPI screen
+
+`--scale 1.5` (or `150%`; 1 to 4) runs the window as on a screen scaled that much, in place of the scale the
+display is set to in Windows (Settings, Display): the same command gives the same pictures on a screen at 100 %
+or at 150 %. Without `--scale` the window keeps the display's own scale. Each file is named after the scale the
+window actually had, so a run without `--scale` on a screen at 150 % also writes `@1.5x` files. To record how
+the application looks on a Windows candidate (#695), from the `desktop` folder:
+
+```powershell
+..\.venv\Scripts\python.exe -m ksaccr_desktop --demo --size 1100x700 --scale 1 --screenshots shots
+..\.venv\Scripts\python.exe -m ksaccr_desktop --demo --size 1100x700 --scale 1.5 --screenshots shots
+..\.venv\Scripts\python.exe -m ksaccr_desktop --demo --size 1100x700 --scale 2 --screenshots shots
+```
+
+Each run writes the eight pages: `01-dashboard.png` … `08-settings.png` at scale 1,
+`01-dashboard@1.5x.png` … at 1.5. The pictures are of the demonstration engine, with invented figures, and need
+no workbook or Excel.
+
 ## Keyboard
 
 | Key | Action |
