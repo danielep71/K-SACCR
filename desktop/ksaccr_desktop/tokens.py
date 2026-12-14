@@ -3,8 +3,10 @@
 One named set of colours and the font, shared with the workbook where the two meet: the header colour is
 the workbook's ``header_fill`` and the first font is its ``font``, both from ``docs/workbook/sheet-style.json``
 (a test keeps them equal). No colour is written anywhere else: ``stylesheet.build_stylesheet`` builds the Qt
-style sheet from a token set, and the pages carry no colour of their own. Each theme is one more set in
-``THEMES`` (the dark theme is #944).
+style sheet from a token set, and the pages carry no colour of their own. Each theme is one set in ``THEMES``:
+``LIGHT``, the style of #897, and ``DARK`` (#944), a black window with light text, very dark grey cards, tables
+and inputs whose edges stay visible, and blues that read on black in place of the navy. Only Light carries the
+workbook's colour; the Dark header colour is a light blue, so its header text is dark.
 
 ``CONTRAST_PAIRS`` lists the text and background pairs that must keep a contrast of at least 4.5:1
 (WCAG 2.1, 1.4.3); a test checks every set. A disabled control is exempt, as in WCAG.
@@ -67,7 +69,22 @@ LIGHT = Tokens(
     ok_bg="#E8F5EC", ok_text="#1E6B3A",
     disabled_text="#6B7A90", disabled_bg="#E6EBF2")
 
-THEMES: dict[str, Tokens] = {LIGHT.name: LIGHT}
+DARK = Tokens(
+    name="Dark",
+    font_families=LIGHT.font_families,
+    window_bg="#000000", card_bg="#141414", border="#646C7C",
+    text="#E8ECF2", text_muted="#A9B4C4",
+    header_bg="#8AB4F8", header_text="#0B1A30",
+    accent="#4C8DFF", accent_text="#7FB0FF", accent_soft="#0F2A4D",
+    selection_bg="#1E3A66", row_alt_bg="#1B1B1B",
+    nav_bg="#0A0A0A", nav_text="#B8C7DD", nav_heading_text="#8FA6C8",
+    nav_hover_bg="#1A2333", nav_selected_bg="#1F4FA0", nav_selected_text="#FFFFFF",
+    warn_bg="#2E2210", warn_text="#FFC97A", warn_border="#8A6424",
+    error_bg="#3A1414", error_text="#FF9C9C", error_border="#B54848",
+    ok_bg="#0F2E1A", ok_text="#8EE0A8",
+    disabled_text="#7D8796", disabled_bg="#1C1F24")
+
+THEMES: dict[str, Tokens] = {LIGHT.name: LIGHT, DARK.name: DARK}
 DEFAULT_THEME = LIGHT.name
 
 # (foreground token, background token): each pair is text on its background and must reach 4.5:1.

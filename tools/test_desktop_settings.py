@@ -63,6 +63,16 @@ class StoreTest(unittest.TestCase):
         self.assertEqual(settings.run.weekend_mask, cfg.WEEKEND_DEFAULT)
         self.assertGreaterEqual(len(notes), 4)
 
+    def test_the_theme_is_light_or_dark_and_any_other_value_opens_light(self) -> None:
+        path = self.dir / "s.json"
+        for saved, expected, noted in (("Dark", "Dark", False), ("Light", "Light", False),
+                                       ("Follow Windows", "Light", True), ("dark", "Light", True)):
+            path.write_text(json.dumps({"version": cfg.SETTINGS_VERSION, "application": {"theme": saved}}),
+                            encoding="utf-8")
+            settings, notes = cfg.load_settings(path)
+            self.assertEqual(settings.application.theme, expected, saved)
+            self.assertEqual(any(note.startswith("theme:") for note in notes), noted, saved)
+
     def test_a_file_that_is_not_utf8_gives_the_defaults_and_says_so(self) -> None:
         path = self.dir / "s.json"
         path.write_bytes(b'{"version": 1, "application": {"workbook": "\xff\xfe"}}')
