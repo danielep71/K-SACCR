@@ -2,12 +2,13 @@
 
 The window of the K-SACCR desktop application (#695, [ADR-001](../../docs/desktop/ARCHITECTURE.md)): the
 sidebar, the pages, the run and the dashboard, on the services of [`ksaccr_app`](../ksaccr_app/README.md).
-Importing the package needs neither Qt nor Excel; only `shell.py` and `states.py` import PySide6.
+Importing the package needs neither Qt nor Excel: `tokens.py`, `stylesheet.py` and `demo.py` are plain Python; only the window and its pages (`shell.py`, `states.py`, `theme.py`, `widgets.py` and the `*_pages.py`) import PySide6.
 
 | File | Purpose |
 | --- | --- |
-| `tokens.py` | The style tokens: one named set of colours and the font. The header colour and the first font are the workbook's (`docs/workbook/sheet-style.json`); a test keeps them equal and checks that every text and background pair of every theme reaches a contrast of 4.5:1 |
-| `stylesheet.py` | The Qt style sheet, built from a token set. No colour is written anywhere else |
+| `tokens.py` | The style tokens: two named sets of colours, `LIGHT` and `DARK` (#944), and the font. The Light header colour and the first font are the workbook's (`docs/workbook/sheet-style.json`); a test keeps them equal and checks that every text and background pair of every theme reaches a contrast of 4.5:1 |
+| `stylesheet.py` | The Qt style sheet, built from a token set. No colour is written anywhere else; a test looks for one in every other file of the package |
+| `theme.py` | `apply_theme`: the style sheet and the palette of a token set, applied to the whole application at once |
 | `demo.py` | `DemoEngine`: the same invented result on every run, steps reported, cancel honoured. It needs no workbook; it is not an SA-CCR calculation |
 | `states.py` | `StateView`: a page body that is empty, loading, in error or showing its content; a state is always told in words |
 | `shell.py` | `MainWindow`: sidebar (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Reports, Settings), a page per section, the status bar, Run and Cancel, and the Dashboard read through `ksaccr_app.dashboard` (totals, netting sets, add-on by asset class per regime, netting sets by status, checks and provenance) |
@@ -48,6 +49,21 @@ cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR\desktop
 | Tab | Move through the controls of the page |
 
 The sidebar is 220 px wide, 160 px below a window width of 900 px.
+
+## Themes
+
+Settings, Application, **Theme** offers **Light**, the default, and **Dark** (#944). The choice applies at once,
+to every page and dialog, without a restart, and is saved for the next start; a saved value that is neither (an
+old `Follow Windows`, say) opens in Light, with a note on the Application page.
+
+- **Light** is the style of the workbook: the navy header bars and buttons, on a light grey window.
+- **Dark** is a black window with light text. Cards, tables and input fields are a very dark grey, with edges that
+  reach a contrast of 3:1 on black; the navy becomes a light blue, with dark text on the header bars, table headers
+  and main buttons. Warnings, errors and the OK labels keep their own dark colours, and the sidebar and the date
+  calendar follow the theme. Dark uses Qt's Fusion style, which follows the theme's palette on every platform;
+  Light keeps the platform's own style.
+
+`--theme Dark` starts in Dark, as if chosen on the Application page.
 
 ## Tests
 

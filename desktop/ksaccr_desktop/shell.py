@@ -30,6 +30,7 @@ from ksaccr_engine.contract import Engine, RunRequest, RunResult
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -51,7 +52,8 @@ from .input_pages import InputPage, choose_folder, problems_text
 from .results_pages import ReportsPage, ResultsPage
 from .settings_pages import SettingsPage
 from .states import StateView
-from .tokens import LIGHT, Tokens
+from .theme import apply_theme
+from .tokens import LIGHT, THEMES, Tokens
 from .widgets import addon_table, figures_cards, label, netting_set_table, rows_table
 
 # (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
@@ -372,8 +374,18 @@ class MainWindow(QMainWindow):
         if folder is not None:
             self.export_folder(folder)
 
+    def apply_theme(self, name: str) -> None:
+        """Show the theme at once, in every window, without a restart (#944); an unknown name is Light."""
+        tokens = THEMES.get(name, LIGHT)
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            apply_theme(app, tokens)
+        self.tokens = tokens
+
     def save_settings(self) -> None:
         """Save the settings at every change; a failure is told, never raised."""
+        if self.settings.application.theme != self.tokens.name:
+            self.apply_theme(self.settings.application.theme)
         shown = getattr(self, "_shown", None)
         if shown is not None and shown[2] != self.settings.application.amount_units:
             self.show_result(shown[0], shown[1], shown[3])    # the figures are shown again in the new units

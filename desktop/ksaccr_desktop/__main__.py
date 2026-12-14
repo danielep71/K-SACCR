@@ -9,7 +9,7 @@ from pathlib import Path
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ksaccr_desktop", description="K-SACCR desktop application")
     parser.add_argument("--demo", action="store_true", help="demonstration engine: invented figures, no workbook")
-    parser.add_argument("--theme", default="Light", help="the theme (Light)")
+    parser.add_argument("--theme", default=None, help="the theme, Light or Dark (default: the one saved in the settings)")
     parser.add_argument("--size", metavar="WxH", help="window size, such as 1100x700")
     parser.add_argument("--settings", metavar="FILE", help="the settings file (default: the user's K-SACCR folder)")
     parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page after a demo run, and exit")
@@ -26,21 +26,24 @@ def main(argv: list[str] | None = None) -> int:
 
     from .demo import DemoEngine
     from .shell import SECTIONS, MainWindow
-    from .stylesheet import build_stylesheet
+    from .theme import apply_theme
     from .tokens import THEMES
 
-    if args.theme not in THEMES:
+    if args.theme is not None and args.theme not in THEMES:
         print(f"Unknown theme {args.theme!r}; one of {', '.join(THEMES)}.")
         return 2
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("K-SACCR")
-    tokens = THEMES[args.theme]
-    app.setStyleSheet(build_stylesheet(tokens))
     # The settings are the user's own file; a demo started for screenshots leaves it alone (#950).
     settings_file = Path(args.settings) if args.settings else (None if args.screenshots else settings_path())
     settings, notes = (load_settings(settings_file) if settings_file is not None and settings_file.exists()
                        else (Settings(), []))
+    # The saved theme, or the one of --theme, chosen as on the Application page and saved with the next change (#944).
+    if args.theme is not None:
+        settings.application.theme = args.theme
+    tokens = THEMES[settings.application.theme]
+    apply_theme(app, tokens)
     window = MainWindow(DemoEngine(step_delay_s=0.4 if not args.screenshots else 0.0) if args.demo else None,
                         demo=args.demo, tokens=tokens, settings=settings, settings_file=settings_file,
                         notes=notes)

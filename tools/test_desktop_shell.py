@@ -55,6 +55,28 @@ class TokensTest(unittest.TestCase):
         for name, value in colors.items():
             self.assertRegex(value, r"^#[0-9A-F]{6}$", name)
 
+    def test_the_themes_are_light_and_dark_as_the_settings_offer_them(self) -> None:
+        settings = importlib.import_module("ksaccr_app.app_settings")
+        self.assertEqual(tuple(tokens.THEMES), ("Light", "Dark"))
+        self.assertEqual(settings.THEMES, tuple(tokens.THEMES))
+        self.assertEqual(tokens.DEFAULT_THEME, "Light")
+
+    def test_dark_is_black_with_light_text_and_visible_edges(self) -> None:
+        dark = tokens.DARK
+        self.assertEqual(dark.window_bg, "#000000")
+        self.assertNotEqual(dark.card_bg, dark.window_bg)
+        self.assertGreater(tokens.luminance(dark.text), 0.7)
+        # Cards, tables and fields keep their edges on black: the border reaches 3:1 (WCAG 2.1, 1.4.11).
+        for background in (dark.card_bg, dark.window_bg):
+            self.assertGreaterEqual(tokens.contrast(dark.border, background), 3.0)
+        self.assertEqual(dark.font_families, tokens.LIGHT.font_families)
+
+    def test_no_page_writes_a_colour_of_its_own(self) -> None:
+        folder = ROOT / "desktop" / "ksaccr_desktop"
+        found = {path.name: re.findall(r"#[0-9A-Fa-f]{6}\b", path.read_text(encoding="utf-8"))
+                 for path in folder.glob("*.py") if path.name != "tokens.py"}
+        self.assertEqual({name: hits for name, hits in found.items() if hits}, {})
+
     def test_the_default_theme_exists(self) -> None:
         self.assertIn(tokens.DEFAULT_THEME, tokens.THEMES)
 
@@ -284,6 +306,54 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(window.board.totals[0].figures.ead, before)
         self.assertEqual(window.views["Dashboard"].mode, "content")
         self.assertEqual(window._shown[2], "Thousands")
+
+    def test_a_theme_chosen_on_the_application_page_applies_at_once_and_is_saved(self) -> None:
+        import tempfile
+
+        theme = importlib.import_module("ksaccr_desktop.theme")
+        gui = importlib.import_module("PySide6.QtGui")
+        cfg = importlib.import_module("ksaccr_app.app_settings")
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Path(folder) / "settings.json"
+            assert QT is not None
+            window = QT[2].MainWindow(demo.DemoEngine(), demo=True, settings=cfg.Settings(), settings_file=saved)
+            self.addCleanup(lambda: theme.apply_theme(self.app, tokens.LIGHT))
+            self.addCleanup(window.close)
+            window.show()
+            page = window.settings_page.application_page
+            page.theme.setCurrentText("Dark")
+            self.app.processEvents()
+            self.assertEqual(window.tokens.name, "Dark")
+            self.assertIn(f"background: {tokens.DARK.window_bg}", self.app.styleSheet())
+            window_colour = self.app.palette().color(gui.QPalette.ColorRole.Window).name().upper()
+            self.assertEqual(window_colour, tokens.DARK.window_bg)
+            self.assertEqual(cfg.load_settings(saved)[0].application.theme, "Dark")
+            page.theme.setCurrentText("Light")
+            self.app.processEvents()
+            self.assertEqual(window.tokens.name, "Light")
+            self.assertEqual(self.app.styleSheet(), stylesheet.build_stylesheet(tokens.LIGHT))
+            self.assertEqual(self.app.palette(), self.app.style().standardPalette())
+            self.assertEqual(cfg.load_settings(saved)[0].application.theme, "Light")
+
+    def test_a_saved_dark_theme_opens_dark_after_a_restart(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            saved = Path(folder) / "settings.json"
+            saved.write_text(json.dumps({"version": 1, "application": {"theme": "Dark"}}), encoding="utf-8")
+            shots = Path(folder) / "shots"
+            code = ("import os, sys; os.environ['QT_QPA_PLATFORM'] = 'offscreen'; sys.path.insert(0, 'desktop'); "
+                    "from ksaccr_desktop.__main__ import main; "
+                    f"print(main(['--demo', '--size', '900x600', '--settings', {str(saved)!r}, "
+                    f"'--screenshots', {str(shots)!r}]))")
+            out = subprocess.run([sys.executable, "-I", "-c", code], cwd=ROOT, capture_output=True, text=True,
+                                 check=True).stdout.strip()
+            self.assertEqual(out.splitlines()[-1], "0")
+            gui = importlib.import_module("PySide6.QtGui")
+            picture = gui.QImage(str(shots / "01-dashboard.png"))
+            # The bottom right corner of the page, below the tables, is the window background.
+            corner = picture.pixelColor(picture.width() - 4, picture.height() - 40).name().upper()
+            self.assertEqual(corner, tokens.DARK.window_bg)
 
     def test_results_show_the_breakdown_of_the_selected_netting_set(self) -> None:
         window = self.window(demo.DemoEngine())
