@@ -1,33 +1,38 @@
-"""The Settings pages of the window: Run Settings and Application, and the two still planned (#950).
+"""The Settings pages of the window: Run Settings with its table of closing days, Supervisory Parameters, FX Rates
+and Application (#950).
 
 The pages edit a ``Settings`` object of ``ksaccr_app.app_settings`` in place and call ``on_change`` after every
-change; the window saves them. No page holds a colour (the style sheet does) and no page runs anything.
+change; the window saves them. No page holds a colour (the style sheet does, from the token set of the theme, so the
+pages follow Light and Dark) and no page runs anything. A table the user never edited, the closing days or the FX
+rates, is shown as the template has it and leaves the engine workbook's own table in place at a run.
 """
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable
+from typing import Any, Callable
 
 from ksaccr_app import app_settings as cfg
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, Qt
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QCheckBox,
     QComboBox,
     QDateEdit,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QLineEdit,
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QTableWidget,
+    QTableWidgetItem,
     QTabWidget,
     QVBoxLayout,
     QWidget,
 )
-
-from .states import StateView
 
 DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MACRO_LABELS = {cfg.MACRO_TRUST_CENTER: "Follow Excel's Trust Center (recommended)",
@@ -39,8 +44,11 @@ MACRO_NOTES = {
                            "application starts, for that session only. Excel's Trust Center is not changed. "
                            "Use it only for a workbook you trust.",
 }
-PLANNED = {"Supervisory Parameters": "The regulatory parameters, the supervisory-factor table and the WHAT-IF mode.",
-           "FX Rates": "The FX table, its source and its price date."}
+# The Bank holidays choices that read the table of closing days (#884); the others keep it but ignore it.
+READS_TABLE = ("TABLE", "TARGET+TABLE", "WEEKENDS+TABLE")
+FACTOR_COLUMNS = (("Key", "key"), ("Class", "asset_class"), ("Category", "category"), ("Factor", "factor"),
+                  ("Correlation", "correlation"), ("Option vol", "option_volatility"),
+                  ("Commodity set", "commodity_hedging_set"), ("Regimes", "regimes"), ("Reference", "reference"))
 
 
 def _label(text: str, name: str = "") -> QLabel:
@@ -57,6 +65,52 @@ def _combo(values: tuple[str, ...], current: str, accessible: str) -> QComboBox:
     box.setCurrentText(current)
     box.setAccessibleName(accessible)
     return box
+
+
+def shown(value: Any) -> str:
+    """A template value as the pages show it: TRUE or FALSE, a number without a trailing .0, blank for none."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "TRUE" if value else "FALSE"
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def _table(headers: tuple[str, ...], accessible: str) -> QTableWidget:
+    view = QTableWidget(0, len(headers))
+    view.setHorizontalHeaderLabels(list(headers))
+    view.setAccessibleName(accessible)
+    view.verticalHeader().setVisible(False)
+    view.setAlternatingRowColors(True)
+    view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+    view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+    view.setTabKeyNavigation(False)    # Tab leaves the table for the next control; the arrows move inside it
+    view.horizontalHeader().setStretchLastSection(True)
+    return view
+
+
+def _stretch(view: QTableWidget, column: int) -> None:
+    """One column takes the free width; the others fit their contents."""
+    header = view.horizontalHeader()
+    header.setStretchLastSection(False)
+    for index in range(view.columnCount()):
+        header.setSectionResizeMode(index, QHeaderView.ResizeMode.Stretch if index == column
+                                    else QHeaderView.ResizeMode.ResizeToContents)
+
+
+def _item(text: str, editable: bool = False) -> QTableWidgetItem:
+    item = QTableWidgetItem(text)
+    flags = Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled
+    item.setFlags(flags | Qt.ItemFlag.ItemIsEditable if editable else flags)
+    return item
+
+
+def _restyle(widget: QWidget, name: str) -> None:
+    widget.setObjectName(name)
+    widget.style().unpolish(widget)
+    widget.style().polish(widget)
 
 
 def _scrolled(widget: QWidget) -> QScrollArea:
@@ -111,12 +165,106 @@ class RunSettingsPage(QWidget):
                                 "subtitle"))
         column.addLayout(form)
         column.addWidget(self.note)
-        column.addWidget(_label("The table of closing days and its calendar are planned (#950); until then the "
-                                "workbook's own table applies.", "note"))
+        column.addWidget(self._closing_days())
         column.addStretch(1)
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(_scrolled(body))
+        self._show_days()
+
+    def _closing_days(self) -> QWidget:
+        """The table of closing days: sorted, without repeats, added with a calendar, at most the workbook's 100."""
+        box = QWidget()
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 12, 0, 0)
+        column.addWidget(_label("Table of closing days", "section"))
+        self.days_state = _label("", "note")
+        self.days_unused = _label("", "warn")
+        self.days_table = _table(("Date", "Description"), "Table of closing days")
+        self.days_table.setMinimumHeight(180)
+        _stretch(self.days_table, 1)
+        self.day_date = QDateEdit(QDate.fromString(self.settings.run.as_of, "yyyy-MM-dd"))
+        self.day_date.setCalendarPopup(True)
+        self.day_date.setDisplayFormat("yyyy-MM-dd")
+        self.day_date.setAccessibleName("Closing day to add")
+        self.day_text = QLineEdit()
+        self.day_text.setAccessibleName("Description of the closing day")
+        self.day_text.setPlaceholderText("Description (optional)")
+        self.day_note = _label("", "note")
+        add = QPushButton("Add closing day")
+        add.setObjectName("primary")
+        remove = QPushButton("Remove")
+        remove.setAccessibleName("Remove the selected closing days")
+        remove_all = QPushButton("Remove all")
+        reset = QPushButton("Reset to template")
+        reset.setToolTip("Replace the closing days with those of the workbook template.")
+        add.clicked.connect(self.add_day)
+        self.day_text.returnPressed.connect(self.add_day)
+        remove.clicked.connect(self.remove_days)
+        remove_all.clicked.connect(lambda: self._set_days([]))
+        reset.clicked.connect(lambda: self._set_days(cfg.template_holidays()))
+        adder = QHBoxLayout()
+        adder.addWidget(self.day_date)
+        adder.addWidget(self.day_text, 1)
+        adder.addWidget(add)
+        buttons = QHBoxLayout()
+        for button in (remove, remove_all):
+            buttons.addWidget(button)
+        buttons.addStretch(1)
+        buttons.addWidget(reset)
+        for widget in (self.days_state, self.days_unused):
+            column.addWidget(widget)
+        column.addLayout(adder)
+        column.addWidget(self.day_note)
+        column.addWidget(self.days_table)
+        column.addLayout(buttons)
+        return box
+
+    def shown_days(self) -> list[cfg.ClosingDay]:
+        """The closing days on the page: the user's table, or the template's while it was never edited."""
+        return list(self.settings.holidays) if self.settings.holidays is not None else cfg.template_holidays()
+
+    def add_day(self) -> None:
+        day = self.day_date.date().toString("yyyy-MM-dd")
+        days = self.shown_days()
+        if any(existing.date == day for existing in days):
+            self.day_note.setText(f"{day} is already in the table.")
+            return
+        if len(days) >= cfg.HOLIDAY_LIMIT:
+            self.day_note.setText(f"The table holds at most {cfg.HOLIDAY_LIMIT} closing days, as the workbook does.")
+            return
+        self._set_days(days + [cfg.ClosingDay(day, self.day_text.text().strip())])
+        self.day_text.clear()
+        self.day_note.setText(f"{day} added.")
+
+    def remove_days(self) -> None:
+        rows = {index.row() for index in self.days_table.selectionModel().selectedRows()}
+        if not rows:
+            self.day_note.setText("Select the closing days to remove.")
+            return
+        self._set_days([day for row, day in enumerate(self.shown_days()) if row not in rows])
+        self.day_note.setText("")
+
+    def _set_days(self, days: list[cfg.ClosingDay]) -> None:
+        self.settings.holidays = sorted(days, key=lambda day: day.date)
+        self._show_days()
+        self.on_change()
+
+    def _show_days(self) -> None:
+        days = self.shown_days()
+        self.days_table.setRowCount(len(days))
+        for row, day in enumerate(days):
+            self.days_table.setItem(row, 0, _item(day.date))
+            self.days_table.setItem(row, 1, _item(day.description))
+        if self.settings.holidays is None:
+            self.days_state.setText("The engine workbook keeps its own table of closing days until you change "
+                                    "this one; the template's table is shown.")
+        else:
+            self.days_state.setText(f"{len(days)} closing day(s), written to the engine workbook at each run.")
+        calendar = self.settings.run.calendar
+        self.days_unused.setText(f"Not used: with Bank holidays {calendar} the table is ignored. It is kept, and "
+                                 "counts again with TABLE, TARGET+TABLE or WEEKENDS+TABLE.")
+        self.days_unused.setVisible(calendar not in READS_TABLE)
 
     def _weekend_changed(self, index: int, checked: bool) -> None:
         mask = sum(1 << i for i, box in enumerate(self.days) if box.isChecked())
@@ -140,6 +288,7 @@ class RunSettingsPage(QWidget):
         run.year_convention = self.year.currentText()
         run.calendar = self.calendar.currentText()
         run.weekend_mask = sum(1 << i for i, box in enumerate(self.days) if box.isChecked())
+        self._show_days()
         self.on_change()
 
     def refresh(self) -> None:
@@ -158,6 +307,252 @@ class RunSettingsPage(QWidget):
         for widget in widgets:
             widget.blockSignals(False)
         self.note.setText("")
+        self.day_note.setText("")
+        self._show_days()
+
+
+class SupervisoryParametersPage(QWidget):
+    """The regulatory parameters and the supervisory-factor table with their references. Read-only until Edit;
+    a parameter off its regulatory value makes a run WHAT-IF, as in the workbook, until Restore regulatory values.
+    The supervisory factors are shown, not edited: the engine contract carries parameters by code only."""
+
+    def __init__(self, settings: cfg.Settings, on_change: Callable[[], None]) -> None:
+        super().__init__()
+        self.settings = settings
+        self.on_change = on_change
+        self.regulatory = cfg.template_parameters()
+        self._filling = False
+        self.edit = QPushButton("Edit")
+        self.edit.setCheckable(True)
+        self.edit.setAccessibleName("Edit the supervisory parameters")
+        restore = QPushButton("Restore regulatory values")
+        self.state = _label("", "ok")
+        self.state.setWordWrap(False)
+        self.state.setAccessibleName("Parameter set")
+        self.whatif = _label("", "warn")
+        self.error = _label("", "error")
+        self.params = _table(("Code", "Description", "Value", "Reference"), "Supervisory parameters")
+        _stretch(self.params, 1)
+        self.factors = _table(tuple(name for name, _key in FACTOR_COLUMNS), "Supervisory factors")
+        factors = cfg.template_factors()
+        self.factors.setRowCount(len(factors))
+        for row, entry in enumerate(factors):
+            for col, (_name, key) in enumerate(FACTOR_COLUMNS):
+                self.factors.setItem(row, col, _item(shown(entry.get(key))))
+        self.factors.resizeColumnsToContents()
+        tabs = QTabWidget()
+        tabs.addTab(self.params, f"Parameters ({len(self.regulatory)})")
+        holder = QWidget()
+        inner = QVBoxLayout(holder)
+        inner.addWidget(self.factors, 1)
+        inner.addWidget(_label("The supervisory factors are those of the engine workbook; they are shown here with "
+                               "their references and are not changed from the application.", "note"))
+        tabs.addTab(holder, f"Supervisory factors ({len(factors)})")
+        self.tabs = tabs
+        bar = QHBoxLayout()
+        bar.addWidget(self.edit)
+        bar.addWidget(restore)
+        bar.addStretch(1)
+        bar.addWidget(_label("Parameter set:", "formlabel"))
+        bar.addWidget(self.state)
+        column = QVBoxLayout(self)
+        column.addWidget(_label("Supervisory Parameters", "title"))
+        column.addWidget(_label("The regulatory parameters of CRE52 and the CRR and the supervisory-factor table, as "
+                                "the template holds them. Read-only: Edit makes the parameter values editable, and a "
+                                "value other than the regulatory one makes a run WHAT-IF, as in the workbook.",
+                                "subtitle"))
+        column.addLayout(bar)
+        column.addWidget(self.whatif)
+        column.addWidget(self.error)
+        column.addWidget(tabs, 1)
+        self.edit.toggled.connect(self._editable)
+        restore.clicked.connect(self.restore)
+        self.params.itemChanged.connect(self._value_changed)
+        self.refresh()
+
+    def _editable(self, on: bool) -> None:
+        self.edit.setText("Editing" if on else "Edit")
+        triggers = (QAbstractItemView.EditTrigger.DoubleClicked | QAbstractItemView.EditTrigger.EditKeyPressed
+                    | QAbstractItemView.EditTrigger.AnyKeyPressed)
+        self.params.setEditTriggers(triggers if on else QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.refresh()
+
+    def value_of(self, code: str) -> Any:
+        """The value a run uses: the user's override, or the regulatory value."""
+        regulatory = next(row["value"] for row in self.regulatory if row["code"] == code)
+        return self.settings.parameters.get(code, regulatory)
+
+    def set_value(self, code: str, text: str) -> str:
+        """Take a typed value: an empty text when accepted, else why not, in words."""
+        regulatory = next(row["value"] for row in self.regulatory if row["code"] == code)
+        try:
+            value = cfg.parameter_value(text, regulatory)
+        except ValueError as error:
+            return f"{code}: {text!r} {error}; the value is unchanged."
+        if cfg.same_value(value, regulatory):
+            self.settings.parameters.pop(code, None)
+        else:
+            self.settings.parameters[code] = value
+        self.on_change()
+        return ""
+
+    def _value_changed(self, item: QTableWidgetItem) -> None:
+        if self._filling or item.column() != 2:
+            return
+        cell = self.params.item(item.row(), 0)
+        if cell is None:
+            return
+        self.error.setText(self.set_value(cell.text(), item.text()))
+        self.error.setVisible(bool(self.error.text()))
+        self.refresh(keep_error=True)
+
+    def restore(self) -> None:
+        self.settings.parameters.clear()
+        self.on_change()
+        self.refresh()
+
+    def refresh(self, keep_error: bool = False) -> None:
+        """Show the values, the parameter set and the values off the regulatory set."""
+        self._filling = True
+        editing = self.edit.isChecked()
+        self.params.setRowCount(len(self.regulatory))
+        for row, entry in enumerate(self.regulatory):
+            code = entry["code"]
+            self.params.setItem(row, 0, _item(code))
+            self.params.setItem(row, 1, _item(str(entry.get("description") or "")))
+            self.params.setItem(row, 2, _item(shown(self.value_of(code)), editable=editing))
+            self.params.setItem(row, 3, _item(str(entry.get("reference") or "")))
+        self._filling = False
+        state = cfg.parameter_state(self.settings)
+        self.state.setText(state)
+        _restyle(self.state, "warn" if state == cfg.WHAT_IF else "ok")
+        changed = [f"{code} {shown(value)} (regulatory {shown(self._regulatory(code))})"
+                   for code, value in self.settings.parameters.items()]
+        self.whatif.setText(f"WHAT-IF: {len(changed)} value(s) differ from the regulatory set: {'; '.join(changed)}. "
+                            "A run with them is WHAT-IF, never REGULATORY; Restore regulatory values undoes them."
+                            if changed else "")
+        self.whatif.setVisible(bool(changed))
+        if not keep_error:
+            self.error.setText("")
+        self.error.setVisible(bool(self.error.text()))
+
+    def _regulatory(self, code: str) -> Any:
+        return next(row["value"] for row in self.regulatory if row["code"] == code)
+
+
+class FxRatesPage(QWidget):
+    """The FX table: units of each currency per one unit of the reporting currency, quoted as the market does.
+    Until a rate is changed the template's rates are shown and the engine workbook keeps its own table."""
+
+    def __init__(self, settings: cfg.Settings, on_change: Callable[[], None]) -> None:
+        super().__init__()
+        self.settings = settings
+        self.on_change = on_change
+        self.template = cfg.template_fx()
+        params = cfg.template_params()
+        self.template_base = next((str(row.get("value")) for row in params.get("run_settings", [])
+                                   if isinstance(row, dict) and row.get("code") == "ReportingCcy"), "EUR")
+        self.template_source = str(params.get("fx_source") or "")
+        self.template_date = str(params.get("fx_price_date") or "")
+        self._filling = False
+        self.subtitle = _label("", "subtitle")
+        self.state = _label("", "note")
+        self.error = _label("", "error")
+        self.table = _table(("Currency pair", "Description", "Rate"), "FX rates")
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked
+                                   | QAbstractItemView.EditTrigger.EditKeyPressed
+                                   | QAbstractItemView.EditTrigger.AnyKeyPressed)
+        _stretch(self.table, 1)
+        self.count = _label("", "note")
+        reset = QPushButton("Reset to template")
+        reset.setToolTip("Use the engine workbook's own FX table again; the template's rates are shown.")
+        reset.clicked.connect(self.reset)
+        bar = QHBoxLayout()
+        bar.addWidget(self.count)
+        bar.addStretch(1)
+        bar.addWidget(reset)
+        column = QVBoxLayout(self)
+        column.addWidget(_label("FX Rates", "title"))
+        column.addWidget(self.subtitle)
+        column.addWidget(self.state)
+        column.addWidget(self.error)
+        column.addLayout(bar)
+        column.addWidget(self.table, 1)
+        self.table.itemChanged.connect(self._rate_changed)
+        self.refresh()
+
+    def rates(self) -> dict[str, float]:
+        """The rates on the page, per one unit of the run's reporting currency: the user's table, or the template's,
+        rebased when they were quoted against another currency."""
+        currency = self.settings.run.reporting_ccy
+        if self.settings.fx is not None:
+            base_rates = self.settings.fx.rates
+        else:
+            base_rates = {str(row["code"]): float(row["units_per_reporting_ccy"]) for row in self.template
+                          if isinstance(row.get("units_per_reporting_ccy"), (int, float))}
+        divisor = base_rates.get(currency)
+        if not divisor:
+            return {}
+        return {code: 1.0 if code == currency else rate / divisor for code, rate in base_rates.items()}
+
+    def set_rate(self, code: str, text: str) -> str:
+        """Take a typed rate: an empty text when accepted, else why not, in words."""
+        try:
+            rate = float(text.strip().replace(",", "."))
+        except ValueError:
+            return f"{code}: {text!r} is not a number; the rate is unchanged."
+        if not rate > 0 or rate == float("inf"):
+            return f"{code}: the rate must be a number greater than zero; the rate is unchanged."
+        rates = self.rates()
+        rates[code] = rate
+        self.settings.fx = cfg.FxSettings(self.settings.run.reporting_ccy, rates)
+        self.on_change()
+        return ""
+
+    def _rate_changed(self, item: QTableWidgetItem) -> None:
+        if self._filling or item.column() != 2:
+            return
+        cell = self.table.item(item.row(), 0)
+        if cell is None:
+            return
+        self.error.setText(self.set_rate(str(cell.data(Qt.ItemDataRole.UserRole)), item.text()))
+        self.refresh(keep_error=True)
+
+    def reset(self) -> None:
+        self.settings.fx = None
+        self.on_change()
+        self.refresh()
+
+    def refresh(self, keep_error: bool = False) -> None:
+        currency = self.settings.run.reporting_ccy
+        rates = self.rates()
+        self.subtitle.setText(f"Units of each currency per 1 {currency}, quoted as the market does: with {currency} "
+                              f"reporting, {currency}/USD 1.17 is entered as 1.17. The reporting currency is 1.")
+        if self.settings.fx is None:
+            self.state.setText(f"The template's rates ({self.template_source} of {self.template_date}) are shown; "
+                               "the engine workbook keeps its own FX table until you change a rate here.")
+        else:
+            self.state.setText(f"Your rates, written to the engine workbook at each run, where they count as "
+                               f"Manual rates. They were quoted per 1 {self.settings.fx.base}; a run in another "
+                               "reporting currency rebases them.")
+        self._filling = True
+        self.table.setRowCount(len(self.template))
+        for row, entry in enumerate(self.template):
+            code = str(entry["code"])
+            pair = _item(f"{currency}/{code}")
+            pair.setData(Qt.ItemDataRole.UserRole, code)
+            self.table.setItem(row, 0, pair)
+            self.table.setItem(row, 1, _item(str(entry.get("description") or "")))
+            rate = rates.get(code)
+            self.table.setItem(row, 2, _item("" if rate is None else f"{rate:.10g}", editable=code != currency))
+        header = self.table.horizontalHeaderItem(2)
+        if header is not None:
+            header.setText(f"Units per 1 {currency}")
+        self._filling = False
+        self.count.setText(f"{len(self.template)} currencies")
+        if not keep_error:
+            self.error.setText("")
+        self.error.setVisible(bool(self.error.text()))
 
 
 class ApplicationPage(QWidget):
@@ -287,26 +682,35 @@ class ApplicationPage(QWidget):
 
 
 class SettingsPage(QTabWidget):
-    """Run Settings, Supervisory Parameters, FX Rates and Application as tabs; the unbuilt ones say so."""
+    """Run Settings, Supervisory Parameters, FX Rates and Application as tabs."""
 
     def __init__(self, settings: cfg.Settings, notes: list[str], save: Callable[[], None]) -> None:
         super().__init__()
         self.settings = settings
         self.save = save
-        self.run_page = RunSettingsPage(settings, save)
+        self.run_page = RunSettingsPage(settings, self._run_changed)
+        self.parameters_page = SupervisoryParametersPage(settings, save)
+        self.fx_page = FxRatesPage(settings, save)
         self.application_page = ApplicationPage(settings, save, notes, self._reset)
         self.addTab(self.run_page, "Run Settings")
-        for name, text in PLANNED.items():
-            view = StateView()
-            view.show_empty(f"{name} is planned", f"{text} The page exists in the desktop preview "
-                            "(desktop/preview) and is not moved here yet; it comes with #950.")
-            self.addTab(view, name)
+        self.addTab(self.parameters_page, "Supervisory Parameters")
+        self.addTab(self.fx_page, "FX Rates")
         self.addTab(self.application_page, "Application")
+
+    def _run_changed(self) -> None:
+        # A new reporting currency changes the quotes of the FX Rates page.
+        self.fx_page.refresh()
+        self.save()
 
     def _reset(self) -> None:
         defaults = cfg.Settings()
         self.settings.application.__dict__.update(defaults.application.__dict__)
         self.settings.run.__dict__.update(defaults.run.__dict__)
+        self.settings.holidays = None
+        self.settings.parameters.clear()
+        self.settings.fx = None
         self.run_page.refresh()
+        self.parameters_page.refresh()
+        self.fx_page.refresh()
         self.application_page.refresh()
         self.save()

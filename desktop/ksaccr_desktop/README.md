@@ -15,13 +15,15 @@ Importing the package needs neither Qt nor Excel: `tokens.py`, `stylesheet.py` a
 | `widgets.py` | Labels, cards, amounts in the chosen units, and read-only tables of the engine's rows, shared by the pages |
 | `input_pages.py` | The Counterparties, Netting Sets and Trades pages: a filtered, sortable list and New, Edit, Delete through a form the contract describes (fields, order, allowed values, required ones marked); a refused record stays in its form with each finding's code and message; Import, Export and *Check the portfolio* |
 | `results_pages.py` | The Results page (netting sets, the hedging sets, buckets and trades of the one selected, the checks, the record of the run with the parameters it used) and the Reports page (save the run as JSON or HTML, open a saved run) |
-| `settings_pages.py` | The Settings page: Run Settings, Application and the two planned tabs. It edits a `ksaccr_app.app_settings.Settings` in place and calls the window's save after every change |
+| `settings_pages.py` | The Settings page: Run Settings with its table of closing days, Supervisory Parameters, FX Rates and Application. It edits a `ksaccr_app.app_settings.Settings` in place and calls the window's save after every change |
 | `__main__.py` | `python -m ksaccr_desktop`: the entry point |
 
 A page that is not built yet says so and names the issue it comes with; it is never shown as working
 (ADR-001, section 5). Results and Reports (#698) show the last run, or a run opened from its JSON file, as the
-engine supplied it: a figure is never recalculated, and an opened run says it was opened from a file. The Settings page (#950) holds **Run Settings** and **Application**; Supervisory Parameters
-and FX Rates are still planned and say so (they exist in `desktop/preview`, which this package does not replace).
+engine supplied it: a figure is never recalculated, and an opened run says it was opened from a file. The Settings page (#950) holds **Run Settings** with its table of closing days, **Supervisory Parameters**
+(read-only until Edit; a value off the regulatory set makes the run WHAT-IF), **FX Rates** and **Application**. A
+table never edited, the closing days or the FX rates, leaves the engine workbook's own in place at a run; the
+supervisory factors are shown, not edited. `desktop/preview` stays the design mock-up and is not replaced.
 The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
 on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,
 Application, and the portfolio the input pages edit (#697), kept in the portfolio folder of the Calculation page;
