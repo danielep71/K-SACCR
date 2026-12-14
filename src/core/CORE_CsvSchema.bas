@@ -16,9 +16,11 @@ Attribute VB_Name = "CORE_CsvSchema"
 '   of the contract, with its columns (1 To ColumnCount, in contract
 '   order) and rules (1 To RuleCount; erased when there is none); the CSV_
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
-'   CP_HEADERS, BN_HEADERS and BT_HEADERS the sheet headers the engine
-'   expects (#756, #831), and CSV_COUNTRY_CODES the assigned country codes
-'   (#863).
+'   CP_HEADERS, BN_HEADERS, BT_HEADERS and RH_HEADERS the sheet headers
+'   the engine expects (#756, #831, #832), and CSV_COUNTRY_CODES the
+'   assigned country codes (#863). CsvReferenceOf fills a CsvReference
+'   for each of the CSV_REFERENCE_COUNT references between the files
+'   (#864), which the engine's summary on Checks reads.
 '   Allowed values, reserved keys and column lists are separated by "|",
 '   which no listed value contains.
 '
@@ -36,7 +38,7 @@ Attribute VB_Name = "CORE_CsvSchema"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Public Const CSV_CONTRACT_VERSION As Long = 5    'Contract version
+        Public Const CSV_CONTRACT_VERSION As Long = 6    'Contract version
         Public Const CSV_DELIMITER        As String = ";"    'Field separator
         Public Const CSV_MAX_BYTES        As Long = 134217728    'Largest file, in bytes
         Public Const CSV_MAX_DIGITS       As Long = 15    'Significant digits of a number
@@ -46,6 +48,7 @@ Attribute VB_Name = "CORE_CsvSchema"
         Public Const CSV_FLAG_VALUES      As String = "Y|N"    'Allowed values of a flag
         Public Const CSV_DATE_MIN         As String = "1950-01-01"    'Earliest date, yyyy-mm-dd
         Public Const CSV_DATE_MAX         As String = "2200-12-31"    'Latest date, yyyy-mm-dd
+        Public Const CSV_REFERENCE_COUNT  As Long = 2    'References between files (#864)
     'The assigned ISO 3166-1 alpha-2 codes, from docs/csv/iso3166-1.csv, each between two
     '"|": a country of a file or of the Counterparties sheet must be one (#863).
         Public Const CSV_COUNTRY_CODES As String = _
@@ -84,6 +87,9 @@ Attribute VB_Name = "CORE_CsvSchema"
             "TradeID|Notional (rep ccy)|MtM (rep ccy)|M (years)|Supervisory duration|" & _
             "Adjusted notional d|Supervisory delta|MF unmargined|MF margined|" & _
             "Effective notional unmargined|Effective notional margined|Stand-alone add-on|"
+        Public Const RH_HEADERS As String = _
+            "Reference date|Regime|EAD|RC|PFE|Netting sets|Trade legs|Input fingerprint|" & _
+            "Recorded at"
 
 '------------------------------------------------------------------------------
 ' TYPES
@@ -91,7 +97,7 @@ Attribute VB_Name = "CORE_CsvSchema"
     'One column of a file.
         Public Type CsvColumn
             ColumnName          As String     'CSV column name
-            Kind                As String     'id, text, code, flag, currency, lei, country, integer, number or date
+            Kind                As String     'id, text, code, flag, currency, lei, country, integer, number, date or datetime
             Required            As Boolean    'A blank value is an error
             Allowed             As String     'Allowed values of a code or flag; "" otherwise
             HasMin              As Boolean    'MinValue applies
@@ -120,15 +126,30 @@ Attribute VB_Name = "CORE_CsvSchema"
 
     'One file of the contract; its columns and rules are separate arrays.
         Public Type CsvSpec
-            Kind                As String     'Trades, NettingSets, Counterparties or a bank file
+            Kind                As String     'Trades, NettingSets, Counterparties, a bank file or RunHistory
             Sheet               As String     'Sheet the file carries
-            Key                 As String     'Column whose values must be unique
+            Key                 As String     'Key column, or "|"-joined key columns
             ReservedKeys        As String     'Keys a record may not use
             MaxRecords          As Long       'Records per file
             Version             As Long       'Version of the file: its column set
             EarlierColumns      As String     'Earlier versions' column sets still read: "|"-joined, space-separated
             ColumnCount         As Long       'Number of columns
             RuleCount           As Long       'Number of rules
+        End Type
+
+    'One reference between files (#864): a column of the Kind file holds
+    'the key of the References file. An orphan is a value that is no key
+    'of it; an unreferenced row is a row of it that no row names.
+        Public Type CsvReference
+            Id                  As String     'Reference identifier
+            Kind                As String     'File whose column refers
+            ColumnName          As String     'The referring column
+            References          As String     'File referred to, by its key
+            OrphanSeverity      As String     'ERROR, WARNING or INFO
+            OrphanCode          As String     'Checks code of an orphan
+            UnreferencedSeverity As String    'ERROR, WARNING or INFO
+            UnreferencedCode    As String     'Checks code of a row no row names
+            FileRule            As String     'Portfolio rule judging it on import; "" for none
         End Type
 
 
@@ -300,6 +321,28 @@ Public Function CsvSpecOf( _
                 Spec.RuleCount = 0
                 Erase Rules
                 CsvSpecOf = True
+            Case "RunHistory"
+                Spec.Kind = "RunHistory"
+                Spec.Sheet = "RunHistory"
+                Spec.Key = "reference_date|regime"
+                Spec.ReservedKeys = ""
+                Spec.MaxRecords = 10000
+                Spec.Version = 1
+                Spec.EarlierColumns = ""
+                Spec.ColumnCount = 9
+                ReDim Columns(1 To 9)
+                SetColumn Columns(1), "reference_date", "date", True, "", False, 0, False, 0, False, 0
+                SetColumn Columns(2), "regime", "code", True, "BCBS|CRR", False, 0, False, 0, False, 0
+                SetColumn Columns(3), "ead", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(4), "rc", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(5), "pfe", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(6), "netting_sets", "integer", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(7), "trade_legs", "integer", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(8), "input_fingerprint", "id", True, "", False, 0, False, 0, False, 0
+                SetColumn Columns(9), "recorded_at", "datetime", True, "", False, 0, False, 0, False, 0
+                Spec.RuleCount = 0
+                Erase Rules
+                CsvSpecOf = True
         End Select
 
 End Function
@@ -353,3 +396,37 @@ Private Sub SetRule( _
         Rule.Columns = Columns
 
 End Sub
+
+
+Public Function CsvReferenceOf( _
+    ByVal Index As Long, _
+    ByRef Reference As CsvReference) _
+    As Boolean
+        Select Case Index
+            Case 1
+                Reference.Id = "netting-set-counterparty"
+                Reference.Kind = "NettingSets"
+                Reference.ColumnName = "counterparty_id"
+                Reference.References = "Counterparties"
+                Reference.OrphanSeverity = "WARNING"
+                Reference.OrphanCode = "NS-COUNTERPARTY-UNKNOWN"
+                Reference.UnreferencedSeverity = "INFO"
+                Reference.UnreferencedCode = "CP-NO-NETTING-SET"
+                Reference.FileRule = ""
+                CsvReferenceOf = True
+            Case 2
+                Reference.Id = "trade-netting-set"
+                Reference.Kind = "Trades"
+                Reference.ColumnName = "netting_set_id"
+                Reference.References = "NettingSets"
+                Reference.OrphanSeverity = "ERROR"
+                Reference.OrphanCode = "TR-NETTING-SET"
+                Reference.UnreferencedSeverity = "INFO"
+                Reference.UnreferencedCode = "NS-NO-TRADES"
+                Reference.FileRule = "netting-set-known"
+                CsvReferenceOf = True
+            Case Else
+                CsvReferenceOf = False
+        End Select
+
+End Function

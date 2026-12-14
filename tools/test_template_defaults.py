@@ -27,7 +27,7 @@ class OpeningStateTests(unittest.TestCase):
         self.parts = sheet_parts(self.package)
 
     def test_every_sheet_is_saved_at_100_percent(self) -> None:
-        self.assertEqual(len(self.parts), 31)  # the hidden Lists sheet (#863) and the eight COREP sheets (#666)
+        self.assertEqual(len(self.parts), 32)  # the hidden Lists sheet (#863), the eight COREP sheets (#666), RunHistory (#832)
         for name, part in self.parts.items():
             view = ElementTree.fromstring(self.package.read(part)).find(f"{MAIN}sheetViews/{MAIN}sheetView")
             assert view is not None

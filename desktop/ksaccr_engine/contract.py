@@ -13,7 +13,8 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 
 CONTRACT_VERSION = 1
 
-# The input files of the CSV contract (docs/csv/CSV_CONTRACT.md, version 5), by kind.
+# The input files of the CSV contract (docs/csv/CSV_CONTRACT.md, version 6), by kind; the
+# RunHistory file of the recorded run totals is not an input.
 INPUT_KINDS = ("NettingSets", "Trades", "Counterparties", "BankNettingSets", "BankTrades")
 
 # Result statuses.
@@ -95,8 +96,8 @@ class RunResult:
     """The outcome of a run.
 
     ``summary`` holds the fields of the workbook's result line. ``tables`` holds the named tables
-    (``netting_sets``, ``totals``, ``hedging_sets``, ``buckets``, ``trades``, ``checks``), each a list of
-    rows keyed by the column headers of the workbook's sheet.
+    (``netting_sets``, ``totals``, ``hedging_sets``, ``buckets``, ``trades``, ``checks``, and ``parameters``,
+    the parameter set the run used), each a list of rows keyed by the column headers of the workbook's sheet.
     """
 
     run_id: str

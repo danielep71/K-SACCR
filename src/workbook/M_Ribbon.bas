@@ -4,8 +4,9 @@ Attribute VB_Name = "M_Ribbon"
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Answer the callbacks of the workbook's K-SACCR Ribbon tab (#213, #215):
-'   run the existing M_Main macro of a command, activate the sheet of a
-'   Go to entry, and give the state of the controls. The contract is
+'   run the existing M_Main macro of a command, the help of the active
+'   sheet among them (#988), activate the sheet of a Go to entry, and give
+'   the state of the controls. The contract is
 '   docs/workbook/RIBBON.md; the RibbonX source is src/workbook/customUI14.xml.
 '
 ' PUBLIC SURFACE
@@ -69,7 +70,7 @@ Attribute VB_Name = "M_Ribbon"
 '   Object Library, one of the workbook's default references.
 '
 ' UPDATED
-'   2026-11-07
+'   2026-12-12
 '
 ' AUTHOR
 '   Daniele Penza
@@ -280,10 +281,12 @@ Public Sub RibbonAction( _
 '
 ' NOTES
 '   Export report (#259) runs M_Main.ExportReport, the macro of the
-'   formatted run report
+'   formatted run report; the History group (#832) runs M_Main.RecordRun,
+'   ExportRunHistoryCsv and ImportRunHistoryCsv; Sheet help (#988) runs
+'   M_Main.ShowSheetHelp for the active sheet
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-12
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -342,14 +345,24 @@ Public Sub RibbonAction( _
                 M_Main.ExportBankNettingSetsCsvTemplate
             Case "ExportBankTradesCsvTemplate"
                 M_Main.ExportBankTradesCsvTemplate
+            Case "ExportRunHistoryCsvTemplate"
+                M_Main.ExportRunHistoryCsvTemplate
             Case "ExportImportSpecification"
                 M_Main.ExportImportSpecification
             Case "ExportEvidence"
                 M_Main.ExportEvidence
             Case "ExportReport"
                 M_Main.ExportReport
+            Case "RecordRun"
+                M_Main.RecordRun
+            Case "ExportRunHistoryCsv"
+                M_Main.ExportRunHistoryCsv
+            Case "ImportRunHistoryCsv"
+                M_Main.ImportRunHistoryCsv
             Case "RestoreRegulatoryParameters"
                 M_Main.RestoreRegulatoryParameters
+            Case "ShowSheetHelp"
+                M_Main.ShowSheetHelp
             Case "OpenDesktopPreview"
                 M_Main.OpenDesktopPreview
             Case vbNullString
@@ -619,10 +632,13 @@ Public Function RibbonMacro( _
 '
 ' NOTES
 '   ksExportReport runs ExportReport, the formatted run report (#259);
-'   ksOpenDesktopPreview runs OpenDesktopPreview (#861)
+'   ksOpenDesktopPreview runs OpenDesktopPreview (#861); the History
+'   group runs RecordRun, ExportRunHistoryCsv and ImportRunHistoryCsv
+'   (#832); ksHelp runs ShowSheetHelp, the help of the active sheet, which
+'   no sheet button reaches any more (#988)
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-12
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -668,14 +684,24 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ExportBankNettingSetsCsvTemplate"
             Case "ksTemplateBankTrades"
                 RibbonMacro = "ExportBankTradesCsvTemplate"
+            Case "ksTemplateRunHistory"
+                RibbonMacro = "ExportRunHistoryCsvTemplate"
             Case "ksImportSpecification"
                 RibbonMacro = "ExportImportSpecification"
             Case "ksExportEvidence"
                 RibbonMacro = "ExportEvidence"
             Case "ksExportReport"
                 RibbonMacro = "ExportReport"
+            Case "ksRecordRun"
+                RibbonMacro = "RecordRun"
+            Case "ksExportRunHistory"
+                RibbonMacro = "ExportRunHistoryCsv"
+            Case "ksImportRunHistory"
+                RibbonMacro = "ImportRunHistoryCsv"
             Case "ksRestoreParameters"
                 RibbonMacro = "RestoreRegulatoryParameters"
+            Case "ksHelp"
+                RibbonMacro = "ShowSheetHelp"
             Case "ksOpenDesktopPreview"
                 RibbonMacro = "OpenDesktopPreview"
             Case Else
@@ -696,11 +722,12 @@ Public Function RibbonSheet( _
 '   The CodeName of the sheet a Go to entry opens, as the navigation table
 '   of docs/workbook/RIBBON.md gives it; "" for any other control. The
 '   Dashboard button, the Open menu of Reconciliation and the COREP menu
-'   open the sheets of their Go to entries (#905).
+'   open the sheets of their Go to entries (#905), the History menu
+'   opens RunHistory (#832), and the Help group README and Checks (#988).
 '   tools/test_ribbon_contract.py checks this map against the contract.
 '
 ' UPDATED
-'   2026-12-03
+'   2026-12-12
 '==============================================================================
 '
         Select Case ControlId
@@ -708,7 +735,7 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shHome"
             Case "ksGoHome"
                 RibbonSheet = "shHome"
-            Case "ksGoReadme"
+            Case "ksGoReadme", "ksHelpReadme"
                 RibbonSheet = "shReadme"
             Case "ksGoParams"
                 RibbonSheet = "shParams"
@@ -732,8 +759,10 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shBuckets"
             Case "ksGoTradeCalc"
                 RibbonSheet = "shTradeCalc"
-            Case "ksGoChecks"
+            Case "ksGoChecks", "ksHelpChecks"
                 RibbonSheet = "shChecks"
+            Case "ksGoRunHistory", "ksHistoryRunHistory"
+                RibbonSheet = "shRunHistory"
             Case "ksGoBankNettingSets", "ksReconBankNettingSets"
                 RibbonSheet = "shBankNettingSets"
             Case "ksGoReconciliation", "ksReconReconciliation"
@@ -863,10 +892,11 @@ Public Function EnabledFor( _
 '
 ' NOTES
 '   The two exports refuse in the same cases (M_Main.EvidenceProblem), so
-'   they share one rule
+'   they share one rule; Record run shares it too, and refuses an edited
+'   run itself (#832)
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-11
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -888,7 +918,7 @@ Public Function EnabledFor( _
             Case "ksCommitImport"
                 EnabledFor = NettingSetsStatus = STAGING_VALID Or TradesStatus = STAGING_VALID Or _
                              NettingSetsStatus = "unavailable" Or TradesStatus = "unavailable"
-            Case "ksExportEvidence", "ksExportReport"
+            Case "ksExportEvidence", "ksExportReport", "ksRecordRun"
                 EnabledFor = ResultsState <> "OUT OF DATE" And ResultsState <> "NONE"
             Case Else
                 EnabledFor = True

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the CSV import specification, a standalone HTML page, from the CSV contract (#473).
 
-The page describes the NettingSets, Trades, Counterparties, BankNettingSets and BankTrades files for a user who has only the
+The page describes the NettingSets, Trades, Counterparties, BankNettingSets, BankTrades and RunHistory files for a user who has only the
 workbook: the file format, the header, the value types, the blank and empty-file
 rules, the limits, every column, the rules between fields, between records and
 against Params, the finding codes, and the synthetic example records of the
@@ -26,6 +26,7 @@ from csv_contract import (
     Finding,
     check_context,
     check_portfolio,
+    key_columns,
     load_contract,
     validate,
 )
@@ -219,7 +220,7 @@ def overview(contract: dict[str, Any]) -> str:
             "<th>Records per file</th><th>Blank template</th></tr></thead>", "<tbody>"]
     for kind, spec in contract["files"].items():
         rows.append(f'<tr><td>{esc(kind)}</td><td class="num">{spec["version"]}</td><td>{esc(spec["sheet"])}</td>'
-                    f'<td>{code(spec["key"])}</td><td class="num">{spec["max_records"]:,}</td>'
+                    f'<td>{" + ".join(code(name) for name in key_columns(spec))}</td><td class="num">{spec["max_records"]:,}</td>'
                     f'<td>{code(spec["template"])}</td></tr>')
     rows += ["</tbody>", "</table>"]
     return "\n".join([
@@ -241,6 +242,11 @@ def overview(contract: dict[str, Any]) -> str:
         "or <strong>Import CSV</strong> on the sheet, replace the figures of the sheet with the records of a file "
         "that follows the contract, and change nothing otherwise. <strong>BankNettingSets template...</strong> and "
         "<strong>BankTrades template...</strong> write the blank template.</p>",
+        "<p>The RunHistory file carries the totals of recorded runs, one record per reference date and regime, for "
+        "the sheet <code>RunHistory</code>, so that the history moves to the workbook of the next period. "
+        "<strong>Export RunHistory file...</strong> in the History group writes it from the sheet, and "
+        "<strong>Import RunHistory file...</strong> replaces the rows of the sheet with the records of a file "
+        "that follows the contract.</p>",
         *rows,
     ])
 
@@ -317,6 +323,8 @@ def value_types(contract: dict[str, Any]) -> str:
         ("number", code("-?digits[.digits][e±digits]"), "As under Numbers above; a non-zero magnitude from "
          "2.2250738585072014e-308 to 9.99999999999999e307."),
         ("date", code(contract["format"]["date_format"]), "A calendar date within the range above."),
+        ("datetime", code(types["datetime"]["format"]), "A date as above, one space, then a time of day from "
+         + code("00:00:00") + " to " + code("23:59:59") + "; no time zone."),
     ]
     lines = ["<table>", "<thead><tr><th>Type</th><th>Written as</th><th>Rules</th></tr></thead>", "<tbody>"]
     lines += [f"<tr><td>{code(name)}</td><td>{written}</td><td>{rules}</td></tr>" for name, written, rules in rows]
@@ -460,6 +468,36 @@ def bank_section(kind: str, contract: dict[str, Any]) -> str:
     ])
 
 
+def run_history_section(contract: dict[str, Any]) -> str:
+    """The RunHistory file: the totals of recorded runs, exported from and imported onto its sheet (#832)."""
+    spec = contract["files"]["RunHistory"]
+    first, second = key_columns(spec)
+    return "\n".join([
+        f"<p>One record per recorded run and regime: the totals of the regime's TOTAL row on Results, the netting "
+        f"sets and trade legs they cover, the fingerprint of the run's inputs and the time it was recorded. "
+        f"{code(first)} and {code(second)} together are the key: no two records have the same reference date and "
+        "regime. The file holds totals only, never a netting set or a trade.</p>",
+        "<p>Rows reach the sheet only from <strong>Record run</strong>, which records the run whose results are "
+        "current, or from this file: nothing is typed on the sheet, which is protected. The sheet adds two columns "
+        f"the file does not carry: {code('Source')}, {code('RECORDED')} or {code('IMPORTED')}, and "
+        f"{code('Source file')}, the name of the file an imported row came from. The file holds at most "
+        f"{spec['max_records']:,} records; a longer file is rejected whole, never truncated.</p>",
+        "<h3>How a file is loaded</h3>",
+        "<ul>"
+        "<li>The file is accepted or rejected as a whole: a finding, a file with too many records or a "
+        "header-only file changes nothing, and the findings are listed in a message.</li>"
+        "<li>A sheet that already holds rows asks before they are replaced; every row of the file becomes "
+        f"{code('IMPORTED')}, with the name of the file.</li>"
+        "<li>The dates and the time are written as dates, the totals and the counts as numbers, the regime and the "
+        "fingerprint as text.</li>"
+        "</ul>",
+        "<h3>Columns</h3>",
+        field_table("RunHistory", contract),
+        "<h3>Example</h3>",
+        f'<pre class="csv" id="example-runhistory">{esc(example_text("RunHistory", contract))}</pre>',
+    ])
+
+
 def examples_note() -> str:
     return ("<p>The examples are synthetic and hold no real portfolio data. The two belong together: each leg's "
             "netting set is in the NettingSets example. To try them, select the text of an example, copy it into a "
@@ -488,6 +526,7 @@ def render(contract: dict[str, Any]) -> str:
         ("counterparties", "Counterparties file", counterparties_section(contract)),
         ("banknettingsets", "BankNettingSets file", bank_section("BankNettingSets", contract)),
         ("banktrades", "BankTrades file", bank_section("BankTrades", contract)),
+        ("runhistory", "RunHistory file", run_history_section(contract)),
         ("examples", "Using the examples", examples_note()),
         ("findings", "Findings", "<p>Every finding of the import and of the validation has one of these codes.</p>\n"
                                  + findings_table(contract)),

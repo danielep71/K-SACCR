@@ -95,6 +95,92 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Added
+
+- **Run history** (#832): a new protected output sheet, `RunHistory`, after
+  `Checks`, keeps the totals of the runs you choose to keep, so that two
+  periods can be compared. **Record run** (K-SACCR tab, new **History** group)
+  writes one row per `TOTAL` row of `Results`: the reporting date (Params
+  `AsOfDate`), the regime, EAD, RC and PFE, the VALID netting sets the total
+  covers, the trade legs calculated in them, the input fingerprint of the run
+  and the time of the record. It refuses results that are not current (out of
+  date, edited, or no run) and asks before replacing a row with the same
+  reporting date and regime. The netting set, status and regime columns of
+  `TradeCalc`, from which it counts the legs, are part of the check of edited
+  outputs, so a leg changed after the run makes the results `EDITED`, and
+  the refusal names `TradeCalc`; `TEST_MainState` checks it (50 cases, 758
+  checks, the count the evidence policy now expects). Nothing on the sheet is typed; **Clear outputs**
+  leaves it as it is.
+- **Export RunHistory file** and **Import RunHistory file** carry the history
+  to the next workbook as a CSV file with a contract of its own (RunHistory
+  version 1); an import replaces the rows of the sheet, after asking, only
+  when the whole file follows the contract, and marks them `IMPORTED` with the
+  file's name. The blank template is on the **Templates** menu. The CSV
+  contract goes to version 6: it adds the RunHistory file, a key of two
+  columns (reporting date and regime) and the `datetime` type
+  (`yyyy-mm-dd hh:mm:ss`). The other files and their versions are unchanged.
+- `RecordRun_Silent`, `ExportRunHistory_Silent` and `ImportRunHistory_Silent`
+  for automation and tests; `TEST_Reconcile` covers the record, the
+  replacement, the refusals, a failed write, the export and the import
+  (26 cases, 294 checks), and `TEST_CsvReader` the two new fixtures
+  (168 cases, 466 checks). Static checks only so far: the Excel run is the
+  owner's.
+- A **Help** group on the K-SACCR tab (#988), before Python app: **Sheet
+  help** shows the help of the sheet you are on, the text the Help button of
+  every sheet showed until now, and **README** and **Checks** open those
+  sheets. The Ribbon has a new icon for Sheet help.
+- **References between the input sheets** (#864): the CSV contract declares,
+  beside each file's key, the columns that hold another file's key, with the
+  severity and code of an orphan and of a row that no row names: a trade
+  leg's netting set (ERROR `TR-NETTING-SET`, and `CSV-NETTING-SET-UNKNOWN` on
+  import, as before) and a netting set's counterparty (WARNING
+  `NS-COUNTERPARTY-UNKNOWN`, as before; a blank ID is not linked). The
+  workbook (the generated `CORE_CsvSchema`), the Python reference
+  (`check_references`) and the table in `CSV_CONTRACT.md` read the same
+  declaration, and the gate fails when they differ or when a declared code is
+  not in the diagnostics registry. The contract stays at version 6: no file
+  gains or loses a column.
+- **Run SA-CCR** and **Validate inputs** write, for each reference that does
+  not hold together, one INFO line `REF-SUMMARY` with the number of orphans
+  and of rows that no row names, and a counterparty that no netting set names
+  is a new INFO line, `CP-NO-NETTING-SET`, with its row. A reference that holds
+  together gives no line, so a clean run still reads "No issues found." No
+  EAD, status or run class changes.
+- **Drop-downs on the referring columns** (#864): `Counterparty ID` on
+  NettingSets offers the IDs of Counterparties, and `NettingSetID` on Trades
+  the IDs of NettingSets, through the new workbook names `Counterparties_IDs`
+  and `NettingSets_IDs`, which follow the rows of their sheet. A value outside
+  the list is kept with a warning, and an import is never blocked: the run
+  judges the value.
+- **Desktop application, traceable results** (#698, preview of v2.0.0): the
+  Excel/VBA adapter reads back the parameter list of the Params sheet as the
+  run left it, from `Params_Code` down to the first row without a code, as the
+  table `parameters` of the result (`AsOfDate` as an ISO date). The Run record
+  tab of Results, the JSON export and the HTML report show the parameter set
+  the run used. The Dashboard page and the report also show the add-on of each
+  asset class summed per regime (CRR and BCBS never added together) and the
+  number of netting sets by status, values the engine supplied and the
+  dashboard already read but did not show. No figure is calculated by the
+  application.
+
+### Changed
+
+- `NS-NO-TRADES` gives the netting set's row on its sheet, and an INVALID
+  netting set that no trade leg names now has the line too, so that the
+  summary counts every such set (#864). `TEST_InputValidation` covers the
+  orphans, the rows that no row names, the summary in a run and in Validate
+  inputs, references that hold together, IDs in another case or with spaces,
+  and the drop-downs (221 cases, 421 checks). The pseudo-real examples of
+  #847 hold together: no orphan and no unreferenced row in either reference.
+  Static checks only so far: the Excel run is the owner's.
+
+- The sheets no longer carry a **Help** button (#988): the help of a sheet is
+  on the Ribbon only, through **Sheet help**. The other sheet buttons, the
+  navigation bar and the charts, cards and tiles stay where they are. The
+  subtitle of Counterparties points to Sheet help. `TEST_Buttons` checks that
+  no sheet holds a Help button and runs Sheet help on every sheet (10 cases,
+  29 checks).
+
 ### Documentation
 
 - The website's download buttons, checksum link, status line, certification note (fourteen suites), release

@@ -59,6 +59,11 @@ def _tables() -> dict[str, list[dict[str, Any]]]:
                    {"TradeID": "DEMO-T-3", "NettingSetID": "NS-DEMO-2", "Status": "OK"}],
         "checks": [{"Severity": "WARNING", "Sheet": "Trades", "Code": "DEMO-W1",
                     "Message": "Demo warning: netting set NS-DEMO-4 has no trades."}],
+        "parameters": [{"Code": "AsOfDate", "Description": "Reporting (calculation) date", "Value": "2026-09-30",
+                        "Reference": None},
+                       {"Code": "ReportingCcy", "Description": "Reporting currency", "Value": "EUR", "Reference": None},
+                       {"Code": "Alpha", "Description": "Alpha multiplier on (RC + PFE)", "Value": 1.4,
+                        "Reference": "Demo"}],
     }
 
 

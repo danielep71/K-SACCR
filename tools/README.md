@@ -707,10 +707,10 @@ report to the job summary. It is not a required check.
 The workflow's token cannot read every value: the merge settings and the
 bypass lists of the rulesets are listed as not checked, never as a match. An
 administrator's token reads them all, so the owner runs the same tool with one,
-for example before an integration:
+for example before an integration, from an up-to-date clone of `main`:
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR
+cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
 $env:GITHUB_TOKEN = gh auth token
 python tools/check_settings.py --repo danielep71/K-SACCR
 Remove-Item Env:GITHUB_TOKEN

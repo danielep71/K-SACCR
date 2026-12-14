@@ -141,7 +141,7 @@ class NavigationBarTests(unittest.TestCase):
         # bar shown, the one that shows it saved hidden.
         package = bar.Package(ROOT / bar.TEMPLATE)
         drawings = self.drawings(package)
-        self.assertEqual(len(drawings), 30)
+        self.assertEqual(len(drawings), 31)  # RunHistory (#832)
         for name, drawing in drawings.items():
             anchors = {n: a for a in bar.ANCHOR.findall(drawing)
                        for n in (bar.TOGGLE_HIDE, bar.TOGGLE_SHOW) if 'name="%s"' % n in a}

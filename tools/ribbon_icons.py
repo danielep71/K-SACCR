@@ -124,6 +124,15 @@ def restore(d: Draw, image: Any) -> None:
     d.polygon([(x - 56, y - 6), (x + 44, y - 34), (x + 6, y + 60)], fill=WHITE)
 
 
+def history(d: Draw, image: Any) -> None:
+    """A clock whose arc turns back: the recorded runs (#832)."""
+    d.arc((136, 136, 376, 376), start=-60, end=230, fill=WHITE, width=W)
+    angle = math.radians(230)
+    x, y = 256 + 120 * math.cos(angle), 256 + 120 * math.sin(angle)
+    d.polygon([(x - 50, y + 10), (x + 38, y - 30), (x + 22, y + 66)], fill=WHITE)
+    line(d, [(256, 186), (256, 262), (312, 300)], 28)
+
+
 def home(d: Draw, image: Any) -> None:
     d.polygon([(256, 118), (398, 250), (114, 250)], fill=WHITE)
     d.rectangle((160, 240, 352, 394), fill=WHITE)
@@ -273,6 +282,7 @@ GLYPHS: dict[str, Callable[[Draw, Any], None]] = {
     "ksiCompare": compare, "ksiBook": book, "ksiInfo": info, "ksiSpecification": specification,
     "ksiTrades": trades, "ksiNettingSets": netting_sets, "ksiBankTrades": bank_trades,
     "ksiBankNettingSets": bank_netting_sets, "ksiCounterparties": counterparties, "ksiDesktop": desktop,
+    "ksiHistory": history,
 }
 
 

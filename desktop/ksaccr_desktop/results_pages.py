@@ -1,8 +1,8 @@
 """The Results and Reports pages of the window (#698).
 
 Results shows a run as the engine supplied it: the netting sets, the breakdown of the one selected (hedging sets,
-buckets and trades), the checks, and the record of the run (engine and version, settings, input files and their
-SHA-256, times). Reports writes the run out as JSON and as an HTML report, and opens a saved run again. Nothing
+buckets and trades), the checks, and the record of the run (engine and version, settings, the parameter set the run
+used, input files and their SHA-256, times). Reports writes the run out as JSON and as an HTML report, and opens a saved run again. Nothing
 here calculates: every figure is the engine's own, read through ``ksaccr_app.dashboard``.
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ from ksaccr_engine.contract import RunResult
 from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
+    QHeaderView,
     QPushButton,
     QTableView,
     QTabWidget,
@@ -27,6 +28,7 @@ from PySide6.QtWidgets import (
 from .widgets import label, netting_set_table, pairs_table, rows_table
 
 BREAKDOWN = (("hedging_sets", "Hedging sets"), ("buckets", "Buckets"), ("trades", "Trades"))
+PARAMETER_COLUMNS = ("Code", "Value", "Description", "Reference")
 OpenedRun = Callable[[RunRecord, "RunResult | None", Path], None]
 
 
@@ -98,7 +100,7 @@ class ResultsPage(QWidget):
             if self.board.netting_sets:
                 table.selectRow(0)    # the largest exposure first, so the breakdown is never blank
             self.tabs.addTab(self._checks_tab(self.board), "Checks")
-        self.tabs.addTab(self._record_tab(record), "Run record")
+        self.tabs.addTab(self._record_tab(record, self.board), "Run record")
 
     def _netting_sets_tab(self, board: Dashboard, units: str) -> tuple[QWidget, QTableView]:
         page = QWidget()
@@ -162,10 +164,19 @@ class ResultsPage(QWidget):
         return page
 
     @staticmethod
-    def _record_tab(record: RunRecord) -> QWidget:
+    def _record_tab(record: RunRecord, board: Dashboard | None) -> QWidget:
         page = QWidget()
         column = QVBoxLayout(page)
         column.addWidget(pairs_table(record_pairs(record), "Record of the run"), 2)
+        if board is not None:
+            column.addWidget(label("Parameters the run used, as the engine read them back", "formlabel"))
+            if board.parameters:
+                parameters = rows_table(board.parameters, "Parameters of the run", PARAMETER_COLUMNS)
+                for index in range(len(PARAMETER_COLUMNS) - 1):
+                    parameters.horizontalHeader().setSectionResizeMode(index, QHeaderView.ResizeToContents)
+                column.addWidget(parameters, 2)
+            else:
+                column.addWidget(label("The engine did not supply the parameter set of the run.", "note"))
         column.addWidget(label("Input files as the run read them", "formlabel"))
         if record.inputs:
             column.addWidget(rows_table(inputs_rows(record), "Input files of the run"), 1)

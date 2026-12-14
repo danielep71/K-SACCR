@@ -76,7 +76,7 @@ complete dependency inventory with versions and licences.
 ### 3. Engine contract, version 1
 
 The contract follows the CSV contract of the workbook
-([`docs/csv/CSV_CONTRACT.md`](../csv/CSV_CONTRACT.md), version 5), so that
+([`docs/csv/CSV_CONTRACT.md`](../csv/CSV_CONTRACT.md), version 6), so that
 both engines read the same input files and the Excel adapter needs no new
 format.
 
@@ -99,7 +99,7 @@ format.
 | `engine` | engine name (`excel-vba` or `python`), engine version (workbook release and commit, or package version) |
 | `status` | `OK`, `STOPPED` (inputs could not be loaded) or `FAILED` (the engine broke) |
 | `summary` | the fields of the workbook's result line: errors, warnings, trades read and used, incomplete netting sets, total EAD per regime, inputs fingerprint, run class, conventions and FX source |
-| `tables` | netting sets (RC, PFE, multiplier, EAD per regime and status), hedging sets, buckets, trades (adjusted notional, supervisory delta, maturity factor, add-on) and checks (code, severity, location, message), each with named columns |
+| `tables` | netting sets (RC, PFE, multiplier, EAD per regime and status), hedging sets, buckets, trades (adjusted notional, supervisory delta, maturity factor, add-on), checks (code, severity, location, message) and the parameter set the run used (code, description, value, reference; #698), each with named columns |
 | `evidence` | the path of the evidence file of the run, when the engine writes one |
 | `timing` | start, end and duration |
 

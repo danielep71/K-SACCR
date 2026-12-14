@@ -230,8 +230,9 @@ the following and record each result with the release evidence
 
 1. **Packaging.** The workbook opens on Home with no repair prompt and no
    prompt beyond Excel's own macro notification. The K-SACCR tab (**Alt, K,
-   S**) shows its nine groups: Calculation, CSV import, Reconciliation,
-   Evidence, Parameters, Status, Navigate, COREP and Python app.
+   S**) shows its eleven groups: Calculation, CSV import, Reconciliation,
+   Evidence, History, Parameters, Status, Navigate, COREP, Help and Python
+   app.
 2. **Commands.** Each command runs its macro: Run, and Run SA-CCR and Validate
    inputs in its menu; Clear outputs; Import CSV > NettingSets file...,
    Trades file..., Counterparties file... and Clear Counterparties...;
@@ -239,7 +240,8 @@ the following and record each result with the release evidence
    Counterparties, BankNettingSets and BankTrades templates and Import
    specification...; Reconciliation > Import bank figures, Clear bank figures
    and Open; Export evidence and Export report; Restore parameters;
-   Dashboard; the COREP menu; K-SACCR Desktop. A completed run opens Results,
+   Dashboard; the COREP menu; Sheet help, README and Checks of the Help
+   group, Sheet help on several sheets (#988); K-SACCR Desktop. A completed run opens Results,
    Validate inputs opens Checks, Clear outputs keeps the sheet.
 3. **Go to.** The primary click opens Home, and every menu entry opens its
    sheet, in seven sections in tab order, README last.
@@ -264,7 +266,8 @@ the following and record each result with the release evidence
    `VALID`, commit and run: the run uses all 5 legs of the 3 netting sets.
    Commit import refuses after a staged edit, from the tab and from the
    staging button.
-9. **Buttons.** Every sheet has its Help button and navigation triangle, and
+9. **Buttons.** Every sheet has its navigation triangle and no Help button,
+   Sheet help on the Ribbon gives the help of the active sheet (#988), and
    each command button on a sheet, the ones `TEST_Buttons` lists, runs its
    macro after a short pressed look.
 10. **Saving.** Open the workbook and close it without changes: Excel asks

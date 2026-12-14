@@ -115,6 +115,25 @@
         ["CSV-SYNTAX", 2, 1, ""]
       ]
     },
+    "invalid/run-history-fields.csv": {
+      "kind": "RunHistory",
+      "records": 0,
+      "findings": [
+        ["CSV-DUPLICATE-KEY", 3, 2, "reference_date"],
+        ["CSV-DUPLICATE-KEY", 4, 3, "reference_date"],
+        ["CSV-ALLOWED", 4, 3, "regime"],
+        ["CSV-RANGE", 5, 4, "ead"],
+        ["CSV-TYPE", 5, 4, "recorded_at"],
+        ["CSV-REQUIRED", 6, 5, "input_fingerprint"],
+        ["CSV-TYPE", 6, 5, "netting_sets"],
+        ["CSV-TYPE", 6, 5, "recorded_at"],
+        ["CSV-FORMULA", 7, 6, "input_fingerprint"],
+        ["CSV-TYPE", 7, 6, "recorded_at"],
+        ["CSV-TYPE", 8, 7, "recorded_at"],
+        ["CSV-RANGE", 9, 8, "recorded_at"],
+        ["CSV-REQUIRED", 9, 8, "reference_date"]
+      ]
+    },
     "invalid/trades-fields-and-rules.csv": {
       "kind": "Trades",
       "records": 0,
@@ -175,6 +194,11 @@
     "valid/netting-sets.csv": {
       "kind": "NettingSets",
       "records": 8,
+      "findings": []
+    },
+    "valid/run-history.csv": {
+      "kind": "RunHistory",
+      "records": 4,
       "findings": []
     },
     "valid/trades-header-only.csv": {
