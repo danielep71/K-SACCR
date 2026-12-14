@@ -518,6 +518,30 @@ class TablePagesTest(unittest.TestCase):
         self.assertEqual(page.table.item(codes.index("USD"), 2).text(), "1")
         self.assertIn("Units per 1 USD", page.table.horizontalHeaderItem(2).text())
 
+    def test_the_user_can_drag_every_column_and_a_refresh_keeps_the_width(self) -> None:
+        assert QT is not None
+        widgets = importlib.import_module("PySide6.QtWidgets")
+        self._add_day("2026-12-24", "Christmas Eve")
+        tables = (self.page.run_page.days_table, self.page.parameters_page.params,
+                  self.page.parameters_page.factors, self.page.fx_page.table)
+        for table in tables:
+            header = table.horizontalHeader()
+            self.assertTrue(header.stretchLastSection(), table.accessibleName())
+            for index in range(table.columnCount()):
+                self.assertEqual(header.sectionResizeMode(index), widgets.QHeaderView.ResizeMode.Interactive,
+                                 f"{table.accessibleName()} column {index}")
+                if index < table.columnCount() - 1:    # the last column also takes the free width
+                    self.assertLessEqual(table.columnWidth(index), QT[3].FIT_LIMIT)
+                    self.assertGreaterEqual(table.columnWidth(index), QT[3].FIT_FLOOR)
+        page = self.page.fx_page
+        page.table.setColumnWidth(0, 211)
+        page.refresh()
+        self.assertEqual(page.table.columnWidth(0), 211)
+        days = self.page.run_page.days_table
+        days.setColumnWidth(0, 157)
+        self._add_day("2026-12-31", "New Year's Eve")
+        self.assertEqual(days.columnWidth(0), 157)
+
     def test_in_the_dark_theme_the_two_pages_are_dark_with_light_content(self) -> None:
         theme = importlib.import_module("ksaccr_desktop.theme")
         tokens = importlib.import_module("ksaccr_desktop.tokens")

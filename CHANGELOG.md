@@ -190,7 +190,9 @@ Use only the categories needed by a release.
   the parameters off the regulatory set and the edited rates, rebased on the
   run's reporting currency, to the Excel/VBA engine; a table never edited
   leaves the engine workbook's own in place. The pages write no colour of
-  their own and are dark with light content in the Dark theme
+  their own and are dark with light content in the Dark theme. Every column
+  of the tables can be dragged wider or narrower: it starts at the width of
+  its contents and keeps the user's width when the table is refreshed
   (`tools/test_desktop_settings.py`). Static checks and offscreen tests only:
   the run on a real Excel is the owner's.
 

@@ -87,17 +87,29 @@ def _table(headers: tuple[str, ...], accessible: str) -> QTableWidget:
     view.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
     view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     view.setTabKeyNavigation(False)    # Tab leaves the table for the next control; the arrows move inside it
-    view.horizontalHeader().setStretchLastSection(True)
+    header = view.horizontalHeader()
+    header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)    # the user drags the column widths
+    header.setStretchLastSection(True)
     return view
 
 
-def _stretch(view: QTableWidget, column: int) -> None:
-    """One column takes the free width; the others fit their contents."""
-    header = view.horizontalHeader()
-    header.setStretchLastSection(False)
+FIT_LIMIT = 480     # pixels: the widest a column starts, so a long description does not push the others away
+FIT_FLOOR = 72      # pixels: the narrowest a column starts, so an edited value has room
+
+
+def _fit(view: QTableWidget) -> None:
+    """Start each column at the width of its contents, once; afterwards the widths are the user's.
+
+    Every column can be dragged wider or narrower (Interactive); the last one also takes the free width,
+    so the table stays full. The first fill with rows sets the starting widths, between FIT_FLOOR and
+    FIT_LIMIT; later refreshes leave the widths the user chose.
+    """
+    if view.property("fitted") or view.rowCount() == 0:
+        return
+    view.resizeColumnsToContents()
     for index in range(view.columnCount()):
-        header.setSectionResizeMode(index, QHeaderView.ResizeMode.Stretch if index == column
-                                    else QHeaderView.ResizeMode.ResizeToContents)
+        view.setColumnWidth(index, max(FIT_FLOOR, min(view.columnWidth(index), FIT_LIMIT)))
+    view.setProperty("fitted", True)
 
 
 def _item(text: str, editable: bool = False) -> QTableWidgetItem:
@@ -182,7 +194,6 @@ class RunSettingsPage(QWidget):
         self.days_unused = _label("", "warn")
         self.days_table = _table(("Date", "Description"), "Table of closing days")
         self.days_table.setMinimumHeight(180)
-        _stretch(self.days_table, 1)
         self.day_date = QDateEdit(QDate.fromString(self.settings.run.as_of, "yyyy-MM-dd"))
         self.day_date.setCalendarPopup(True)
         self.day_date.setDisplayFormat("yyyy-MM-dd")
@@ -256,6 +267,7 @@ class RunSettingsPage(QWidget):
         for row, day in enumerate(days):
             self.days_table.setItem(row, 0, _item(day.date))
             self.days_table.setItem(row, 1, _item(day.description))
+        _fit(self.days_table)
         if self.settings.holidays is None:
             self.days_state.setText("The engine workbook keeps its own table of closing days until you change "
                                     "this one; the template's table is shown.")
@@ -332,14 +344,13 @@ class SupervisoryParametersPage(QWidget):
         self.whatif = _label("", "warn")
         self.error = _label("", "error")
         self.params = _table(("Code", "Description", "Value", "Reference"), "Supervisory parameters")
-        _stretch(self.params, 1)
         self.factors = _table(tuple(name for name, _key in FACTOR_COLUMNS), "Supervisory factors")
         factors = cfg.template_factors()
         self.factors.setRowCount(len(factors))
         for row, entry in enumerate(factors):
             for col, (_name, key) in enumerate(FACTOR_COLUMNS):
                 self.factors.setItem(row, col, _item(shown(entry.get(key))))
-        self.factors.resizeColumnsToContents()
+        _fit(self.factors)
         tabs = QTabWidget()
         tabs.addTab(self.params, f"Parameters ({len(self.regulatory)})")
         holder = QWidget()
@@ -422,6 +433,7 @@ class SupervisoryParametersPage(QWidget):
             self.params.setItem(row, 1, _item(str(entry.get("description") or "")))
             self.params.setItem(row, 2, _item(shown(self.value_of(code)), editable=editing))
             self.params.setItem(row, 3, _item(str(entry.get("reference") or "")))
+        _fit(self.params)
         self._filling = False
         state = cfg.parameter_state(self.settings)
         self.state.setText(state)
@@ -462,7 +474,6 @@ class FxRatesPage(QWidget):
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.DoubleClicked
                                    | QAbstractItemView.EditTrigger.EditKeyPressed
                                    | QAbstractItemView.EditTrigger.AnyKeyPressed)
-        _stretch(self.table, 1)
         self.count = _label("", "note")
         reset = QPushButton("Reset to template")
         reset.setToolTip("Use the engine workbook's own FX table again; the template's rates are shown.")
@@ -548,6 +559,7 @@ class FxRatesPage(QWidget):
         header = self.table.horizontalHeaderItem(2)
         if header is not None:
             header.setText(f"Units per 1 {currency}")
+        _fit(self.table)
         self._filling = False
         self.count.setText(f"{len(self.template)} currencies")
         if not keep_error:
