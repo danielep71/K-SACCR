@@ -15,7 +15,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--settings", metavar="FILE", help="the settings file (default: the user's K-SACCR folder)")
     parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page after a demo run, and exit")
     parser.add_argument("--scale", metavar="FACTOR", default=None,
-                        help="screen scale of the run, 1 to 4 (1.5 or 150%% is a high-DPI screen); named in the files")
+                        help="screen scale of the run, 1 to 4 (1.5 or 150%% is a high-DPI screen), in place of the "
+                             "display's own; the files are named after the scale the window had")
     args = parser.parse_args(argv)
 
     try:
@@ -29,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from .demo import DemoEngine
     from .shell import SECTIONS, MainWindow
-    from .shots import parse_scale, shot_name
+    from .shots import parse_scale, scale_environment, shot_name
     from .stylesheet import build_stylesheet
     from .tokens import THEMES
 
@@ -41,9 +42,9 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as error:
         print(error)
         return 2
-    # Qt reads the factor when the application starts; the window then lays itself out as on that screen.
+    # Qt reads the factors when the application starts; the window then lays itself out as on that screen.
     if args.scale is not None:
-        os.environ["QT_SCALE_FACTOR"] = f"{scale:g}"
+        os.environ.update(scale_environment(scale))
     QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv[:1])
     app.setApplicationName("K-SACCR")
@@ -69,10 +70,14 @@ def main(argv: list[str] | None = None) -> int:
             while window.handle is not None and not window.handle.wait(0.05):
                 app.processEvents()
             app.processEvents()
+            # The name says the scale the pictures have, also when the display set it or Qt did not apply the request.
+            actual = round(window.devicePixelRatioF(), 2)
+            if args.scale is not None and actual != round(scale, 2):
+                print(f"The window ran at scale {actual:g}, not {scale:g}; the files are named @{actual:g}x.")
             for number, (name, _, _) in enumerate(SECTIONS, start=1):
                 window.show_page(number - 1)
                 app.processEvents()
-                window.grab().save(str(folder / shot_name(number, name, scale)))
+                window.grab().save(str(folder / shot_name(number, name, actual)))
             app.quit()
 
         QTimer.singleShot(300, shoot)

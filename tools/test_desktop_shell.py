@@ -206,22 +206,45 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(window.views["Dashboard"].mode, "empty")
         self.assertTrue(window.close())
 
-    def test_screenshots_at_a_scale_save_one_picture_per_page_named_with_it(self) -> None:
+    def shoot(self, display: float, *scale: str) -> tuple[list[str], str, tuple[int, int]]:
+        """The files, the printed lines and the size of the first picture of a 900x600 run on a display set to
+        ``display`` (the offscreen screen reports 96 x display dots per inch, as Windows does at that setting)."""
+        import json
         import tempfile
 
         with tempfile.TemporaryDirectory() as folder:
-            code = ("import os, sys; os.environ['QT_QPA_PLATFORM'] = 'offscreen'; sys.path.insert(0, 'desktop'); "
-                    "from ksaccr_desktop.__main__ import main; "
-                    f"print(main(['--demo', '--size', '900x600', '--scale', '1.5', '--screenshots', {folder!r}]))")
+            config = Path(folder) / "screen.json"
+            config.write_text(json.dumps({"screens": [{"name": "S", "x": 0, "y": 0, "width": 1920, "height": 1080,
+                                                       "logicalDpi": 96 * display, "logicalBaseDpi": 96}]}))
+            shots_folder = Path(folder) / "shots"
+            code = (f"import os, sys; os.environ['QT_QPA_PLATFORM'] = 'offscreen:configfile={config.as_posix()}'; "
+                    "sys.path.insert(0, 'desktop'); from ksaccr_desktop.__main__ import main; "
+                    f"print(main(['--demo', '--size', '900x600', *{list(scale)!r}, "
+                    f"'--screenshots', {str(shots_folder)!r}]))")
+            env = {key: value for key, value in os.environ.items() if not key.startswith("QT_")}
             out = subprocess.run([sys.executable, "-I", "-c", code], cwd=ROOT, capture_output=True, text=True,
-                                 check=True).stdout.strip()
-            names = sorted(path.name for path in Path(folder).iterdir())
-            self.assertEqual(out.splitlines()[-1], "0")
-            self.assertEqual(len(names), 8)
-            self.assertEqual(names[0], "01-dashboard@1.5x.png")
-            self.assertEqual(names[-1], "08-settings@1.5x.png")
-            header = (Path(folder) / names[0]).read_bytes()[16:24]
-            self.assertEqual((int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big")), (1350, 900))
+                                 check=True, env=env).stdout.strip()
+            names = sorted(path.name for path in shots_folder.iterdir())
+            header = (shots_folder / names[0]).read_bytes()[16:24]
+            return names, out, (int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big"))
+
+    def test_screenshots_at_a_scale_save_one_picture_per_page_named_with_it(self) -> None:
+        names, out, size = self.shoot(1.0, "--scale", "1.5")
+        self.assertEqual(out.splitlines()[-1], "0")
+        self.assertEqual(len(names), 8)
+        self.assertEqual(names[0], "01-dashboard@1.5x.png")
+        self.assertEqual(names[-1], "08-settings@1.5x.png")
+        self.assertEqual(size, (1350, 900))
+
+    def test_the_scale_replaces_the_one_the_display_is_set_to(self) -> None:
+        # Qt's own factor would multiply the display's: 1.5 on a screen at 150 % would give 2.25 (#997).
+        self.assertEqual(self.shoot(1.5, "--scale", "1.5")[::2], (self.shoot(1.0, "--scale", "1.5")[0], (1350, 900)))
+        names, out, size = self.shoot(1.5, "--scale", "1")
+        self.assertEqual((names[0], size), ("01-dashboard.png", (900, 600)))
+
+    def test_without_a_scale_the_files_are_named_after_the_one_of_the_display(self) -> None:
+        names, out, size = self.shoot(1.5)
+        self.assertEqual((names[0], size, out), ("01-dashboard@1.5x.png", (1350, 900), "0"))
 
     def test_demo_mode_needs_no_workbook_and_no_excel(self) -> None:
         # A fresh interpreter: other tests of this suite import the Excel adapter, which would hide the check.
