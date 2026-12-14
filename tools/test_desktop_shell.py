@@ -414,6 +414,31 @@ class WindowTest(unittest.TestCase):
         with ps.PortfolioStore.open(folder / "book.sqlite") as first:
             self.assertEqual([r["run_id"] for r in first.runs()], [window.handle.record.run_id])
 
+    def test_a_run_ending_as_the_window_closes_is_kept(self) -> None:
+        import tempfile
+
+        from ksaccr_app import app_settings as cfg
+        from ksaccr_app import portfolio_store as ps
+
+        assert QT is not None
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        settings = cfg.Settings()
+        settings.application.data_folder = tmp.name
+        settings.application.portfolio_file = str(folder / "book.sqlite")
+        window = QT[2].MainWindow(None, demo=False, settings=settings, settings_file=folder / "settings.json",
+                                  engine_factory=lambda _s: (demo.DemoEngine(), ""))
+        window.show()
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        window.start_run()
+        # The window closes before the event loop tells it the run ended.
+        window.close()
+        self.assertNotEqual(window.handle.state, "RUNNING")
+        with ps.PortfolioStore.open(folder / "book.sqlite") as store:
+            self.assertEqual([(r["run_id"], r["state"]) for r in store.runs()],
+                             [(window.handle.record.run_id, window.handle.state)])
+
     def test_a_missing_engine_is_told_in_words_not_raised(self) -> None:
         assert QT is not None
         window = QT[2].MainWindow(None, demo=False, engine_factory=lambda _s: (None, "No Excel here."))

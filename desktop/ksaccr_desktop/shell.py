@@ -695,8 +695,13 @@ class MainWindow(QMainWindow):
         self.views["Dashboard"].set_content(body)
 
     def closeEvent(self, event: Any) -> None:
-        if self.handle is not None and self.handle.state == "RUNNING":
-            self.handle.cancel()
-            self.handle.wait(10)
+        handle = self.handle
+        if handle is not None and handle.state == "RUNNING":
+            handle.cancel()
+            handle.wait(10)
+        if handle is not None and handle.state != "RUNNING" and self.run_portfolio is not None:
+            # The run's end is told through the event loop, which no longer runs once the window closes:
+            # keep the run here, before its portfolio file is closed.
+            self._keep_run(handle.record, handle.result)
         self._close_store()
         super().closeEvent(event)
