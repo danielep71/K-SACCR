@@ -27,14 +27,32 @@ on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the e
 Application, and the portfolio the input pages edit (#697), kept in the portfolio folder of the Calculation page;
 when either is missing the page says why in words.
 
+## Setup
+
+Once, from the repository root, with Python 3.10 or later: a Python environment `.venv` in the checkout,
+with PySide6 in it. It is the same environment as the [desktop preview](../preview/README.md#setup); a
+checkout that already has it skips this step.
+
+```powershell
+cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install PySide6
+```
+
+`Test-Path .\.venv\Scripts\python.exe` says `True` once the environment exists. Git ignores `.venv`.
+
 ## Start
 
-Once, with Python 3.10 or later: `python -m pip install PySide6`. Then, from the `desktop` folder:
+From the `desktop` folder (`cd` first: a path typed alone is not a command in PowerShell):
 
 ```powershell
 cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR\desktop
 ..\.venv\Scripts\python.exe -m ksaccr_desktop --demo
 ```
+
+`..\.venv` is the environment of the setup above, one folder up from `desktop`. "The term
+'..\.venv\Scripts\python.exe' is not recognized" means the current folder is not `desktop`, or the
+environment does not exist yet.
 
 `--size 1100x700` sets the window size; `--screenshots FOLDER` runs the demonstration and saves one PNG per page.
 

@@ -194,6 +194,10 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- The desktop application's README (`desktop/ksaccr_desktop/README.md`) has a Setup section:
+  it creates the checkout's `.venv` and installs PySide6 into it, the environment its start
+  command uses, as the desktop preview does. Its Start section says to `cd` into `desktop`
+  first and what the "not recognized" error means.
 - The website's download buttons, checksum link, status line, certification note (fourteen suites), release
   link and user manual link point to release 1.3.5, now published.
 - The VBA house style asks for a descriptive loop counter (`TradeIndex`,
