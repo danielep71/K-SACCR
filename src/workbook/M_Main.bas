@@ -5898,8 +5898,8 @@ Private Function EvidenceProblem() As String
         End If
         ResultState = ResultsStatus()
         If ResultState = "EDITED" Then
-            EvidenceProblem = "an output cell on Results, Checks or a reconciliation sheet was changed after " & _
-                              "the run; press Run SA-CCR first"
+            EvidenceProblem = "an output cell on Results, TradeCalc, Checks or a reconciliation sheet was changed " & _
+                              "after the run; press Run SA-CCR first"
             Exit Function
         ElseIf ResultState <> "CURRENT" Then
             EvidenceProblem = "the results are not those of the current inputs; press Run SA-CCR first"
@@ -8026,8 +8026,8 @@ Private Function PrepareRecord( _
         End If
         ResultState = ResultsStatus()
         If ResultState = "EDITED" Then
-            PrepareRecord = "an output cell on Results, Checks or a reconciliation sheet was changed after " & _
-                            "the run; press Run SA-CCR first"
+            PrepareRecord = "an output cell on Results, TradeCalc, Checks or a reconciliation sheet was changed " & _
+                            "after the run; press Run SA-CCR first"
             Exit Function
         ElseIf ResultState <> "CURRENT" Then
             PrepareRecord = "the results are not those of the current inputs; press Run SA-CCR first"

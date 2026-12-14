@@ -107,7 +107,9 @@ Use only the categories needed by a release.
   date, edited, or no run) and asks before replacing a row with the same
   reporting date and regime. The netting set, status and regime columns of
   `TradeCalc`, from which it counts the legs, are part of the check of edited
-  outputs, so a leg changed after the run makes the results `EDITED`. Nothing on the sheet is typed; **Clear outputs**
+  outputs, so a leg changed after the run makes the results `EDITED`, and
+  the refusal names `TradeCalc`; `TEST_MainState` checks it (50 cases, 758
+  checks, the count the evidence policy now expects). Nothing on the sheet is typed; **Clear outputs**
   leaves it as it is.
 - **Export RunHistory file** and **Import RunHistory file** carry the history
   to the next workbook as a CSV file with a contract of its own (RunHistory
