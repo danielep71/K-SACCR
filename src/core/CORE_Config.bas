@@ -70,6 +70,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const SH_IMPORT_NS   As String = "Import_NettingSets"     'Staged NettingSets CSV records (#208)
         Public Const SH_IMPORT_TR   As String = "Import_Trades"          'Staged Trades CSV records (#208)
         Public Const SH_RUN_HISTORY As String = "RunHistory"             'Totals of the recorded runs (#832)
+        Public Const SH_REPORTS     As String = "Reports"                'Five report views of the last run (#833)
 
 '------------------------------------------------------------------------------
 ' PROTECTION
@@ -192,6 +193,33 @@ Attribute VB_Name = "CORE_Config"
     'it is hidden.
         Public Const NAV_TOGGLE_HIDE As String = "NavBarHide"   'Pointing left
         Public Const NAV_TOGGLE_SHOW As String = "NavBarShow"   'Pointing right
+
+'------------------------------------------------------------------------------
+' REPORT VIEWS
+'------------------------------------------------------------------------------
+    'The views of the Reports sheet (#833), in the order of its bar. Each
+    'view has a block of columns, the workbook name REPORT_BLOCK_PREFIX &
+    'view over its area, a bar tab named REPORT_TAB_PREFIX & view in the
+    'group REPORT_BAR, and its charts and shapes named REPORT_SHAPE_PREFIX &
+    'view & "_". M_Main.ApplyReportView shows one block at a time.
+        Public Const REPORT_VIEWS        As String = "Overview|CounterpartyType|Top10|Limits|NettingSet"    'Bar order
+        Public Const REPORT_BLOCK_PREFIX As String = "Reports_"     'Workbook name of a block's area
+        Public Const REPORT_BAR          As String = "rptBar"       'Shape group of the bar
+        Public Const REPORT_TAB_PREFIX   As String = "rptBar_"      'Tab of a view in the bar
+        Public Const REPORT_SHAPE_PREFIX As String = "rpt"          'Charts and shapes of a block: rpt<View>_
+    'The column widths of each block, left to right, which a view restores
+    'when it is shown; each view's issue sets its own (#834 to #838).
+        Public Const REPORT_WIDTHS_OVERVIEW         As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Overview (#834)
+        Public Const REPORT_WIDTHS_COUNTERPARTYTYPE As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Counterparty type (#835)
+        Public Const REPORT_WIDTHS_TOP10            As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Top 10 (#836)
+        Public Const REPORT_WIDTHS_LIMITS           As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Limits (#837)
+        Public Const REPORT_WIDTHS_NETTINGSET       As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Netting set (#838)
+    'The tab colours: the active view's tab is teal with white text, the
+    'others light grey with navy text (owner's reference, 2026-12-14).
+        Public Const REPORT_TAB_ACTIVE_FILL   As Long = &H8F9D2A    'RGB(42, 157, 143), teal
+        Public Const REPORT_TAB_ACTIVE_TEXT   As Long = &HFFFFFF    'White
+        Public Const REPORT_TAB_FILL          As Long = &HE8E2DD    'RGB(221, 226, 232), light grey
+        Public Const REPORT_TAB_TEXT          As Long = &H64381F    'RGB(31, 56, 100), navy
 
 '------------------------------------------------------------------------------
 ' INPUT ROWS

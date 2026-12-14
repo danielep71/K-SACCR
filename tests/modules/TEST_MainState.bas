@@ -105,7 +105,7 @@ Attribute VB_Name = "TEST_MainState"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES   As Long = 50   'Cases in a complete run
+        Private Const EXPECTED_CASES   As Long = 51   'Cases in a complete run
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -255,6 +255,7 @@ Public Sub RunMainStateTests()
         CaseFaultProtectionKept
         CaseProtectionKeepsSaved
         CaseNavigationBar
+        CaseReportViews
         CaseDirtyWorkbook
         CaseTextHashUnchanged
         CaseCommodityLambdaFormat
@@ -2986,6 +2987,225 @@ Unexpected:
         Result = M_Main.SetNavigationBar_Silent(True)
 
 End Sub
+
+
+Private Sub CaseReportViews()
+'
+'==============================================================================
+'                              CaseReportViews
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The navigation routine of the Reports sheet (#833), through
+'   M_Main.ShowReportView_Silent: for each view, the view's columns are
+'   visible with its widths and the other blocks' columns hidden, columns
+'   A to C stay visible, every chart and shape named with a block's prefix
+'   is visible only with its view, the view's tab alone is highlighted,
+'   the bar stays visible and the selection is at the top of the block. A
+'   repeated click on the view shown leaves the sheet as it is, an unknown
+'   view fails, and the Saved flag and the protection are kept. 9 checks
+'   per view and 6 more.
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet       As Worksheet    'The Reports sheet
+    Dim StartSheet  As Object       'The sheet active before the case
+    Dim Views       As Variant      'The names of REPORT_VIEWS
+    Dim ViewIndex   As Long         'Each view shown
+    Dim View        As String       'The view shown
+    Dim Result      As String       'What a call returned
+    Dim WasSaved    As Boolean      'The workbook's Saved flag before the case
+    Dim Before      As String       'The active cell before a repeated click
+
+'------------------------------------------------------------------------------
+' SHOW EACH VIEW
+'------------------------------------------------------------------------------
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "reports.views"
+        Set StartSheet = ActiveSheet
+        Set Sheet = ThisWorkbook.Worksheets(SH_REPORTS)
+        Sheet.Activate
+        WasSaved = ThisWorkbook.Saved
+        Views = Split(REPORT_VIEWS, "|")
+    'Start from the last view, so that every view of the loop changes the sheet
+        Result = M_Main.ShowReportView_Silent(CStr(Views(UBound(Views))))
+        For ViewIndex = LBound(Views) To UBound(Views)
+            View = Views(ViewIndex)
+            Result = M_Main.ShowReportView_Silent(View)
+            TEST_Kit.Check Result = "RESULT=SHOWN; view=" & View, View & ": " & Result
+            TEST_Kit.Check M_Main.ReportViewShown() = View, View & ": the sheet reads as " & M_Main.ReportViewShown()
+            TEST_Kit.Check ReportColumnsFor(Sheet, View), View & ": the blocks' columns are not shown for the view alone"
+            TEST_Kit.Check ReportWidthsFor(Sheet, View), View & ": the block's widths are not " & M_Main.ReportViewWidths(View)
+            TEST_Kit.Check Not (Sheet.Columns(1).Hidden Or Sheet.Columns(2).Hidden Or Sheet.Columns(3).Hidden), _
+                View & ": a column of A to C is hidden"
+            TEST_Kit.Check ReportShapesFor(Sheet, View), View & ": a block's chart or shape does not follow the view"
+            TEST_Kit.Check ReportTabsFor(Sheet, View), View & ": the tabs do not highlight the view alone"
+            TEST_Kit.Check Sheet.Shapes(REPORT_BAR).Visible = msoTrue, View & ": the bar is hidden"
+            TEST_Kit.Check ActiveCell.Address = Sheet.Range(REPORT_BLOCK_PREFIX & View).Cells(1, 1).Address, _
+                View & ": the selection is " & ActiveCell.Address
+        Next ViewIndex
+
+'------------------------------------------------------------------------------
+' REPEAT A CLICK, AND ASK FOR AN UNKNOWN VIEW
+'------------------------------------------------------------------------------
+    'A repeated click on the view shown leaves the selection where the user put it
+        Sheet.Range(REPORT_BLOCK_PREFIX & View).Cells(3, 2).Select
+        Before = ActiveCell.Address
+        Result = M_Main.ShowReportView_Silent(View)
+        TEST_Kit.Check Result = "RESULT=UNCHANGED; view=" & View, "repeated click: " & Result
+        TEST_Kit.Check ActiveCell.Address = Before, "the repeated click moved the selection to " & ActiveCell.Address
+        TEST_Kit.Check M_Main.ReportViewShown() = View, "the repeated click changed the view to " & M_Main.ReportViewShown()
+        Result = M_Main.ShowReportView_Silent("NoSuchView")
+        TEST_Kit.Check Left$(Result, 14) = "RESULT=FAILED;", "unknown view: " & Result
+        TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "the views changed the Saved flag"
+        TEST_Kit.Check Sheet.ProtectContents, "Reports is no longer protected"
+
+'------------------------------------------------------------------------------
+' PUT THE TEMPLATE'S VIEW BACK
+'------------------------------------------------------------------------------
+        Result = M_Main.ShowReportView_Silent(CStr(Views(LBound(Views))))
+        StartSheet.Activate
+        ThisWorkbook.Saved = WasSaved
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        On Error Resume Next
+        Result = M_Main.ShowReportView_Silent(CStr(Views(LBound(Views))))
+        StartSheet.Activate
+
+End Sub
+
+
+Private Function ReportColumnsFor( _
+    ByVal Sheet As Worksheet, _
+    ByVal View As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   True when every column of the view's block is visible and every column
+'   of the other blocks hidden (#833).
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+    Dim Views       As Variant    'The names of REPORT_VIEWS
+    Dim ViewIndex   As Long       'Each block
+    Dim Block       As Range      'A block
+    Dim ColumnIndex As Long       'Each column of a block
+
+        Views = Split(REPORT_VIEWS, "|")
+        For ViewIndex = LBound(Views) To UBound(Views)
+            Set Block = Sheet.Range(REPORT_BLOCK_PREFIX & Views(ViewIndex))
+            For ColumnIndex = 1 To Block.Columns.Count
+                If Block.Columns(ColumnIndex).EntireColumn.Hidden <> (Views(ViewIndex) <> View) Then Exit Function
+            Next ColumnIndex
+        Next ViewIndex
+        ReportColumnsFor = True
+
+End Function
+
+
+Private Function ReportWidthsFor( _
+    ByVal Sheet As Worksheet, _
+    ByVal View As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   True when each column of the view's block has the width
+'   M_Main.ReportViewWidths gives it, within a hundredth (#833).
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+    Dim Widths      As Variant    'The view's widths
+    Dim Block       As Range      'The view's block
+    Dim ColumnIndex As Long       'Each column of the block
+
+        Widths = Split(M_Main.ReportViewWidths(View), "|")
+        Set Block = Sheet.Range(REPORT_BLOCK_PREFIX & View)
+        If UBound(Widths) - LBound(Widths) + 1 <> Block.Columns.Count Then Exit Function
+        For ColumnIndex = 1 To Block.Columns.Count
+            If Abs(Block.Columns(ColumnIndex).ColumnWidth - Val(Widths(LBound(Widths) + ColumnIndex - 1))) > 0.01 Then Exit Function
+        Next ColumnIndex
+        ReportWidthsFor = True
+
+End Function
+
+
+Private Function ReportShapesFor( _
+    ByVal Sheet As Worksheet, _
+    ByVal View As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   True when every chart and shape named with a block's prefix is visible
+'   exactly when its view is shown, and every block has one (#833).
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+    Dim Views       As Variant    'The names of REPORT_VIEWS
+    Dim ViewIndex   As Long       'Each block
+    Dim Item        As Shape      'Each shape of the sheet
+    Dim Found       As Long       'Shapes of a block
+
+        Views = Split(REPORT_VIEWS, "|")
+        For ViewIndex = LBound(Views) To UBound(Views)
+            Found = 0
+            For Each Item In Sheet.Shapes
+                If InStr(1, Item.Name, REPORT_SHAPE_PREFIX & Views(ViewIndex) & "_", vbBinaryCompare) = 1 Then
+                    Found = Found + 1
+                    If (Item.Visible = msoTrue) <> (Views(ViewIndex) = View) Then Exit Function
+                End If
+            Next Item
+            If Found = 0 Then Exit Function
+        Next ViewIndex
+        ReportShapesFor = True
+
+End Function
+
+
+Private Function ReportTabsFor( _
+    ByVal Sheet As Worksheet, _
+    ByVal View As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   True when the view's tab alone has the active fill and text colour and
+'   the others the plain ones (#833).
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+    Dim Views       As Variant    'The names of REPORT_VIEWS
+    Dim ViewIndex   As Long       'Each tab
+    Dim ViewTab     As Shape      'A tab of the bar
+    Dim Active      As Boolean    'The tab is the view's
+
+        Views = Split(REPORT_VIEWS, "|")
+        For ViewIndex = LBound(Views) To UBound(Views)
+            Set ViewTab = Sheet.Shapes(REPORT_BAR).GroupItems(REPORT_TAB_PREFIX & Views(ViewIndex))
+            Active = (Views(ViewIndex) = View)
+            If ViewTab.Fill.ForeColor.RGB <> IIf(Active, REPORT_TAB_ACTIVE_FILL, REPORT_TAB_FILL) Then Exit Function
+            If ViewTab.TextFrame2.TextRange.Font.Fill.ForeColor.RGB <> IIf(Active, REPORT_TAB_ACTIVE_TEXT, REPORT_TAB_TEXT) Then Exit Function
+        Next ViewIndex
+        ReportTabsFor = True
+
+End Function
 
 
 Private Sub CaseDirtyWorkbook()

@@ -26,8 +26,8 @@
     },
     {
       "entry_point": "TEST_MainState.RunMainStateTests",
-      "cases": 50,
-      "checks": {"32-bit": 758, "64-bit": 758}
+      "cases": 51,
+      "checks": {"32-bit": 809, "64-bit": 809}
     },
     {
       "entry_point": "TEST_Cases.RunCaseTests",
@@ -86,8 +86,8 @@
     },
     {
       "entry_point": "TEST_Buttons.RunButtonTests",
-      "cases": 10,
-      "checks": {"32-bit": 29, "64-bit": 29}
+      "cases": 11,
+      "checks": {"32-bit": 32, "64-bit": 32}
     }
   ],
   "negative_runs": [

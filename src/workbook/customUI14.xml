@@ -194,6 +194,7 @@
               <button id="ksGoImportTrades" label="Import_Trades" image="ksiTradesSmall" onAction="RibbonGoTo" supertip="Trade legs loaded from a CSV file, before Commit import."/>
               <menuSeparator id="ksGoSepOutputs" title="Outputs"/>
               <button id="ksGoDashboard" label="Dashboard" image="ksiChartSmall" onAction="RibbonGoTo" supertip="The last run in one page: key figures, breakdowns and the path from notional to EAD."/>
+              <button id="ksGoReports" label="Reports" image="ksiReportSmall" onAction="RibbonGoTo" supertip="The reports of the last run, one view at a time: summary, counterparty type, top 10, limits and netting set."/>
               <button id="ksGoResults" label="Results" image="ksiCalculatorSmall" onAction="RibbonGoTo" supertip="EAD per netting set and the totals per regime."/>
               <button id="ksGoHedgingSets" label="HedgingSets" image="ksiCalculatorSmall" onAction="RibbonGoTo" supertip="Effective notionals and add-ons per hedging set."/>
               <button id="ksGoBuckets" label="Buckets" image="ksiCalculatorSmall" onAction="RibbonGoTo" supertip="Maturity buckets, FX pairs, entities and commodity types."/>

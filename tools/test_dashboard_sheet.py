@@ -86,7 +86,9 @@ class DashboardSheetTests(unittest.TestCase):
 
     def test_sheet_is_the_first_output_with_its_code_name(self) -> None:
         names = [name for name, _ in self.sheets]
-        self.assertEqual(names.index(SHEET) + 1, names.index("Results"))
+        # Reports (#833) sits between the Dashboard and Results.
+        self.assertEqual(names.index(SHEET) + 2, names.index("Results"))
+        self.assertEqual(names.index("Reports"), names.index(SHEET) + 1)
         self.assertIn('codeName="shDashboard"', self.xml)
         self.assertIn('<tabColor rgb="FF2E75B6"/>', self.xml)
         self.assertIn('<sheetProtection sheet="1" objects="1" scenarios="1"/>', self.xml)

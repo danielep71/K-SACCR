@@ -44,7 +44,7 @@ Attribute VB_Name = "TEST_Buttons"
 ' USAGE
 '   Import with the production modules, compile, then run
 '   TEST_Buttons.RunButtonTests from the Immediate window. It ends with
-'   RESULT=PASS; cases=10; checks=29; failures=0; restore=PASS.
+'   RESULT=PASS; cases=11; checks=32; failures=0; restore=PASS.
 '
 ' UPDATED
 '   2026-12-12
@@ -63,8 +63,8 @@ Attribute VB_Name = "TEST_Buttons"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES      As Long = 10         'Cases in a complete run
-        Private Const EXPECTED_CHECKS     As Long = 29         'Checks in a complete run
+        Private Const EXPECTED_CASES      As Long = 11         'Cases in a complete run
+        Private Const EXPECTED_CHECKS     As Long = 32         'Checks in a complete run
         Private Const PRESS_OFFSET_POINTS As Double = 1.5      'M_Main's offset of a pressed shape: 2 px at 96 dpi
         Private Const OFFSET_TOLERANCE    As Double = 0.05     'Points a pressed or released shape may differ by
         Private Const PLACE_TOLERANCE     As Double = 3        'Points a button may lie from its place
@@ -152,6 +152,7 @@ Public Sub RunButtonTests()
         CaseClickRefusals
         CaseClickValidateStaging
         CaseClickNavigationBar
+        CaseClickReports
         CaseClickFormulaTest
         CaseRibbonSheetHelp
     'Put back what the suite changed, then the flags
@@ -507,6 +508,34 @@ Failed:
 End Sub
 
 
+Private Sub CaseClickReports()
+'
+'==============================================================================
+' PURPOSE
+'   On Reports, a click of the Top 10 tab shows the Top 10 view and a
+'   click of the Overview tab puts the Overview back (#833); the settings
+'   stay as they were. 3 checks.
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+        TEST_Kit.BeginCase "buttons.click-reports"
+        On Error GoTo Failed
+        KeepSettings
+        ClickButton SH_REPORTS, REPORT_TAB_PREFIX & "Top10"
+        TEST_Kit.Check M_Main.ReportViewShown() = "Top10", "the Top 10 tab shows " & M_Main.ReportViewShown()
+        ClickButton SH_REPORTS, REPORT_TAB_PREFIX & "Overview"
+        TEST_Kit.Check M_Main.ReportViewShown() = "Overview", "the Overview tab shows " & M_Main.ReportViewShown()
+        TEST_Kit.Check SettingsKept(), "the tabs changed the settings: " & SettingsText()
+        Exit Sub
+
+Failed:
+        TEST_Kit.Fail TEST_Kit.CurrentCase(), "unexpected error " & Err.Number & ": " & Err.Description
+
+End Sub
+
+
 Private Sub CaseClickFormulaTest()
 '
 '==============================================================================
@@ -679,6 +708,16 @@ Private Sub RunMacro( _
                 M_Main.ClearBankNettingSets
             Case "ClearBankTrades"
                 M_Main.ClearBankTrades
+            Case "ShowReportOverview"
+                M_Main.ShowReportOverview
+            Case "ShowReportCounterpartyType"
+                M_Main.ShowReportCounterpartyType
+            Case "ShowReportTop10"
+                M_Main.ShowReportTop10
+            Case "ShowReportLimits"
+                M_Main.ShowReportLimits
+            Case "ShowReportNettingSet"
+                M_Main.ShowReportNettingSet
             Case "RandomizeFormulaTestInputs"
                 M_FormulaTest.RandomizeFormulaTestInputs
             Case "RestoreFormulaTestDefaults"

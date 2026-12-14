@@ -10106,6 +10106,12 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "Nothing on it is an input. Every run writes it and Clear " & _
                     "outputs empties it, so it never shows the figures of another run. Amounts are in " & _
                     "the reporting currency."
+            Case "shReports"
+                Text = "The reports of the last run, one view at a time: Overview, Counterparty type, " & _
+                    "Top 10, Limits and Netting set. Click a tab of the bar under the title to show its " & _
+                    "view; the other views' columns are hidden, so the report always sits under the bar."
+                Text = Text & vbLf & vbLf & "Nothing on it is an input. A view that is not filled yet " & _
+                    "shows a placeholder."
             Case "shResults"
                 Text = "The EAD of each netting set, with its replacement cost, PFE and the steps " & _
                     "between them, and the TOTAL CRR and TOTAL BCBS rows over the VALID netting sets of " & _
@@ -19003,6 +19009,657 @@ ErrorHandler:
         Application.ScreenUpdating = SavedScreen
         ThisWorkbook.Saved = WasSaved
     'Raise the first error again
+        Err.Raise ErrorNumber, PROC_NAME, ErrorDescription
+
+End Function
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                                 REPORT VIEWS
+'
+'------------------------------------------------------------------------------
+'
+
+Public Sub ShowReportOverview()
+
+'
+'------------------------------------------------------------------------------
+'                         SHOW THE OVERVIEW REPORT VIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows the Overview view of the Reports sheet (#833, #834)
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the tab back
+        PressFeedback
+        If ClickDeferred("M_Main.ShowReportOverview") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' SHOW
+'------------------------------------------------------------------------------
+    'Show the view, or say why not
+        ReportViewCommand "Overview"
+
+End Sub
+
+Public Sub ShowReportCounterpartyType()
+
+'
+'------------------------------------------------------------------------------
+'                    SHOW THE COUNTERPARTY TYPE REPORT VIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows the Counterparty type view of the Reports sheet (#833, #835)
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the tab back
+        PressFeedback
+        If ClickDeferred("M_Main.ShowReportCounterpartyType") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' SHOW
+'------------------------------------------------------------------------------
+    'Show the view, or say why not
+        ReportViewCommand "CounterpartyType"
+
+End Sub
+
+Public Sub ShowReportTop10()
+
+'
+'------------------------------------------------------------------------------
+'                          SHOW THE TOP 10 REPORT VIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows the Top 10 view of the Reports sheet (#833, #836)
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the tab back
+        PressFeedback
+        If ClickDeferred("M_Main.ShowReportTop10") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' SHOW
+'------------------------------------------------------------------------------
+    'Show the view, or say why not
+        ReportViewCommand "Top10"
+
+End Sub
+
+Public Sub ShowReportLimits()
+
+'
+'------------------------------------------------------------------------------
+'                          SHOW THE LIMITS REPORT VIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows the Limits view of the Reports sheet (#833, #837)
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the tab back
+        PressFeedback
+        If ClickDeferred("M_Main.ShowReportLimits") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' SHOW
+'------------------------------------------------------------------------------
+    'Show the view, or say why not
+        ReportViewCommand "Limits"
+
+End Sub
+
+Public Sub ShowReportNettingSet()
+
+'
+'------------------------------------------------------------------------------
+'                       SHOW THE NETTING SET REPORT VIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows the Netting set view of the Reports sheet (#833, #838)
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the tab back
+        PressFeedback
+        If ClickDeferred("M_Main.ShowReportNettingSet") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' SHOW
+'------------------------------------------------------------------------------
+    'Show the view, or say why not
+        ReportViewCommand "NettingSet"
+
+End Sub
+
+Private Sub ReportViewCommand( _
+    ByVal View As String)
+
+'
+'------------------------------------------------------------------------------
+'                     SHOW A REPORT VIEW FOR A TAB OF THE BAR
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows a view of the Reports sheet for a click on its tab, and reports
+'   a failure in a message
+'
+' WHY THIS EXISTS
+'   The five tab macros share one command, so that a refusal and an error
+'   read the same whichever tab was clicked
+'
+' INPUTS
+'   View
+'     A view of REPORT_VIEWS
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Refuses while an SA-CCR operation is running
+'   - Otherwise shows the view with ApplyReportView
+'
+' ERROR POLICY
+'   Reported in a message, or in the Immediate window in silent mode;
+'   never raised
+'
+' DEPENDENCIES
+'   ApplyReportView, Notify
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Report any error in a message
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' SHOW
+'------------------------------------------------------------------------------
+    'Leave the sheet as it is while an operation runs
+        If mRunning Then
+            Notify "An SA-CCR operation is already running.", vbExclamation
+            Exit Sub
+        End If
+    'Show the view
+        ApplyReportView View
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Done
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Say what failed
+        Notify "Reports: " & Err.Description, vbExclamation
+
+End Sub
+
+Public Function ShowReportView_Silent( _
+    ByVal View As String) _
+    As String
+
+'
+'------------------------------------------------------------------------------
+'                   SHOW A REPORT VIEW WITHOUT ANY DIALOG
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows a view of the Reports sheet for automation and the tests, and
+'   says what happened in one line (#833)
+'
+' WHY THIS EXISTS
+'   The tabs report a failure in a message box; a test needs the outcome
+'   as a value, without a dialog
+'
+' INPUTS
+'   View
+'     A view of REPORT_VIEWS
+'
+' RETURNS
+'   "RESULT=SHOWN; view=<View>" when the view was shown,
+'   "RESULT=UNCHANGED; view=<View>" when it was already the view shown,
+'   "RESULT=REFUSED; reason=..." while an operation runs, and
+'   "RESULT=FAILED; error=..." when the view is unknown or the sheet
+'   cannot be changed
+'
+' BEHAVIOR
+'   As ReportViewCommand, without a message
+'
+' ERROR POLICY
+'   Never raises: an error is returned as RESULT=FAILED
+'
+' DEPENDENCIES
+'   ApplyReportView
+'
+' NOTES
+'   TEST_MainState.CaseReportViews calls it for every view
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Return a failure for any error
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' SHOW
+'------------------------------------------------------------------------------
+    'Leave the sheet as it is while an operation runs
+        If mRunning Then
+            ShowReportView_Silent = "RESULT=REFUSED; reason=an SA-CCR operation is running"
+            Exit Function
+        End If
+    'Show the view and say whether it changed the sheet
+        If ApplyReportView(View) Then
+            ShowReportView_Silent = "RESULT=SHOWN; view=" & View
+        Else
+            ShowReportView_Silent = "RESULT=UNCHANGED; view=" & View
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Done
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Return the error
+        ShowReportView_Silent = "RESULT=FAILED; error=" & Err.Description
+
+End Function
+
+Public Function ReportViewShown() As String
+
+'
+'------------------------------------------------------------------------------
+'                  READ WHICH REPORT VIEW THE SHEET SHOWS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The view of REPORT_VIEWS the Reports sheet shows: its block's columns
+'   are visible, the other blocks' columns hidden and its tab is the only
+'   one highlighted; "" when the sheet shows no view in that way (#833)
+'
+' WHY THIS EXISTS
+'   A repeated click on the active view must leave the sheet as it is,
+'   which needs the view shown read from the sheet itself; the tests read
+'   it too
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   The view's name, or "" when the sheet is missing, a block is partly
+'   shown, two blocks are shown or the tabs disagree with the columns
+'
+' BEHAVIOR
+'   Reads the first column of each block and the fill of each tab
+'
+' ERROR POLICY
+'   Never raises: any error returns ""
+'
+' DEPENDENCIES
+'   REPORT_* constants of CORE_Config
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet       As Worksheet    'The Reports sheet
+    Dim Views       As Variant      'The names of REPORT_VIEWS
+    Dim ViewIndex   As Long         'Each view
+    Dim Block       As Range        'A view's block
+    Dim Shown       As String       'The view whose block is visible
+    Dim Visible     As Boolean      'Whether a block's columns are all visible
+    Dim Active      As Boolean      'Whether a view's tab is highlighted
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Return "" for any error
+        On Error GoTo ErrorHandler
+        Set Sheet = ThisWorkbook.Worksheets(SH_REPORTS)
+        Views = VBA.Split(REPORT_VIEWS, "|")
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+    'Exactly one block visible, with its tab and no other highlighted
+        For ViewIndex = LBound(Views) To UBound(Views)
+            Set Block = Sheet.Range(REPORT_BLOCK_PREFIX & Views(ViewIndex))
+            Visible = Not VBA.IsNull(Block.EntireColumn.Hidden)
+            If Visible Then Visible = Not Block.EntireColumn.Hidden
+            Active = (Sheet.Shapes(REPORT_BAR).GroupItems(REPORT_TAB_PREFIX & Views(ViewIndex)) _
+                .Fill.ForeColor.RGB = REPORT_TAB_ACTIVE_FILL)
+            If Visible <> Active Then Exit Function
+            If Visible Then
+                If VBA.LenB(Shown) <> 0 Then Exit Function
+                Shown = Views(ViewIndex)
+            End If
+        Next ViewIndex
+    'Return the view
+        ReportViewShown = Shown
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Done
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'No view can be read
+        ReportViewShown = vbNullString
+
+End Function
+
+Public Function ReportViewWidths( _
+    ByVal View As String) _
+    As String
+
+'
+'------------------------------------------------------------------------------
+'                     GIVE THE COLUMN WIDTHS OF A REPORT VIEW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The column widths of a view's block, left to right, separated by "|"
+'   (#833)
+'
+' WHY THIS EXISTS
+'   ApplyReportView restores them when it shows the view, and the tests
+'   compare them with the sheet
+'
+' INPUTS
+'   View
+'     A view of REPORT_VIEWS
+'
+' RETURNS
+'   The REPORT_WIDTHS_ constant of the view
+'
+' BEHAVIOR
+'   None beyond the lookup
+'
+' ERROR POLICY
+'   Raises an error for a view that REPORT_VIEWS does not list
+'
+' DEPENDENCIES
+'   REPORT_WIDTHS_ constants of CORE_Config
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'The widths of the view
+        Select Case View
+            Case "Overview"
+                ReportViewWidths = REPORT_WIDTHS_OVERVIEW
+            Case "CounterpartyType"
+                ReportViewWidths = REPORT_WIDTHS_COUNTERPARTYTYPE
+            Case "Top10"
+                ReportViewWidths = REPORT_WIDTHS_TOP10
+            Case "Limits"
+                ReportViewWidths = REPORT_WIDTHS_LIMITS
+            Case "NettingSet"
+                ReportViewWidths = REPORT_WIDTHS_NETTINGSET
+            Case Else
+                Err.Raise vbObjectError + 1, "M_Main.ReportViewWidths", _
+                    "'" & View & "' is not a view of the Reports sheet."
+        End Select
+
+End Function
+
+Private Function ApplyReportView( _
+    ByVal View As String) _
+    As Boolean
+
+'
+'------------------------------------------------------------------------------
+'                       SHOW ONE VIEW OF THE REPORTS SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The navigation routine of the Reports sheet (#833): shows the block of
+'   one view and hides the other four, so that the report always sits in
+'   the same place under the bar
+'
+' WHY THIS EXISTS
+'   The five views share one sheet; every command that changes the view
+'   goes through this routine, so that the columns, the widths, the charts
+'   and shapes and the tabs always agree
+'
+' INPUTS
+'   View
+'     A view of REPORT_VIEWS
+'
+' RETURNS
+'   True when the sheet changed; False when the view was already shown,
+'   in which case nothing was touched
+'
+' BEHAVIOR
+'   - A view already shown (ReportViewShown) leaves the sheet as it is
+'   - Shows the view's columns with the widths of ReportViewWidths, then
+'     hides the columns of the other blocks
+'   - Shows every chart and shape named REPORT_SHAPE_PREFIX & view & "_"
+'     and hides those of the other views; the bar, the navigation bar and
+'     any other shape are left alone
+'   - Highlights the view's tab and dims the others
+'   - When the sheet is active, scrolls to its first scrolling column and
+'     the block's first row and selects the block's top-left cell
+'   - Keeps screen updating and the workbook's Saved flag
+'
+' ERROR POLICY
+'   Raises an error for an unknown view, a missing sheet, name or tab, or
+'   widths that do not match the block, after restoring screen updating
+'   and the Saved flag
+'
+' DEPENDENCIES
+'   ProtectWorkbook, ReportViewShown, ReportViewWidths, the REPORT_*
+'   constants of CORE_Config
+'
+' NOTES
+'   Column C, which holds the bar, and columns A and B are never hidden
+'
+' UPDATED
+'   2026-12-14
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "M_Main.ApplyReportView"
+
+    Dim Sheet               As Worksheet    'The Reports sheet
+    Dim Views               As Variant      'The names of REPORT_VIEWS
+    Dim ViewIndex           As Long         'Each view
+    Dim Known               As Boolean      'View is one of REPORT_VIEWS
+    Dim Block               As Range        'The view's block
+    Dim Widths              As Variant      'The view's column widths
+    Dim ColumnIndex         As Long         'Each column of the block
+    Dim Item                As Shape        'Each shape of the sheet
+    Dim ViewTab             As Shape        'Each tab of the bar
+    Dim Owner               As String       'The view a shape belongs to
+    Dim WasSaved            As Boolean      'The workbook's Saved flag before
+    Dim SavedScreen         As Boolean      'Screen updating before
+    Dim ErrorNumber         As Long         'The error's number
+    Dim ErrorDescription    As String       'The error's description
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Keep the Saved flag and screen updating
+        WasSaved = ThisWorkbook.Saved
+        SavedScreen = Application.ScreenUpdating
+        On Error GoTo ErrorHandler
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'Only a view of the bar
+        Views = VBA.Split(REPORT_VIEWS, "|")
+        For ViewIndex = LBound(Views) To UBound(Views)
+            If VBA.StrComp(Views(ViewIndex), View, vbBinaryCompare) = 0 Then Known = True
+        Next ViewIndex
+        If Not Known Then
+            Err.Raise vbObjectError + 1, PROC_NAME, _
+                "'" & View & "' is not a view of the Reports sheet."
+        End If
+    'A repeated click on the view shown changes nothing
+        If ReportViewShown() = View Then
+            ApplyReportView = False
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' STORE REFERENCES
+'------------------------------------------------------------------------------
+    'The sheet, the view's block and its widths
+        Set Sheet = ThisWorkbook.Worksheets(SH_REPORTS)
+        Set Block = Sheet.Range(REPORT_BLOCK_PREFIX & View)
+        Widths = VBA.Split(ReportViewWidths(View), "|")
+        If UBound(Widths) - LBound(Widths) + 1 <> Block.Columns.Count Then
+            Err.Raise vbObjectError + 2, PROC_NAME, _
+                "The widths of " & View & " do not match its " & Block.Columns.Count & " columns."
+        End If
+
+'------------------------------------------------------------------------------
+' SHOW THE BLOCK
+'------------------------------------------------------------------------------
+    'Change the protected sheet at once
+        Application.ScreenUpdating = False
+        ProtectWorkbook
+    'Show the view's columns with their widths, then hide the other blocks
+        Block.EntireColumn.Hidden = False
+        For ColumnIndex = 1 To Block.Columns.Count
+            Block.Columns(ColumnIndex).ColumnWidth = VBA.Val(Widths(LBound(Widths) + ColumnIndex - 1))
+        Next ColumnIndex
+        For ViewIndex = LBound(Views) To UBound(Views)
+            If Views(ViewIndex) <> View Then
+                Sheet.Range(REPORT_BLOCK_PREFIX & Views(ViewIndex)).EntireColumn.Hidden = True
+            End If
+        Next ViewIndex
+
+'------------------------------------------------------------------------------
+' SHOW THE CHARTS AND SHAPES
+'------------------------------------------------------------------------------
+    'Each shape of a block follows its view; the others are left alone
+        For Each Item In Sheet.Shapes
+            Owner = vbNullString
+            For ViewIndex = LBound(Views) To UBound(Views)
+                If VBA.InStr(1, Item.Name, REPORT_SHAPE_PREFIX & Views(ViewIndex) & "_", vbBinaryCompare) = 1 Then
+                    Owner = Views(ViewIndex)
+                End If
+            Next ViewIndex
+            If VBA.LenB(Owner) <> 0 Then Item.Visible = IIf(Owner = View, msoTrue, msoFalse)
+        Next Item
+
+'------------------------------------------------------------------------------
+' HIGHLIGHT THE TAB
+'------------------------------------------------------------------------------
+    'The view's tab teal with white text, the others grey with navy text
+        For ViewIndex = LBound(Views) To UBound(Views)
+            Set ViewTab = Sheet.Shapes(REPORT_BAR).GroupItems(REPORT_TAB_PREFIX & Views(ViewIndex))
+            If Views(ViewIndex) = View Then
+                ViewTab.Fill.ForeColor.RGB = REPORT_TAB_ACTIVE_FILL
+                ViewTab.Line.ForeColor.RGB = REPORT_TAB_ACTIVE_FILL
+                ViewTab.TextFrame2.TextRange.Font.Fill.ForeColor.RGB = REPORT_TAB_ACTIVE_TEXT
+            Else
+                ViewTab.Fill.ForeColor.RGB = REPORT_TAB_FILL
+                ViewTab.Line.ForeColor.RGB = REPORT_TAB_FILL
+                ViewTab.TextFrame2.TextRange.Font.Fill.ForeColor.RGB = REPORT_TAB_TEXT
+            End If
+        Next ViewIndex
+
+'------------------------------------------------------------------------------
+' PLACE THE SELECTION
+'------------------------------------------------------------------------------
+    'Top of the block, with the bar's column in view, on the active sheet
+        If ActiveSheet Is Sheet Then
+            ActiveWindow.ScrollColumn = 3
+            ActiveWindow.ScrollRow = Block.Row
+            Block.Cells(1, 1).Select
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Restore screen updating and the Saved flag, and say the sheet changed
+        Application.ScreenUpdating = SavedScreen
+        ThisWorkbook.Saved = WasSaved
+        ApplyReportView = True
+        Set ViewTab = Nothing
+        Set Item = Nothing
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Capture the error
+        ErrorNumber = Err.Number
+        ErrorDescription = Err.Description
+    'Restore screen updating and the Saved flag
+        On Error Resume Next
+        Application.ScreenUpdating = SavedScreen
+        ThisWorkbook.Saved = WasSaved
+        On Error GoTo 0
+    'Raise it again
         Err.Raise ErrorNumber, PROC_NAME, ErrorDescription
 
 End Function
