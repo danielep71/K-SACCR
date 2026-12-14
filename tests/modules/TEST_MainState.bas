@@ -969,9 +969,11 @@ Private Sub CaseEditedOutput()
 '   still says the inputs are unchanged; the evidence export refuses it.
 '   An input edited as well makes the results STALE. Restoring the value
 '   makes them CURRENT, and so does a new run after another edit (#315).
+'   A leg status edited on TradeCalc, which Record run counts, makes them
+'   EDITED as well (#832).
 '
 ' UPDATED
-'   2026-10-17
+'   2026-12-13
 '==============================================================================
 '
 
@@ -987,6 +989,8 @@ Private Sub CaseEditedOutput()
     Dim DiagnosticCell As Range    'Code/Field mutation target
     Dim SavedDiagnostic As Variant 'Original diagnostic value
     Dim c As Long                  'Appended column
+    Dim LegCell As Range           'Status of the first TradeCalc leg, edited
+    Dim SavedLeg As Variant        'Its value
 
 '------------------------------------------------------------------------------
 ' RUN CASE
@@ -1033,6 +1037,18 @@ Private Sub CaseEditedOutput()
             DiagnosticCell.Value2 = SavedDiagnostic
             TEST_Kit.Check M_Main.ResultsStatus() = "CURRENT", "diagnostic restore was not detected, column " & c
         Next c
+
+    'A leg edited on TradeCalc, which Record run counts, is an output edit too (#832).
+        Set LegCell = TableCell(GetSheet(SH_TRADECALC), OutputFirstRow(SH_TRADECALC), TC_STATUS)
+        SavedLeg = LegCell.Value2
+        If CStr(SavedLeg) = "OK" Then
+            LegCell.Value2 = "EXCLUDED"
+        Else
+            LegCell.Value2 = "OK"
+        End If
+        TEST_Kit.Check M_Main.ResultsStatus() = "EDITED", "TradeCalc leg edit was not detected: " & M_Main.ResultsStatus()
+        LegCell.Value2 = SavedLeg
+        TEST_Kit.Check M_Main.ResultsStatus() = "CURRENT", "TradeCalc leg restore was not detected: " & M_Main.ResultsStatus()
         CheckState xlCalculationAutomatic, False, False
         Exit Sub
 
@@ -1042,6 +1058,7 @@ Private Sub CaseEditedOutput()
 Unexpected:
         TEST_Kit.Fail "results.edited-output", "unexpected error " & Err.Number & ": " & Err.Description
         If Not DiagnosticCell Is Nothing Then DiagnosticCell.Value2 = SavedDiagnostic
+        If Not LegCell Is Nothing Then LegCell.Value2 = SavedLeg
         RestoreCell MtmCell, SavedMtm
         If Not OutputCell Is Nothing Then
             OutputCell.Value2 = SavedOutput
