@@ -217,7 +217,7 @@ Use only the categories needed by a release.
   refused unchanged. **Back up** on Calculation copies the open file. A
   portfolio folder of an earlier version is read into a new file once. See
   `docs/desktop/PORTFOLIO_DATABASE.md`; `tools/test_portfolio_store.py`
-  (24 tests) and the desktop tests. Offscreen tests only: the run on a real
+  (25 tests) and the desktop tests. Offscreen tests only: the run on a real
   Excel is the owner's.
 
 ### Changed

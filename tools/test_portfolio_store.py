@@ -318,6 +318,18 @@ class MigrationTest(Base):
         with self.assertRaises(ps.StoreError):
             store.replace(rows)
 
+    def test_a_copy_that_cannot_be_made_stops_the_migration_and_keeps_the_file(self) -> None:
+        self.open(contract=older_contract()).close()
+        before = file_hash(self.path)
+        full = OSError(28, "No space left on device")
+        with mock.patch("ksaccr_app.portfolio_store.shutil.copyfile", side_effect=full):
+            with self.assertRaises(ps.StoreError) as raised:
+                ps.PortfolioStore.open(self.path, CONTRACT)
+        self.assertEqual(raised.exception.code, ps.STORE_MIGRATION)
+        self.assertIn("No space left on device", raised.exception.message)
+        self.assertEqual(file_hash(self.path), before)
+        self.assertEqual(sorted(p.name for p in self.tmp.glob("*.before-v*")), [])
+
     def test_a_record_that_the_current_contract_refuses_stops_the_migration_and_keeps_the_file(self) -> None:
         loose = copy.deepcopy(CONTRACT)
         loose["files"]["Trades"]["columns"][2]["allowed"].append("XX")

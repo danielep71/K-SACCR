@@ -98,7 +98,7 @@ application opens a file:
 | --- | --- |
 | None at the path | A new, empty portfolio file is created |
 | Of the current version and contract | Opened as it is |
-| Of an earlier version, or built from an earlier contract | Copied next to itself as `<name>.before-v<N>-<date>-<time>.sqlite`, then migrated in one transaction |
+| Of an earlier version, or built from an earlier contract | Copied next to itself as `<name>.before-v<N>-<date>-<time>.sqlite`, then migrated in one transaction; when the copy cannot be made, refused unchanged |
 | Of a later version | Refused, unchanged: a later K-SACCR made it |
 | Not a SQLite file, or not a K-SACCR portfolio | Refused, unchanged |
 

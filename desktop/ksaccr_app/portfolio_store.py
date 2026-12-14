@@ -400,7 +400,13 @@ class PortfolioStore:
         """Copy the file next to itself before a migration changes it: the copy is the way back."""
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
         target = self.path.with_name(f"{self.path.stem}.before-v{version}-{stamp}{self.path.suffix or SUFFIX}")
-        shutil.copyfile(self.path, target)    # nothing is written yet: the copy is the file byte for byte
+        try:
+            shutil.copyfile(self.path, target)    # nothing is written yet: the copy is the file byte for byte
+        except OSError as error:
+            target.unlink(missing_ok=True)    # a partial copy is no way back
+            raise StoreError(STORE_MIGRATION, f"{self.path} needs a migration, but its copy {target.name} could "
+                                              f"not be made ({error.strerror or error}); the file is unchanged"
+                             ) from error
         return target
 
     def _migrate(self, version: int) -> None:
