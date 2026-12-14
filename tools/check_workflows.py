@@ -66,6 +66,8 @@ SELF_HOSTED_GUARD = ("github.event_name == 'workflow_dispatch' || "
                      "github.event.pull_request.head.repo.full_name == github.repository")
 SELF_HOSTED_PERMISSIONS = {"contents": "read", "pull-requests": "write"}
 SELF_HOSTED_MAX_MINUTES = 220
+CLOSE_EXCEL = "tools\\Close-SACCR-Excel.ps1"
+RELEASE_LOCK = "ExcelRunnerLock.ps1\" -Release"
 # Code scanning (advanced setup): the languages, the suite and the two analysis jobs.
 CODEQL_FILE = "codeql.yml"
 CODEQL_LANGUAGES = ["actions", "javascript-typescript", "python"]
@@ -354,6 +356,22 @@ def check_self_hosted_job(job: Mapping[str, Any]) -> list[str]:
         if "run" in step and "-ExecutionPolicy Bypass" not in str(step.get("shell", "")):
             findings.append(f"{where}: a run step needs a shell with -ExecutionPolicy Bypass, as a Windows desktop's "
                             "default policy blocks the runner's step script")
+    return findings + check_close_excel(job)
+
+
+def check_close_excel(job: Mapping[str, Any]) -> list[str]:
+    """The step that ends every Excel left on the runner (#999) always runs, right before the lock is released."""
+    where = f"{SELF_HOSTED_FILE}/{SELF_HOSTED_JOB}"
+    runs = [str(step.get("run", "")) for step in steps(job)]
+    close = [index for index, run in enumerate(runs) if CLOSE_EXCEL in run]
+    release = [index for index, run in enumerate(runs) if RELEASE_LOCK in run]
+    if len(close) != 1:
+        return [f"{where}: needs exactly one step that runs {CLOSE_EXCEL}"]
+    findings = []
+    if steps(job)[close[0]].get("if") != "always()":
+        findings.append(f"{where}: the step that closes every Excel does not always run")
+    if len(release) != 1 or release[0] != close[0] + 1:
+        findings.append(f"{where}: the step that closes every Excel is not right before the lock is released")
     return findings
 
 

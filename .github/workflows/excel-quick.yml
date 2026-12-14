@@ -22,6 +22,7 @@ on:
       - "tools/Check-SACCR-Protection.ps1"
       - "tools/Sync-SACCR-VBA.ps1"
       - "tools/Run-SACCR-QuickCheck.ps1"
+      - "tools/Close-SACCR-Excel.ps1"
       - "tools/Excel-BusyRetry.ps1"
       - "tools/ExcelRunnerLock.ps1"
       - "tools/QuickCheck-Report.ps1"
@@ -108,6 +109,15 @@ jobs:
           path: quick-run-artifact
           if-no-files-found: ignore
           retention-days: 14
+      # No Excel is left on the machine, with a window or hidden (#999): every EXCEL process is ended, also
+      # one opened by hand, as the owner chose. It runs while the lock is still held, so no other job's
+      # Excel is running.
+      - name: Close every Excel on the runner
+        if: always()
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
+        run: |
+          & "$env:GITHUB_WORKSPACE\tools\Close-SACCR-Excel.ps1"
+          exit $LASTEXITCODE
       - name: Release the Excel runner lock
         if: always()
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
