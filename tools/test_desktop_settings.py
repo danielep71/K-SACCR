@@ -126,6 +126,131 @@ class StoreTest(unittest.TestCase):
         self.assertIn("Trades", found)
 
 
+class TablesTest(unittest.TestCase):
+    """The closing days, the supervisory parameters and the FX rates of the store (#950)."""
+
+    def setUp(self) -> None:
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.path = Path(self.tmp.name) / cfg.SETTINGS_NAME
+
+    def test_tables_never_edited_keep_the_workbook_s_own(self) -> None:
+        settings = cfg.Settings()
+        self.assertIsNone(cfg.request_holidays(settings))
+        self.assertIsNone(cfg.request_fx(settings))
+        self.assertEqual(cfg.parameter_state(settings), cfg.REGULATORY)
+
+    def test_the_request_carries_every_parameter_as_the_page_shows_it(self) -> None:
+        # The whole set, so that a run uses the values shown even when the engine workbook's Params holds others
+        settings = cfg.Settings()
+        regulatory = {row["code"]: row["value"] for row in cfg.template_parameters()}
+        self.assertEqual(len(regulatory), 16)
+        self.assertEqual(cfg.request_overrides(settings), regulatory)
+        settings.parameters = {"Alpha": 1.0}
+        self.assertEqual(cfg.request_overrides(settings), regulatory | {"Alpha": 1.0})
+        engine = importlib.import_module("ksaccr_engine.excel_engine")
+        self.assertEqual(set(regulatory) - set(engine.PARAMETER_CODES), set())
+
+    def test_a_convention_does_not_make_the_run_what_if(self) -> None:
+        # CORE_Engine.ClassifyRun does not compare IRBucketOffset: the desktop calls the run as the engine does
+        settings = cfg.Settings()
+        settings.parameters = {"IRBucketOffset": False}
+        self.assertEqual(cfg.parameter_state(settings), cfg.REGULATORY)
+        self.assertIs(cfg.request_overrides(settings)["IRBucketOffset"], False)
+        settings.parameters["Alpha"] = 1.0
+        self.assertEqual(cfg.deviations(settings), {"Alpha": 1.0})
+        self.assertEqual(cfg.parameter_state(settings), cfg.WHAT_IF)
+
+    def test_a_file_written_before_the_tables_still_loads(self) -> None:
+        self.path.write_text(json.dumps({"version": 1, "application": {}, "run": {}}), encoding="utf-8")
+        settings, notes = cfg.load_settings(self.path)
+        self.assertEqual((settings, notes), (cfg.Settings(), []))
+
+    def test_the_tables_round_trip(self) -> None:
+        settings = cfg.Settings()
+        settings.holidays = [cfg.ClosingDay("2026-12-24", "Christmas Eve"), cfg.ClosingDay("2026-12-31")]
+        settings.parameters = {"Alpha": 1.0, "IRBucketOffset": False, "BusinessDaysPerYear": 252}
+        settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 1.17, "GBP": 0.87})
+        cfg.save_settings(self.path, settings)
+        loaded, notes = cfg.load_settings(self.path)
+        self.assertEqual(notes, [])
+        self.assertEqual(loaded, settings)
+        self.assertEqual(cfg.parameter_state(loaded), cfg.WHAT_IF)
+
+    def test_invalid_rows_are_left_out_with_a_note_each(self) -> None:
+        self.path.write_text(json.dumps({
+            "version": 1,
+            "holidays": [{"date": "2026-12-31"}, {"date": "2026-12-24", "description": " Eve "},
+                         {"date": "2026-12-31", "description": "again"}, {"date": "31/12/2026"}, "x"],
+            "parameters": {"Alpha": "1,2", "Nope": 1, "MultiplierFloor": "abc", "IRBucketOffset": "true",
+                           "BasisFactor": 0.5},
+            "fx": {"base": "EUR", "rates": {"USD": 1.2, "XXX": 3, "GBP": -1, "JPY": "170"}},
+        }), encoding="utf-8")
+        settings, notes = cfg.load_settings(self.path)
+        assert settings.holidays is not None and settings.fx is not None
+        self.assertEqual([day.date for day in settings.holidays], ["2026-12-24", "2026-12-31"])
+        self.assertEqual(settings.holidays[0].description, "Eve")
+        # BasisFactor equals its regulatory value and IRBucketOffset TRUE too: neither is an override
+        self.assertEqual(settings.parameters, {"Alpha": 1.2})
+        self.assertEqual(settings.fx.rates, {"USD": 1.2, "EUR": 1.0})
+        joined = " ".join(notes)
+        for text in ("31/12/2026", "Nope", "MultiplierFloor", "XXX", "GBP", "JPY"):
+            self.assertIn(text, joined)
+
+    def test_a_table_of_the_wrong_shape_is_ignored_with_a_note(self) -> None:
+        self.path.write_text(json.dumps({"version": 1, "holidays": "x", "parameters": [1], "fx": {"base": "ZZZ",
+                                                                                                  "rates": {}}}),
+                             encoding="utf-8")
+        settings, notes = cfg.load_settings(self.path)
+        self.assertEqual((settings.holidays, settings.parameters, settings.fx), (None, {}, None))
+        self.assertEqual(len(notes), 3)
+
+    def test_more_closing_days_than_the_workbook_holds_are_cut_with_a_note(self) -> None:
+        days = [{"date": (dt.date(2027, 1, 1) + dt.timedelta(days=i)).isoformat()} for i in range(cfg.HOLIDAY_LIMIT + 5)]
+        self.path.write_text(json.dumps({"version": 1, "holidays": days}), encoding="utf-8")
+        settings, notes = cfg.load_settings(self.path)
+        assert settings.holidays is not None
+        self.assertEqual(len(settings.holidays), cfg.HOLIDAY_LIMIT)
+        self.assertIn("more than", notes[0])
+
+    def test_a_parameter_takes_the_type_of_its_regulatory_value(self) -> None:
+        self.assertEqual(cfg.parameter_value("250", 250), 250)
+        self.assertIsInstance(cfg.parameter_value("250", 250), int)
+        self.assertEqual(cfg.parameter_value("2.5", 250), 2.5)
+        self.assertEqual(cfg.parameter_value("1,25", 1.4), 1.25)
+        self.assertIs(cfg.parameter_value("false", True), False)
+        for text, regulatory in (("x", 1.4), ("nan", 1.4), ("1", True), (True, 1.4)):
+            with self.assertRaises(ValueError):
+                cfg.parameter_value(text, regulatory)
+
+    def test_the_request_carries_the_edited_tables(self) -> None:
+        settings = cfg.Settings()
+        settings.holidays = [cfg.ClosingDay("2026-12-31"), cfg.ClosingDay("2026-12-24")]
+        settings.parameters = {"Alpha": 1.0}
+        self.assertEqual(cfg.request_holidays(settings), [dt.date(2026, 12, 31), dt.date(2026, 12, 24)])
+        self.assertEqual(cfg.request_overrides(settings)["Alpha"], 1.0)
+        settings.holidays = []
+        self.assertEqual(cfg.request_holidays(settings), [])     # an emptied table empties the workbook's
+
+    def test_fx_rates_are_rebased_on_the_run_s_reporting_currency(self) -> None:
+        settings = cfg.Settings()
+        settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 1.25, "GBP": 0.8})
+        self.assertEqual(cfg.request_fx(settings), [("EUR", 1.0), ("GBP", 0.8), ("USD", 1.25)])
+        settings.run.reporting_ccy = "USD"     # per 1 USD: EUR 1 / 1.25, GBP 0.8 / 1.25
+        rebased = dict(cfg.request_fx(settings) or [])
+        self.assertEqual(rebased["USD"], 1.0)
+        self.assertAlmostEqual(rebased["EUR"], 0.8, places=12)
+        self.assertAlmostEqual(rebased["GBP"], 0.64, places=12)
+        settings.run.reporting_ccy = "CHF"     # not in the edited table: the workbook's own table is kept
+        self.assertIsNone(cfg.request_fx(settings))
+
+    def test_the_template_tables_are_read(self) -> None:
+        self.assertEqual(len(cfg.template_parameters()), 16)
+        self.assertEqual(cfg.template_fx()[0]["code"], "EUR")
+        self.assertTrue(all(row.get("reference") for row in cfg.template_factors()))
+        self.assertEqual(cfg.template_holidays(), [])
+
+
 class BuilderTest(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
@@ -191,6 +316,16 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(request.run_id, "run-x")
         self.assertEqual(request.settings["Regime"], settings.run.regime)
         self.assertIn("NettingSets", request.inputs)
+        self.assertEqual((request.fx_rates, request.holidays), (None, None))
+        self.assertEqual(request.parameter_overrides, cfg.request_overrides(cfg.Settings()))
+        settings.parameters = {"Alpha": 1.0}
+        settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 1.2})
+        settings.holidays = [cfg.ClosingDay("2026-12-31")]
+        request, _why = engines.build_request(settings, "run-y")
+        assert request is not None and request.fx_rates is not None
+        self.assertEqual(request.parameter_overrides["Alpha"], 1.0)
+        self.assertEqual([(r.currency, r.rate) for r in request.fx_rates], [("EUR", 1.0), ("USD", 1.2)])
+        self.assertEqual(request.holidays, [dt.date(2026, 12, 31)])
 
 
 QT: tuple[Any, Any, Any, Any] | None
@@ -223,14 +358,11 @@ class PagesTest(unittest.TestCase):
     def _save(self) -> None:
         self.saved += 1
 
-    def test_the_tabs_are_the_four_pages_and_the_unbuilt_ones_say_so(self) -> None:
+    def test_the_tabs_are_the_four_pages(self) -> None:
         names = [self.page.tabText(i) for i in range(self.page.count())]
         self.assertEqual(names, ["Run Settings", "Supervisory Parameters", "FX Rates", "Application"])
-        for index in (1, 2):
-            view = self.page.widget(index)
-            self.assertEqual(view.mode, "empty")
-            self.assertIn("planned", view.title.text())
-            self.assertIn("#950", view.hint.text())
+        self.assertIs(self.page.widget(1), self.page.parameters_page)
+        self.assertIs(self.page.widget(2), self.page.fx_page)
 
     def test_a_change_updates_the_settings_and_saves(self) -> None:
         run_page = self.page.run_page
@@ -260,6 +392,9 @@ class PagesTest(unittest.TestCase):
     def test_reset_returns_the_template_values_and_saves(self) -> None:
         self.settings.application.workbook = "C:/x/y.xlsm"
         self.settings.run.regime = "BCBS"
+        self.settings.holidays = [cfg.ClosingDay("2026-12-31")]
+        self.settings.parameters["Alpha"] = 1.0
+        self.settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 2.0})
         self.page._reset()
         self.assertEqual(self.settings, cfg.Settings())
         self.assertEqual(self.page.run_page.regime.currentText(), cfg.Settings().run.regime)
@@ -269,6 +404,213 @@ class PagesTest(unittest.TestCase):
     def test_the_load_notes_are_shown(self) -> None:
         notes = self.page.application_page.notes
         self.assertIn("a note", notes.text())
+
+
+@unittest.skipIf(QT is None, "PySide6 and its system libraries are not available")
+class TablePagesTest(unittest.TestCase):
+    """The closing days, Supervisory Parameters and FX Rates in the window (#950)."""
+
+    app: Any
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        assert QT is not None
+        cls.app = QT[0].QApplication.instance() or QT[0].QApplication([])
+
+    def setUp(self) -> None:
+        assert QT is not None
+        self.saved = 0
+        self.settings = cfg.Settings()
+        self.page = QT[3].SettingsPage(self.settings, [], self._save)
+        self.addCleanup(self.page.close)
+
+    def _save(self) -> None:
+        self.saved += 1
+
+    def _add_day(self, day: str, text: str = "") -> None:
+        run_page = self.page.run_page
+        run_page.day_date.setDate(importlib.import_module("PySide6.QtCore").QDate.fromString(day, "yyyy-MM-dd"))
+        run_page.day_text.setText(text)
+        run_page.add_day()
+
+    def test_closing_days_are_added_sorted_once_and_saved(self) -> None:
+        run_page = self.page.run_page
+        self.assertIn("keeps its own table", run_page.days_state.text())
+        self._add_day("2026-12-31", "New Year's Eve")
+        self._add_day("2026-12-24", "Christmas Eve")
+        self._add_day("2026-12-31")
+        self.assertIn("already in the table", run_page.day_note.text())
+        assert self.settings.holidays is not None
+        self.assertEqual([d.date for d in self.settings.holidays], ["2026-12-24", "2026-12-31"])
+        self.assertEqual(run_page.days_table.item(0, 1).text(), "Christmas Eve")
+        self.assertEqual(self.saved, 2)
+        self.assertIn("2 closing day(s)", run_page.days_state.text())
+        run_page.days_table.selectRow(0)
+        run_page.remove_days()
+        self.assertEqual([d.date for d in self.settings.holidays], ["2026-12-31"])
+
+    def test_remove_all_empties_and_reset_returns_the_template_table(self) -> None:
+        run_page = self.page.run_page
+        assert QT is not None
+        self._add_day("2026-12-31")
+        for button in run_page.findChildren(QT[0].QPushButton):
+            if button.text() == "Remove all":
+                button.click()
+        self.assertEqual(self.settings.holidays, [])
+        self.assertEqual(run_page.days_table.rowCount(), 0)
+        for button in run_page.findChildren(QT[0].QPushButton):
+            if button.text() == "Reset to template":
+                button.click()
+        self.assertEqual(self.settings.holidays, cfg.template_holidays())
+
+    def test_the_table_is_marked_unused_when_bank_holidays_ignore_it(self) -> None:
+        run_page = self.page.run_page
+        run_page.calendar.setCurrentText("TARGET")
+        self.assertFalse(run_page.days_unused.isHidden())
+        self.assertIn("TARGET", run_page.days_unused.text())
+        run_page.calendar.setCurrentText("TARGET+TABLE")
+        self.assertTrue(run_page.days_unused.isHidden())
+
+    def test_the_table_stops_at_the_workbook_s_limit(self) -> None:
+        start = dt.date(2027, 1, 1)
+        self.settings.holidays = [cfg.ClosingDay((start + dt.timedelta(days=i)).isoformat())
+                                  for i in range(cfg.HOLIDAY_LIMIT)]
+        self._add_day("2026-12-24")
+        self.assertIn("at most", self.page.run_page.day_note.text())
+        self.assertEqual(len(self.settings.holidays), cfg.HOLIDAY_LIMIT)
+
+    def test_parameters_are_read_only_until_edit(self) -> None:
+        page = self.page.parameters_page
+        self.assertFalse(bool(page.params.item(0, 2).flags() & _editable_flag()))
+        page.edit.setChecked(True)
+        self.assertTrue(bool(page.params.item(0, 2).flags() & _editable_flag()))
+        self.assertEqual(page.edit.text(), "Editing")
+        self.assertEqual(page.state.text(), cfg.REGULATORY)
+        self.assertEqual(page.factors.rowCount(), len(cfg.template_factors()))
+        self.assertFalse(bool(page.factors.item(0, 3).flags() & _editable_flag()))
+
+    def test_a_value_off_the_regulatory_set_makes_the_run_what_if_until_restore(self) -> None:
+        page = self.page.parameters_page
+        page.edit.setChecked(True)
+        row = [page.params.item(r, 0).text() for r in range(page.params.rowCount())].index("Alpha")
+        page.params.item(row, 2).setText("1")
+        self.assertEqual(self.settings.parameters, {"Alpha": 1.0})
+        self.assertEqual(page.state.text(), cfg.WHAT_IF)
+        self.assertEqual(page.state.objectName(), "warn")
+        self.assertIn("Alpha 1 (regulatory 1.4)", page.whatif.text())
+        self.assertEqual(self.saved, 1)
+        page.params.item(row, 2).setText("abc")
+        self.assertIn("must be a number", page.error.text())
+        self.assertEqual(self.settings.parameters, {"Alpha": 1.0})
+        self.assertEqual(page.params.item(row, 2).text(), "1")
+        page.params.item(row, 2).setText("1.4")    # the regulatory value again: no longer an override
+        self.assertEqual(self.settings.parameters, {})
+        page.params.item(row, 2).setText("2")
+        page.restore()
+        self.assertEqual((self.settings.parameters, page.state.text()), ({}, cfg.REGULATORY))
+        self.assertTrue(page.whatif.isHidden())
+
+    def test_a_changed_convention_is_noted_but_the_run_stays_regulatory(self) -> None:
+        page = self.page.parameters_page
+        page.edit.setChecked(True)
+        row = [page.params.item(r, 0).text() for r in range(page.params.rowCount())].index("IRBucketOffset")
+        page.params.item(row, 2).setText("FALSE")
+        self.assertEqual(self.settings.parameters, {"IRBucketOffset": False})
+        self.assertEqual((page.state.text(), page.state.objectName()), (cfg.REGULATORY, "ok"))
+        self.assertIn("Convention changed: IRBucketOffset FALSE", page.whatif.text())
+        self.assertNotIn("WHAT-IF:", page.whatif.text())
+        self.assertEqual(page.whatif.objectName(), "note")
+        page.restore()
+        self.assertTrue(page.whatif.isHidden())
+
+    def test_fx_rates_show_the_template_until_a_rate_is_changed(self) -> None:
+        page = self.page.fx_page
+        self.assertIn("keeps its own FX table", page.state.text())
+        self.assertEqual(page.table.rowCount(), len(cfg.template_fx()))
+        self.assertEqual(page.table.item(0, 0).text(), "EUR/EUR")
+        self.assertFalse(bool(page.table.item(0, 2).flags() & _editable_flag()))
+        codes = [page.table.item(r, 0).data(_user_role()) for r in range(page.table.rowCount())]
+        row = codes.index("USD")
+        page.table.item(row, 2).setText("1.2")
+        assert self.settings.fx is not None
+        self.assertEqual((self.settings.fx.base, self.settings.fx.rates["USD"]), ("EUR", 1.2))
+        self.assertEqual(len(self.settings.fx.rates), len(cfg.template_fx()))
+        self.assertIn("Manual", page.state.text())
+        page.table.item(row, 2).setText("-1")
+        self.assertIn("greater than zero", page.error.text())
+        self.assertEqual(self.settings.fx.rates["USD"], 1.2)
+        page.reset()
+        self.assertIsNone(self.settings.fx)
+
+    def test_a_new_reporting_currency_requotes_the_fx_table(self) -> None:
+        page = self.page.fx_page
+        self.settings.fx = cfg.FxSettings("EUR", {code: 1.0 for code in ("EUR", "GBP")} | {"USD": 1.25})
+        self.page.run_page.currency.setCurrentText("USD")
+        codes = [page.table.item(r, 0).data(_user_role()) for r in range(page.table.rowCount())]
+        self.assertEqual(page.table.item(codes.index("EUR"), 0).text(), "USD/EUR")
+        self.assertEqual(page.table.item(codes.index("EUR"), 2).text(), "0.8")
+        self.assertEqual(page.table.item(codes.index("USD"), 2).text(), "1")
+        self.assertIn("Units per 1 USD", page.table.horizontalHeaderItem(2).text())
+
+    def test_the_user_can_drag_every_column_and_a_refresh_keeps_the_width(self) -> None:
+        assert QT is not None
+        widgets = importlib.import_module("PySide6.QtWidgets")
+        self._add_day("2026-12-24", "Christmas Eve")
+        tables = (self.page.run_page.days_table, self.page.parameters_page.params,
+                  self.page.parameters_page.factors, self.page.fx_page.table)
+        for table in tables:
+            header = table.horizontalHeader()
+            self.assertTrue(header.stretchLastSection(), table.accessibleName())
+            for index in range(table.columnCount()):
+                self.assertEqual(header.sectionResizeMode(index), widgets.QHeaderView.ResizeMode.Interactive,
+                                 f"{table.accessibleName()} column {index}")
+                if index < table.columnCount() - 1:    # the last column also takes the free width
+                    self.assertLessEqual(table.columnWidth(index), QT[3].FIT_LIMIT)
+                    self.assertGreaterEqual(table.columnWidth(index), QT[3].FIT_FLOOR)
+        page = self.page.fx_page
+        page.table.setColumnWidth(0, 211)
+        page.refresh()
+        self.assertEqual(page.table.columnWidth(0), 211)
+        days = self.page.run_page.days_table
+        days.setColumnWidth(0, 157)
+        self._add_day("2026-12-31", "New Year's Eve")
+        self.assertEqual(days.columnWidth(0), 157)
+
+    def test_in_the_dark_theme_the_two_pages_are_dark_with_light_content(self) -> None:
+        theme = importlib.import_module("ksaccr_desktop.theme")
+        tokens = importlib.import_module("ksaccr_desktop.tokens")
+        gui = importlib.import_module("PySide6.QtGui")
+        theme.apply_theme(self.app, tokens.DARK)
+        self.addCleanup(lambda: theme.apply_theme(self.app, tokens.LIGHT))
+        self.page.resize(900, 600)
+        self.page.show()
+        for widget in (self.page.parameters_page, self.page.fx_page):
+            self.page.setCurrentWidget(widget)
+            self.app.processEvents()
+            image = widget.grab().toImage()
+            dark = light = 0
+            for x in range(0, image.width(), 7):
+                for y in range(0, image.height(), 7):
+                    level = gui.QColor(image.pixel(x, y)).lightnessF()
+                    dark += level < 0.2
+                    light += level > 0.7
+            total = len(range(0, image.width(), 7)) * len(range(0, image.height(), 7))
+            self.assertGreater(dark / total, 0.6, type(widget).__name__)    # a black background
+            self.assertGreater(light, 0, type(widget).__name__)             # and light content on it
+
+    def test_the_pages_write_no_colour_of_their_own(self) -> None:
+        text = (ROOT / "desktop" / "ksaccr_desktop" / "settings_pages.py").read_text(encoding="utf-8")
+        for word in ("QColor", "setBackground", "setForeground", "setStyleSheet", "QPalette"):
+            self.assertNotIn(word, text)
+
+
+def _editable_flag() -> Any:
+    assert QT is not None
+    return importlib.import_module("PySide6.QtCore").Qt.ItemFlag.ItemIsEditable
+
+
+def _user_role() -> Any:
+    return importlib.import_module("PySide6.QtCore").Qt.ItemDataRole.UserRole
 
 
 if __name__ == "__main__":
