@@ -10,7 +10,7 @@ import importlib
 from pathlib import Path
 from typing import Any, Callable
 
-from ksaccr_engine.contract import Engine, RunRequest
+from ksaccr_engine.contract import Engine, FxRate, RunRequest
 from ksaccr_engine.excel_engine import ExcelVBAEngine
 
 from .app_settings import (
@@ -18,6 +18,9 @@ from .app_settings import (
     check_workbook,
     default_data_dir,
     find_inputs,
+    request_fx,
+    request_holidays,
+    request_overrides,
     request_settings,
 )
 
@@ -65,9 +68,15 @@ def build_excel_engine(settings: Settings, factory: Any = None, tools: Any = Non
 
 
 def build_request(settings: Settings, run_id: str | None = None) -> tuple[RunRequest | None, str]:
-    """The run request of the settings and the portfolio folder, or ``None`` with the reason in words."""
+    """The run request of the settings and the portfolio folder, or ``None`` with the reason in words: the run
+    settings, every supervisory parameter as the Settings page shows it, and the FX rates and closing days when the
+    user edited them (#950); a table never edited is left as the engine workbook has it."""
     inputs, problem = find_inputs(str(portfolio_dir(settings)))
     if problem:
         return None, problem
     identifier = run_id or dt.datetime.now().strftime("run-%Y%m%d-%H%M%S")
-    return RunRequest(run_id=identifier, inputs=inputs, settings=request_settings(settings.run)), ""
+    rates = request_fx(settings)
+    return RunRequest(run_id=identifier, inputs=inputs, settings=request_settings(settings.run),
+                      parameter_overrides=request_overrides(settings),
+                      fx_rates=None if rates is None else [FxRate(code, rate) for code, rate in rates],
+                      holidays=request_holidays(settings)), ""
