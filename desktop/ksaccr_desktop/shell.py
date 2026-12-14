@@ -100,6 +100,7 @@ class MainWindow(QMainWindow):
         self.engine_factory = engine_factory
         self.service = RunService(engine) if engine is not None else None
         self.handle: RunHandle | None = None
+        self.run_portfolio: Path | None = None    # the portfolio file the running live run was started on
         self.board: Dashboard | None = None
         self.portfolio: pf.Portfolio | None = None
         self.portfolio_problems: list[pf.Problem] = []
@@ -564,6 +565,7 @@ class MainWindow(QMainWindow):
         request, why = build_request(self.settings, inputs)
         if request is None:
             return None, why
+        self.run_portfolio = self.store.path if self.store is not None else None
         self.engine = engine
         self.service = RunService(engine)
         return request, ""
@@ -606,11 +608,17 @@ class MainWindow(QMainWindow):
             self._status("run failed")
 
     def _keep_run(self, record: RunRecord, result: RunResult | None) -> None:
-        """Keep a finished live run in the portfolio file, with the files it read and its parameters (#865)."""
-        if self.demo or self.store is None:
+        """Keep a finished live run in the portfolio file it was started on, with the files it read and its
+        parameters (#865), also when another portfolio file was chosen while it ran."""
+        target, self.run_portfolio = self.run_portfolio, None
+        if self.demo or target is None:
             return
         try:
-            self.store.record_run(record, result)
+            if self.store is not None and self.store.path == target:
+                self.store.record_run(record, result)
+            else:
+                with ps.PortfolioStore.open(target) as store:
+                    store.record_run(record, result)
         except (ps.StoreError, sqlite3.Error) as error:
             self.unkept[record.run_id] = str(getattr(error, "message", error))
 

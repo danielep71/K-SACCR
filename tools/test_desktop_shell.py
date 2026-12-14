@@ -384,6 +384,36 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["application"]["portfolio_file"],
                          str(folder / "book.sqlite"))
 
+    def test_a_run_is_kept_in_the_portfolio_file_it_started_on(self) -> None:
+        import tempfile
+
+        from ksaccr_app import app_settings as cfg
+        from ksaccr_app import portfolio_store as ps
+
+        assert QT is not None
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        settings = cfg.Settings()
+        settings.application.data_folder = tmp.name
+        settings.application.portfolio_file = str(folder / "book.sqlite")
+        window = QT[2].MainWindow(None, demo=False, settings=settings, settings_file=folder / "settings.json",
+                                  engine_factory=lambda _s: (demo.DemoEngine(), ""))
+        self.addCleanup(window.close)
+        window.show()
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        window.start_run()
+        # Another portfolio file is chosen while the run is going: the run still belongs to the first one.
+        window.input_file.setText(str(folder / "other.sqlite"))
+        window._portfolio_file_changed()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_DONE)
+        self.assertEqual(window.store.path, folder / "other.sqlite")
+        self.assertEqual(window.store.runs(), [])
+        self.assertEqual(window.unkept, {})
+        with ps.PortfolioStore.open(folder / "book.sqlite") as first:
+            self.assertEqual([r["run_id"] for r in first.runs()], [window.handle.record.run_id])
+
     def test_a_missing_engine_is_told_in_words_not_raised(self) -> None:
         assert QT is not None
         window = QT[2].MainWindow(None, demo=False, engine_factory=lambda _s: (None, "No Excel here."))

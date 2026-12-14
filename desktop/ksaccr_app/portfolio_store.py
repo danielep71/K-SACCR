@@ -306,7 +306,11 @@ class PortfolioStore:
             if header != SQLITE_HEADER:
                 raise StoreError(STORE_NOT_PORTFOLIO, f"{path} is not a K-SACCR portfolio file")
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+            except OSError as error:
+                raise StoreError(STORE_UNREADABLE, f"the folder of {path} could not be created "
+                                                   f"({error.strerror or error})") from error
         try:
             connection = sqlite3.connect(str(path), isolation_level=None, timeout=5.0)
         except sqlite3.Error as error:

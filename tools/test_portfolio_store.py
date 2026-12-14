@@ -372,6 +372,10 @@ class MigrationTest(Base):
                 ps.PortfolioStore.open(path, CONTRACT)
             self.assertEqual(raised.exception.code, ps.STORE_NOT_PORTFOLIO)
         self.assertEqual(text.read_text(encoding="utf-8"), "not a database")
+        # A folder that cannot be made, here because a file holds its name, is a store error too.
+        with self.assertRaises(ps.StoreError) as raised:
+            ps.PortfolioStore.open(text / "inside" / "book.sqlite", CONTRACT)
+        self.assertEqual(raised.exception.code, ps.STORE_UNREADABLE)
 
 
 class RunTest(Base):
