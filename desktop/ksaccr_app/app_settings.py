@@ -53,7 +53,8 @@ class ApplicationSettings:
     workbook: str = ""                      # the engine workbook (.xlsm); empty until the user chooses one
     macro_security: str = MACRO_TRUST_CENTER
     data_folder: str = ""                   # runs and evidence; empty means the default folder
-    input_folder: str = ""                  # the portfolio folder (#697); empty means data folder/portfolio
+    portfolio_file: str = ""                # the portfolio's SQLite file (#865); empty means data folder/portfolio.sqlite
+    input_folder: str = ""                  # the CSV folder of the portfolio before #865, read once into the file
     theme: str = THEMES[0]
     amount_units: str = AMOUNT_UNITS[0]
 
@@ -234,7 +235,7 @@ def clean_settings(data: Any, currencies: tuple[str, ...] | None = None) -> tupl
         notes.append("run: not an object; the defaults are used.")
         run_raw = {}
     app, run = result.application, result.run
-    for name in ("workbook", "data_folder", "input_folder"):
+    for name in ("workbook", "data_folder", "portfolio_file", "input_folder"):
         value = app_raw.get(name, "")
         if isinstance(value, str) and "\x00" not in value:
             setattr(app, name, value.strip())

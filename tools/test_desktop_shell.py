@@ -192,6 +192,31 @@ def _qt() -> tuple[Any, Any, Any] | None:
 
 
 QT = _qt()
+# The default data folder of a window built without one: a folder of the tests, never the user's own, since a
+# live window creates its portfolio file there (#865).
+_DATA_HOME: Any = None
+
+
+def setUpModule() -> None:
+    import tempfile
+
+    global _DATA_HOME
+    _DATA_HOME = tempfile.TemporaryDirectory()
+    for name in ("XDG_DATA_HOME", "LOCALAPPDATA"):
+        os.environ[name] = _DATA_HOME.name
+
+
+def tearDownModule() -> None:
+    if _DATA_HOME is not None:
+        _DATA_HOME.cleanup()
+
+
+def stored(path: Path) -> dict[str, list[dict[str, str]]]:
+    """The records a portfolio file holds, read through a connection of its own."""
+    from ksaccr_app import portfolio_store as ps
+
+    with ps.PortfolioStore.open(path) as store:
+        return store.load()
 
 
 @unittest.skipIf(QT is None, "PySide6 or its system libraries are not available")
@@ -323,7 +348,7 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(window.problem.text().startswith("Error:"))
         self.assertTrue(window.run_button.isEnabled())
 
-    def test_a_live_run_uses_the_engine_of_the_settings_and_the_input_folder(self) -> None:
+    def test_a_live_run_reads_the_portfolio_file_and_is_kept_in_it(self) -> None:
         import tempfile
 
         from ksaccr_app import app_settings as cfg
@@ -331,21 +356,88 @@ class WindowTest(unittest.TestCase):
         assert QT is not None
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
-        for _kind, name in cfg.INPUT_FILES:
-            (Path(tmp.name) / name).write_text("h\n", encoding="utf-8")
+        folder = Path(tmp.name)
         settings = cfg.Settings()
-        settings.application.input_folder = tmp.name
-        saved = Path(tmp.name) / "settings.json"
+        settings.application.data_folder = tmp.name
+        settings.application.portfolio_file = str(folder / "book.sqlite")
+        saved = folder / "settings.json"
         window = QT[2].MainWindow(None, demo=False, settings=settings, settings_file=saved,
                                   engine_factory=lambda _s: (demo.DemoEngine(), ""))
         self.addCleanup(window.close)
         window.show()
+        # An empty portfolio is not run: the reason is told in words.
+        window.start_run()
+        self.assertIsNone(window.handle)
+        self.assertIn("no trades", window.problem.text())
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
         window.start_run()
         self.finish(window)
         self.assertEqual(window.handle.state, STATE_DONE)
         self.assertEqual(window.views["Dashboard"].mode, "content")
+        # The run read the portfolio written as the contract's files, and the file keeps the run.
+        written = sorted(path.name for path in (folder / "run-inputs").iterdir())
+        self.assertEqual(written, ["counterparties.csv", "netting-sets.csv", "trades.csv"])
+        runs = window.store.runs()
+        self.assertEqual([(r["run_id"], r["state"]) for r in runs], [(window.handle.record.run_id, STATE_DONE)])
+        self.assertEqual(runs[0]["fingerprint"], window.handle.record.fingerprint)
         window.save_settings()
-        self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["application"]["input_folder"], tmp.name)
+        self.assertEqual(json.loads(saved.read_text(encoding="utf-8"))["application"]["portfolio_file"],
+                         str(folder / "book.sqlite"))
+
+    def test_a_run_is_kept_in_the_portfolio_file_it_started_on(self) -> None:
+        import tempfile
+
+        from ksaccr_app import app_settings as cfg
+        from ksaccr_app import portfolio_store as ps
+
+        assert QT is not None
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        settings = cfg.Settings()
+        settings.application.data_folder = tmp.name
+        settings.application.portfolio_file = str(folder / "book.sqlite")
+        window = QT[2].MainWindow(None, demo=False, settings=settings, settings_file=folder / "settings.json",
+                                  engine_factory=lambda _s: (demo.DemoEngine(), ""))
+        self.addCleanup(window.close)
+        window.show()
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        window.start_run()
+        # Another portfolio file is chosen while the run is going: the run still belongs to the first one.
+        window.input_file.setText(str(folder / "other.sqlite"))
+        window._portfolio_file_changed()
+        self.finish(window)
+        self.assertEqual(window.handle.state, STATE_DONE)
+        self.assertEqual(window.store.path, folder / "other.sqlite")
+        self.assertEqual(window.store.runs(), [])
+        self.assertEqual(window.unkept, {})
+        with ps.PortfolioStore.open(folder / "book.sqlite") as first:
+            self.assertEqual([r["run_id"] for r in first.runs()], [window.handle.record.run_id])
+
+    def test_a_run_ending_as_the_window_closes_is_kept(self) -> None:
+        import tempfile
+
+        from ksaccr_app import app_settings as cfg
+        from ksaccr_app import portfolio_store as ps
+
+        assert QT is not None
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        folder = Path(tmp.name)
+        settings = cfg.Settings()
+        settings.application.data_folder = tmp.name
+        settings.application.portfolio_file = str(folder / "book.sqlite")
+        window = QT[2].MainWindow(None, demo=False, settings=settings, settings_file=folder / "settings.json",
+                                  engine_factory=lambda _s: (demo.DemoEngine(), ""))
+        window.show()
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        window.start_run()
+        # The window closes before the event loop tells it the run ended.
+        window.close()
+        self.assertNotEqual(window.handle.state, "RUNNING")
+        with ps.PortfolioStore.open(folder / "book.sqlite") as store:
+            self.assertEqual([(r["run_id"], r["state"]) for r in store.runs()],
+                             [(window.handle.record.run_id, window.handle.state)])
 
     def test_a_missing_engine_is_told_in_words_not_raised(self) -> None:
         assert QT is not None
@@ -553,11 +645,13 @@ class WindowTest(unittest.TestCase):
 
     # -- the input pages (#697) ----------------------------------------------------------------------
     def live_window(self, folder: Path) -> Any:
+        """A live window whose data folder is ``folder`` and whose portfolio file is ``folder/portfolio.sqlite``."""
         from ksaccr_app import app_settings as cfg
 
         assert QT is not None
         settings = cfg.Settings()
-        settings.application.input_folder = str(folder)
+        settings.application.data_folder = str(folder)
+        settings.application.portfolio_file = str(folder / "portfolio.sqlite")
         window = QT[2].MainWindow(None, demo=False, settings=settings)
         self.addCleanup(window.close)
         window.show()
@@ -579,7 +673,7 @@ class WindowTest(unittest.TestCase):
         self.assertIn("Demo mode", page.banner.text())
         self.assertTrue(page.new_button.isEnabled())
 
-    def test_a_record_is_entered_checked_and_saved_to_the_portfolio_folder(self) -> None:
+    def test_a_record_is_entered_checked_and_saved_to_the_portfolio_file(self) -> None:
         folder = self.tmp()
         window = self.live_window(folder)
         page = window.input_pages["Counterparties"]
@@ -590,8 +684,9 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(dialog.save())
         page._stored(dialog)
         self.assertEqual(page.model.rowCount(), 1)
-        text = (folder / "counterparties.csv").read_text(encoding="utf-8")
-        self.assertIn("CP-1;Synthetic Bank One;BANK", text)
+        rows = stored(folder / "portfolio.sqlite")["Counterparties"]
+        self.assertEqual([(r["counterparty_id"], r["counterparty_name"], r["report_category"]) for r in rows],
+                         [("CP-1", "Synthetic Bank One", "BANK")])
         self.assertIn("Saved CP-1", page.status.text())
 
     def test_a_refused_record_stays_in_its_form_with_codes_and_is_not_saved(self) -> None:
@@ -612,7 +707,7 @@ class WindowTest(unittest.TestCase):
         self.assertTrue(dialog.fields["notional_amount"].property("invalid"))
         self.assertFalse(dialog.fields["trade_id"].property("invalid"))
         self.assertEqual(window.portfolio.rows["Trades"], [])
-        self.assertFalse((folder / "trades.csv").exists())
+        self.assertEqual(stored(folder / "portfolio.sqlite")["Trades"], [])
 
     def test_import_export_filter_and_delete_keep_the_contract(self) -> None:
         folder, out = self.tmp(), self.tmp()
@@ -622,7 +717,7 @@ class WindowTest(unittest.TestCase):
         trades = window.input_pages["Trades"]
         self.assertEqual(trades.model.rowCount(), len(window.portfolio.rows["Trades"]))
         self.assertIn("Imported", trades.status.text())
-        self.assertTrue((folder / "trades.csv").exists())
+        self.assertEqual(stored(folder / "portfolio.sqlite")["Trades"], window.portfolio.rows["Trades"])
         # The filter keeps the records holding its text, and the count says so.
         key = window.portfolio.rows["Trades"][0]["trade_id"]
         trades.filter.setText(key)
@@ -649,7 +744,7 @@ class WindowTest(unittest.TestCase):
         window = self.live_window(folder)
         self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
         self.assertEqual(window.portfolio.counts()["Trades"], 6)
-        window.settings.application.input_folder = ""
+        window.settings.application.portfolio_file = ""
         window.settings.application.data_folder = str(self.tmp())
         window.save_settings()
         self.assertEqual(window.portfolio.counts()["Trades"], 0)
@@ -657,7 +752,6 @@ class WindowTest(unittest.TestCase):
 
     def test_a_new_data_folder_moves_the_default_portfolio_before_any_save(self) -> None:
         from ksaccr_app import app_settings as cfg
-        from ksaccr_app import portfolio as pf
 
         assert QT is not None
         first, second = self.tmp(), self.tmp()
@@ -666,8 +760,8 @@ class WindowTest(unittest.TestCase):
         window = QT[2].MainWindow(None, demo=False, settings=settings)
         self.addCleanup(window.close)
         self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
-        self.assertTrue((first / "portfolio" / "trades.csv").exists())
-        # The data folder changes while the portfolio folder is left at its default: the portfolio follows it.
+        self.assertEqual(len(stored(first / "portfolio.sqlite")["Trades"]), 6)
+        # The data folder changes while the portfolio file is left at its default: the portfolio follows it.
         window.settings.application.data_folder = str(second)
         window.save_settings()
         self.assertEqual(window.portfolio.counts()["Trades"], 0)
@@ -678,21 +772,21 @@ class WindowTest(unittest.TestCase):
         dialog.set_value("report_category", "BANK")
         self.assertTrue(dialog.save())
         page._stored(dialog)
-        moved, _ = pf.Portfolio.from_folder(second / "portfolio")
-        assert moved is not None
-        self.assertEqual(moved.counts(), {"Counterparties": 1, "NettingSets": 0, "Trades": 0})
-        self.assertIn("CP-9", (second / "portfolio" / "counterparties.csv").read_text(encoding="utf-8"))
-        self.assertNotIn("CP-9", (first / "portfolio" / "counterparties.csv").read_text(encoding="utf-8"))
+        moved = stored(second / "portfolio.sqlite")
+        self.assertEqual([r["counterparty_id"] for r in moved["Counterparties"]], ["CP-9"])
+        self.assertEqual(moved["Trades"], [])
+        self.assertNotIn("CP-9", [r["counterparty_id"] for r in stored(first / "portfolio.sqlite")["Counterparties"]])
         # A data folder changed without saving the settings is followed before a run reads it.
         window.settings.application.data_folder = str(first)
         window._prepare_live_run()
-        self.assertEqual(window.portfolio_folder, first / "portfolio")
+        self.assertEqual(window.portfolio_file, first / "portfolio.sqlite")
         self.assertEqual(window.portfolio.counts()["Trades"], 6)
 
     def test_a_failed_autosave_is_told_and_undone_not_reported_as_saved(self) -> None:
+        import sqlite3
         from unittest import mock
 
-        from ksaccr_app import portfolio as pf
+        from ksaccr_app import portfolio_store as ps
 
         folder = self.tmp()
         window = self.live_window(folder)
@@ -702,22 +796,78 @@ class WindowTest(unittest.TestCase):
         dialog.set_value("counterparty_name", "Synthetic Bank One")
         dialog.set_value("report_category", "BANK")
         self.assertTrue(dialog.save())
-        failure = OSError(13, "Permission denied")
-        with mock.patch.object(pf.Portfolio, "write_folder", side_effect=failure):
+        failure = sqlite3.OperationalError("disk I/O error")
+        with mock.patch.object(ps.PortfolioStore, "save", side_effect=failure):
             page._stored(dialog)
         self.assertNotIn("Saved", page.status.text())
-        self.assertIn("not saved (Permission denied)", page.status.text())
+        self.assertIn("not saved (disk I/O error)", page.status.text())
         self.assertEqual(window.portfolio.counts()["Counterparties"], 0)
         self.assertEqual(page.model.rowCount(), 0)
         # A delete and an import that cannot be saved are refused the same way.
         self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
         trades = window.input_pages["Trades"]
         trades.select_key(window.portfolio.rows["Trades"][0]["trade_id"])
-        with mock.patch.object(pf.Portfolio, "write_folder", side_effect=failure):
+        with mock.patch.object(ps.PortfolioStore, "save", side_effect=failure), \
+                mock.patch.object(ps.PortfolioStore, "replace", side_effect=failure):
             self.assertFalse(trades.delete_selected(confirm=False))
             self.assertFalse(window.import_folder(ROOT / "tests" / "csv" / "valid", confirm=False))
-        self.assertNotIn("Deleted", trades.status.text())
+        self.assertIn("was not imported (disk I/O error); nothing changed", trades.status.text())
         self.assertEqual(window.portfolio.counts()["Trades"], 6)
+        self.assertEqual(len(stored(folder / "portfolio.sqlite")["Trades"]), 6)
+
+    def test_the_database_refusal_of_a_change_is_told_and_undone(self) -> None:
+        from unittest import mock
+
+        from ksaccr_app import portfolio_store as ps
+
+        folder = self.tmp()
+        window = self.live_window(folder)
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        refusal = ps.StoreError(ps.STORE_CONSTRAINT, "Trades record 7 ('T-X'): refused")
+        page = window.input_pages["Trades"]
+        page.select_key(window.portfolio.rows["Trades"][0]["trade_id"])
+        with mock.patch.object(ps.PortfolioStore, "save", side_effect=refusal):
+            self.assertFalse(page.delete_selected(confirm=False))
+        self.assertIn("refused", page.status.text())
+        self.assertEqual(window.portfolio.counts()["Trades"], 6)
+
+    def test_a_copy_of_the_portfolio_file_holds_its_records(self) -> None:
+        folder, out = self.tmp(), self.tmp()
+        window = self.live_window(folder)
+        self.assertTrue(window.import_folder(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures", confirm=False))
+        self.assertTrue(window.backup_portfolio(out / "copy.sqlite"))
+        self.assertIn("Copied the portfolio file", window.input_pages["Trades"].status.text())
+        self.assertEqual(stored(out / "copy.sqlite"), stored(folder / "portfolio.sqlite"))
+        self.assertFalse(window.backup_portfolio(folder / "portfolio.sqlite"))
+
+    def test_the_csv_folder_of_an_earlier_version_is_read_once_into_a_new_file(self) -> None:
+        import shutil
+
+        folder = self.tmp()
+        (folder / "portfolio").mkdir()
+        for name in ("netting-sets.csv", "trades.csv"):
+            shutil.copy(ROOT / "desktop" / "ksaccr_engine" / "live_fixtures" / name, folder / "portfolio" / name)
+        # Without their counterparties, the netting sets name counterparties that are not there: refused.
+        window = self.live_window(folder)
+        self.assertEqual(window.portfolio.counts()["Trades"], 0)
+        self.assertIn("was not read into", window.input_pages["Trades"].banner.text())
+        self.assertIn("NS-COUNTERPARTY-UNKNOWN", window.input_pages["Trades"].banner.text())
+        self.assertTrue((folder / "portfolio" / "trades.csv").is_file())
+        # A folder the database accepts is read into the new file, and the folder is left as it was.
+        other = self.tmp()
+        valid = ROOT / "tests" / "csv" / "valid"
+        (other / "portfolio").mkdir()
+        for name in ("netting-sets.csv", "trades.csv", "counterparties.csv"):
+            if (valid / name).is_file():
+                shutil.copy(valid / name, other / "portfolio" / name)
+        again = self.live_window(other)
+        self.assertGreater(again.portfolio.counts()["Trades"], 0)
+        self.assertIn("was read into", again.input_pages["Trades"].banner.text())
+        self.assertEqual(stored(other / "portfolio.sqlite")["Trades"], again.portfolio.rows["Trades"])
+        before = (other / "portfolio" / "trades.csv").read_bytes()
+        reopened = self.live_window(other)
+        self.assertNotIn("was read into", reopened.input_pages["Trades"].banner.text())
+        self.assertEqual((other / "portfolio" / "trades.csv").read_bytes(), before)
 
     def test_an_economic_trade_saved_with_one_leg_reopens_for_editing(self) -> None:
         folder = self.tmp()
@@ -740,11 +890,15 @@ class WindowTest(unittest.TestCase):
         self.assertFalse(window.import_folder(bad, confirm=False))
         self.assertIn("CSV-HEADER-MISSING", window.input_pages["NettingSets"].status.text())
         self.assertEqual(window.portfolio.counts()["NettingSets"], 0)
+        # A portfolio file that is not one keeps the pages closed and is left as it was.
+        (bad / "portfolio.sqlite").write_text("not a database", encoding="utf-8")
         broken = self.live_window(bad)
         page = broken.input_pages["NettingSets"]
         self.assertIsNone(broken.portfolio)
         self.assertFalse(page.new_button.isEnabled())
-        self.assertIn("break the CSV contract", page.banner.text())
+        self.assertIn("cannot be used", page.banner.text())
+        self.assertIn("STORE-NOT-PORTFOLIO", page.banner.text())
+        self.assertEqual((bad / "portfolio.sqlite").read_text(encoding="utf-8"), "not a database")
 
     def test_the_keyboard_reaches_every_page_and_the_run(self) -> None:
         assert QT is not None

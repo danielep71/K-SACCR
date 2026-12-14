@@ -198,6 +198,28 @@ Use only the categories needed by a release.
   (`tools/test_desktop_settings.py`). Static checks and offscreen tests only:
   the run on a real Excel is the owner's.
 
+- **Desktop portfolios in SQLite** (#865): the desktop application keeps each
+  portfolio in one SQLite file, `portfolio.sqlite` in the data folder by
+  default or the **Portfolio file** chosen on Calculation, with the runs made
+  on it. The tables are generated from the CSV contract
+  (`docs/desktop/portfolio-schema.sql`, gate `tools/portfolio_schema.py`, run
+  by `tools/check.py`); values are kept as the contract's text, so the
+  pseudo-real examples go through the database and come back byte for byte.
+  The foreign keys the contract now marks `"database": "enforced"` are the
+  database's own, so a trade on a missing netting set, and in the application
+  also a netting set naming a counterparty that is not on Counterparties, is
+  refused: add the counterparty first, or leave the ID blank. The workbook is
+  unchanged and keeps its warning `NS-COUNTERPARTY-UNKNOWN`. Each change on an
+  input page is saved in one transaction; a run keeps its identifier, inputs
+  with their SHA-256, run settings, the parameters sent and used, and the run
+  document. The file records its schema version; a file of an earlier version
+  or contract is copied next to itself, then migrated, and a later one is
+  refused unchanged. **Back up** on Calculation copies the open file. A
+  portfolio folder of an earlier version is read into a new file once. See
+  `docs/desktop/PORTFOLIO_DATABASE.md`; `tools/test_portfolio_store.py`
+  (25 tests) and the desktop tests. Offscreen tests only: the run on a real
+  Excel is the owner's.
+
 ### Changed
 
 - `NS-NO-TRADES` gives the netting set's row on its sheet, and an INVALID

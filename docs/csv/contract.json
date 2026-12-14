@@ -40,8 +40,8 @@
       "foreign_keys": [
         {"id": "netting-set-counterparty", "column": "counterparty_id", "references": "Counterparties",
          "orphan_severity": "WARNING", "orphan_code": "NS-COUNTERPARTY-UNKNOWN",
-         "unreferenced_severity": "INFO", "unreferenced_code": "CP-NO-NETTING-SET",
-         "description": "A netting set's Counterparty ID names a counterparty on Counterparties; a blank ID is not linked. An orphan leaves the EAD unchanged; a counterparty that no netting set names is reported for information."}
+         "unreferenced_severity": "INFO", "unreferenced_code": "CP-NO-NETTING-SET", "database": "enforced",
+         "description": "A netting set's Counterparty ID names a counterparty on Counterparties; a blank ID is not linked. An orphan leaves the EAD unchanged in the workbook, and the desktop application's portfolio database refuses it (#865); a counterparty that no netting set names is reported for information."}
       ],
       "reserved_keys": ["TOTAL", "TOTAL CRR", "TOTAL BCBS"],
       "max_records": 10000,
@@ -118,7 +118,7 @@
       "foreign_keys": [
         {"id": "trade-netting-set", "column": "netting_set_id", "references": "NettingSets",
          "orphan_severity": "ERROR", "orphan_code": "TR-NETTING-SET", "file_rule": "netting-set-known",
-         "unreferenced_severity": "INFO", "unreferenced_code": "NS-NO-TRADES",
+         "unreferenced_severity": "INFO", "unreferenced_code": "NS-NO-TRADES", "database": "enforced",
          "description": "Each trade leg names a netting set on NettingSets. An orphan leg is rejected and the import refuses it; a netting set that no leg names has no EAD and is reported for information."}
       ],
       "reserved_keys": [],

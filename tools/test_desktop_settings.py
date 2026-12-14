@@ -304,13 +304,14 @@ class BuilderTest(unittest.TestCase):
 
     def test_the_request_carries_the_inputs_and_the_settings(self) -> None:
         settings = cfg.Settings()
-        request, why = engines.build_request(settings)
+        request, why = engines.build_request(settings, {"Trades": self.dir / "trades.csv"})
         self.assertIsNone(request)
-        self.assertIn("input folder", why)
-        for _kind, name in cfg.INPUT_FILES:
+        self.assertIn("NettingSets", why)
+        inputs = {}
+        for kind, name in cfg.INPUT_FILES:
             (self.dir / name).write_text("h\n", encoding="utf-8")
-        settings.application.input_folder = str(self.dir)
-        request, why = engines.build_request(settings, "run-x")
+            inputs[kind] = self.dir / name
+        request, why = engines.build_request(settings, inputs, "run-x")
         self.assertEqual(why, "")
         assert request is not None
         self.assertEqual(request.run_id, "run-x")
@@ -321,7 +322,7 @@ class BuilderTest(unittest.TestCase):
         settings.parameters = {"Alpha": 1.0}
         settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 1.2})
         settings.holidays = [cfg.ClosingDay("2026-12-31")]
-        request, _why = engines.build_request(settings, "run-y")
+        request, _why = engines.build_request(settings, inputs, "run-y")
         assert request is not None and request.fx_rates is not None
         self.assertEqual(request.parameter_overrides["Alpha"], 1.0)
         self.assertEqual([(r.currency, r.rate) for r in request.fx_rates], [("EUR", 1.0), ("USD", 1.2)])

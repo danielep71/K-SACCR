@@ -6,6 +6,7 @@ were. No Qt.
 """
 from __future__ import annotations
 
+import copy
 import shutil
 import sys
 import tempfile
@@ -142,9 +143,16 @@ class ImportTest(Base):
         self.assertIsNone(book)
         self.assertEqual({p.code for p in problems}, {"CSV-NETTING-SET-UNKNOWN"})
 
-    def test_an_unknown_counterparty_is_a_warning_not_a_rejection(self) -> None:
+    def test_an_unknown_counterparty_rejects_the_import_where_the_database_enforces_it(self) -> None:
+        # #865: the contract marks the reference "enforced", so the import refuses an orphan that the workbook
+        # would report as a warning; without that mark it is the engine's warning again.
         shutil.copy(LIVE / "netting-sets.csv", self.tmp / pf.FILE_NAMES["NettingSets"])
         book, problems = pf.Portfolio.from_folder(self.tmp, self.contract)
+        self.assertIsNone(book)
+        self.assertEqual({(p.code, p.severity) for p in problems}, {(pf.NS_COUNTERPARTY_UNKNOWN, pf.ERROR)})
+        loose = copy.deepcopy(self.contract)
+        loose["files"]["NettingSets"]["foreign_keys"][0]["database"] = "not enforced"
+        book, problems = pf.Portfolio.from_folder(self.tmp, loose)
         self.assertIsNotNone(book)
         self.assertEqual({(p.code, p.severity) for p in problems}, {(pf.NS_COUNTERPARTY_UNKNOWN, pf.WARNING)})
 
@@ -203,10 +211,13 @@ class RecordTest(Base):
         self.assertEqual(book.delete("NettingSets", ccp), "")
         self.assertIsNone(book.find("NettingSets", "NS-CCP"))
 
-    def test_a_netting_set_on_an_unknown_counterparty_is_stored_with_a_warning(self) -> None:
+    def test_a_netting_set_on_an_unknown_counterparty_is_refused_and_a_blank_one_kept(self) -> None:
         book = self.filled()
         problems = book.put("NettingSets", netting_set("NS-2", "CP-NONE"))
-        self.assertEqual({(p.code, p.severity) for p in problems}, {(pf.NS_COUNTERPARTY_UNKNOWN, pf.WARNING)})
+        self.assertEqual({(p.code, p.severity) for p in problems}, {(pf.NS_COUNTERPARTY_UNKNOWN, pf.ERROR)})
+        self.assertIn("add it first", problems[0].message)
+        self.assertIsNone(book.find("NettingSets", "NS-2"))
+        self.assertEqual(book.put("NettingSets", netting_set("NS-2", "")), [])
         self.assertIsNotNone(book.find("NettingSets", "NS-2"))
 
     def test_economic_trade_rules_are_told_for_the_whole_portfolio(self) -> None:

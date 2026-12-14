@@ -142,6 +142,7 @@ class GateTests(unittest.TestCase):
             legs["orphan_severity"] = "FATAL"
             legs["unreferenced_code"] = "NS-NOWHERE"
             legs["file_rule"] = "mtm-leg"
+            legs["database"] = "sometimes"
             contract["files"]["NettingSets"]["foreign_keys"][0]["references"] = "Nowhere"
         found = self.findings(change)
         self.assertIn("Trades reference trade-netting-set: column 'no_such_column' is not a column of Trades", found)
@@ -152,6 +153,8 @@ class GateTests(unittest.TestCase):
         self.assertIn("Trades reference trade-netting-set: import rule 'mtm-leg' is not a portfolio rule on "
                       "'no_such_column'", found)
         self.assertIn("NettingSets reference netting-set-counterparty: file 'Nowhere' is not in the contract", found)
+        self.assertIn("Trades reference trade-netting-set: database 'sometimes' is not one of enforced, not enforced",
+                      found)
 
     def test_the_gate_fails_on_a_repeated_id_or_a_key_of_several_columns(self) -> None:
         def change(contract: dict[str, Any]) -> None:

@@ -61,6 +61,8 @@ def main() -> int:
                      [sys.executable, "tools/navigation_bar.py", "--root", str(root)]))
     commands.append(("preview-params",
                      [sys.executable, "tools/preview_params.py", "--root", str(root), "--check"]))
+    commands.append(("portfolio-schema",
+                     [sys.executable, "tools/portfolio_schema.py", "--root", str(root), "--check"]))
     results = []
     for name, command in commands:
         try:
