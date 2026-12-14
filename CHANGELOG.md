@@ -281,6 +281,11 @@ Use only the categories needed by a release.
   - `DemoEngine`: a deterministic demonstration engine with invented figures, so that the application runs
     without a workbook or Excel; the Calculation page starts, follows and cancels a run on it and the Dashboard
     shows its result;
+  - `--screenshots FOLDER --scale 1.5` saves the eight pages as on a high-DPI screen (scale 1 to 4, named
+    `01-dashboard@1.5x.png`), so the look on the Windows candidate is recorded with one command per scale
+    (`desktop/ksaccr_desktop/README.md`); the scale replaces the one the display is set to in Windows, so
+    `--scale 1.5` gives the same pictures on a screen at 100 % or 150 %, and each file is named after the scale
+    the window actually had;
   - `tools/test_desktop_shell.py` (23 tests; the 10 window tests need PySide6 and run on Qt's offscreen platform);
   - not in this change: the Counterparties, Trades, Netting Sets, Results, Reports screens (#697,
     #698), the dark theme (#944) and the Windows screenshots of the candidate.
