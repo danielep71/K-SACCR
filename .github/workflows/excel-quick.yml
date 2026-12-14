@@ -76,6 +76,7 @@ jobs:
       # script, byte for byte, in each of them (the reference is ci/ExcelRunnerLock.ps1 in
       # VBA-PROBABILITY-DISTRIBUTIONS). It is held until the last step, which always runs.
       - name: Take the Excel runner lock
+        id: lock
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         run: |
           & "$env:GITHUB_WORKSPACE\tools\ExcelRunnerLock.ps1" -Acquire
@@ -110,10 +111,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
       # No Excel is left on the machine, with a window or hidden (#999): every EXCEL process is ended, also
-      # one opened by hand, as the owner chose. It runs while the lock is still held, so no other job's
-      # Excel is running.
+      # one opened by hand, as the owner chose. It runs only when this job took the lock, and before it is
+      # released, so no other job's Excel is running: a job that could not take the lock ends nothing.
       - name: Close every Excel on the runner
-        if: always()
+        if: always() && steps.lock.outcome == 'success'
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}
         run: |
           & "$env:GITHUB_WORKSPACE\tools\Close-SACCR-Excel.ps1"

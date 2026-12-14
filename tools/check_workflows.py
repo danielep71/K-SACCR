@@ -68,6 +68,8 @@ SELF_HOSTED_PERMISSIONS = {"contents": "read", "pull-requests": "write"}
 SELF_HOSTED_MAX_MINUTES = 220
 CLOSE_EXCEL = "tools\\Close-SACCR-Excel.ps1"
 RELEASE_LOCK = "ExcelRunnerLock.ps1\" -Release"
+ACQUIRE_LOCK = "ExcelRunnerLock.ps1\" -Acquire"
+CLOSE_EXCEL_IF = "always() && steps.lock.outcome == 'success'"
 # Code scanning (advanced setup): the languages, the suite and the two analysis jobs.
 CODEQL_FILE = "codeql.yml"
 CODEQL_LANGUAGES = ["actions", "javascript-typescript", "python"]
@@ -360,16 +362,21 @@ def check_self_hosted_job(job: Mapping[str, Any]) -> list[str]:
 
 
 def check_close_excel(job: Mapping[str, Any]) -> list[str]:
-    """The step that ends every Excel left on the runner (#999) always runs, right before the lock is released."""
+    """The step that ends every Excel left on the runner (#999) runs whenever this job took the lock, also after
+    a failure, and right before the lock is released: never when the lock is another job's."""
     where = f"{SELF_HOSTED_FILE}/{SELF_HOSTED_JOB}"
     runs = [str(step.get("run", "")) for step in steps(job)]
     close = [index for index, run in enumerate(runs) if CLOSE_EXCEL in run]
     release = [index for index, run in enumerate(runs) if RELEASE_LOCK in run]
+    acquire = [index for index, run in enumerate(runs) if ACQUIRE_LOCK in run]
     if len(close) != 1:
         return [f"{where}: needs exactly one step that runs {CLOSE_EXCEL}"]
     findings = []
-    if steps(job)[close[0]].get("if") != "always()":
-        findings.append(f"{where}: the step that closes every Excel does not always run")
+    if len(acquire) != 1 or steps(job)[acquire[0]].get("id") != "lock":
+        findings.append(f"{where}: the step that takes the lock needs the id 'lock'")
+    if " ".join(str(steps(job)[close[0]].get("if", "")).split()) != CLOSE_EXCEL_IF:
+        findings.append(f"{where}: the step that closes every Excel must run if: {CLOSE_EXCEL_IF}, "
+                        "after a failure too, and never when another job holds the lock")
     if len(release) != 1 or release[0] != close[0] + 1:
         findings.append(f"{where}: the step that closes every Excel is not right before the lock is released")
     return findings

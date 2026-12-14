@@ -208,14 +208,15 @@ Use only the categories needed by a release.
 
 - The Excel quick check on the self-hosted runner leaves no Excel running, with a window
   or hidden (#999). A last step, **Close every Excel on the runner**
-  (`tools/Close-SACCR-Excel.ps1`), always runs, also after a failure, right before the
-  Excel runner lock is released. It ends every `EXCEL` process on the machine, also one
-  opened by hand, as the owner chose; an opened workbook's unsaved work is lost. The run
-  log and the job summary list each process ended, with its ID, its start time and
-  whether it had a window, never the window's title. The step fails, and names the
-  process, when an Excel is still running after it. `tools/check_workflows.py` requires
-  the step, and `tools/test_close_excel.py` runs the script against stand-in processes
-  (skipped without `pwsh`).
+  (`tools/Close-SACCR-Excel.ps1`), runs whenever the job took the Excel runner lock,
+  also after a failure, right before the lock is released; a job that could not take the
+  lock ends nothing, as the Excel running is then another job's. It ends every `EXCEL`
+  process on the machine, also one opened by hand, as the owner chose; an opened
+  workbook's unsaved work is lost. The run log and the job summary list each process
+  ended, with its ID, its start time and whether it had a window, never the window's
+  title. The step fails, and names the process, when an Excel is still running after it.
+  `tools/check_workflows.py` requires the step, and `tools/test_close_excel.py` runs the
+  script against stand-in processes (skipped without `pwsh`).
 - Set `release/1.3.6` as the active development branch and the target for
   Dependabot, after release 1.3.5; `release/1.3.5` is retained and takes no new work.
 - A new commit on a pull request cancels only the static-checks run of the

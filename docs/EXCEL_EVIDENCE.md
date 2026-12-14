@@ -239,12 +239,13 @@ pull request's head, or the branch tip when a run by hand starts), then:
 - fails the job when the check fails, so the pull request shows a red check. The
   comment's title says which check ran: **Excel smoke check** or **Excel quick check**.
 
-Before it releases the lock, a step that always runs, also after a failure, ends every Excel
+Before it releases the lock, a step that runs whenever the job took the lock, also after a failure, ends every Excel
 left on the machine, with a window or hidden (`tools/Close-SACCR-Excel.ps1`, #999). It ends
 every `EXCEL` process, also one opened by hand on the runner machine, as the owner chose on
 2026-12-14, so an opened workbook's unsaved work is lost. The run log and the job summary list
 each process ended, by ID, start time and whether it had a window, never by the window's title;
-the step fails, and names the process, when an Excel is still running after it.
+the step fails, and names the process, when an Excel is still running after it. A job that
+could not take the lock ends nothing: the Excel running is then another job's.
 
 A full run by hand may also give **benchmark sizes**, the legs of each scenario as
 `TEST_Benchmark.RunBenchmark` reads them (for example `1000,10000`; #771). The quick

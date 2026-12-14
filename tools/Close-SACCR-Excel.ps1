@@ -2,9 +2,10 @@
 .SYNOPSIS
 End every Excel on the runner machine at the end of an Excel quick check (#999).
 .DESCRIPTION
-The last step but one of .github\workflows\excel-quick.yml, which always runs,
-also after a failure, and runs before the Excel runner lock is released, so
-no other Excel job is running. The scripts of the quick check quit the Excel
+The last step but one of .github\workflows\excel-quick.yml. It runs whenever
+the job took the Excel runner lock, also after a failure, and before the lock
+is released, so no other Excel job is running; a job that could not take the
+lock ends nothing, as the Excel running is then another job's (#1000). The scripts of the quick check quit the Excel
 they started and wait for it to exit (#869); an Excel that did not exit stays
 on the machine, with a window or hidden. This step leaves none.
 

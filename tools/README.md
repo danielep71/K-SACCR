@@ -172,8 +172,9 @@ byte-for-byte copy of `ci/ExcelRunnerLock.ps1` in VBA-PROBABILITY-DISTRIBUTIONS,
 certification, tied to its own PowerShell process (`-OwnerProcessId`), and skips it inside a
 workflow job, which already holds it (#869).
 
-`Close-SACCR-Excel.ps1` is the last step but one of `excel-quick.yml` (#999): it always runs,
-right before the lock is released, and ends every `EXCEL` process on the machine, with a window
+`Close-SACCR-Excel.ps1` is the last step but one of `excel-quick.yml` (#999): it runs whenever
+the job took the lock (`steps.lock.outcome == 'success'`), also after a failure, right before the
+lock is released, and ends every `EXCEL` process on the machine, with a window
 or hidden, also one opened by hand, as the owner chose. The run log and the job summary list
 each one ended, with its ID, its start time and whether it had a window (never the window's
 title, which names the workbook); the step fails when an Excel is still running after it.
