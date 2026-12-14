@@ -152,6 +152,17 @@ Use only the categories needed by a release.
   and `NettingSets_IDs`, which follow the rows of their sheet. A value outside
   the list is kept with a warning, and an import is never blocked: the run
   judges the value.
+- **Desktop application, Light and Dark themes** (#944, preview of v2.0.0):
+  Settings, Application, **Theme** offers **Light**, the current style, and
+  **Dark**, a black window with light text, very dark grey cards, tables and
+  fields with visible edges, and light blues in place of the navy. The theme
+  applies at once to every page and dialog and is saved for the next start;
+  `Follow Windows`, or any other saved value, opens in Light with a note.
+  `--theme Dark` starts in Dark. Light looks exactly as before. Every text and
+  background pair of both themes reaches 4.5:1, and a test finds no colour
+  written outside the tokens (`tools/test_desktop_shell.py`,
+  `tools/test_desktop_settings.py`). The preview in `desktop/preview`, a
+  mock-up, is unchanged.
 - **Desktop application, traceable results** (#698, preview of v2.0.0): the
   Excel/VBA adapter reads back the parameter list of the Params sheet as the
   run left it, from `Params_Code` down to the first row without a code, as the

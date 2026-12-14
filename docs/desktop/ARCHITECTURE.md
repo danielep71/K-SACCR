@@ -217,8 +217,8 @@ planned. A planned screen is shown as planned, never as working.
 
 **Accessibility.** Every action can be reached from the keyboard, the tab
 order follows the screen, text and its background keep a contrast of at
-least 4.5:1, a status is never shown by colour alone, and the layout follows
-the Windows text size.
+least 4.5:1 in both themes, Light and Dark (#944), a status is never shown by
+colour alone, and the layout follows the Windows text size.
 
 **Not in v2.0.0:** an SA-CCR calculation in Python, batch runs of many
 portfolios, several users on one database, a web or hosted version, and
