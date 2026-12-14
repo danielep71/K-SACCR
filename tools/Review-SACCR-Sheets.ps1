@@ -315,11 +315,14 @@ function Save-ReportViewPictures {
 
 function Invoke-SheetState {
     # Check and picture every sheet in one state ("cleared" or "run"); returns
-    # the report lines and the number of failed checks.
+    # the report lines, the number of failed checks and the pictures, those of
+    # the Reports views (#833) apart.
     param($Excel, $Workbook, [string]$State, $Style, $Roles, $PictureSheet, [string]$Folder)
     $lines = New-Object System.Collections.Generic.List[string]
     $failed = 0
     $pictures = 0
+    $viewPictures = 0
+    $viewExpected = 0
     $index = 0
     foreach ($sheet in @($Workbook.Worksheets)) {
         # A hidden sheet, such as Lists (#863), is not shown to a user: it is neither checked nor pictured.
@@ -421,7 +424,8 @@ function Invoke-SheetState {
             foreach ($detail in $views.Details) {
                 $details.Add($detail)
             }
-            $pictures += $views.Pictures
+            $viewPictures += $views.Pictures
+            $viewExpected += $script:reportViews.Count
             $failed += $views.Failed
         }
         $lines.Add(("{0} {1}: {2}" -f $State, $name, ($results -join "; ")))
@@ -429,7 +433,8 @@ function Invoke-SheetState {
             $lines.Add($detail)
         }
     }
-    return @{ Lines = $lines; Failed = $failed; Pictures = $pictures; Sheets = $index }
+    return @{ Lines = $lines; Failed = $failed; Pictures = $pictures; Sheets = $index
+              ViewPictures = $viewPictures; ViewExpected = $viewExpected }
 }
 
 # Seconds Excel is left idle, with the workbook active, before the picture
@@ -452,6 +457,8 @@ function Invoke-SheetReview {
     $pictureBook = $null
     $failed = 0
     $pictures = 0
+    $viewPictures = 0
+    $viewExpected = 0
     $sheets = 0
     try {
         # Let Excel run, while the workbook is active, what the suites left it
@@ -479,6 +486,8 @@ function Invoke-SheetReview {
             }
             $failed += $state.Failed
             $pictures += $state.Pictures
+            $viewPictures += $state.ViewPictures
+            $viewExpected += $state.ViewExpected
             $sheets = $state.Sheets
         }
     }
@@ -501,11 +510,12 @@ function Invoke-SheetReview {
         }
     }
     $verdict = "PASS"
-    if ($failed -gt 0 -or $pictures -ne 2 * $sheets -or $sheets -eq 0) {
+    if ($failed -gt 0 -or $pictures -ne 2 * $sheets -or $viewPictures -ne $viewExpected -or $sheets -eq 0) {
         $verdict = "FAIL"
     }
+    # The pictures count the sheets of both states plus the Reports views (#833).
     $report.Add(("RESULT={0}; sheets={1}; states=2; failed_checks={2}; pictures={3}/{4}" -f
-                 $verdict, $sheets, $failed, $pictures, (2 * $sheets)))
+                 $verdict, $sheets, $failed, ($pictures + $viewPictures), (2 * $sheets + $viewExpected)))
     [System.IO.File]::WriteAllText((Join-Path $Bundle "sheet-review.txt"),
                                    (($report -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
     return $report[$report.Count - 1]

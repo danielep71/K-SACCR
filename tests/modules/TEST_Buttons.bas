@@ -73,6 +73,7 @@ Attribute VB_Name = "TEST_Buttons"
         Private Const HELP_CONTROL        As String = "ksHelp"         'Its Ribbon control
         Private Const BUTTON_ROW          As Long = 2                  'The title row of the command buttons
         Private Const TOGGLE_MACRO        As String = "ToggleNavigationBar"
+        Private Const REPORT_TAB_PREFIX   As String = "rptBar_"  'The view tabs of Reports (#833), not commands
         Private Const PRICES_SHEET        As String = "Params"  'Its button sits beside the FX table, not in row 2
         Private Const SEED_NAME           As String = "FormulaTest_Seed"
     'The command buttons of each sheet, in order from the left, as name:macro;
@@ -933,13 +934,15 @@ Private Function IsCommand( _
 '
 '==============================================================================
 ' PURPOSE
-'   True for a command button: not a triangle of the navigation bar.
+'   True for a command button: not a triangle of the navigation bar and
+'   not a view tab of Reports, whose bar sits in row 4 (#833).
 '
 ' UPDATED
-'   2026-12-12
+'   2026-12-14
 '==============================================================================
 '
-        IsCommand = (MacroOf(Item) <> TOGGLE_MACRO)
+        IsCommand = (MacroOf(Item) <> TOGGLE_MACRO) And _
+                    (VBA.InStr(1, Item.Name, REPORT_TAB_PREFIX, vbBinaryCompare) <> 1)
 
 End Function
 
