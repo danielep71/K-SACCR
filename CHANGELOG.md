@@ -249,6 +249,12 @@ Use only the categories needed by a release.
 - The GitHub settings table records that auto-merge is off by owner decision,
   a deliberate difference from the template, and that the CodeQL default setup
   is now off.
+- The release guide has a wiki step (#1006): once a release is published, the
+  wiki is brought to it (the version it states, the pages of what changed, the
+  screenshots, links to `main` only) and its commit is recorded with the
+  release evidence; the maintainer checklist has a row for it and the
+  governance names it. The wiki, which still stated 1.2.0 on most pages, was
+  brought to 1.3.5.
 
 ### Maintenance
 
