@@ -69,8 +69,8 @@ def build_excel_engine(settings: Settings, factory: Any = None, tools: Any = Non
 
 def build_request(settings: Settings, run_id: str | None = None) -> tuple[RunRequest | None, str]:
     """The run request of the settings and the portfolio folder, or ``None`` with the reason in words: the run
-    settings, the supervisory parameters off the regulatory set, and the FX rates and closing days when the user
-    edited them (#950); a table never edited is left as the engine workbook has it."""
+    settings, every supervisory parameter as the Settings page shows it, and the FX rates and closing days when the
+    user edited them (#950); a table never edited is left as the engine workbook has it."""
     inputs, problem = find_inputs(str(portfolio_dir(settings)))
     if problem:
         return None, problem

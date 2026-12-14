@@ -138,8 +138,28 @@ class TablesTest(unittest.TestCase):
         settings = cfg.Settings()
         self.assertIsNone(cfg.request_holidays(settings))
         self.assertIsNone(cfg.request_fx(settings))
-        self.assertEqual(cfg.request_overrides(settings), {})
         self.assertEqual(cfg.parameter_state(settings), cfg.REGULATORY)
+
+    def test_the_request_carries_every_parameter_as_the_page_shows_it(self) -> None:
+        # The whole set, so that a run uses the values shown even when the engine workbook's Params holds others
+        settings = cfg.Settings()
+        regulatory = {row["code"]: row["value"] for row in cfg.template_parameters()}
+        self.assertEqual(len(regulatory), 16)
+        self.assertEqual(cfg.request_overrides(settings), regulatory)
+        settings.parameters = {"Alpha": 1.0}
+        self.assertEqual(cfg.request_overrides(settings), regulatory | {"Alpha": 1.0})
+        engine = importlib.import_module("ksaccr_engine.excel_engine")
+        self.assertEqual(set(regulatory) - set(engine.PARAMETER_CODES), set())
+
+    def test_a_convention_does_not_make_the_run_what_if(self) -> None:
+        # CORE_Engine.ClassifyRun does not compare IRBucketOffset: the desktop calls the run as the engine does
+        settings = cfg.Settings()
+        settings.parameters = {"IRBucketOffset": False}
+        self.assertEqual(cfg.parameter_state(settings), cfg.REGULATORY)
+        self.assertIs(cfg.request_overrides(settings)["IRBucketOffset"], False)
+        settings.parameters["Alpha"] = 1.0
+        self.assertEqual(cfg.deviations(settings), {"Alpha": 1.0})
+        self.assertEqual(cfg.parameter_state(settings), cfg.WHAT_IF)
 
     def test_a_file_written_before_the_tables_still_loads(self) -> None:
         self.path.write_text(json.dumps({"version": 1, "application": {}, "run": {}}), encoding="utf-8")
@@ -208,7 +228,7 @@ class TablesTest(unittest.TestCase):
         settings.holidays = [cfg.ClosingDay("2026-12-31"), cfg.ClosingDay("2026-12-24")]
         settings.parameters = {"Alpha": 1.0}
         self.assertEqual(cfg.request_holidays(settings), [dt.date(2026, 12, 31), dt.date(2026, 12, 24)])
-        self.assertEqual(cfg.request_overrides(settings), {"Alpha": 1.0})
+        self.assertEqual(cfg.request_overrides(settings)["Alpha"], 1.0)
         settings.holidays = []
         self.assertEqual(cfg.request_holidays(settings), [])     # an emptied table empties the workbook's
 
@@ -296,13 +316,14 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(request.run_id, "run-x")
         self.assertEqual(request.settings["Regime"], settings.run.regime)
         self.assertIn("NettingSets", request.inputs)
-        self.assertEqual((request.parameter_overrides, request.fx_rates, request.holidays), ({}, None, None))
+        self.assertEqual((request.fx_rates, request.holidays), (None, None))
+        self.assertEqual(request.parameter_overrides, cfg.request_overrides(cfg.Settings()))
         settings.parameters = {"Alpha": 1.0}
         settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 1.2})
         settings.holidays = [cfg.ClosingDay("2026-12-31")]
         request, _why = engines.build_request(settings, "run-y")
         assert request is not None and request.fx_rates is not None
-        self.assertEqual(request.parameter_overrides, {"Alpha": 1.0})
+        self.assertEqual(request.parameter_overrides["Alpha"], 1.0)
         self.assertEqual([(r.currency, r.rate) for r in request.fx_rates], [("EUR", 1.0), ("USD", 1.2)])
         self.assertEqual(request.holidays, [dt.date(2026, 12, 31)])
 
@@ -487,6 +508,19 @@ class TablePagesTest(unittest.TestCase):
         page.params.item(row, 2).setText("2")
         page.restore()
         self.assertEqual((self.settings.parameters, page.state.text()), ({}, cfg.REGULATORY))
+        self.assertTrue(page.whatif.isHidden())
+
+    def test_a_changed_convention_is_noted_but_the_run_stays_regulatory(self) -> None:
+        page = self.page.parameters_page
+        page.edit.setChecked(True)
+        row = [page.params.item(r, 0).text() for r in range(page.params.rowCount())].index("IRBucketOffset")
+        page.params.item(row, 2).setText("FALSE")
+        self.assertEqual(self.settings.parameters, {"IRBucketOffset": False})
+        self.assertEqual((page.state.text(), page.state.objectName()), (cfg.REGULATORY, "ok"))
+        self.assertIn("Convention changed: IRBucketOffset FALSE", page.whatif.text())
+        self.assertNotIn("WHAT-IF:", page.whatif.text())
+        self.assertEqual(page.whatif.objectName(), "note")
+        page.restore()
         self.assertTrue(page.whatif.isHidden())
 
     def test_fx_rates_show_the_template_until_a_rate_is_changed(self) -> None:

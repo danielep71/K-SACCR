@@ -181,15 +181,17 @@ Use only the categories needed by a release.
   the 16 regulatory parameters and the 26 supervisory factors with their
   references, read-only until **Edit**; a parameter off its regulatory value
   makes the run **WHAT-IF**, named in a banner, until **Restore regulatory
-  values**. The supervisory factors are shown, not edited, since the engine
+  values**, except the convention IRBucketOffset, which the engine does not
+  compare either: its change is noted and the run stays REGULATORY. The supervisory factors are shown, not edited, since the engine
   contract carries parameters only. **FX Rates** shows the units of each
   currency per 1 unit of the reporting currency, requoted when the currency
   changes, with a rate editable per currency and **Reset to template**. The
   three tables are saved in the user's settings, version 1 still: a file
-  written before them loads as it did. A run sends the edited closing days,
-  the parameters off the regulatory set and the edited rates, rebased on the
-  run's reporting currency, to the Excel/VBA engine; a table never edited
-  leaves the engine workbook's own in place. The pages write no colour of
+  written before them loads as it did. A run sends every supervisory
+  parameter as the page shows it, so that a workbook whose Params holds other
+  values still runs with them, and the edited closing days and rates, rebased
+  on the run's reporting currency, to the Excel/VBA engine; a table of closing
+  days or rates never edited leaves the engine workbook's own in place. The pages write no colour of
   their own and are dark with light content in the Dark theme. Every column
   of the tables can be dragged wider or narrower: it starts at the width of
   its contents and keeps the user's width when the table is refreshed

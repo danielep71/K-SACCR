@@ -370,7 +370,8 @@ class SupervisoryParametersPage(QWidget):
         column.addWidget(_label("Supervisory Parameters", "title"))
         column.addWidget(_label("The regulatory parameters of CRE52 and the CRR and the supervisory-factor table, as "
                                 "the template holds them. Read-only: Edit makes the parameter values editable, and a "
-                                "value other than the regulatory one makes a run WHAT-IF, as in the workbook.",
+                                "value other than the regulatory one makes a run WHAT-IF, as in the workbook, "
+                                "except for the convention IRBucketOffset. Each run sends the values shown.",
                                 "subtitle"))
         column.addLayout(bar)
         column.addWidget(self.whatif)
@@ -439,11 +440,19 @@ class SupervisoryParametersPage(QWidget):
         self.state.setText(state)
         _restyle(self.state, "warn" if state == cfg.WHAT_IF else "ok")
         changed = [f"{code} {shown(value)} (regulatory {shown(self._regulatory(code))})"
-                   for code, value in self.settings.parameters.items()]
-        self.whatif.setText(f"WHAT-IF: {len(changed)} value(s) differ from the regulatory set: {'; '.join(changed)}. "
-                            "A run with them is WHAT-IF, never REGULATORY; Restore regulatory values undoes them."
-                            if changed else "")
-        self.whatif.setVisible(bool(changed))
+                   for code, value in cfg.deviations(self.settings).items()]
+        conventions = [f"{code} {shown(value)} (regulatory {shown(self._regulatory(code))})"
+                       for code, value in self.settings.parameters.items() if code in cfg.CONVENTIONS]
+        lines = []
+        if changed:
+            lines.append(f"WHAT-IF: {len(changed)} value(s) differ from the regulatory set: {'; '.join(changed)}. "
+                         "A run with them is WHAT-IF, never REGULATORY; Restore regulatory values undoes them.")
+        if conventions:
+            lines.append(f"Convention changed: {'; '.join(conventions)}. The engine uses it, but as a convention it "
+                         "does not make the run WHAT-IF; Restore regulatory values undoes it.")
+        self.whatif.setText("\n".join(lines))
+        _restyle(self.whatif, "warn" if changed else "note")
+        self.whatif.setVisible(bool(lines))
         if not keep_error:
             self.error.setText("")
         self.error.setVisible(bool(self.error.text()))

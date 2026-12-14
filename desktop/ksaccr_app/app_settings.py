@@ -43,6 +43,9 @@ INPUT_FILES = (("NettingSets", "netting-sets.csv"), ("Trades", "trades.csv"),
 REQUIRED_INPUTS = ("NettingSets", "Trades")
 HOLIDAY_LIMIT = 100      # the rows of the workbook's Holiday_Table (ksaccr_engine.excel_engine.HOLIDAY_ROWS)
 WHAT_IF, REGULATORY = "WHAT-IF", "REGULATORY"
+# Parameters that the engine treats as conventions, not compared with the regulatory set
+# (CORE_Engine.ClassifyRun): a different value is sent to the engine but does not make a run WHAT-IF.
+CONVENTIONS = ("IRBucketOffset",)
 
 
 @dataclass
@@ -184,9 +187,14 @@ def same_value(value: Any, regulatory: Any) -> bool:
         return False
 
 
+def deviations(settings: Settings) -> dict[str, Any]:
+    """The overrides that make a run WHAT-IF: every one but the conventions, as the workbook compares them."""
+    return {code: value for code, value in settings.parameters.items() if code not in CONVENTIONS}
+
+
 def parameter_state(settings: Settings) -> str:
     """WHAT-IF when a supervisory parameter differs from the regulatory set, as the workbook calls the run."""
-    return WHAT_IF if settings.parameters else REGULATORY
+    return WHAT_IF if deviations(settings) else REGULATORY
 
 
 def is_iso_date(text: Any) -> bool:
@@ -409,9 +417,15 @@ def request_holidays(settings: Settings) -> list[dt.date] | None:
     return [dt.date.fromisoformat(day.date) for day in settings.holidays]
 
 
-def request_overrides(settings: Settings) -> dict[str, Any]:
-    """The supervisory parameters that differ from the regulatory set, by the workbook's codes."""
-    return dict(settings.parameters)
+def request_overrides(settings: Settings, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Every supervisory parameter the page shows, by the workbook's codes: the regulatory value, or the user's.
+
+    The whole set is sent, not only the user's changes, so that the run uses what the page shows even when the
+    engine workbook's Params sheet holds other values; Restore regulatory values therefore restores them there too.
+    """
+    values = {str(row["code"]): row.get("value") for row in template_parameters(params)}
+    values.update(settings.parameters)
+    return values
 
 
 def request_fx(settings: Settings) -> list[tuple[str, float]] | None:
