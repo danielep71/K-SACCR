@@ -16,7 +16,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -247,7 +247,7 @@ class SaveTest(Base):
         rows = small()
         rows["Trades"] += [trade(f"T-{n}") for n in range(2, 6)]
         store.save(rows)
-        steps = [
+        steps: list[Callable[[dict[str, list[dict[str, str]]]], object]] = [
             lambda r: r["Trades"][2].update(comment="edited"),
             lambda r: r["Trades"].append(trade("T-NEW")),
             lambda r: r["Trades"].pop(1),
@@ -382,8 +382,8 @@ class RunTest(Base):
     def record(self, run_id: str = "run-1", state: str = STATE_DONE) -> RunRecord:
         started = dt.datetime(2027, 1, 4, 17, 40, 12)
         return RunRecord(run_id=run_id, state=state, started=started, engine_name="Demo",
-                         settings={"AsOfDate": dt.date(2026, 9, 30), "Regime": "CRR"},
-                         parameter_overrides={"Alpha": 1.4},
+                         settings={"AsOfDate": "2026-09-30", "Regime": "CRR"},
+                         parameter_overrides={"Alpha": "1.4"},
                          inputs=[InputSnapshot("Trades", "trades.csv", 120, "a" * 64),
                                  InputSnapshot("NettingSets", "netting-sets.csv", 80, "b" * 64)],
                          fingerprint="0123456789abcdef", finished=started + dt.timedelta(seconds=3),
