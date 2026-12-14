@@ -264,6 +264,44 @@ class ViolationTests(unittest.TestCase):
             del w[name]
         self.assertFinds(cw.check_self_hosted(mutated(remove)), "excel-quick.yml is missing")
 
+    def test_every_excel_is_closed_right_before_the_lock_is_released_by_its_holder(self) -> None:
+        name, quick = "excel-quick.yml", "quick"
+
+        def close_step(w: dict[str, Any]) -> dict[str, Any]:
+            found: dict[str, Any] = next(step for step in job(w, name, quick)["steps"]
+                                         if "Close-SACCR-Excel.ps1" in str(step.get("run", "")))
+            return found
+
+        def lock_step(w: dict[str, Any]) -> dict[str, Any]:
+            found: dict[str, Any] = next(step for step in job(w, name, quick)["steps"]
+                                         if "ExcelRunnerLock.ps1\" -Acquire" in str(step.get("run", "")))
+            return found
+
+        def move_last(w: dict[str, Any]) -> None:
+            steps = job(w, name, quick)["steps"]
+            steps.append(steps.pop(steps.index(close_step(w))))
+
+        def move_first(w: dict[str, Any]) -> None:
+            steps = job(w, name, quick)["steps"]
+            steps.insert(1, steps.pop(steps.index(close_step(w))))
+
+        def remove(w: dict[str, Any]) -> None:
+            job(w, name, quick)["steps"].remove(close_step(w))
+
+        cases: list[tuple[Callable[[dict[str, Any]], None], str]] = [
+            (remove, "needs exactly one step that runs tools\\Close-SACCR-Excel.ps1"),
+            (lambda w: close_step(w).pop("if"), "the step that closes every Excel must run if:"),
+            (lambda w: close_step(w).__setitem__("if", "success()"), "must run if:"),
+            # Without the lock, the Excel running is another job's (#1000).
+            (lambda w: close_step(w).__setitem__("if", "always()"), "never when another job holds the lock"),
+            (lambda w: lock_step(w).pop("id"), "the step that takes the lock needs the id 'lock'"),
+            (move_last, "is not right before the lock is released"),
+            (move_first, "is not right before the lock is released"),
+        ]
+        for change, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.assertFinds(cw.check_self_hosted(mutated(change)), fragment)
+
     def test_self_hosted_write_permission_is_listed(self) -> None:
         def change(w: dict[str, Any]) -> None:
             job(w, "excel-quick.yml", "quick")["permissions"]["issues"] = "write"
