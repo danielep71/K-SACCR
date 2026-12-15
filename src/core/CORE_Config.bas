@@ -220,6 +220,29 @@ Attribute VB_Name = "CORE_Config"
         Public Const REPORT_TAB_ACTIVE_TEXT   As Long = &HFFFFFF    'White
         Public Const REPORT_TAB_FILL          As Long = &HE8E2DD    'RGB(221, 226, 232), light grey
         Public Const REPORT_TAB_TEXT          As Long = &H64381F    'RGB(31, 56, 100), navy
+    'The Overview (#834): the cells a run writes, each a workbook name on
+    'the sheet, the chart of the trend, the rows of its history table, and
+    'the hidden name that keeps the regime and reference date of the run
+    'the figures are of, so that RunHistory changes refresh the change and
+    'the trend without reading Results again. docs/workbook/REPORTS.md
+    'defines every figure.
+        Public Const NM_OV_INFO        As String = "Reports_OverviewInfo"       'The line under the title
+        Public Const NM_OV_DATES       As String = "Reports_OverviewDates"      'Headers: current and previous date
+        Public Const NM_OV_FIGURES     As String = "Reports_OverviewFigures"    'EAD, RC, PFE x current, previous, change, %
+        Public Const NM_OV_NOTE        As String = "Reports_OverviewNote"       'What the change compares
+        Public Const NM_OV_HISTORY     As String = "Reports_OverviewHistory"    'Date, EAD, RC, PFE, source
+        Public Const NM_OV_RUN         As String = "Reports_OverviewRun"        'Hidden: regime|reference date of the figures
+        Public Const OV_CHART          As String = "rptOverview_Trend"          'The chart of the trend
+        Public Const OV_STATUS_CELL    As String = "D8"                         'The status formula, as on the Dashboard
+        Public Const OV_NO_RESULTS     As String = "No results yet: press Run SA-CCR."
+    'The positions of the result of CORE_Engine.ReportOverview.
+        Public Const OV_PREVIOUS_DATE  As Long = 0          'Reference date of the previous period; Empty for none
+        Public Const OV_FIGURES        As Long = 1          'EAD, RC, PFE x current, previous, change, change %
+        Public Const OV_POINTS         As Long = 2          'The history: date, EAD, RC, PFE, source
+        Public Const OV_POINT_COUNT    As Long = 3          'Rows of the history filled, from the first
+        Public Const OV_NOTE           As Long = 4          'The line under the change table
+        Public Const OV_EARLIER        As Long = 5          'Earlier recorded periods of the regime
+        Public Const OV_THIS_RUN       As String = "THIS RUN"    'Source of the run's own point
 
 '------------------------------------------------------------------------------
 ' INPUT ROWS

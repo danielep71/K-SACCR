@@ -97,6 +97,27 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Reports: Overview** (#834): after a run, the Overview view of the
+  `Reports` sheet shows three cards (Total EAD, Replacement cost, Potential
+  future exposure) with the EAD, RC and PFE of the `TOTAL` row of `Results`
+  of the default regime of Params (the first `TOTAL` row when that regime has
+  no netting set), the same figures as the Dashboard, under a line with the
+  reference date, the regime and the currency. Against the latest earlier
+  period of the same regime recorded on `RunHistory` (#832) it shows the
+  change as an amount and a percentage, and a line chart and table of EAD,
+  RC and PFE by reference date: up to nine earlier periods and the run.
+  Without an earlier period it says so and shows no change and no trend;
+  without current results it shows no figure, as the Dashboard. Record run
+  and an import of a RunHistory file refresh the change and the trend
+  without a new run; every operation empties the view first, and an edited
+  input shows it **OUT OF DATE**. The figures are computed by a new core
+  module, `CORE_Reports`, reached through `CORE_Engine.ReportOverview`. The
+  chart *EAD by counterparty type* and the table *Exposure concentration*
+  of the owner's reference come with #835 and #836. A new suite,
+  `TEST_ReportViews` (10 cases, 42 checks), checks the view; `Test_RunAll`
+  now runs fifteen suites after the harness, and `tools/test_report_overview.py`
+  holds the template to the names, cards, chart and status formula. Static
+  checks only so far: the Excel run is the owner's.
 - **Reports sheet** (#833): a new protected output sheet, `Reports`, after
   the `Dashboard`, holds the reports of the last run one view at a time:
   **Overview**, **Counterparty type**, **Top 10**, **Limits** and **Netting

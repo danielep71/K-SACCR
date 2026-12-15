@@ -29,6 +29,10 @@ Current source:
   of the formatted run report (#259); it reads no sheet;
 - `core/CORE_Reconcile.bas`: the comparison of a bank's figures with Results
   and TradeCalc; it reads no sheet;
+- `core/CORE_Reports.bas`: the figures of the views of the Reports sheet,
+  computed from the run's totals and the rows of RunHistory that `M_Main`
+  reads: the change and the history of the Overview (#834); it reads no
+  sheet;
 - `core/CORE_Util.bas`: value conversions, keyed lookups and sheet helpers;
 - `modules/SACCR_Formulas.bas`: the public `SACCR_*` worksheet functions,
   listed in [`docs/PUBLIC_API.txt`](../docs/PUBLIC_API.txt);

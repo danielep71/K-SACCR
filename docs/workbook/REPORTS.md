@@ -6,10 +6,10 @@ one view at a time: **Overview**, **Counterparty type**, **Top 10**,
 as it is, and is an output sheet: nothing on it is typed, except the
 selectors a view gives itself (the netting set of #838).
 
-This page is the contract of the sheet's layout and navigation. Each view's
-figures come with its own issue: Overview #834, Counterparty type #835,
-Top 10 #836, Limits #837, Netting set #838; until then the view shows a
-placeholder. [`REPORT.md`](REPORT.md) is a different thing: the formatted run
+This page is the contract of the sheet's layout and navigation, and of the
+views filled so far. Each view's figures come with its own issue: Overview
+#834 ([below](#-overview)), Counterparty type #835, Top 10 #836, Limits #837,
+Netting set #838; until then the view shows a placeholder. [`REPORT.md`](REPORT.md) is a different thing: the formatted run
 report of Export report (#259).
 
 ## 🧭 Layout
@@ -84,6 +84,52 @@ Common to all: card and table headers navy with white bold text, alternate
 rows shaded light grey, totals bold, bars and charts teal, amounts in the
 unit the subtitle names.
 
+## 📊 Overview
+
+The Overview (#834) shows the totals of the last run and how they moved since
+the last recorded period. Its block is D:O.
+
+| Cells | Workbook name | Content |
+| --- | --- | --- |
+| D7 | `Reports_OverviewInfo` | `Reference date 2026-09-30   \|   CRR netting sets   \|   Amounts in EUR`; *No results yet: press Run SA-CCR.* without results |
+| D8 | — | The status of the results, the formula of the Dashboard's C5: **OUT OF DATE** in red once an input changes |
+| D10:O14 | — | Three cards, `rptOverview_Card1` to `3`: Total EAD, Replacement cost, Potential future exposure. Each links to its current figure, its change and its change % |
+| L17:M17 | `Reports_OverviewDates` | The reference date of the run and of the previous period; *Current* and *Previous* when there are none |
+| L18:O20 | `Reports_OverviewFigures` | EAD, RC and PFE by current, previous, change and change % |
+| K21 | `Reports_OverviewNote` | What the change compares, or that no earlier period is recorded |
+| K25:O34 | `Reports_OverviewHistory` | Up to ten rows: reference date, EAD, RC, PFE and source (`RECORDED`, `IMPORTED` or `THIS RUN`) |
+| D16:J34 | — | The line chart `rptOverview_Trend`, *EAD, RC and PFE by reference date*, of the rows of the history filled |
+
+**Figures.** The regime shown is the default regime of Params when `Results`
+has its `TOTAL` row, else the first `TOTAL` row. Its EAD, RC and PFE are
+those of that row, so they equal `Results` and the Dashboard's key figures.
+
+**Previous period.** It is the latest row of `RunHistory` (#832) of the same
+regime whose reference date is before the run's: rows of the run's own date
+or of a later date are left out, and of two rows of one date the first on
+the sheet counts. The change is current minus previous; the change % is the
+change over the previous figure, empty when that figure is zero.
+
+**History and trend.** The table lists the latest nine earlier periods in
+date order, then the run as `THIS RUN`, and the chart's three series read
+those rows only. Without an earlier period the note says *No earlier CRR run
+is recorded on RunHistory: no change and no trend are shown.*, the change and
+the history are empty and the chart draws nothing.
+
+**Life cycle.** As the Dashboard: every operation (Run, Validate, Clear
+outputs) empties the view first, and a run that completes writes it. A hidden
+workbook name, `Reports_OverviewRun`, keeps the regime and reference date of
+the figures shown; after Record run and after an import of a RunHistory file
+the change, the note, the history and the chart are computed again from the
+figures on the sheet, without a new run. Without that name, after Clear
+outputs or a failed run, nothing is written. The figures are computed by
+`CORE_Reports.OverviewFigures`, reached through `CORE_Engine.ReportOverview`,
+which reads no sheet.
+
+**Left to later issues.** The owner's reference also has a bar chart *EAD by
+counterparty type* and a table *Exposure concentration*. They need the
+counterparty figures of #835 and #836, which will add them to this view.
+
 ## ✅ Checks
 
 - `tools/test_reports_sheet.py` holds the template to `CORE_Config`: the
@@ -96,5 +142,14 @@ unit the subtitle names.
   named chart and shape, the tabs, the bar and the selection; then a
   repeated click, an unknown view, the Saved flag and the protection.
 - `TEST_Buttons` case `buttons.click-reports` clicks two tabs.
+- `tools/test_report_overview.py` holds the Overview of the template to
+  `CORE_Config`: its names inside the block, no figure in the template, the
+  cards linked to the figures, the chart reading the history, the status
+  formula of the Dashboard, and the calls of `M_Main` that empty, write and
+  refresh the view.
+- `TEST_ReportViews` (#834) checks the Overview after a run against
+  `Results`, the Dashboard and `RunHistory` with no row, one row and several,
+  after Record run and an import, Clear outputs, a failed run and an edited
+  input.
 - The quick check takes a picture of each view
   (`tools/Take-SACCR-Screenshots.ps1`).
