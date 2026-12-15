@@ -421,7 +421,7 @@ Private Sub CaseClear()
         TEST_CaseRunner.LoadSavedInputs
         ClearHistory
         Result = M_Main.RunSACCR_Silent()
-        M_Main.ClearOutputs
+        Result = M_Main.ClearOutputs_Silent()
         TEST_CaseRunner.ExpectTrue "empty", Len(EmptyDetail()) = 0, EmptyDetail(), CLASS_TAG
 
         CsvFile = TestFile()
