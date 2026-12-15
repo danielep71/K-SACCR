@@ -751,6 +751,8 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shImportTrades"
             Case "ksGoDashboard", "ksDashboard"
                 RibbonSheet = "shDashboard"
+            Case "ksGoReports"
+                RibbonSheet = "shReports"
             Case "ksGoResults"
                 RibbonSheet = "shResults"
             Case "ksGoHedgingSets"

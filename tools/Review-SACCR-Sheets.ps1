@@ -10,6 +10,8 @@ opened, after Test_RunAll:
    sheet into BUNDLE\sheets\NN-Sheet-cleared.png and checks every sheet;
 2. runs the demonstration portfolio (M_Main.RunSACCR_Silent), checks every
    sheet again and takes a second picture, NN-Sheet-run.png.
+In both states Reports is also pictured in each of its views,
+NN-Reports-View-State.png, through its navigation routine (#833).
 The checks, against docs\workbook\sheet-style.json and the roles of
 docs\workbook\protection.json, are: every cell of the used range has the
 style's font and vertical alignment; no cell displays ####; no cell holds a
@@ -25,6 +27,8 @@ Set-StrictMode -Version Latest
 
 $script:reviewPictureRows = 60
 $script:reviewPictureColumns = 40
+# The views of Reports, in the order of its bar: REPORT_VIEWS of src\core\CORE_Config.bas (#833).
+$script:reportViews = @("Overview", "CounterpartyType", "Top10", "Limits", "NettingSet")
 $script:reviewListed = 8
 $script:xlCenter = -4108
 $script:xlScreen = 1
@@ -263,13 +267,62 @@ function Get-PictureFailureNote {
     return ("; " + $note + ". A run on a desktop in use is not reliable; the runner is the reference")
 }
 
+function Save-ReportViewPictures {
+    # One picture of each view of Reports (#833), shown through the workbook's
+    # navigation routine (M_Main.ShowReportView_Silent): rows 1 to the last of
+    # the view's block, columns A to its last; the other blocks' columns are
+    # hidden, so the picture shows the view as a user sees it. The sheet is
+    # left on its first view. Returns the result, the detail lines and the
+    # counts of pictures and failures.
+    param($Excel, $Workbook, $Sheet, [string]$State, [int]$Index, $PictureSheet, [string]$Folder)
+    $qualified = "'" + $Workbook.Name + "'!"
+    $details = New-Object System.Collections.Generic.List[string]
+    $failed = 0
+    $pictures = 0
+    try {
+        foreach ($view in $script:reportViews) {
+            $outcome = [string]$Excel.Run($qualified + "M_Main.ShowReportView_Silent", $view)
+            if (-not ($outcome.StartsWith("RESULT=SHOWN;") -or $outcome.StartsWith("RESULT=UNCHANGED;"))) {
+                $details.Add(("  view " + $view + ": " + $outcome))
+                $failed++
+                continue
+            }
+            $block = $Workbook.Names.Item("Reports_" + $view).RefersToRange
+            $range = $Sheet.Range($Sheet.Cells.Item(1, 1),
+                                  $Sheet.Cells.Item([int]$block.Row + [int]$block.Rows.Count - 1,
+                                                    [int]$block.Column + [int]$block.Columns.Count - 1))
+            $file = "{0:D2}-Reports-{1}-{2}.png" -f $Index, $view, $State
+            $attempts = Save-SheetPicture $Sheet $range $PictureSheet (Join-Path $Folder $file)
+            if ($attempts -gt 0) {
+                $pictures++
+                $details.Add(("  view " + $view + ": sheets\" + $file + ", attempt " + $attempts))
+            }
+            else {
+                $details.Add(("  view " + $view + ": sheets\" + $file + " stayed empty after every attempt"))
+                $failed++
+            }
+        }
+    }
+    finally {
+        [void]$Excel.Run($qualified + "M_Main.ShowReportView_Silent", $script:reportViews[0])
+    }
+    $result = "views PASS"
+    if ($failed -gt 0) {
+        $result = "views FAIL"
+    }
+    return @{ Result = $result; Details = $details; Pictures = $pictures; Failed = $failed }
+}
+
 function Invoke-SheetState {
     # Check and picture every sheet in one state ("cleared" or "run"); returns
-    # the report lines and the number of failed checks.
+    # the report lines, the number of failed checks and the pictures, those of
+    # the Reports views (#833) apart.
     param($Excel, $Workbook, [string]$State, $Style, $Roles, $PictureSheet, [string]$Folder)
     $lines = New-Object System.Collections.Generic.List[string]
     $failed = 0
     $pictures = 0
+    $viewPictures = 0
+    $viewExpected = 0
     $index = 0
     foreach ($sheet in @($Workbook.Worksheets)) {
         # A hidden sheet, such as Lists (#863), is not shown to a user: it is neither checked nor pictured.
@@ -365,12 +418,23 @@ function Invoke-SheetState {
             $details.Add(("  picture: sheets\" + $file + " stayed empty after every attempt" + (Get-PictureFailureNote $Excel)))
             $failed++
         }
+        if ($name -eq "Reports") {
+            $views = Save-ReportViewPictures $Excel $Workbook $sheet $State $index $PictureSheet $Folder
+            $results.Add($views.Result)
+            foreach ($detail in $views.Details) {
+                $details.Add($detail)
+            }
+            $viewPictures += $views.Pictures
+            $viewExpected += $script:reportViews.Count
+            $failed += $views.Failed
+        }
         $lines.Add(("{0} {1}: {2}" -f $State, $name, ($results -join "; ")))
         foreach ($detail in $details) {
             $lines.Add($detail)
         }
     }
-    return @{ Lines = $lines; Failed = $failed; Pictures = $pictures; Sheets = $index }
+    return @{ Lines = $lines; Failed = $failed; Pictures = $pictures; Sheets = $index
+              ViewPictures = $viewPictures; ViewExpected = $viewExpected }
 }
 
 # Seconds Excel is left idle, with the workbook active, before the picture
@@ -393,6 +457,8 @@ function Invoke-SheetReview {
     $pictureBook = $null
     $failed = 0
     $pictures = 0
+    $viewPictures = 0
+    $viewExpected = 0
     $sheets = 0
     try {
         # Let Excel run, while the workbook is active, what the suites left it
@@ -420,6 +486,8 @@ function Invoke-SheetReview {
             }
             $failed += $state.Failed
             $pictures += $state.Pictures
+            $viewPictures += $state.ViewPictures
+            $viewExpected += $state.ViewExpected
             $sheets = $state.Sheets
         }
     }
@@ -442,11 +510,12 @@ function Invoke-SheetReview {
         }
     }
     $verdict = "PASS"
-    if ($failed -gt 0 -or $pictures -ne 2 * $sheets -or $sheets -eq 0) {
+    if ($failed -gt 0 -or $pictures -ne 2 * $sheets -or $viewPictures -ne $viewExpected -or $sheets -eq 0) {
         $verdict = "FAIL"
     }
+    # The pictures count the sheets of both states plus the Reports views (#833).
     $report.Add(("RESULT={0}; sheets={1}; states=2; failed_checks={2}; pictures={3}/{4}" -f
-                 $verdict, $sheets, $failed, $pictures, (2 * $sheets)))
+                 $verdict, $sheets, $failed, ($pictures + $viewPictures), (2 * $sheets + $viewExpected)))
     [System.IO.File]::WriteAllText((Join-Path $Bundle "sheet-review.txt"),
                                    (($report -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
     return $report[$report.Count - 1]

@@ -25,6 +25,7 @@
       "notes": "The staged values; the CSV line column and the metadata stay locked."
     },
     "Dashboard": {"role": "Output", "notes": "Written by every run (#675): the values of the data table, which its charts read."},
+    "Reports": {"role": "Output", "notes": "Five report views of the last run, one shown at a time by the bar of row 4 (#833); nothing on it is typed."},
     "Results": {"role": "Output", "allow": ["filtering"]},
     "HedgingSets": {"role": "Output", "allow": ["filtering"]},
     "Buckets": {"role": "Output", "allow": ["filtering"]},

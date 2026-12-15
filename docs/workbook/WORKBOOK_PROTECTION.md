@@ -69,6 +69,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `Import_NettingSets` | Staging | Columns `D:V` below `ImportNettingSets_Header` | Inserting rows |
 | `Import_Trades` | Staging | Columns `D:AE` below `ImportTrades_Header` | Inserting rows |
 | `Dashboard` | Output | — | — (written by every run, #675) |
+| `Reports` | Output | — | — (five views of the last run, one shown at a time by the bar of row 4, #833) |
 | `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks` | Output | — | Filtering (#754) |
 | `RunHistory` | Output | — | Filtering; written only by Record run and the import of a RunHistory file (#832) |
 | `BankNettingSets` | Bank figures | `BankNS_Scale`, `BankNS_AbsTol`, `BankNS_RelTol` (amount scale and tolerances) and columns `C:P` below `BankNettingSets_Header` | Sorting, inserting rows |

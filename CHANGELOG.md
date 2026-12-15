@@ -97,6 +97,24 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Reports sheet** (#833): a new protected output sheet, `Reports`, after
+  the `Dashboard`, holds the reports of the last run one view at a time:
+  **Overview**, **Counterparty type**, **Top 10**, **Limits** and **Netting
+  set**. A bar of five tabs under the title chooses the view; the active tab
+  is teal, the others grey. Each view has its own block of columns, and one
+  routine shows that block and hides the other four, restores its widths,
+  shows only its charts and shapes and selects its top, so the report always
+  sits in the same place under the bar; a second click on the active tab
+  changes nothing. Each view shows a placeholder until its issue fills it
+  (#834–#838); the layout and the pattern of the views, from the owner's
+  references, are in `docs/workbook/REPORTS.md`. The Go to menu, the
+  navigation bar, Home, the README sheet and Sheet help list the sheet.
+  `TEST_MainState` checks every view and a repeated click (51 cases, 809
+  checks) and `TEST_Buttons` clicks two tabs (11 cases, 32 checks), the
+  counts the evidence policy now expects; the sheet review of the quick
+  check pictures each view; `tools/test_reports_sheet.py` holds the
+  template to the routine's constants. Static checks only so far: the Excel
+  run is the owner's.
 - **Run history** (#832): a new protected output sheet, `RunHistory`, after
   `Checks`, keeps the totals of the runs you choose to keep, so that two
   periods can be compared. **Record run** (K-SACCR tab, new **History** group)

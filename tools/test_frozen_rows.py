@@ -17,7 +17,7 @@ TITLE_BAND = [24.0, 26.1, 30.0]   # K-SACCR, the sheet title, the description
 HEADER_HEIGHT = 63.75             # the column header of an output table
 HEADER_TOP = 110.1                # where the first table or column header starts
 GROUPS = {
-    "no frozen header": (("Home", "Params", "Counterparties", "NettingSets", "Trades", "Lists", "Dashboard",
+    "no frozen header": (("Home", "Params", "Counterparties", "NettingSets", "Trades", "Lists", "Dashboard", "Reports",
                           "ReconSummary", "FormulaTest", "README", "C_34.02.a(0001)", "C_34.02.a(0002)",
                           "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0001)", "C_34.03(0002)", "C_34.06", "C_34.10"),
                          120.75),  # row 4 holds the bar's top block: four inputs since #831; the COREP sheets (#666)

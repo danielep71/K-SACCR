@@ -25,6 +25,7 @@
     "src/workbook/shChecks.cls",
     "src/workbook/shCounterparties.cls",
     "src/workbook/shDashboard.cls",
+    "src/workbook/shReports.cls",
     "src/workbook/shHedgingSets.cls",
     "src/workbook/shHome.cls",
     "src/workbook/shImportNettingSets.cls",
