@@ -153,6 +153,6 @@ counterparty figures of #835 and #836, which will add them to this view.
 - `TEST_ReportViews` (#834) checks the Overview after a run against
   `Results`, the Dashboard and `RunHistory` with no row, one row and several,
   after Record run and an import, Clear outputs, a failed run and an edited
-  input.
+  input, and leaves no row on `RunHistory` or `ResultsHistory` (#1017).
 - The quick check takes a picture of each view
   (`tools/Take-SACCR-Screenshots.ps1`).

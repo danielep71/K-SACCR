@@ -10,9 +10,10 @@ Attribute VB_Name = "TEST_ReportViews"
 '   shows no change and no trend; with one row, or several among rows of
 '   another regime, of the same or a later date and a duplicate date, it
 '   compares the latest earlier period and draws the latest ones; Record
-'   run and an import of a RunHistory file refresh it; Clear outputs and a
-'   failed run leave no figure, an import without results writes none, and
-'   an edited input shows the view out of date.
+'   run and an import of a RunHistory file refresh it, and the suite's
+'   cleanup leaves no row on RunHistory or ResultsHistory; Clear outputs
+'   and a failed run leave no figure, an import without results writes
+'   none, and an edited input shows the view out of date.
 '
 ' PUBLIC SURFACE
 '   RunReportViewTests is the entry point. Option Private Module keeps it out
@@ -28,14 +29,15 @@ Attribute VB_Name = "TEST_ReportViews"
 '
 ' WORKSHEET SAFETY
 '   As TEST_CaseRunner: inputs and outputs are rewritten during the run and
-'   restored at the end. RunHistory is emptied before the first case and
-'   after the last. Use a development workbook.
+'   restored at the end. RunHistory and ResultsHistory, which Record run
+'   writes together (#1011), are emptied before the first case and after
+'   the last (#1017). Use a development workbook.
 '
 ' USAGE
 '   Run TEST_ReportViews.RunReportViewTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '
 ' AUTHOR
 '   Daniele Penza
@@ -52,7 +54,7 @@ Attribute VB_Name = "TEST_ReportViews"
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
         Private Const CASES       As Long = 10                'Cases in a complete run
-        Private Const CHECKS      As Long = 42                'Checks in a complete run
+        Private Const CHECKS      As Long = 43                'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
@@ -347,10 +349,11 @@ Private Sub CaseRefresh()
 '   The view follows RunHistory without a new run: Record run adds the
 '   run's rows and the view then compares a row written before it; an
 '   import of a RunHistory file replaces the rows and the view compares
-'   the latest imported period. 6 checks.
+'   the latest imported period; Record run also writes ResultsHistory, and
+'   the cleanup leaves no row on either sheet (#1017). 7 checks.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
     Dim Result     As String     'Result line of an operation
@@ -358,6 +361,7 @@ Private Sub CaseRefresh()
     Dim Current    As Variant    'The run's EAD, RC and PFE
     Dim CsvFile    As String     'The RunHistory file imported
     Dim Lines()    As String     'Its lines
+    Dim Recorded   As Long       'ResultsHistory cells after Record run
 
         TEST_CaseRunner.BeginCase "overview-refresh", "CRR", VALUATION, "EUR"
         BuildSwapSet
@@ -370,6 +374,7 @@ Private Sub CaseRefresh()
         AddHistoryRow 1, CDbl(DateSerial(2026, 6, 30)), RG_CRR, 1000#, 400#, 600#, RH_RECORDED_SOURCE
         Result = M_Main.RecordRun_Silent()
         TEST_CaseRunner.ExpectTrue "record", Left$(Result, 16) = "RESULT=RECORDED;", Result, CLASS_TAG
+        Recorded = HistoryCells(SH_RESULTS_HISTORY, HD_SHEET_COLS)
         TEST_CaseRunner.ExpectTrue "record-previous", _
             ToDbl(Sheet.Range(NM_OV_DATES).Cells(1, 2).Value2, -1#) = CDbl(DateSerial(2026, 6, 30)) And _
             SafeStr(Sheet.Range(NM_OV_NOTE).Value2) = _
@@ -401,7 +406,15 @@ Private Sub CaseRefresh()
             PointIs(2, CDbl(DateSerial(2026, 8, 31)), 3000#, 1200#, 1800#, RH_IMPORTED_SOURCE) And _
             SafeStr(Sheet.Range(NM_OV_HISTORY).Cells(3, 5).Value2) = OV_THIS_RUN And Len(TrendDetail(3)) = 0, _
             PointText(1) & " / " & PointText(2) & " / " & PointText(3) & "; " & TrendDetail(3), CLASS_TAG
+
+    'Cleanup: Record run wrote ResultsHistory too, and neither sheet keeps a row.
         ClearHistory
+        TEST_CaseRunner.ExpectTrue "history-cleared", Recorded > 0 And _
+            HistoryCells(SH_RUN_HISTORY, RH_SHEET_COLS) = 0 And _
+            HistoryCells(SH_RESULTS_HISTORY, HD_SHEET_COLS) = 0, _
+            "ResultsHistory cells after Record run " & Recorded & "; left on RunHistory " & _
+            HistoryCells(SH_RUN_HISTORY, RH_SHEET_COLS) & ", on ResultsHistory " & _
+            HistoryCells(SH_RESULTS_HISTORY, HD_SHEET_COLS), CLASS_TAG
 
 End Sub
 
@@ -890,21 +903,56 @@ Private Sub ClearHistory()
 '
 '==============================================================================
 ' PURPOSE
-'   Empty RunHistory, which the macros protect for the user interface
-'   only, so that a case starts from no row and leaves none.
+'   Empty RunHistory and ResultsHistory, which the macros protect for the
+'   user interface only (#832, #1011) and Record run writes together, so
+'   that a case starts from no row and leaves none (#1017).
 '==============================================================================
 '
-    Dim HistorySheet   As Worksheet    'RunHistory
+    Dim HistorySheet   As Worksheet    'RunHistory, then ResultsHistory
     Dim FirstRow       As Long         'Its first data row
     Dim LastRow        As Long         'Its last used row
+
         Set HistorySheet = GetSheet(SH_RUN_HISTORY)
         FirstRow = OutputFirstRow(SH_RUN_HISTORY)
         LastRow = UsedLastRow(HistorySheet)
         If LastRow >= FirstRow Then
             TableRange(HistorySheet, FirstRow, 1, LastRow, RH_SHEET_COLS).ClearContents
         End If
+        Set HistorySheet = GetSheet(SH_RESULTS_HISTORY)
+        FirstRow = OutputFirstRow(SH_RESULTS_HISTORY)
+        LastRow = UsedLastRow(HistorySheet)
+        If LastRow >= FirstRow Then
+            TableRange(HistorySheet, FirstRow, 1, LastRow, HD_SHEET_COLS).ClearContents
+        End If
 
 End Sub
+
+
+Private Function HistoryCells( _
+    ByVal SheetName As String, _
+    ByVal ColumnCount As Long) _
+    As Long
+'
+'==============================================================================
+' PURPOSE
+'   Count the filled cells of a history sheet's data rows: zero when the
+'   sheet holds no row. The used range, which formats keep, is only the
+'   bound of the count.
+'==============================================================================
+'
+    Dim HistorySheet   As Worksheet    'The history sheet
+    Dim FirstRow       As Long         'Its first data row
+    Dim LastRow        As Long         'Its last used row
+
+        Set HistorySheet = GetSheet(SheetName)
+        FirstRow = OutputFirstRow(SheetName)
+        LastRow = UsedLastRow(HistorySheet)
+        If LastRow >= FirstRow Then
+            HistoryCells = Application.WorksheetFunction.CountA( _
+                TableRange(HistorySheet, FirstRow, 1, LastRow, ColumnCount))
+        End If
+
+End Function
 
 
 Private Function MonthEnd( _

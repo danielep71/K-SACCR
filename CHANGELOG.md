@@ -142,7 +142,7 @@ Use only the categories needed by a release.
   module, `CORE_Reports`, reached through `CORE_Engine.ReportOverview`. The
   chart *EAD by counterparty type* and the table *Exposure concentration*
   of the owner's reference come with #835 and #836. A new suite,
-  `TEST_ReportViews` (10 cases, 42 checks), checks the view; `Test_RunAll`
+  `TEST_ReportViews` (10 cases, 43 checks), checks the view; `Test_RunAll`
   now runs fifteen suites after the harness, and `tools/test_report_overview.py`
   holds the template to the names, cards, chart and status formula. Static
   checks only so far: the Excel run is the owner's.
@@ -307,6 +307,16 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **The Reports view tests leave no row on ResultsHistory** (#1017). The
+  case `overview-refresh` of `TEST_ReportViews` runs Record run, which since
+  #1011 writes `RunHistory` and `ResultsHistory` together, but the suite
+  emptied `RunHistory` only, so one test row (counterparty *Test case
+  overview-refresh.crr*) stayed on `ResultsHistory` after `Test_RunAll` and
+  in the pictures of the quick check. The suite now empties both sheets
+  before the first case and after the last, as `TEST_Reconcile` does, and a
+  new check, `history-cleared`, shows that Record run wrote
+  `ResultsHistory` and that neither sheet keeps a row (10 cases, 43
+  checks). Test code only: no macro, template or calculation changes.
 - **The desktop start tells why PySide6 cannot be imported** (#1012). A failed
   Qt import used to print "PySide6 is not installed" whatever the cause, which
   sent the user to install a package that was there: after an upgrade that did
