@@ -144,6 +144,19 @@ class ReportsSheetTests(unittest.TestCase):
                 for name in owned:
                     self.assertEqual(shapes[name].attrib.get("hidden") == "1", index != 0, name)
 
+    def test_the_shapes_of_the_hidden_blocks_size_with_their_cells(self) -> None:
+        # The columns of every view but the first are hidden when the workbook opens, and Excel
+        # gives a shape anchored there no width; only a shape that sizes with its cells gets it
+        # back when the routine shows the columns (#835).
+        prefix = constant("REPORT_SHAPE_PREFIX")
+        for anchor in self.drawing.iter(XDR + "twoCellAnchor"):
+            names = [item.attrib["name"] for item in anchor.iter(XDR + "cNvPr")]
+            for view in self.views[1:]:
+                for name in names:
+                    if name.startswith(f"{prefix}{view}_"):
+                        with self.subTest(shape=name):
+                            self.assertEqual(anchor.attrib.get("editAs", "twoCell"), "twoCell", name)
+
     def test_every_shape_belongs_to_the_bar_a_block_or_the_navigation_bar(self) -> None:
         prefixes = tuple(f"{constant('REPORT_SHAPE_PREFIX')}{view}_" for view in self.views)
         for name in self.shapes():
