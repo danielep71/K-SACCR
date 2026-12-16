@@ -47,6 +47,14 @@ python -m venv .venv
 
 ## Start
 
+**The simple way** (#1012): double-click `desktop\Start-Desktop.cmd` in File Explorer. It finds the checkout
+from its own folder, checks the checkout's `.venv` and PySide6 with `--check`, says what to install when something
+is missing, and otherwise opens the application without a console. `Start-Desktop.cmd --demo` starts the
+demonstration engine; a shortcut to the file, on the desktop or the taskbar, does the same. An error after the
+start is not shown without a console: start from a terminal, as below, to see it.
+
+From a terminal:
+
 From the `desktop` folder (`cd` first: a path typed alone is not a command in PowerShell):
 
 ```powershell
@@ -58,7 +66,27 @@ cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR\desktop
 '..\.venv\Scripts\python.exe' is not recognized" means the current folder is not `desktop`, or the
 environment does not exist yet.
 
-`--size 1100x700` sets the window size; `--screenshots FOLDER` runs the demonstration and saves one PNG per page.
+`--check` only checks that PySide6 can be imported (0, or 2 with the report below); `--size 1100x700` sets the window size; `--screenshots FOLDER` runs the demonstration and saves one PNG per page.
+
+### When PySide6 cannot be imported (#1012)
+
+The start says why, in four lines: the Python in use and its version, the exception as Python raised it,
+what was found of PySide6, and the next step. It then exits with code 2. The three cases:
+
+| What it says of PySide6 | Cause | Next step it gives |
+| --- | --- | --- |
+| "was not found by this Python" | PySide6 is not installed for the Python that ran, often another one than the `.venv`'s | `<python> -m pip install PySide6`, with the Python named in the message |
+| "is a folder without `__init__.py`" | A damaged install: an upgrade that did not finish left the `PySide6` folder without its `__init__.py`, Python takes it for a namespace package and `QtCore` cannot load | Remove every Qt package of that Python, then install again (below) |
+| "was found: `<file>`" | PySide6 is there and an import still raises, for example `DLL load failed while importing QtCore` | The same removal and reinstall |
+
+```powershell
+..\.venv\Scripts\python.exe -m pip uninstall -y PySide6 PySide6_Addons PySide6_Essentials shiboken6
+..\.venv\Scripts\python.exe -m pip install PySide6
+```
+
+The message prints the full path of the Python it used in the commands, so they can be pasted as they are; a path with a space is written for PowerShell with a leading `&`, which cmd.exe does not take, and the message says so. The same
+text is shown by the preview's `--check` ([preview](../preview/README.md)). The code is `ksaccr_app/qt_import.py`,
+which needs no Qt, and `tools/test_qt_import.py` tests it without PySide6.
 
 ### Screenshots on a high-DPI screen
 

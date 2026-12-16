@@ -12,6 +12,7 @@ No Qt and no SA-CCR arithmetic: the screens call these services, never an engine
 | `engines.py` | Builds the Excel/VBA engine and the run request from the settings; the Windows parts load by name, so a machine without them gets a reason in words |
 | `portfolio.py` | The portfolio the input screens edit (#697): counterparties, netting sets and trades as the CSV contract defines them, kept in the portfolio file (#865), imported from and exported to the contract's CSV files. Every check is the contract's reference implementation (`tools/csv_contract.py` on `docs/csv/contract.json`); a file is imported whole or not at all, a refused record is not stored, and a netting set or counterparty that another record refers to is neither deleted nor renamed |
 | `portfolio_store.py` | The portfolio file (#865): one SQLite file per portfolio, its tables generated from the CSV contract with the foreign keys the contract marks `enforced` and `CHECK` constraints, saved incrementally in one transaction per change, the runs kept with their inputs and parameters, the schema version and the migration of an earlier file after a copy of it, and the back-up. See [`PORTFOLIO_DATABASE.md`](../../docs/desktop/PORTFOLIO_DATABASE.md) |
+| `qt_import.py` | Why PySide6 cannot be imported (#1012): missing, a folder without `__init__.py` (a damaged install) or another error, with the Python in use, the exception and the next step; the application's start and the preview's `--check` print it |
 | `run_cli.py` | Runs the Excel/VBA engine from a terminal and prints the steps as they happen, before the screens exist |
 
 One run at a time: the engine drives one Excel, so a second start raises `RunBusy`.
@@ -24,7 +25,7 @@ Watch a run on a real Excel (from the `desktop` folder, in the application's Pyt
 python -m ksaccr_app.run_cli --workbook C:\path\SACCR.xlsm --work-dir C:\path\out --macro-security SESSION_LOW
 ```
 
-Tests: `tools/test_desktop_app.py` (fake engine and fake Excel, no Qt) and `tools/test_desktop_settings.py` (settings and builders, no Qt).
+Tests: `tools/test_desktop_app.py` (fake engine and fake Excel, no Qt) `tools/test_desktop_settings.py` (settings and builders, no Qt) and `tools/test_qt_import.py` (the PySide6 import report, no Qt).
 
 ## The portfolio (#697)
 
