@@ -286,7 +286,7 @@ Public Sub RibbonAction( _
 '   M_Main.ShowSheetHelp for the active sheet
 '
 ' UPDATED
-'   2026-12-12
+'   2026-12-16
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -347,6 +347,8 @@ Public Sub RibbonAction( _
                 M_Main.ExportBankTradesCsvTemplate
             Case "ExportRunHistoryCsvTemplate"
                 M_Main.ExportRunHistoryCsvTemplate
+            Case "ExportResultsHistoryCsvTemplate"
+                M_Main.ExportResultsHistoryCsvTemplate
             Case "ExportImportSpecification"
                 M_Main.ExportImportSpecification
             Case "ExportEvidence"
@@ -359,6 +361,10 @@ Public Sub RibbonAction( _
                 M_Main.ExportRunHistoryCsv
             Case "ImportRunHistoryCsv"
                 M_Main.ImportRunHistoryCsv
+            Case "ExportResultsHistoryCsv"
+                M_Main.ExportResultsHistoryCsv
+            Case "ImportResultsHistoryCsv"
+                M_Main.ImportResultsHistoryCsv
             Case "RestoreRegulatoryParameters"
                 M_Main.RestoreRegulatoryParameters
             Case "ShowSheetHelp"

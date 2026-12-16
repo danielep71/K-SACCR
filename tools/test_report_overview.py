@@ -169,7 +169,7 @@ class ReportOverviewTests(unittest.TestCase):
         main = MAIN_MODULE.read_text(encoding="cp1252")
         self.assertRegex(main, r"\n\s+ClearDashboard\r?\n\s+ClearReportOverview\r?\n")
         self.assertRegex(main, r"\n\s+WriteDashboard\r?\n\s+WriteReportOverview\r?\n")
-        body = main[main.index("Private Sub WriteRunHistory("):]
+        body = main[main.index("Private Sub WriteHistories("):]
         body = body[:body.index("\nEnd Sub")]
         self.assertGreaterEqual(body.count("RefreshReportOverview"), 2)  # after the write and on the error path
         status = main[main.index("Private Sub RefreshResultsStatus()"):]
