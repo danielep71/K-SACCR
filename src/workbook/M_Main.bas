@@ -1907,27 +1907,41 @@ Private Sub SetOverviewTrend( _
 '   at the first row, empty, when PointCount is 0, so that it draws
 '   nothing.
 '
+' WHY THIS EXISTS
+'   Excel refuses a change to the series of a chart on a protected sheet,
+'   also to a macro under UserInterfaceOnly: the sheet is unprotected for
+'   the change and protected again by ProtectSheet, with its options.
+'
 ' ERROR POLICY
-'   Raises to the caller.
+'   Never raises: a sheet that cannot be unprotected (a password, or one
+'   gKeepProtection lists) keeps its chart as it is, and the protection is
+'   restored also when a change fails.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
-    Dim Trend       As Chart     'The chart
-    Dim First       As Range     'First cell of the history
-    Dim RowCount    As Long      'Rows the series read
-    Dim Index       As Long      'Series: 1 EAD, 2 RC, 3 PFE
+    Dim Trend         As Chart      'The chart
+    Dim First         As Range      'First cell of the history
+    Dim RowCount      As Long       'Rows the series read
+    Dim Index         As Long       'Series: 1 EAD, 2 RC, 3 PFE
+    Dim WasProtected  As Boolean    'The sheet was protected before
+        On Error GoTo Done
+        If InStr(1, gKeepProtection, "|" & Sheet.Name & "|", vbBinaryCompare) > 0 Then Exit Sub
         Set Trend = Sheet.ChartObjects(OV_CHART).Chart
         Set First = Sheet.Range(NM_OV_HISTORY).Cells(1, 1)
         RowCount = PointCount
         If RowCount < 1 Then RowCount = 1
+        WasProtected = Sheet.ProtectContents Or Sheet.ProtectDrawingObjects
+        If WasProtected Then Sheet.Unprotect
         For Index = 1 To 3
             With Trend.SeriesCollection(Index)
                 .XValues = First.Resize(RowCount, 1)
                 .Values = First.Offset(0, Index).Resize(RowCount, 1)
             End With
         Next Index
+Done:
+        If WasProtected Then ProtectSheet Sheet
 
 End Sub
 
