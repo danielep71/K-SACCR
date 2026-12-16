@@ -71,6 +71,9 @@ class ReportTop10Tests(overview.ReportsTemplateCase):
         self.assertEqual((lower - upper + 1, right - left + 1), (len(levels), 3))
         self.assertEqual([self.text(self.address(left - 2, row)) for row in range(upper, lower + 1)], LEVELS)
         self.assertEqual(levels, ["1", "3", "5", "10"])
+        header = f"{self.address(left - 2, upper - 1)}:{self.address(left - 1, upper - 1)}"
+        sheet = self.package.read(buttons.sheet_parts(self.package)[reports.SHEET]).decode("utf-8")
+        self.assertIn(f'<mergeCell ref="{header}"/>', sheet)  # Concentration on one line, over two columns
 
     def test_the_labels_its_rows_and_holds_no_figure_in_the_template(self) -> None:
         left, upper, right, _ = self.area("NM_T10_RANKING")
