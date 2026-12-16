@@ -290,11 +290,11 @@ The layout and file conventions are defined in
    | 7 | `src/core/CORE_Export.bas` | `CORE_Export` | Internal; writes the evidence report as CSV text and UTF-8 bytes, and the text of the formatted run report (#259); reads no sheet |
    | 8 | `src/core/CORE_ImportSpec.bas` | `CORE_ImportSpec` | Internal; the CSV import specification page and its example files, generated from `docs/csv/contract.json` |
    | 9 | `src/core/CORE_Reconcile.bas` | `CORE_Reconcile` | Internal; compares a bank's figures with Results and TradeCalc |
-   | 10 | `src/core/CORE_Reports.bas` | `CORE_Reports` | Internal; computes the figures of the views of the Reports sheet from the run's totals and the rows of RunHistory: the change against the previous period and the history of the Overview (#834); reads no sheet |
+   | 10 | `src/core/CORE_Reports.bas` | `CORE_Reports` | Internal; computes the figures of the views of the Reports sheet from the run's totals and the rows of RunHistory: the change against the previous period and the history of the Overview (#834), and the check that the rows of ResultsHistory add up to RunHistory (#1011); reads no sheet |
    | 11 | `src/core/CORE_Util.bas` | `CORE_Util` | Internal; value conversions, keyed lookups and sheet helpers |
    | 12 | `src/modules/SACCR_Formulas.bas` | `SACCR_Formulas` | Public worksheet functions `SACCR_*` (`docs/PUBLIC_API.txt`) |
    | 13 | `src/workbook/M_FormulaTest.bas` | `M_FormulaTest` | The macros of the Randomize inputs and Restore defaults buttons of the FormulaTest sheet and the generator behind them: reproducible random inputs within the sheet's range table, and the shipped inputs back (#165) |
-   | 14 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; the run history commands `RecordRun`, `ExportRunHistoryCsv`, `ImportRunHistoryCsv` and `ExportRunHistoryCsvTemplate` (#832); `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (Sheet help on the Ribbon, #988) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`; the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `RecordRun_Silent`, `ExportRunHistory_Silent`, `ImportRunHistory_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
+   | 14 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; the run history commands `RecordRun`, `ExportRunHistoryCsv`, `ImportRunHistoryCsv` and `ExportRunHistoryCsvTemplate` (#832), `ExportResultsHistoryCsv`, `ImportResultsHistoryCsv` and `ExportResultsHistoryCsvTemplate` (#1011); `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (Sheet help on the Ribbon, #988) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`; the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `RecordRun_Silent`, `ExportRunHistory_Silent`, `ImportRunHistory_Silent`, `ExportResultsHistory_Silent`, `ImportResultsHistory_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
    | 15 | `src/workbook/M_Ribbon.bas` | `M_Ribbon` | The callbacks of the K-SACCR Ribbon tab ([contract](docs/workbook/RIBBON.md)): `RibbonOnLoad` keeps the Ribbon object and selects the K-SACCR tab, once more 3 seconds later for an add-in that took it (`ActivateRibbonTab`, #726), `RibbonAction` runs the `M_Main` macro of a command, `RibbonGoTo` opens a sheet, `RibbonToggle` answers the Navigation bar toggle, `RibbonGetEnabled`, `RibbonGetLabel` and `RibbonGetPressed` give the state of the controls; keeps the Ribbon's pointer in a hidden name and recovers it after a VBA state reset with `RtlMoveMemory` of `kernel32` (#216) |
    | 16 | `tests/modules/TEST_Aggregation.bas` | `TEST_Aggregation` | Test suite; row-order independence and offsets; development workbook only |
    | 17 | `tests/modules/TEST_Benchmark.bas` | `TEST_Benchmark` | Benchmark of the engine on large synthetic portfolios; not a suite; development workbook only |
@@ -1029,12 +1029,18 @@ do the same after a confirmation, No being the default.
 on `RunHistory` without a dialog (#832): one row per `TOTAL` row of Results,
 with the reporting date, the regime, EAD, RC, PFE, the VALID netting sets, the
 trade legs calculated in them, the run's input fingerprint and the time of the
-record. It returns `RESULT=RECORDED; rows=N; replaced=M; date=yyyy-mm-dd`, or
-`RESULT=REFUSED; reason=...` when the results are not current, Results has no
-`TOTAL` row, the sheet would hold more rows than a RunHistory file (10,000),
-or a row has the reporting date and regime of a new one and `replaceExisting`
-is not True. An error while the sheet is written puts it back as it was; while
-an operation is running it raises `ERR_RUN_ACTIVE`.
+record. In the same operation it writes one row per VALID netting set of
+Results on `ResultsHistory` (#1011). It returns
+`RESULT=RECORDED; rows=N; detail=D; replaced=M; date=yyyy-mm-dd`, with
+`; warning=...` at the end when ResultsHistory then holds more than 40,000
+rows, or `RESULT=REFUSED; reason=...` when the results are not current,
+Results has no `TOTAL` row, the netting sets do not add up to the totals
+(EAD, RC, PFE and their count), a sheet would hold more rows than its file
+(10,000 on RunHistory, 50,000 on ResultsHistory), or a row has the reporting
+date and regime of a new one and `replaceExisting` is not True; replacing
+removes the rows of that date and regime from both sheets. An error while
+the sheets are written puts both back as they were; while an operation is
+running it raises `ERR_RUN_ACTIVE`.
 
 `ExportRunHistory_Silent(filePath)` writes the rows of `RunHistory` as a
 [RunHistory file](docs/csv/CSV_CONTRACT.md#-the-runhistory-file) and returns
@@ -1045,9 +1051,19 @@ the sheet and returns `RESULT=LOADED; records=N; file=...`,
 `RESULT=REJECTED; findings=N; first=CODE|line|record|column; file=...` when
 the file does not follow the contract, or `RESULT=REFUSED; reason=...; file=...`
 when it has no record, or the sheet holds rows and `replaceExisting` is not
-True; the rows it writes have the source `IMPORTED` and the file's name. The
-commands of the History group on the Ribbon do the same after a dialog, and
-ask before they replace rows.
+True; the rows it writes have the source `IMPORTED` and the file's name. It
+leaves ResultsHistory as it is.
+
+`ExportResultsHistory_Silent(filePath)` and
+`ImportResultsHistory_Silent(filePath, [replaceExisting])` do the same for
+`ResultsHistory` and a
+[ResultsHistory file](docs/csv/CSV_CONTRACT.md#-the-resultshistory-file)
+(#1011). The import is also refused, `RESULT=REFUSED; reason=...; file=...`,
+when a reporting date and regime of the file has no RunHistory row or its
+records do not add up to it, so the RunHistory file goes first; a loaded
+file adds `; warning=...` before the file when the sheet then holds more than
+40,000 rows. The commands of the History group on the Ribbon do the same
+after a dialog, and ask before they replace rows.
 
 ### ValidateStaging_Silent
 
@@ -1214,7 +1230,7 @@ writes the bar shown.
 ### ExportCsvTemplate_Silent
 
 `ExportCsvTemplate_Silent(kind, filePath)` writes the blank CSV template of
-`kind` (`Trades`, `NettingSets`, `Counterparties`, `BankNettingSets`, `BankTrades` or `RunHistory`) without a dialog and returns
+`kind` (`Trades`, `NettingSets`, `Counterparties`, `BankNettingSets`, `BankTrades`, `RunHistory` or `ResultsHistory`) without a dialog and returns
 `RESULT=OK; file=...`, or `RESULT=REFUSED; reason=...` for another kind. The
 file is the template of the [CSV input contract](docs/csv/CSV_CONTRACT.md) in
 `docs/csv/templates/`, byte for byte: the header line and a line feed, ASCII
