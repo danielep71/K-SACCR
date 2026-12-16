@@ -67,9 +67,12 @@ Public Sub RunReportViewTests()
 '   Run every case and report through TEST_CaseRunner.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
+    Dim ErrNumber   As Long      'Error of an unexpected failure
+    Dim ErrText     As String    'Its description
+
         If Not TEST_CaseRunner.BeginSuite("TEST_ReportViews", CASES, CHECKS) Then Exit Sub
         On Error GoTo Failed
         M_Main.ProtectWorkbook
@@ -91,11 +94,14 @@ Public Sub RunReportViewTests()
         Exit Sub
 
 Failed:
+    'Keep the error before the cleanup clears it
+        ErrNumber = Err.Number
+        ErrText = Err.Description
         M_Main.gTestFault = ""
         On Error Resume Next
         ClearHistory
         On Error GoTo 0
-        TEST_CaseRunner.EndSuite "unexpected error " & Err.Number & ": " & Err.Description
+        TEST_CaseRunner.EndSuite "unexpected error " & ErrNumber & ": " & ErrText
 
 End Sub
 
