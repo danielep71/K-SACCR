@@ -210,7 +210,7 @@ EAD. Its block is AB:AM, its columns 6, 24, 12, 13, 16, 9, 11, 13, 9, 12, 4 and
 | AB7 | `Reports_Top10Info` | The line under the Overview's title, as there |
 | AB8 | — | The status of the results, the formula of the Dashboard's C5 |
 | AB10:AM14 | — | Three cards, `rptTop10_Card1` to `3`: Top 10 EAD, Portfolio share, Other counterparties, each linked to its cell of the summary |
-| AB16:AM22 | — | The chart `rptTop10_Share`, *Share and cumulative share of EAD*: the share of each counterparty ranked as columns and the cumulative share as a line, on an axis from 0% to 100% |
+| AB16:AM22 | — | The chart `rptTop10_Share`, *Share and cumulative share of EAD*: the share of each counterparty ranked as columns and the cumulative share as a line, on an axis from 0% to 100%; it reads hidden cells too |
 | AB24:AK24 | — | The header: Rank, Counterparty, Counterparty ID, Category, EAD, Share, Cumulative share, the previous EAD, Previous rank, Change; AI24, `Reports_Top10Previous`, holds the reference date of the previous period, *Previous EAD* when there is none |
 | AB25:AH34 | `Reports_Top10Ranking` | Up to ten rows: rank, name and ID on `Counterparties`, category, EAD with a teal data bar, share and cumulative share of the total EAD |
 | AI25:AK34 | `Reports_Top10Changes` | The previous EAD and rank of each counterparty ranked, and the change of its EAD |

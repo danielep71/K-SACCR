@@ -121,6 +121,9 @@ class ReportTop10Tests(overview.ReportsTemplateCase):
         maximum = chart.find(f".//{C}valAx/{C}scaling/{C}max")
         assert maximum is not None
         self.assertEqual(maximum.attrib["val"], "1")
+        visible = chart.find(f".//{C}plotVisOnly")
+        assert visible is not None
+        self.assertEqual(visible.attrib["val"], "0")  # the series stay in SeriesCollection while the block is hidden
         sheet = self.package.read(buttons.sheet_parts(self.package)[reports.SHEET]).decode("utf-8")
         ead = column(4).split("!")[1].replace("$", "")
         self.assertRegex(sheet, rf'<conditionalFormatting sqref="{ead}"><cfRule type="dataBar"')

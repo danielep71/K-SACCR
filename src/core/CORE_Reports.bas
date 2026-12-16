@@ -636,7 +636,8 @@ Public Function Top10Figures( _
     Dim Rank          As Long       'Rank of a counterparty
     Dim Place         As Long       'Its place in Keys
     Dim Cumulative    As Double     'EAD of the counterparties ranked so far
-    Dim PartyTotal    As Double     'EAD of every counterparty of the run
+    Dim OtherTotal    As Double     'EAD of the counterparties after the tenth
+    Dim IsRanked()    As Boolean    'Whether each counterparty of Keys is ranked
     Dim Coverage      As String     'T10_COVERAGE
     Dim Others        As Long       'Counterparties after the tenth
     Dim Result(0 To 6) As Variant   'The result
@@ -665,12 +666,18 @@ Public Function Top10Figures( _
         Next Rank
 
     'The summary: the ten, the others, the netting sets not ranked, the total
-        For Place = 1 To PartyCount
-            PartyTotal = PartyTotal + Amounts(Place)
-        Next Place
+        If PartyCount > Ranked Then
+            ReDim IsRanked(1 To PartyCount)
+            For Rank = 1 To Ranked
+                IsRanked(Order(Rank)) = True
+            Next Rank
+            For Place = 1 To PartyCount
+                If Not IsRanked(Place) Then OtherTotal = OtherTotal + Amounts(Place)
+            Next Place
+        End If
         ReDim Summary(1 To T10_SUMMARY_ROWS, 1 To 2)
         Summary(T10_SUM_TOP, 1) = Cumulative
-        Summary(T10_SUM_OTHERS, 1) = PartyTotal - Cumulative
+        Summary(T10_SUM_OTHERS, 1) = OtherTotal
         Summary(T10_SUM_UNRANKED, 1) = Unranked
         Summary(T10_SUM_TOTAL, 1) = Total
         If Total <> 0# Then
