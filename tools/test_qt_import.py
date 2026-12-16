@@ -7,6 +7,7 @@ The application's start and the preview's ``--check`` use the same report.
 from __future__ import annotations
 
 import io
+import subprocess
 import sys
 import unittest
 from collections.abc import Callable
@@ -131,6 +132,16 @@ class PreviewCheckTests(unittest.TestCase):
         self.assertIn(sys.executable, reason)
         self.assertIn("cannot import name 'QtCore' from 'PySide6' (unknown location)", reason)
         self.assertIn("pip install PySide6", reason)
+
+
+    def test_a_data_root_without_the_application_code_still_gives_exit_code_3(self) -> None:
+        # In a fresh interpreter, so that no other test has put the checkout's desktop folder on sys.path.
+        code = ("import sys, tempfile; sys.path.insert(0, sys.argv[1]); import preview_support as p; "
+                "from pathlib import Path; from types import ModuleType; "
+                "root = Path(tempfile.mkdtemp()); print(p.check(root, ModuleType)[0])")
+        result = subprocess.run([sys.executable, "-I", "-c", code, str(ROOT / "desktop" / "preview")],
+                                capture_output=True, text=True, timeout=120, check=False)
+        self.assertEqual(result.stdout.strip(), str(preview_support.EXIT_NO_DATA), result.stdout + result.stderr)
 
 
 class ApplicationStartTests(unittest.TestCase):
