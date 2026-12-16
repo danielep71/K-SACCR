@@ -325,6 +325,16 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- The user manual for 1.3.6, `docs/user-manual/v1.3.6/`, started from the 1.3.5 manual, which stays as
+  released. New chapters describe the Reports sheet with its bar of five views and the Overview (#833, #834),
+  the four other views as planned (#835 to #838), and the RunHistory and ResultsHistory sheets with Record
+  run, its refusals, the sum check and the export and import of their files (#832, #1011); a new section
+  describes the references between the input sheets, the `REF-SUMMARY` and `CP-NO-NETTING-SET` lines and the
+  drop-downs (#864). The manual covers Sheet help in place of the Help buttons (#988), the K-SACCR tab in
+  eleven groups, COREP C 34.03 under the EBA validation rules without its known gaps (#922), the CSV contract
+  version 7 and K-SACCR Desktop as a preview of v2.0.0 (#944, #698, #950, #865). The screenshots are those of
+  the 1.3.5 manual; the pictures of Reports, RunHistory and ResultsHistory are still to be taken. The README, the
+  repository structure and the CSV contract link to it.
 - The desktop application's README (`desktop/ksaccr_desktop/README.md`) has a Setup section:
   it creates the checkout's `.venv` and installs PySide6 into it, the environment its start
   command uses, as the desktop preview does. Its Start section says to `cd` into `desktop`
