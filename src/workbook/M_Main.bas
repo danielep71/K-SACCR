@@ -10273,7 +10273,7 @@ Private Function SheetHelpText( _
 '   Sheet help on the Ribbon shows it (#988)
 '
 ' UPDATED
-'   2026-12-08
+'   2026-12-16
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -10455,6 +10455,20 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "Netting sets and Trade legs count the VALID netting sets " & _
                     "the total sums and their calculated legs. Input fingerprint identifies the " & _
                     "inputs of the run. Source is RECORDED or IMPORTED, with the file an imported " & _
+                    "row came from."
+            Case "shResultsHistory"
+                Text = "The netting-set detail of the recorded runs: one row per reference date, " & _
+                    "regime and VALID netting set, from Results. Nothing is typed here; Clear " & _
+                    "outputs leaves it."
+                Text = Text & vbLf & vbLf & "- Record run writes these rows and RunHistory together. " & _
+                    "A date and regime whose rows do not add up to RunHistory (EAD, RC, PFE and the " & _
+                    "number of netting sets) is refused, and neither sheet changes."
+                Text = Text & vbLf & "- Export ResultsHistory file writes the rows to a CSV file; " & _
+                    "Import ResultsHistory file replaces them with those of a file whose rows add " & _
+                    "up to RunHistory, after a confirmation."
+                Text = Text & vbLf & vbLf & "Report category and Intragroup are the counterparty's " & _
+                    "on Counterparties when the run was recorded. The add-ons are those of Results; " & _
+                    "Add-on OT is CRR only. Source is RECORDED or IMPORTED, with the file an imported " & _
                     "row came from."
             Case "shBankNettingSets"
                 Text = "The bank's own figures per netting set, to reconcile with Results. The amount " & _

@@ -3,7 +3,7 @@
 -- PRAGMA application_id = 1263747922;  -- 0x4B534352
 -- PRAGMA user_version = 1;  -- the schema version
 -- PRAGMA foreign_keys = ON;  -- on every connection
--- Contract version 6; Counterparties v2, NettingSets v3, Trades v1, BankNettingSets v1, BankTrades v1.
+-- Contract version 7; Counterparties v2, NettingSets v3, Trades v1, BankNettingSets v1, BankTrades v1.
 CREATE TABLE ksaccr_meta (
     name TEXT NOT NULL PRIMARY KEY CHECK (name <> ''),
     value TEXT NOT NULL

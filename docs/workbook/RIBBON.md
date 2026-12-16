@@ -53,10 +53,10 @@ the user. They never replace those gates.
 | Group | Controls |
 | --- | --- |
 | Calculation | Split button **Run SA-CCR** (#905): the primary click runs SA-CCR; the menu holds Run SA-CCR and Validate inputs · **Clear outputs**, a button of its own beside it (#719) |
-| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, RunHistory template, Import specification) |
+| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, RunHistory template, ResultsHistory template, Import specification) |
 | Reconciliation | The bank's figures and their comparison with the results (#905): menu **Import bank figures** (BankNettingSets file, BankTrades file) · menu **Clear bank figures** (BankNettingSets, BankTrades) · menu **Open** (BankNettingSets, Reconciliation, BankTrades, TradeReconciliation, ReconSummary). The bank templates stay in Templates. |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
-| History | Menu **Run history** (#832): **Record run**, which adds the TOTAL rows of the current run to RunHistory · **Export RunHistory file** · **Import RunHistory file** · RunHistory, which opens the sheet |
+| History | Menu **Run history** (#832): **Record run**, which adds the TOTAL rows of the current run to RunHistory and their VALID netting sets to ResultsHistory (#1011) · **Export RunHistory file** · **Import RunHistory file** · **Export ResultsHistory file** · **Import ResultsHistory file** · RunHistory and ResultsHistory, which open the sheets |
 | Parameters | **Restore parameters**, which puts the reference parameters and the factor table back to the regulatory set (#357) |
 | Status | Three read-only labels: Results, NettingSets staging, Trades staging |
 | Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in seven titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
@@ -103,12 +103,15 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksTemplateBankNettingSets` | BankNettingSets template... | P, B | `ExportBankNettingSetsCsvTemplate` |
 | `ksTemplateBankTrades` | BankTrades template... | P, L | `ExportBankTradesCsvTemplate` |
 | `ksTemplateRunHistory` | RunHistory template... | P, H | `ExportRunHistoryCsvTemplate` |
+| `ksTemplateResultsHistory` | ResultsHistory template... | P, Y | `ExportResultsHistoryCsvTemplate` |
 | `ksImportSpecification` | Import specification... | P, S | `ExportImportSpecification` |
 | `ksExportEvidence` | Export evidence | E | `ExportEvidence` |
 | `ksExportReport` | Export report | O | `ExportReport` |
 | `ksRecordRun` | Record run | U, R | `RecordRun` |
 | `ksExportRunHistory` | Export RunHistory file... | U, E | `ExportRunHistoryCsv` |
 | `ksImportRunHistory` | Import RunHistory file... | U, I | `ImportRunHistoryCsv` |
+| `ksExportResultsHistory` | Export ResultsHistory file... | U, X | `ExportResultsHistoryCsv` |
+| `ksImportResultsHistory` | Import ResultsHistory file... | U, N | `ImportResultsHistoryCsv` |
 | `ksRestoreParameters` | Restore parameters | A | `RestoreRegulatoryParameters` |
 | `ksHelp` | Sheet help | S | `ShowSheetHelp` |
 | `ksOpenDesktopPreview` | K-SACCR Desktop | D | `OpenDesktopPreview` |
@@ -214,6 +217,7 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Outputs | `ksGoTradeCalc` | TradeCalc | `shTradeCalc` |
 | Outputs | `ksGoChecks` | Checks | `shChecks` |
 | Outputs | `ksGoRunHistory` | RunHistory | `shRunHistory` |
+| Outputs | `ksGoResultsHistory` | ResultsHistory | `shResultsHistory` |
 | Reconciliation | `ksGoBankNettingSets` | BankNettingSets | `shBankNettingSets` |
 | Reconciliation | `ksGoReconciliation` | Reconciliation | `shReconciliation` |
 | Reconciliation | `ksGoBankTrades` | BankTrades | `shBankTrades` |
@@ -238,6 +242,7 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Reconciliation group, Open | `ksReconTradeReconciliation` | TradeReconciliation | `shTradeReconciliation` |
 | Reconciliation group, Open | `ksReconReconSummary` | ReconSummary | `shReconSummary` |
 | History group | `ksHistoryRunHistory` | RunHistory | `shRunHistory` |
+| History group | `ksHistoryResultsHistory` | ResultsHistory | `shResultsHistory` |
 | COREP group | `ksCorepExposuresAll` | C_34.02.a(0001) | `shC3402aAll` |
 | COREP group | `ksCorepExposuresNoCCP` | C_34.02.a(0002) | `shC3402aNoCCP` |
 | COREP group | `ksCorepMethodsAll` | C_34.02.b(0001) | `shC3402bAll` |

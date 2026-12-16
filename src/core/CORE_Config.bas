@@ -87,7 +87,7 @@ Attribute VB_Name = "CORE_Config"
     'compares these lists with the matrix and the template.
         Public Const PROTECT_SORTING        As String = "|NettingSets|Counterparties|Trades|BankNettingSets|BankTrades|"    'Sorting allowed
         Public Const PROTECT_FILTERING      As String = _
-            "|Trades|Basel_vs_CRR|Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|"                   'Filtering of the sheet's AutoFilter allowed (#754)
+            "|Trades|Basel_vs_CRR|Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory|"    'Filtering of the sheet's AutoFilter allowed (#754)
         Public Const PROTECT_INSERTING_ROWS As String = _
             "|NettingSets|Counterparties|Trades|Import_NettingSets|Import_Trades|BankNettingSets|BankTrades|"    'Inserting rows allowed
         Public Const PROTECT_OUTLINING      As String = "|README|"                                          'Row groups open and close
@@ -95,7 +95,7 @@ Attribute VB_Name = "CORE_Config"
     'The output sheets whose header row carries the filter buttons (#754): an operation keeps them
     'and applies again the filter the user set. The template's filter runs to the last row of the
     'sheet, so that a run of any size, 500,000 legs included, is inside it.
-        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory"
+        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory"
 
 '------------------------------------------------------------------------------
 ' COMMON LAYOUT
