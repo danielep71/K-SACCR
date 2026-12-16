@@ -1,0 +1,5 @@
+reference_date;regime;netting_set;counterparty;report_category;intragroup;margined;rc;pfe;ead;addon_ir;addon_fx;addon_cr;addon_eq;addon_co;addon_ot;input_fingerprint
+2026-09-30;CRR;NS-001;Counterparty A;BANK;N;Y;400000;350000.36;1050000.5;250000;100000.36;0;0;0;0;0A1B2C3D
+2026-09-30;CRR;NS-002;"Counterparty B; Ltd";;;N;0;150000;200000;0;0;0;150000;0;0;0A1B2C3D
+2026-09-30;BCBS;NS-001;Counterparty A;BANK;N;Y;0;0;0;0;0;0;0;0;0;0A1B2C3D
+2026-12-31;CRR;NS-003;Counterparty C;CLEARING_BROKER;Y;N;420000;515714.29;1.31e6;0;0;0;0;300000;215714.29;00731E2F

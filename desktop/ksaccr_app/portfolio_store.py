@@ -49,7 +49,8 @@ FORMAT = "ksaccr-portfolio"
 SUFFIX = ".sqlite"
 SQLITE_HEADER = b"SQLite format 3\x00"
 # The contract's files kept in the database, parents before the files that refer to them, and their tables.
-# RunHistory, the workbook's recorded run totals, has no table: the database keeps the runs themselves.
+# RunHistory and ResultsHistory, the workbook's recorded run totals and their netting-set detail, have no table:
+# the database keeps the runs themselves.
 TABLES = {"Counterparties": "counterparties", "NettingSets": "netting_sets", "Trades": "trades",
           "BankNettingSets": "bank_netting_sets", "BankTrades": "bank_trades"}
 KINDS = tuple(TABLES)

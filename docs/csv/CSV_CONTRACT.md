@@ -1,22 +1,23 @@
 # CSV input contract
 
-This document specifies version 6 of the contract for the CSV files of the
+This document specifies version 7 of the contract for the CSV files of the
 workbook: the two files that carry the inputs of the `NettingSets` and `Trades`
 sheets, the `Counterparties` file of the counterparty input, the two that
 carry a bank's own figures for the `BankNettingSets` and `BankTrades` sheets,
-and the `RunHistory` file of the totals of recorded runs. It
+the `RunHistory` file of the totals of recorded runs and the `ResultsHistory` file of
+their netting-set detail. It
 says what a file must contain, how each field is written and read, and how a
 file is rejected. It covers NettingSets files of version 3, which still reads
 versions 1 and 2, Trades files of version 1, Counterparties files of version 2,
-which still reads version 1, and BankNettingSets, BankTrades and RunHistory
-files of version 1. The contract came with the CSV import of v1.1.0 (#206); parsing,
+which still reads version 1, and BankNettingSets, BankTrades, RunHistory
+and ResultsHistory files of version 1. The contract came with the CSV import of v1.1.0 (#206); parsing,
 staging, validation and commit are built on it in #207 to #211, NettingSets
 version 2 adds the counterparty sector (#674) and version 3 the counterparty ID
 (#831), the Counterparties file comes with the counterparty input (#831) and its
 version 2 adds the investment-firm flag (#873), the two bank files are the
 contract of the import of the reconciliation inputs (#718), and version 6 of the
 contract adds the RunHistory file, the `datetime` type and keys of two columns
-(#832).
+(#832), and version 7 the ResultsHistory file (#1011).
 
 The machine-readable contract is [`contract.json`](contract.json). The field
 tables below are generated from it, and
@@ -37,6 +38,7 @@ workbook exports, this document's tables and the
 | BankNettingSets | 1 | `BankNettingSets` | `netting_set_id` | [`K-SACCR_BankNettingSets_v1.csv`](templates/K-SACCR_BankNettingSets_v1.csv) |
 | BankTrades | 1 | `BankTrades` | `trade_id` | [`K-SACCR_BankTrades_v1.csv`](templates/K-SACCR_BankTrades_v1.csv) |
 | RunHistory | 1 | `RunHistory` | `reference_date` + `regime` | [`K-SACCR_RunHistory_v1.csv`](templates/K-SACCR_RunHistory_v1.csv) |
+| ResultsHistory | 1 | `ResultsHistory` | `reference_date` + `regime` + `netting_set` | [`K-SACCR_ResultsHistory_v1.csv`](templates/K-SACCR_ResultsHistory_v1.csv) |
 
 A template is the header record alone. The version 1 and 2 NettingSets templates,
 [`K-SACCR_NettingSets_v1.csv`](templates/K-SACCR_NettingSets_v1.csv) and
@@ -58,7 +60,7 @@ and the hidden `Lists` sheet of the workbook hold the same list, and the
 change of that file, then of the two others.
 
 In the workbook, **NettingSets template**, **Trades template**, **Counterparties
-template**, **BankNettingSets template**, **BankTrades template** and **RunHistory template** in the **Templates** menu of the K-SACCR Ribbon
+template**, **BankNettingSets template**, **BankTrades template**, **RunHistory template** and **ResultsHistory template** in the **Templates** menu of the K-SACCR Ribbon
 tab write the same file, byte for byte, to a file the user chooses. The macros take the header line from constants in `CORE_Config`,
 which the `check_csv_contract` gate compares with the contract.
 
@@ -120,6 +122,7 @@ guessing what a column means.
 | Counterparties | 2 | Adds `investment_firm`, after `intragroup`: the detailed OFC sector of COREP C 34.06 (#873) |
 | Trades | 1 | The 28 columns (v1.1.0) |
 | RunHistory | 1 | The 9 columns from `reference_date` to `recorded_at` (#832) |
+| ResultsHistory | 1 | The 17 columns from `reference_date` to `input_fingerprint` (#1011) |
 
 A file is read as an earlier version only when its header is exactly that
 version's column set, each column once, in any order. Version 1 and 2
@@ -180,6 +183,7 @@ negative `number` or `integer` is a value, not a formula.
 | BankNettingSets | 10,000 |
 | BankTrades | 50,000 |
 | RunHistory | 10,000 |
+| ResultsHistory | 50,000 |
 
 A file of more than 128 MiB (134,217,728 bytes, a byte-order mark included)
 is rejected from its size alone, before any of it is read
@@ -375,6 +379,35 @@ sheet adds two columns the file does not carry; see
 | `input_fingerprint` | Input fingerprint | id (<= 64 characters) | yes |  | Fingerprint of the inputs of the recorded run, as the results status compares it. | `7F00E19A` |
 | `recorded_at` | Recorded at | datetime: `yyyy-mm-dd hh:mm:ss` | yes |  | Local date and time at which the run was recorded. | `2027-01-04 17:40:12` |
 <!-- END GENERATED: RunHistory -->
+
+## 📋 ResultsHistory columns
+
+`reference_date`, `regime` and `netting_set` together are the key: no two records
+have the same reference date, regime and netting set, compared as the other keys
+are (#1011). The sheet adds two columns the file does not carry; see
+[the ResultsHistory file](#-the-resultshistory-file).
+
+<!-- BEGIN GENERATED: ResultsHistory -->
+| CSV column | Sheet header | Type | Required | Blank means | Description | Example |
+| --- | --- | --- | --- | --- | --- | --- |
+| `reference_date` | Reference date | date | yes |  | Reporting date (Params AsOfDate) of the recorded run; with the regime and the netting set, the key of the record. | `2026-12-31` |
+| `regime` | Regime | code: `BCBS`, `CRR` | yes |  | Regime of the netting set's row on Results. | `CRR` |
+| `netting_set` | NettingSetID | id (<= 64 characters) | yes |  | ID of the VALID netting set, as Results shows it. | `NS-001` |
+| `counterparty` | Counterparty | text (<= 500 characters) | no | not provided | Counterparty of the netting set as Results shows it, at the time of the record. | `Synthetic Bank, London` |
+| `report_category` | Report category | code: `BANK`, `NBFI`, `CORPORATE`, `CCP`, `CLEARING_BROKER` | no | not classified | Category of the netting set's counterparty on the Counterparties sheet at the time of the record; blank when the netting set has no counterparty ID or the counterparty has no category. | `BANK` |
+| `intragroup` | Intragroup | flag: `Y`, `N` | no | not provided | Intragroup flag of that counterparty at the time of the record. | `N` |
+| `margined` | Margined | flag: `Y`, `N` | yes |  | Y for a margined netting set, N for an unmargined one, as Results shows it. | `Y` |
+| `rc` | RC | number (>= 0) | yes |  | Replacement cost of the netting set, in the reporting currency. | `120000` |
+| `pfe` | PFE | number (>= 0) | yes |  | Potential future exposure of the netting set, in the reporting currency. | `95000.5` |
+| `ead` | EAD | number (>= 0) | yes |  | EAD reported of the netting set (after the cap), in the reporting currency. | `258000.6` |
+| `addon_ir` | Add-on IR | number (>= 0) | yes |  | Interest-rate add-on of the netting set, in the reporting currency. | `60000` |
+| `addon_fx` | Add-on FX | number (>= 0) | yes |  | Foreign-exchange add-on of the netting set, in the reporting currency. | `15000` |
+| `addon_cr` | Add-on CR | number (>= 0) | yes |  | Credit add-on of the netting set, in the reporting currency. | `0` |
+| `addon_eq` | Add-on EQ | number (>= 0) | yes |  | Equity add-on of the netting set, in the reporting currency. | `0` |
+| `addon_co` | Add-on CO | number (>= 0) | yes |  | Commodity add-on of the netting set, in the reporting currency. | `0` |
+| `addon_ot` | Add-on OT | number (>= 0) | yes |  | Other-risks add-on of the netting set, in the reporting currency; CRR only, zero under BCBS. | `0` |
+| `input_fingerprint` | Input fingerprint | id (<= 64 characters) | yes |  | Fingerprint of the inputs of the recorded run, as RunHistory carries it. | `7F00E19A` |
+<!-- END GENERATED: ResultsHistory -->
 
 ## 🔗 Rules between fields of a record
 
@@ -698,6 +731,37 @@ onto the sheet at once, as for a bank file.
 - An export writes numbers with the point and up to 15 significant digits, the
   dates as `yyyy-mm-dd` and the time as `yyyy-mm-dd hh:mm:ss`, in every locale, so
   that the file it writes is read back unchanged.
+
+## 📚 The ResultsHistory file
+
+A `ResultsHistory` file carries the netting-set detail of recorded runs (#1011): one
+record per reference date, regime and VALID netting set, with its counterparty, the
+category and intragroup flag of that counterparty at the time of the record, whether
+it is margined, its RC, PFE and EAD, and its add-on of each asset class. The six
+add-on columns follow the asset classes of Results; `addon_ot` is only ever above zero
+under CRR. The file holds netting sets only, never a trade or a hedging set.
+
+- **Record run** writes this sheet and `RunHistory` in one operation, with the same
+  rules: a run that is not current is not recorded, and rows of the same date and
+  regime are replaced only on confirmation. A run whose detail does not add up to
+  its RunHistory row (EAD, RC, PFE and the number of netting sets) is refused, and
+  neither sheet changes.
+- **Export ResultsHistory file...** and **Import ResultsHistory file...** in the
+  History group of the K-SACCR tab work as for RunHistory: no staging sheet, a file
+  accepted or rejected as a whole, a question before existing rows are replaced, and
+  the columns `Source` and `Source file` set on every imported row and left out of an
+  export.
+- An import is refused when a reference date and regime of the file has no row in
+  `RunHistory`, or when its records do not add up to that row, so import the
+  RunHistory file first. An import of a RunHistory file leaves ResultsHistory as it
+  is: after replacing RunHistory, import the ResultsHistory file of the same export
+  too, or the two sheets may describe different runs.
+- `report_category` is the category of the counterparty on `Counterparties` when the
+  run was recorded (`BANK`, `NBFI`, `CORPORATE`, `CCP` or `CLEARING_BROKER`), blank
+  when the netting set has no classified counterparty; it is not changed when the
+  counterparty is edited later.
+- `CORE_Config` holds a row count above which **Record run** and an import warn that
+  the sheet is getting long; the hard limit is the 50,000 records of the file.
 
 ## 📦 Staging
 

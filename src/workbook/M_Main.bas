@@ -7525,6 +7525,8 @@ Private Function CsvTemplateText( _
                 CsvTemplateText = CSV_BT_HEADER & vbLf
             Case "RunHistory"
                 CsvTemplateText = CSV_RH_HEADER & vbLf
+            Case "ResultsHistory"
+                CsvTemplateText = CSV_HD_HEADER & vbLf
         End Select
 
 End Function
@@ -7558,6 +7560,8 @@ Private Function CsvTemplateFile( _
                 CsvTemplateFile = CSV_BT_FILE
             Case "RunHistory"
                 CsvTemplateFile = CSV_RH_FILE
+            Case "ResultsHistory"
+                CsvTemplateFile = CSV_HD_FILE
         End Select
 
 End Function
@@ -7579,7 +7583,8 @@ Public Sub RecordRun()
 ' PURPOSE
 '   Record the totals of the current run on RunHistory (#832): one row per
 '   TOTAL row of Results, keyed by the reporting date and the regime, so
-'   that the totals of two periods can be compared.
+'   that the totals of two periods can be compared; and its VALID netting
+'   sets on ResultsHistory (#1011), in the same operation.
 '
 ' USAGE
 '   Record run on the K-SACCR Ribbon tab (History group), or the Macros
@@ -7589,7 +7594,7 @@ Public Sub RecordRun()
 '   As RecordRunCommand; never raises.
 '
 ' UPDATED
-'   2026-12-11
+'   2026-12-16
 '==============================================================================
 '
 
@@ -7719,6 +7724,117 @@ Public Sub ExportRunHistoryCsvTemplate()
 End Sub
 
 
+Public Sub ExportResultsHistoryCsv()
+'
+'==============================================================================
+'                           ExportResultsHistoryCsv
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the rows of ResultsHistory to a ResultsHistory CSV file chosen by
+'   the user (#1011), as the CSV contract describes it.
+'
+' USAGE
+'   Export ResultsHistory file on the K-SACCR Ribbon tab (History group),
+'   or the Macros dialog.
+'
+' ERROR POLICY
+'   As ExportResultsHistoryCommand; never raises.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ExportResultsHistoryCsv") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
+        ExportResultsHistoryCommand
+
+End Sub
+
+
+Public Sub ImportResultsHistoryCsv()
+'
+'==============================================================================
+'                           ImportResultsHistoryCsv
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Load a ResultsHistory CSV file chosen by the user onto ResultsHistory
+'   (#1011): its records replace the rows of the sheet when the whole file
+'   follows the CSV contract and adds up to the rows of RunHistory, and
+'   nothing changes otherwise.
+'
+' USAGE
+'   Import ResultsHistory file on the K-SACCR Ribbon tab (History group),
+'   or the Macros dialog.
+'
+' ERROR POLICY
+'   As ImportResultsHistoryCommand; never raises.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ImportResultsHistoryCsv") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
+        ImportResultsHistoryCommand
+        RibbonStateChanged
+
+End Sub
+
+
+Public Sub ExportResultsHistoryCsvTemplate()
+'
+'==============================================================================
+'                       ExportResultsHistoryCsvTemplate
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the blank ResultsHistory CSV template of the contract (#1011) to
+'   a file chosen by the user: its header line only.
+'
+' USAGE
+'   ResultsHistory template on the K-SACCR Ribbon tab (Templates menu), or
+'   the Macros dialog.
+'
+' ERROR POLICY
+'   As ExportCsvTemplate; never raises.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ExportResultsHistoryCsvTemplate") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' RUN THE COMMAND
+'------------------------------------------------------------------------------
+        ExportCsvTemplate "ResultsHistory"
+
+End Sub
+
+
 Public Function RecordRun_Silent( _
     Optional ByVal ReplaceExisting As Boolean = False) _
     As String
@@ -7728,42 +7844,50 @@ Public Function RecordRun_Silent( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The run record for automation and tests (#832): record the totals of
-'   the current run on RunHistory without asking. Rows with the same
-'   reference date and regime as a new row are replaced only when
-'   ReplaceExisting is True.
+'   the current run on RunHistory, and its VALID netting sets on
+'   ResultsHistory (#1011), without asking. Rows with the same reference
+'   date and regime as a new row are replaced only when ReplaceExisting is
+'   True.
 '
 ' RETURNS
-'   "RESULT=RECORDED; rows=N; replaced=M; date=yyyy-mm-dd" when the rows
-'   were written; "RESULT=REFUSED; reason=..." when the results are not
-'   current, Results has no TOTAL row, RunHistory would hold more rows than
-'   a RunHistory file, or a row has the key of a new one and
-'   ReplaceExisting is False. RunHistory changes only when the result is
-'   RECORDED.
+'   "RESULT=RECORDED; rows=N; detail=D; replaced=M; date=yyyy-mm-dd" when
+'   the rows were written, followed by "; warning=..." when ResultsHistory
+'   holds more than HD_WARN_ROWS rows; "RESULT=REFUSED; reason=..." when
+'   the results are not current, Results has no TOTAL row, its netting sets
+'   do not add up to its TOTAL rows, either sheet would hold more rows than
+'   its file, or a row has the key of a new one and ReplaceExisting is
+'   False. RunHistory and ResultsHistory change only when the result is
+'   RECORDED, and then together.
 '
 ' ERROR POLICY
-'   As WriteRunHistory: an operation in progress raises ERR_RUN_ACTIVE, and
-'   an error while RunHistory is written is raised after the sheet has been
-'   put back as it was.
+'   As WriteHistories: an operation in progress raises ERR_RUN_ACTIVE, and
+'   an error while the sheets are written is raised after both have been
+'   put back as they were.
 '
 ' UPDATED
-'   2026-12-11
+'   2026-12-16
 '==============================================================================
 '
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim Merged        As Variant    'RunHistory with the new rows
-    Dim MergedCount   As Long       'Its rows
-    Dim NewCount      As Long       'Rows of the run
-    Dim Replaced      As String     'Keys of the rows replaced; "" for none
-    Dim ReferenceDate As Double     'Reference date of the run
-    Dim Problem       As String     'Why the run cannot be recorded
+    Dim Merged          As Variant    'RunHistory with the new rows
+    Dim MergedCount     As Long       'Its rows
+    Dim NewCount        As Long       'Rows of the run
+    Dim DetailMerged    As Variant    'ResultsHistory with the new rows
+    Dim DetailCount     As Long       'Its rows
+    Dim DetailNewCount  As Long       'Netting-set rows of the run
+    Dim Replaced        As String     'Keys of the rows replaced; "" for none
+    Dim ReferenceDate   As Double     'Reference date of the run
+    Dim Warning         As String     'The sheet is long; "" otherwise
+    Dim Problem         As String     'Why the run cannot be recorded
 
 '------------------------------------------------------------------------------
 ' CHECK AND WRITE
 '------------------------------------------------------------------------------
-        Problem = PrepareRecord(Merged, MergedCount, NewCount, Replaced, ReferenceDate)
+        Problem = PrepareRecord(Merged, MergedCount, NewCount, DetailMerged, DetailCount, DetailNewCount, _
+                                Replaced, ReferenceDate, Warning)
         If Len(Problem) > 0 Then
             RecordRun_Silent = "RESULT=REFUSED; reason=" & Problem
             Exit Function
@@ -7772,9 +7896,10 @@ Public Function RecordRun_Silent( _
             RecordRun_Silent = "RESULT=REFUSED; reason=RunHistory holds " & Replaced
             Exit Function
         End If
-        WriteRunHistory Merged, MergedCount
-        RecordRun_Silent = "RESULT=RECORDED; rows=" & NewCount & "; replaced=" & _
-                           ReplacedCount(Replaced) & "; date=" & CORE_Export.ReportDateText(ReferenceDate)
+        WriteHistories Merged, MergedCount, DetailMerged, DetailCount
+        RecordRun_Silent = "RESULT=RECORDED; rows=" & NewCount & "; detail=" & DetailNewCount & "; replaced=" & _
+                           ReplacedCount(Replaced) & "; date=" & CORE_Export.ReportDateText(ReferenceDate) & _
+                           IIf(Len(Warning) > 0, "; warning=" & Warning, vbNullString)
 
 End Function
 
@@ -7886,8 +8011,141 @@ Public Function ImportRunHistory_Silent( _
                 Exit Function
             End If
         End If
-        WriteRunHistory ImportedRows(Result, Values, FilePath), Result.RecordCount
+        WriteHistories ImportedRows(Result, Values, FilePath), Result.RecordCount, Empty, -1
         ImportRunHistory_Silent = "RESULT=LOADED; records=" & Result.RecordCount & "; file=" & FilePath
+
+End Function
+
+
+Public Function ExportResultsHistory_Silent( _
+    ByVal FilePath As String) _
+    As String
+'
+'==============================================================================
+'                         ExportResultsHistory_Silent
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The ResultsHistory export for automation and tests (#1011): write the
+'   rows of ResultsHistory to FilePath without asking.
+'
+' RETURNS
+'   "RESULT=OK; records=N; file=..." or "RESULT=REFUSED;
+'   reason=ResultsHistory holds no row".
+'
+' ERROR POLICY
+'   A file that cannot be written, and a ResultsHistory cell that is not of
+'   its column's type, raise to the caller; the file is then not written.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Block      As Variant    'The rows of ResultsHistory
+    Dim RowCount   As Long       'Their number
+
+'------------------------------------------------------------------------------
+' CHECK AND WRITE
+'------------------------------------------------------------------------------
+        RowCount = ResultsHistoryRows(Block)
+        If RowCount = 0 Then
+            ExportResultsHistory_Silent = "RESULT=REFUSED; reason=ResultsHistory holds no row"
+            Exit Function
+        End If
+        WriteTextFile FilePath, ResultsHistoryCsvText(Block, RowCount)
+        ExportResultsHistory_Silent = "RESULT=OK; records=" & RowCount & "; file=" & FilePath
+
+End Function
+
+
+Public Function ImportResultsHistory_Silent( _
+    ByVal FilePath As String, _
+    Optional ByVal ReplaceExisting As Boolean = False) _
+    As String
+'
+'==============================================================================
+'                         ImportResultsHistory_Silent
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The ResultsHistory load for automation and tests (#1011): read
+'   FilePath as a ResultsHistory file and write its records onto
+'   ResultsHistory without asking. A sheet that already holds rows is
+'   replaced only when ReplaceExisting is True.
+'
+' RETURNS
+'   "RESULT=LOADED; records=N; file=..." when the records were written,
+'   with "; warning=..." before the file when ResultsHistory then holds
+'   more than HD_WARN_ROWS rows; "RESULT=REJECTED; findings=N;
+'   first=CODE|line|record|column; file=..." when the file does not follow
+'   the contract; "RESULT=REFUSED; reason=...; file=..." when the file has
+'   no record, a reference date and regime of the file has no RunHistory
+'   row or its records do not add up to it, or ResultsHistory holds rows
+'   and ReplaceExisting is False. The sheet is changed only when the
+'   result is LOADED.
+'
+' ERROR POLICY
+'   A file that cannot be read raises ERR_CSV_READ; an operation in
+'   progress raises ERR_RUN_ACTIVE; an error while the sheet is written is
+'   raised after the sheet has been put back as it was.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Result       As CsvReadResult    'What the reader found
+    Dim Values()     As String           'The records of a readable file
+    Dim Lines()      As Long             'Their lines
+    Dim Findings()   As CsvFinding       'The findings
+    Dim Rows         As Variant          'The records as rows of the sheet
+    Dim Totals       As Variant          'The rows of RunHistory
+    Dim TotalCount   As Long             'Their number
+    Dim Existing     As Variant          'The rows of ResultsHistory
+    Dim RowCount     As Long             'Their number
+    Dim Problem      As String           'Why the records do not match RunHistory
+
+'------------------------------------------------------------------------------
+' READ AND CHECK
+'------------------------------------------------------------------------------
+        ReadCsvFile FilePath, "ResultsHistory", Result, Values, Lines, Findings, 0, True
+        If Not Result.Accepted Then
+            ImportResultsHistory_Silent = "RESULT=REJECTED; findings=" & Result.FindingCount & _
+                                          "; first=" & FindingText(Findings(1)) & "; file=" & FilePath
+            Exit Function
+        End If
+        If Result.RecordCount = 0 Then
+            ImportResultsHistory_Silent = "RESULT=REFUSED; reason=the file has no record; file=" & FilePath
+            Exit Function
+        End If
+        Rows = ImportedDetailRows(Result, Values, FilePath)
+        TotalCount = RunHistoryRows(Totals)
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, TotalCount, Rows, Result.RecordCount, False)
+        If Len(Problem) > 0 Then
+            ImportResultsHistory_Silent = "RESULT=REFUSED; reason=" & Problem & "; file=" & FilePath
+            Exit Function
+        End If
+        If Not ReplaceExisting Then
+            RowCount = ResultsHistoryRows(Existing)
+            If RowCount > 0 Then
+                ImportResultsHistory_Silent = "RESULT=REFUSED; reason=ResultsHistory holds " & RowCount & _
+                                              " rows; file=" & FilePath
+                Exit Function
+            End If
+        End If
+
+'------------------------------------------------------------------------------
+' LOAD
+'------------------------------------------------------------------------------
+        WriteHistories Empty, -1, Rows, Result.RecordCount
+        ImportResultsHistory_Silent = "RESULT=LOADED; records=" & Result.RecordCount & _
+                                      IIf(Result.RecordCount > HD_WARN_ROWS, "; warning=" & _
+                                          DetailWarning(Result.RecordCount), vbNullString) & "; file=" & FilePath
 
 End Function
 
@@ -7900,7 +8158,8 @@ Private Sub RecordRunCommand()
 ' PURPOSE
 '   The interactive Record run (#832): checks that the results are those
 '   of the current inputs, asks before replacing rows of the same
-'   reference date and regime, and writes the rows
+'   reference date and regime, and writes the rows of RunHistory and of
+'   ResultsHistory (#1011)
 '
 ' WHY THIS EXISTS
 '   RunHistory keeps the totals of the runs that the user chose to keep,
@@ -7919,13 +8178,15 @@ Private Sub RecordRunCommand()
 '     TOTAL row (PrepareRecord)
 '   - Asks before replacing rows with the key of a new row, except in
 '     silent mode; a No changes nothing
-'   - Writes RunHistory (WriteRunHistory) and shows it
+'   - Writes RunHistory and ResultsHistory together (WriteHistories) and
+'     shows RunHistory; says when ResultsHistory holds more than
+'     HD_WARN_ROWS rows
 '
 ' ERROR POLICY
 '   Reported to the user, never raised
 '
 ' DEPENDENCIES
-'   PrepareRecord, WriteRunHistory, ProgressStart, ProgressShow,
+'   PrepareRecord, WriteHistories, ProgressStart, ProgressShow,
 '   ProgressEnd, Notify
 '
 ' NOTES
@@ -7933,7 +8194,7 @@ Private Sub RecordRunCommand()
 '   back first (ProgressEnd)
 '
 ' UPDATED
-'   2026-12-11
+'   2026-12-16
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -7944,8 +8205,12 @@ Private Sub RecordRunCommand()
     Dim Merged          As Variant    'RunHistory with the new rows
     Dim MergedCount     As Long       'Its rows
     Dim NewCount        As Long       'Rows of the run
+    Dim DetailMerged    As Variant    'ResultsHistory with the new rows
+    Dim DetailCount     As Long       'Its rows
+    Dim DetailNewCount  As Long       'Netting-set rows of the run
     Dim Replaced        As String     'Keys of the rows replaced; "" for none
     Dim ReferenceDate   As Double     'Reference date of the run
+    Dim Warning         As String     'ResultsHistory is long; "" otherwise
     Dim Problem         As String     'Why the run cannot be recorded
 
 '------------------------------------------------------------------------------
@@ -7964,7 +8229,8 @@ Private Sub RecordRunCommand()
     'Only current results are recorded
         ProgressStart "Record run"
         ProgressShow 0, 2, "checking the run"
-        Problem = PrepareRecord(Merged, MergedCount, NewCount, Replaced, ReferenceDate)
+        Problem = PrepareRecord(Merged, MergedCount, NewCount, DetailMerged, DetailCount, DetailNewCount, _
+                                Replaced, ReferenceDate, Warning)
         If Len(Problem) > 0 Then
             Notify "Run not recorded: " & Problem & ".", vbExclamation
             Exit Sub
@@ -7978,7 +8244,7 @@ Private Sub RecordRunCommand()
         If Len(Replaced) > 0 And Not gSilent Then
             ProgressEnd
             If MsgBox("RunHistory already holds " & Replaced & "." & vbLf & vbLf & _
-                      "Replace them with the totals of the current run?", _
+                      "Replace them, and their netting sets on ResultsHistory, with the current run?", _
                       vbYesNo + vbExclamation + vbDefaultButton2, MSG_TITLE) <> vbYes Then
                 Exit Sub
             End If
@@ -7989,13 +8255,16 @@ Private Sub RecordRunCommand()
 ' WRITE
 '------------------------------------------------------------------------------
     'Write the rows and say so
-        ProgressShow 1, 2, "writing " & NewCount & " rows to " & SH_RUN_HISTORY
-        WriteRunHistory Merged, MergedCount
+        ProgressShow 1, 2, "writing " & NewCount & " rows to " & SH_RUN_HISTORY & " and " & DetailNewCount & _
+                     " to " & SH_RESULTS_HISTORY
+        WriteHistories Merged, MergedCount, DetailMerged, DetailCount
         ProgressShow 2, 2, "done"
         ThisWorkbook.Worksheets(SH_RUN_HISTORY).Activate
         Notify "Run recorded on " & SH_RUN_HISTORY & ": " & NewCount & " rows of reference date " & _
                CORE_Export.ReportDateText(ReferenceDate) & _
-               IIf(Len(Replaced) > 0, ", replacing " & Replaced, vbNullString) & ".", vbInformation
+               IIf(Len(Replaced) > 0, ", replacing " & Replaced, vbNullString) & "; " & DetailNewCount & _
+               " netting-set rows on " & SH_RESULTS_HISTORY & "." & _
+               IIf(Len(Warning) > 0, vbLf & vbLf & Warning & ".", vbNullString), vbInformation
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -8101,7 +8370,7 @@ Private Sub ImportRunHistoryCommand()
 '
 ' DEPENDENCIES
 '   ReadCsvFile (CORE_CsvReader), CsvCheckMessage, CutText,
-'   RunHistoryRows, ImportedRows, WriteRunHistory, ProgressStart,
+'   RunHistoryRows, ImportedRows, WriteHistories, ProgressStart,
 '   ProgressShow, ProgressEnd, ProgressSink, Notify
 '
 ' NOTES
@@ -8186,7 +8455,7 @@ Private Sub ImportRunHistoryCommand()
 '------------------------------------------------------------------------------
     'Write the records to RunHistory and say so
         ProgressShow 9, 10, "writing " & Result.RecordCount & " records to " & SH_RUN_HISTORY
-        WriteRunHistory ImportedRows(Result, Values, CStr(ChosenFile)), Result.RecordCount
+        WriteHistories ImportedRows(Result, Values, CStr(ChosenFile)), Result.RecordCount, Empty, -1
         ProgressShow 10, 10, "done"
         ThisWorkbook.Worksheets(SH_RUN_HISTORY).Activate
         Notify CsvCheckMessage(CStr(ChosenFile), Result, Findings, _
@@ -8209,25 +8478,248 @@ ErrorHandler:
 End Sub
 
 
+Private Sub ExportResultsHistoryCommand()
+'
+'==============================================================================
+'                         ExportResultsHistoryCommand
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Ask for a file, offering a dated file name in the workbook's folder,
+'   and write the rows of ResultsHistory to it (#1011). A ResultsHistory
+'   without a row and a cancelled dialog write nothing.
+'
+' ERROR POLICY
+'   Reports a failure in a message, or in the Immediate window in silent
+'   mode; never raises.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Block        As Variant    'The rows of ResultsHistory
+    Dim RowCount     As Long       'Their number
+    Dim ChosenFile   As Variant    'Chosen file, or False when cancelled
+
+'------------------------------------------------------------------------------
+' ASK AND WRITE
+'------------------------------------------------------------------------------
+        On Error GoTo Failed
+        RowCount = ResultsHistoryRows(Block)
+        If RowCount = 0 Then
+            Notify "ResultsHistory not exported: the sheet holds no row. Press Record run after a run first.", _
+                   vbExclamation
+            Exit Sub
+        End If
+        ChosenFile = Application.GetSaveAsFilename( _
+                         InitialFileName:=InWorkbookFolder("K-SACCR_ResultsHistory_" & Format$(Date, "yyyy-mm-dd") & ".csv"), _
+                         FileFilter:="CSV files (*.csv), *.csv", _
+                         Title:="Export ResultsHistory file")
+        If VarType(ChosenFile) = vbBoolean Then
+            Exit Sub
+        End If
+        WriteTextFile CStr(ChosenFile), ResultsHistoryCsvText(Block, RowCount)
+        Notify "ResultsHistory exported, " & RowCount & " records:" & vbLf & vbLf & CStr(ChosenFile), vbInformation
+        Exit Sub
+
+Failed:
+        Notify "ResultsHistory not exported: " & Err.Description, vbCritical
+
+End Sub
+
+
+Private Sub ImportResultsHistoryCommand()
+'
+'------------------------------------------------------------------------------
+'                 IMPORT A RESULTSHISTORY FILE INTO ITS SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The interactive load of a ResultsHistory file (#1011): asks for the
+'   file, reads it, says what is wrong with it when it does not follow the
+'   contract or does not add up to RunHistory, asks before replacing the
+'   rows of ResultsHistory, and writes the records
+'
+' WHY THIS EXISTS
+'   The netting-set detail exported from one workbook is carried to the
+'   next one with its RunHistory file; the file is accepted or rejected as
+'   a whole, and never leaves a record without its RunHistory row
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - A cancelled dialog changes nothing
+'   - Refuses while another operation runs (mRunning), which it holds
+'     while the file is read
+'   - Shows the progress in the status bar: reading and checking the file,
+'     then writing its records
+'   - A file that is not accepted, holds no record, or whose records do
+'     not add up to the rows of RunHistory (ResultsHistoryCheck) loads
+'     nothing
+'   - Asks before replacing the rows of ResultsHistory, except in silent
+'     mode; a No changes nothing
+'   - Says when the sheet holds more than HD_WARN_ROWS rows
+'
+' ERROR POLICY
+'   Reported to the user, never raised
+'
+' DEPENDENCIES
+'   ReadCsvFile (CORE_CsvReader), CsvCheckMessage, CutText,
+'   ImportedDetailRows, RunHistoryRows, ResultsHistoryRows,
+'   CORE_Engine.ResultsHistoryCheck, WriteHistories, DetailWarning,
+'   ProgressStart, ProgressShow, ProgressEnd, ProgressSink, Notify
+'
+' NOTES
+'   Every message gives the status bar back (Notify); the question gets it
+'   back first (ProgressEnd)
+'
+' UPDATED
+'   2026-12-16
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Main.ImportResultsHistoryCommand"
+
+    Dim ChosenFile      As Variant          'Chosen file, or False when cancelled
+    Dim Result          As CsvReadResult    'What the reader found
+    Dim Values()        As String           'The records of a readable file
+    Dim Lines()         As Long             'Their lines
+    Dim Findings()      As CsvFinding       'The findings
+    Dim Rows            As Variant          'The records as rows of the sheet
+    Dim Totals          As Variant          'The rows of RunHistory
+    Dim TotalCount      As Long             'Their number
+    Dim Existing        As Variant          'The rows of ResultsHistory
+    Dim RowCount        As Long             'Their number
+    Dim Problem         As String           'Why the records do not match RunHistory
+    Dim Guarded         As Boolean          'True while this import holds the operation guard
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+        On Error GoTo ErrorHandler
+    'One operation at a time: the status bar lets Excel paint while the
+    'file is read
+        If mRunning Then
+            Notify "ResultsHistory import: an SA-CCR operation is already running.", vbExclamation
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' ASK AND READ
+'------------------------------------------------------------------------------
+    'Ask for the file; a cancelled dialog changes nothing
+        ChosenFile = Application.GetOpenFilename(FileFilter:="CSV files (*.csv), *.csv", _
+                                                 Title:="Import ResultsHistory file into " & SH_RESULTS_HISTORY)
+        If VarType(ChosenFile) = vbBoolean Then
+            Exit Sub
+        End If
+    'Read and check it, its progress in the status bar
+        ProgressStart "Import ResultsHistory"
+        ProgressShow 0, 10, VBA.Mid$(CStr(ChosenFile), VBA.InStrRev(CStr(ChosenFile), Application.PathSeparator, -1, vbBinaryCompare) + 1), 9
+        mRunning = True
+        Guarded = True
+        ReadCsvFile CStr(ChosenFile), "ResultsHistory", Result, Values, Lines, Findings, 0, True, ProgressSink()
+        mRunning = False
+        Guarded = False
+    'The file is accepted as a whole, or loads nothing
+        If Not Result.Accepted Then
+            Notify CsvCheckMessage(CStr(ChosenFile), Result, Findings, _
+                                   "Nothing was loaded: " & SH_RESULTS_HISTORY & " is unchanged."), vbExclamation
+            Exit Sub
+        End If
+        If Result.RecordCount = 0 Then
+            Notify CutText(CStr(ChosenFile), CSV_MESSAGE_PATH, True) & vbLf & vbLf & _
+                   "The file holds no record. Nothing was loaded: " & SH_RESULTS_HISTORY & " is unchanged.", vbExclamation
+            Exit Sub
+        End If
+    'Its records add up to the rows of RunHistory, or it loads nothing
+        Rows = ImportedDetailRows(Result, Values, CStr(ChosenFile))
+        TotalCount = RunHistoryRows(Totals)
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, TotalCount, Rows, Result.RecordCount, False)
+        If Len(Problem) > 0 Then
+            Notify CutText(CStr(ChosenFile), CSV_MESSAGE_PATH, True) & vbLf & vbLf & "The file does not match " & _
+                   SH_RUN_HISTORY & ": " & Problem & ". Import its RunHistory file first. Nothing was loaded: " & _
+                   SH_RESULTS_HISTORY & " is unchanged.", vbExclamation
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' CONFIRM
+'------------------------------------------------------------------------------
+    'The rows on the sheet are replaced only when the user says so
+        RowCount = ResultsHistoryRows(Existing)
+        If RowCount > 0 And Not gSilent Then
+            ProgressEnd
+            If MsgBox(SH_RESULTS_HISTORY & " holds " & RowCount & " rows." & vbLf & vbLf & "Replace them with the " & _
+                      Result.RecordCount & " records of " & CutText(CStr(ChosenFile), CSV_MESSAGE_PATH, True) & "?", _
+                      vbYesNo + vbExclamation + vbDefaultButton2, MSG_TITLE) <> vbYes Then
+                Exit Sub
+            End If
+            ProgressStart "Import ResultsHistory"
+        End If
+
+'------------------------------------------------------------------------------
+' LOAD
+'------------------------------------------------------------------------------
+    'Write the records to ResultsHistory and say so
+        ProgressShow 9, 10, "writing " & Result.RecordCount & " records to " & SH_RESULTS_HISTORY
+        WriteHistories Empty, -1, Rows, Result.RecordCount
+        ProgressShow 10, 10, "done"
+        ThisWorkbook.Worksheets(SH_RESULTS_HISTORY).Activate
+        Notify CsvCheckMessage(CStr(ChosenFile), Result, Findings, _
+                               "Loaded into " & SH_RESULTS_HISTORY & ": " & Result.RecordCount & " records." & _
+                               IIf(Result.RecordCount > HD_WARN_ROWS, " " & DetailWarning(Result.RecordCount) & ".", _
+                                   vbNullString)), vbInformation
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Give the guard back, then say what failed; the message gives the
+    'status bar back
+        If Guarded Then mRunning = False
+        Notify "ResultsHistory import: " & Err.Description, vbCritical
+
+End Sub
+
+
 Private Function PrepareRecord( _
     ByRef Merged As Variant, _
     ByRef MergedCount As Long, _
     ByRef NewCount As Long, _
+    ByRef DetailMerged As Variant, _
+    ByRef DetailCount As Long, _
+    ByRef DetailNewCount As Long, _
     ByRef Replaced As String, _
-    ByRef ReferenceDate As Double) _
+    ByRef ReferenceDate As Double, _
+    ByRef Warning As String) _
     As String
 '
 '------------------------------------------------------------------------------
 '                      PREPARE THE ROWS OF A RECORDED RUN
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Checks that the run can be recorded and builds RunHistory as it will
-'   be: its rows, with those of the run in place of the rows of the same
-'   reference date and regime, the others after them
+'   Checks that the run can be recorded and builds RunHistory and
+'   ResultsHistory as they will be: their rows, with those of the run in
+'   place of the rows of the same reference date and regime
 '
 ' WHY THIS EXISTS
 '   Record run and RecordRun_Silent check and build the rows the same way;
-'   only the question about the replaced rows differs
+'   only the question about the replaced rows differs. The two sheets are
+'   built together so that they are written together (#1011)
 '
 ' INPUTS
 '   Merged
@@ -8235,12 +8727,22 @@ Private Function PrepareRecord( _
 '   MergedCount
 '     Written: their number
 '   NewCount
-'     Written: the rows of the run
+'     Written: the RunHistory rows of the run
+'   DetailMerged
+'     Written: the rows of ResultsHistory as they will be, HD_SHEET_COLS
+'     wide; Empty when there are none
+'   DetailCount
+'     Written: their number
+'   DetailNewCount
+'     Written: the ResultsHistory rows of the run
 '   Replaced
 '     Written: the keys of the rows replaced, "2026-12-31 CRR and
 '     2026-12-31 BCBS"; "" for none
 '   ReferenceDate
 '     Written: the reference date of the run
+'   Warning
+'     Written: that ResultsHistory will hold more than HD_WARN_ROWS rows;
+'     "" otherwise
 '
 ' RETURNS
 '   Why the run cannot be recorded; "" when it can
@@ -8249,13 +8751,23 @@ Private Function PrepareRecord( _
 '   - Excel must have finished recalculating, and the results must be
 '     CURRENT (ResultsStatus)
 '   - Results must hold a TOTAL row, and Params a reporting date
-'   - RunHistory may not grow past the records of a RunHistory file
+'   - The netting-set rows of the run must add up to its TOTAL rows
+'     (CORE_Engine.ResultsHistoryCheck)
+'   - In RunHistory the rows of the run take the place of the rows with
+'     their key, the others after them; in ResultsHistory every row of a
+'     reference date and regime of the run is dropped, and the rows of the
+'     run follow the others
+'   - A key held only by ResultsHistory is replaced too, and named in
+'     Replaced
+'   - Neither sheet may grow past the records of its file
 '
 ' ERROR POLICY
 '   An error while the workbook is read is returned as the reason
 '
 ' DEPENDENCIES
-'   InputsRecalculated, ResultsStatus, RunTotalsRows, RunHistoryRows,
+'   InputsRecalculated, ResultsStatus, RunTotalsRows, RunDetailRows,
+'   RunHistoryRows, ResultsHistoryRows, HistoryKeyText, DetailWarning,
+'   CORE_Engine.ResultsHistoryCheck, CORE_Engine.ResultsHistoryKey,
 '   CsvSpecOf (CORE_CsvSchema)
 '
 ' NOTES
@@ -8263,7 +8775,7 @@ Private Function PrepareRecord( _
 '   cannot hold, has its rows replaced by one
 '
 ' UPDATED
-'   2026-12-11
+'   2026-12-16
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -8275,11 +8787,18 @@ Private Function PrepareRecord( _
     Dim NewRows             As Variant        'Rows of the run
     Dim Existing            As Variant        'Rows of RunHistory
     Dim ExistingCount       As Long           'Their number
+    Dim DetailNew           As Variant        'Netting-set rows of the run
+    Dim DetailExisting      As Variant        'Rows of ResultsHistory
+    Dim DetailExistingCount As Long           'Their number
+    Dim NewKeys             As Collection     'Keys of the run, to their row of the run
+    Dim DetailKey           As String         'Key of a row of ResultsHistory
+    Dim KeyText             As String         'The key of a row for the messages
     Dim Taken()             As Boolean        'Rows of the run already placed
-    Dim Spec                As CsvSpec        'The RunHistory contract
+    Dim Problem             As String         'Why the detail does not match the totals
+    Dim Spec                As CsvSpec        'The contract of a file
     Dim Columns()           As CsvColumn      'Its columns
     Dim Rules()             As CsvRule        'Its rules
-    Dim RowIndex            As Long           'Row of RunHistory
+    Dim RowIndex            As Long           'Row of RunHistory or ResultsHistory
     Dim NewIndex            As Long           'Row of the run
     Dim ColumnIndex         As Long           'Column
 
@@ -8289,7 +8808,11 @@ Private Function PrepareRecord( _
         On Error GoTo ErrorHandler
         MergedCount = 0
         NewCount = 0
+        DetailMerged = Empty
+        DetailCount = 0
+        DetailNewCount = 0
         Replaced = vbNullString
+        Warning = vbNullString
 
 '------------------------------------------------------------------------------
 ' CHECK THE RUN
@@ -8320,9 +8843,16 @@ Private Function PrepareRecord( _
             PrepareRecord = "Results holds no TOTAL row; the run had no netting set"
             Exit Function
         End If
+    'The netting sets of the run add up to its TOTAL rows (#1011)
+        DetailNewCount = RunDetailRows(DetailNew, ReferenceDate)
+        Problem = CORE_Engine.ResultsHistoryCheck(NewRows, NewCount, DetailNew, DetailNewCount, True)
+        If Len(Problem) > 0 Then
+            PrepareRecord = Problem & " on Results; press Run SA-CCR again"
+            Exit Function
+        End If
 
 '------------------------------------------------------------------------------
-' MERGE
+' MERGE RUNHISTORY
 '------------------------------------------------------------------------------
     'The rows of the run take the place of the rows with their key
         ExistingCount = RunHistoryRows(Existing)
@@ -8359,10 +8889,50 @@ Private Function PrepareRecord( _
         Next NewIndex
 
 '------------------------------------------------------------------------------
+' MERGE RESULTSHISTORY
+'------------------------------------------------------------------------------
+    'The keys of the run
+        Set NewKeys = New Collection
+        For NewIndex = 1 To NewCount
+            If KeyIndex(NewKeys, CORE_Engine.ResultsHistoryKey(NewRows(NewIndex, RH_DATE), _
+                                                                NewRows(NewIndex, RH_REGIME))) = 0 Then
+                KeyAdd NewKeys, CORE_Engine.ResultsHistoryKey(NewRows(NewIndex, RH_DATE), _
+                                                              NewRows(NewIndex, RH_REGIME)), NewIndex
+            End If
+        Next NewIndex
+    'Every row of a key of the run is dropped; a key RunHistory did not
+    'hold is named among the replaced ones
+        DetailExistingCount = ResultsHistoryRows(DetailExisting)
+        If DetailExistingCount + DetailNewCount > 0 Then
+            ReDim DetailMerged(1 To DetailExistingCount + DetailNewCount, 1 To HD_SHEET_COLS)
+        End If
+        For RowIndex = 1 To DetailExistingCount
+            DetailKey = CORE_Engine.ResultsHistoryKey(DetailExisting(RowIndex, HD_DATE), DetailExisting(RowIndex, HD_REGIME))
+            If KeyIndex(NewKeys, DetailKey) > 0 Then
+                KeyText = HistoryKeyText(DetailExisting, RowIndex)
+                If VBA.InStr(1, " and " & Replaced & " and ", " and " & KeyText & " and ", vbBinaryCompare) = 0 Then
+                    Replaced = Replaced & IIf(Len(Replaced) > 0, " and ", vbNullString) & KeyText
+                End If
+            Else
+                DetailCount = DetailCount + 1
+                For ColumnIndex = 1 To HD_SHEET_COLS
+                    DetailMerged(DetailCount, ColumnIndex) = DetailExisting(RowIndex, ColumnIndex)
+                Next ColumnIndex
+            End If
+        Next RowIndex
+    'The rows of the run after the others
+        For NewIndex = 1 To DetailNewCount
+            DetailCount = DetailCount + 1
+            For ColumnIndex = 1 To HD_SHEET_COLS
+                DetailMerged(DetailCount, ColumnIndex) = DetailNew(NewIndex, ColumnIndex)
+            Next ColumnIndex
+        Next NewIndex
+
+'------------------------------------------------------------------------------
 ' CHECK THE SIZE
 '------------------------------------------------------------------------------
-    'Every row must fit in one RunHistory file, so that the history can be
-    'exported and imported whole
+    'Every row must fit in one file, so that the history can be exported
+    'and imported whole
         If Not CsvSpecOf("RunHistory", Spec, Columns, Rules) Then
             Err.Raise ERR_CSV_READ, PROC_NAME, "unknown CSV kind 'RunHistory'"
         End If
@@ -8370,6 +8940,17 @@ Private Function PrepareRecord( _
             PrepareRecord = "RunHistory would hold " & MergedCount & " rows; a RunHistory file holds at most " & _
                             Spec.MaxRecords & ". Export it, then import a file of fewer records"
             Exit Function
+        End If
+        If Not CsvSpecOf("ResultsHistory", Spec, Columns, Rules) Then
+            Err.Raise ERR_CSV_READ, PROC_NAME, "unknown CSV kind 'ResultsHistory'"
+        End If
+        If DetailCount > Spec.MaxRecords Then
+            PrepareRecord = "ResultsHistory would hold " & DetailCount & " rows; a ResultsHistory file holds at " & _
+                            "most " & Spec.MaxRecords & ". Export it, then import a file of fewer records"
+            Exit Function
+        End If
+        If DetailCount > HD_WARN_ROWS Then
+            Warning = DetailWarning(DetailCount)
         End If
         Exit Function
 
@@ -8532,6 +9113,177 @@ Private Function RunTotalsRows( _
 End Function
 
 
+Private Function RunDetailRows( _
+    ByRef DetailRows As Variant, _
+    ByVal ReferenceDate As Double) _
+    As Long
+'
+'------------------------------------------------------------------------------
+'                   READ THE NETTING SETS OF THE CURRENT RUN
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Builds one ResultsHistory row per VALID netting set of each regime on
+'   Results: its counterparty, the category and intragroup flag of that
+'   counterparty on Counterparties, its margined flag, RC, PFE, EAD and
+'   the add-on of each asset class, with the fingerprint of the run's
+'   inputs
+'
+' WHY THIS EXISTS
+'   ResultsHistory keeps the detail of the totals RunHistory records
+'   (#1011), the netting sets its TOTAL rows sum, so that the report views
+'   can draw them over time
+'
+' INPUTS
+'   DetailRows
+'     Written: the rows, from 1, HD_SHEET_COLS wide; Empty when there are
+'     none
+'   ReferenceDate
+'     The reporting date of the run
+'
+' RETURNS
+'   The number of rows
+'
+' BEHAVIOR
+'   - A netting set is kept when its Results row is VALID and not a TOTAL
+'     row, once per regime, in the order of Results
+'   - The counterparty is the name Results shows; the category and the
+'     intragroup flag are those of the counterparty that NettingSets names
+'     (NS_CPTY_ID), blank when it names none, when it is not on
+'     Counterparties, or when the value is not one the contract allows
+'   - An amount that is not a number, as the add-on OT of a BCBS row, is 0
+'
+' ERROR POLICY
+'   Raises an error of Excel or of the sheets' layout
+'
+' DEPENDENCIES
+'   OutputFirstRow, LastDataRow, TableRange, DashboardRows, RegimeSlot,
+'   KeyIndex, KeyAdd, TryBool, IsBlankCell, CORE_Engine.LastRunInputs
+'
+' NOTES
+'   The netting set and counterparty IDs are matched as the Collection
+'   does, without case
+'
+' UPDATED
+'   2026-12-16
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultsSheet    As Worksheet     'Results
+    Dim FirstRow        As Long          'First data row of Results
+    Dim LastRow         As Long          'Last data row of Results
+    Dim ResultBlock     As Variant       'The rows of Results
+    Dim SetRows         As Variant       'The rows of NettingSets; Empty for none
+    Dim CptyRows        As Variant       'The rows of Counterparties; Empty for none
+    Dim SetIndex        As Collection    'Netting set ID to its row of NettingSets
+    Dim CptyIndex       As Collection    'Counterparty ID to its row of Counterparties
+    Dim Kept            As Collection    'Regime and ID of the netting sets kept
+    Dim ResultId        As String        'NettingSetID of a row of Results
+    Dim Regime          As String        'Regime of a row
+    Dim SetPosition     As Long          'Row of NettingSets of a netting set
+    Dim CptyPosition    As Long          'Row of Counterparties of its counterparty
+    Dim Category        As String        'Report category of the counterparty
+    Dim Intragroup      As String        'Intragroup flag of the counterparty, Y, N or blank
+    Dim FlagValue       As Boolean       'A flag read by TryBool
+    Dim Fingerprint     As String        'Fingerprint of the run's inputs
+    Dim Rows()          As Variant       'The rows built
+    Dim RowIndex        As Long          'Row of Results or of an input sheet
+    Dim AssetClass      As Long          'Asset class, 0 to AC_COUNT - 1
+
+'------------------------------------------------------------------------------
+' READ THE SHEETS
+'------------------------------------------------------------------------------
+    'Results, and the inputs that classify its counterparties
+        DetailRows = Empty
+        Set ResultsSheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RESULTS)
+        LastRow = LastDataRow(ResultsSheet, FirstRow, RS_ID)
+        If LastRow < FirstRow Then
+            Exit Function
+        End If
+        ResultBlock = TableRange(ResultsSheet, FirstRow, 1, LastRow, RS_NCOLS).Value2
+        Set SetIndex = New Collection
+        SetRows = DashboardRows(SH_NS, NS_NCOLS)
+        If IsArray(SetRows) Then
+            For RowIndex = 1 To UBound(SetRows, 1)
+                If KeyIndex(SetIndex, UTxt(SetRows(RowIndex, NS_ID))) = 0 Then
+                    KeyAdd SetIndex, UTxt(SetRows(RowIndex, NS_ID)), RowIndex
+                End If
+            Next RowIndex
+        End If
+        Set CptyIndex = New Collection
+        CptyRows = DashboardRows(SH_CPTY, CP_NCOLS)
+        If IsArray(CptyRows) Then
+            For RowIndex = 1 To UBound(CptyRows, 1)
+                If KeyIndex(CptyIndex, UTxt(CptyRows(RowIndex, CP_ID))) = 0 Then
+                    KeyAdd CptyIndex, UTxt(CptyRows(RowIndex, CP_ID)), RowIndex
+                End If
+            Next RowIndex
+        End If
+
+'------------------------------------------------------------------------------
+' BUILD THE ROWS
+'------------------------------------------------------------------------------
+    'One row per VALID netting set and regime
+        Fingerprint = CORE_Engine.LastRunInputs()
+        Set Kept = New Collection
+        ReDim Rows(1 To UBound(ResultBlock, 1), 1 To HD_SHEET_COLS)
+        For RowIndex = 1 To UBound(ResultBlock, 1)
+            ResultId = UTxt(ResultBlock(RowIndex, RS_ID))
+            Regime = UTxt(ResultBlock(RowIndex, RS_REGIME))
+            If RegimeSlot(Regime) > 0 And ResultId <> "TOTAL " & Regime And _
+               UTxt(ResultBlock(RowIndex, RS_STATUS_COL)) = "VALID" Then
+                If KeyIndex(Kept, Regime & "|" & ResultId) = 0 Then
+                    RunDetailRows = RunDetailRows + 1
+                    KeyAdd Kept, Regime & "|" & ResultId, RunDetailRows
+    'The category and intragroup flag of the counterparty NettingSets names
+                    Category = vbNullString
+                    Intragroup = vbNullString
+                    SetPosition = KeyIndex(SetIndex, ResultId)
+                    If SetPosition > 0 Then
+                        CptyPosition = KeyIndex(CptyIndex, UTxt(SetRows(SetPosition, NS_CPTY_ID)))
+                        If CptyPosition > 0 And Not IsBlankCell(SetRows(SetPosition, NS_CPTY_ID)) Then
+                            Category = UTxt(CptyRows(CptyPosition, CP_CATEGORY))
+                            If VBA.InStr(1, "|" & CP_CATEGORY_CODES & "|", "|" & Category & "|", vbBinaryCompare) = 0 Or _
+                               Len(Category) = 0 Then
+                                Category = vbNullString
+                            End If
+                            If Not IsBlankCell(CptyRows(CptyPosition, CP_INTRAGROUP)) Then
+                                If TryBool(CptyRows(CptyPosition, CP_INTRAGROUP), False, FlagValue) Then
+                                    Intragroup = IIf(FlagValue, "Y", "N")
+                                End If
+                            End If
+                        End If
+                    End If
+    'The figures of the netting set as Results shows them
+                    Rows(RunDetailRows, HD_DATE) = ReferenceDate
+                    Rows(RunDetailRows, HD_REGIME) = Regime
+                    Rows(RunDetailRows, HD_SET) = VBA.Trim$(SafeStr(ResultBlock(RowIndex, RS_ID)))
+                    Rows(RunDetailRows, HD_CPTY) = VBA.Left$(VBA.Trim$(SafeStr(ResultBlock(RowIndex, RS_CPTY))), 500)
+                    Rows(RunDetailRows, HD_CATEGORY) = Category
+                    Rows(RunDetailRows, HD_INTRAGROUP) = Intragroup
+                    Rows(RunDetailRows, HD_MARGINED) = IIf(UTxt(ResultBlock(RowIndex, RS_MARGINED)) = "Y", "Y", "N")
+                    Rows(RunDetailRows, HD_RC) = ToDbl(ResultBlock(RowIndex, RS_RC), 0#)
+                    Rows(RunDetailRows, HD_PFE) = ToDbl(ResultBlock(RowIndex, RS_PFE), 0#)
+                    Rows(RunDetailRows, HD_EAD) = ToDbl(ResultBlock(RowIndex, RS_EAD), 0#)
+                    For AssetClass = 0 To AC_COUNT - 1
+                        Rows(RunDetailRows, HD_ADDON_IR + AssetClass) = _
+                            ToDbl(ResultBlock(RowIndex, RS_ADDON_IR + AssetClass), 0#)
+                    Next AssetClass
+                    Rows(RunDetailRows, HD_FINGERPRINT) = Fingerprint
+                    Rows(RunDetailRows, HD_SOURCE) = RH_RECORDED_SOURCE
+                    Rows(RunDetailRows, HD_SOURCE_FILE) = Empty
+                End If
+            End If
+        Next RowIndex
+        If RunDetailRows > 0 Then
+            DetailRows = Rows
+        End If
+
+End Function
+
+
 Private Function RegimeSlot( _
     ByVal Regime As String) _
     As Long
@@ -8598,6 +9350,72 @@ Private Function RunHistoryRows( _
             Block = TableRange(HistorySheet, FirstRow, 1, LastRow, RH_SHEET_COLS).Value2
             RunHistoryRows = LastRow - FirstRow + 1
         End If
+
+End Function
+
+
+Private Function ResultsHistoryRows( _
+    ByRef Block As Variant) _
+    As Long
+'
+'==============================================================================
+'                             ResultsHistoryRows
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Read the rows of ResultsHistory (#1011): from the first row below its
+'   header down to the last row with a reference date, HD_SHEET_COLS
+'   wide.
+'
+' RETURNS
+'   The number of rows; Block is then a 2-D array of their values (Value2)
+'   from 1. 0 and Block Empty when the sheet holds none.
+'
+' ERROR POLICY
+'   Raises ERR_OUTPUT_LAYOUT when the name ResultsHistory_Header is
+'   missing.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim DetailSheet   As Worksheet    'ResultsHistory
+    Dim FirstRow      As Long         'Its first data row
+    Dim LastRow       As Long         'Its last row with a reference date
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+        Block = Empty
+        Set DetailSheet = GetSheet(SH_RESULTS_HISTORY)
+        FirstRow = OutputFirstRow(SH_RESULTS_HISTORY)
+        LastRow = LastDataRow(DetailSheet, FirstRow, HD_DATE)
+        If LastRow >= FirstRow Then
+            Block = TableRange(DetailSheet, FirstRow, 1, LastRow, HD_SHEET_COLS).Value2
+            ResultsHistoryRows = LastRow - FirstRow + 1
+        End If
+
+End Function
+
+
+Private Function DetailWarning( _
+    ByVal RowCount As Long) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The warning that ResultsHistory is getting long (#1011), for the
+'   result lines and the messages.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        DetailWarning = "ResultsHistory holds " & RowCount & " rows, more than " & HD_WARN_ROWS & _
+                        "; export it and keep the older periods in a file"
 
 End Function
 
@@ -8819,64 +9637,226 @@ Private Function ImportedRows( _
 End Function
 
 
-Private Sub WriteRunHistory( _
+Private Function ResultsHistoryCsvText( _
     ByRef Block As Variant, _
-    ByVal RowCount As Long)
+    ByVal RowCount As Long) _
+    As String
 '
-'==============================================================================
-'                               WriteRunHistory
+'------------------------------------------------------------------------------
+'                      WRITE RESULTSHISTORY AS A CSV FILE
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Write the rows of Block onto RunHistory (#832), from the first row
-'   below its header, in place of the rows that are there: the regime, the
-'   fingerprint and the source as text, the dates and figures as numbers
-'   in the formats of the template's columns. A filter the user set on the
-'   sheet is applied again to the new rows, and the Overview of the
-'   Reports sheet refreshes its change and trend (#834).
+'   Returns the ResultsHistory file of the rows of Block: the header line
+'   of the contract, then one line per row, each ended by a line feed
+'
+' WHY THIS EXISTS
+'   The file is read back by Import ResultsHistory file in another
+'   workbook (#1011), so it follows the CSV contract whatever Excel's
+'   locale: dates yyyy-mm-dd, numbers with a decimal point and up to 15
+'   significant digits
+'
+' INPUTS
+'   Block
+'     The rows of ResultsHistory, HD_SHEET_COLS wide, from 1
+'   RowCount
+'     Their number
+'
+' RETURNS
+'   The text of the file
+'
+' BEHAVIOR
+'   - The Source and Source file columns of the sheet are not written
+'   - The text fields are written by CORE_Export.CsvField
 '
 ' ERROR POLICY
-'   Raises ERR_RUN_ACTIVE while an operation runs, before the sheet
-'   changes. An error while writing, the refresh of the Overview included,
-'   puts the sheet back as it was, refreshes the Overview from it, best
-'   effort, and is raised; settings that could not be restored are added
-'   to its description.
+'   Raises ERR_OUTPUT_LAYOUT for a cell that is not of its column's type
 '
-' TEST SEAM
-'   gTestFault = "history-write" raises ERR_INJECTED_FAULT once the rows
-'   are written.
+' DEPENDENCIES
+'   CORE_Export.NumberText, CORE_Export.ReportDateText,
+'   CORE_Export.CsvField
+'
+' NOTES
+'   The lines are joined once, at the end, so the text is not copied
+'   once per row
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Main.ResultsHistoryCsvText"
+
+    Dim FileLines()     As String     'Header line, then one line per row
+    Dim Fields()        As String     'Fields of a line
+    Dim RowIndex        As Long       'Row
+    Dim ColumnIndex     As Long       'Column
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
+        ReDim FileLines(0 To RowCount + 1)
+        ReDim Fields(1 To HD_NCOLS)
+        FileLines(0) = CSV_HD_HEADER
+        For RowIndex = 1 To RowCount
+            For ColumnIndex = 1 To HD_NCOLS
+                If ColumnIndex = HD_DATE Or (ColumnIndex >= HD_RC And ColumnIndex < HD_FINGERPRINT) Then
+                    If Not IsNum(Block(RowIndex, ColumnIndex)) Then
+                        Err.Raise ERR_OUTPUT_LAYOUT, PROC_NAME, _
+                            "Row " & RowIndex & " of " & SH_RESULTS_HISTORY & " has no number in column " & _
+                            ColumnIndex & "; import a ResultsHistory file to rebuild it."
+                    End If
+                End If
+                If ColumnIndex = HD_DATE Then
+                    Fields(ColumnIndex) = CORE_Export.ReportDateText(CDbl(Block(RowIndex, ColumnIndex)))
+                ElseIf ColumnIndex >= HD_RC And ColumnIndex < HD_FINGERPRINT Then
+                    Fields(ColumnIndex) = CORE_Export.NumberText(CDbl(Block(RowIndex, ColumnIndex)))
+                Else
+                    Fields(ColumnIndex) = CORE_Export.CsvField(SafeStr(Block(RowIndex, ColumnIndex)))
+                End If
+            Next ColumnIndex
+            FileLines(RowIndex) = VBA.Join(Fields, CSV_DELIMITER)
+        Next RowIndex
+        ResultsHistoryCsvText = VBA.Join(FileLines, vbLf)
+
+End Function
+
+
+Private Function ImportedDetailRows( _
+    ByRef Result As CsvReadResult, _
+    ByRef Values() As String, _
+    ByVal FilePath As String) _
+    As Variant
+'
+'==============================================================================
+'                             ImportedDetailRows
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The rows of ResultsHistory from the records of an accepted
+'   ResultsHistory file (#1011): the date as an Excel serial, the amounts
+'   as numbers, the other fields as text, Source IMPORTED and the file's
+'   name.
+'
+' RETURNS
+'   A 2-D array, Result.RecordCount rows and HD_SHEET_COLS columns, from
+'   1.
+'
+' ERROR POLICY
+'   None: the reader has checked every value.
+'
+' UPDATED
+'   2026-12-16
 '==============================================================================
 '
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim HistorySheet        As Worksheet       'RunHistory
-    Dim FirstRow            As Long            'First row below the header
-    Dim OldBlock            As Variant         'The rows before the write
-    Dim OldLast             As Long            'Their last row; below FirstRow for none
-    Dim LastRow             As Long            'Last row written or cleared
-    Dim Cleared             As Boolean         'The old rows have been cleared
-    Dim TextColumn          As Variant         'A column written as text
-    Dim SavedCalculation    As XlCalculation   'Calculation mode before the write
-    Dim SavedEvents         As Boolean         'EnableEvents before the write
-    Dim SavedScreen         As Boolean         'ScreenUpdating before the write
-    Dim StateCaptured       As Boolean         'True once all three were read
-    Dim ErrorNumber         As Long            'Primary error number; 0 for none
-    Dim ErrorSource         As String          'Primary error source
-    Dim ErrorDescription    As String          'Primary error description
-    Dim CleanupDetails      As String          'Settings not restored
+    Dim Rows()        As Variant    'The rows
+    Dim FileName      As String     'The file's name, without its folder
+    Dim RowIndex      As Long       'Record
+    Dim ColumnIndex   As Long       'Column
+
+'------------------------------------------------------------------------------
+' CONVERT
+'------------------------------------------------------------------------------
+        FileName = VBA.Mid$(FilePath, VBA.InStrRev(FilePath, Application.PathSeparator, -1, vbBinaryCompare) + 1)
+        ReDim Rows(1 To Result.RecordCount, 1 To HD_SHEET_COLS)
+        For RowIndex = 1 To Result.RecordCount
+            For ColumnIndex = 1 To HD_NCOLS
+                If ColumnIndex = HD_DATE Then
+                    Rows(RowIndex, ColumnIndex) = ToSerial(Values(RowIndex, ColumnIndex))
+                ElseIf ColumnIndex >= HD_RC And ColumnIndex < HD_FINGERPRINT Then
+                    Rows(RowIndex, ColumnIndex) = Val(Values(RowIndex, ColumnIndex))    'Val reads the "." of the file in every locale
+                Else
+                    Rows(RowIndex, ColumnIndex) = Values(RowIndex, ColumnIndex)
+                End If
+            Next ColumnIndex
+            Rows(RowIndex, HD_SOURCE) = RH_IMPORTED_SOURCE
+            Rows(RowIndex, HD_SOURCE_FILE) = FileName
+        Next RowIndex
+        ImportedDetailRows = Rows
+
+End Function
+
+
+Private Sub WriteHistories( _
+    ByRef RunBlock As Variant, _
+    ByVal RunCount As Long, _
+    ByRef DetailBlock As Variant, _
+    ByVal DetailCount As Long)
+'
+'==============================================================================
+'                               WriteHistories
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the rows of RunBlock onto RunHistory (#832) and those of
+'   DetailBlock onto ResultsHistory (#1011), from the first row below each
+'   header, in place of the rows that are there: the regime, the IDs, the
+'   flags, the fingerprint and the source as text, the dates and figures
+'   as numbers in the formats of the template's columns. A count below 0
+'   leaves its sheet as it is. A filter the user set is applied again to
+'   the new rows, and the Overview of the Reports sheet refreshes its
+'   change and trend (#834).
+'
+' ERROR POLICY
+'   Raises ERR_RUN_ACTIVE while an operation runs, before a sheet changes.
+'   An error while writing, the refresh of the Overview included, puts
+'   both sheets back as they were, refreshes the Overview from them, best
+'   effort, and is raised; settings that could not be restored are added
+'   to its description.
+'
+' TEST SEAM
+'   gTestFault = "history-write" raises ERR_INJECTED_FAULT once the rows
+'   of both sheets are written.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim SheetNames            As Variant       'RunHistory and ResultsHistory
+    Dim HistorySheets(1 To 2) As Worksheet     'The two sheets; Nothing for one left as it is
+    Dim Counts(1 To 2)        As Long          'Rows to write on each; below 0 to leave it
+    Dim Widths(1 To 2)        As Long          'Columns of each sheet
+    Dim FirstRows(1 To 2)     As Long          'First row below each header
+    Dim OldBlocks(1 To 2)     As Variant       'The rows before the write
+    Dim OldLasts(1 To 2)      As Long          'Their last row; below the first row for none
+    Dim LastRows(1 To 2)      As Long          'Last row written or cleared
+    Dim Cleared(1 To 2)       As Boolean       'The old rows have been cleared
+    Dim TextColumns           As Variant       'The columns of a sheet written as text
+    Dim TextColumn            As Variant       'One of them
+    Dim SheetIndex            As Long          'RunHistory 1, ResultsHistory 2
+    Dim SavedCalculation      As XlCalculation 'Calculation mode before the write
+    Dim SavedEvents           As Boolean       'EnableEvents before the write
+    Dim SavedScreen           As Boolean       'ScreenUpdating before the write
+    Dim StateCaptured         As Boolean       'True once all three were read
+    Dim ErrorNumber           As Long          'Primary error number; 0 for none
+    Dim ErrorSource           As String        'Primary error source
+    Dim ErrorDescription      As String        'Primary error description
+    Dim CleanupDetails        As String        'Settings not restored
 
 '------------------------------------------------------------------------------
 ' PREPARE
 '------------------------------------------------------------------------------
         If mRunning Then
-            Err.Raise ERR_RUN_ACTIVE, "M_Main.WriteRunHistory", "An SA-CCR operation is already running."
+            Err.Raise ERR_RUN_ACTIVE, "M_Main.WriteHistories", "An SA-CCR operation is already running."
         End If
-        Set HistorySheet = GetSheet(SH_RUN_HISTORY)
-        FirstRow = OutputFirstRow(SH_RUN_HISTORY)
+        SheetNames = Array(SH_RUN_HISTORY, SH_RESULTS_HISTORY)
+        Counts(1) = RunCount
+        Counts(2) = DetailCount
+        Widths(1) = RH_SHEET_COLS
+        Widths(2) = HD_SHEET_COLS
+        For SheetIndex = 1 To 2
+            If Counts(SheetIndex) >= 0 Then
+                Set HistorySheets(SheetIndex) = GetSheet(CStr(SheetNames(SheetIndex - 1)))
+                FirstRows(SheetIndex) = OutputFirstRow(CStr(SheetNames(SheetIndex - 1)))
+            End If
+        Next SheetIndex
 
 '------------------------------------------------------------------------------
 ' WRITE
@@ -8892,27 +9872,47 @@ Private Sub WriteRunHistory( _
         Application.EnableEvents = False
         Application.Calculation = xlCalculationManual
 
-        OldLast = UsedLastRow(HistorySheet)
-        If OldLast >= FirstRow Then
-            OldBlock = TableRange(HistorySheet, FirstRow, 1, OldLast, RH_SHEET_COLS).Value2
-        End If
-        LastRow = FirstRow + RowCount - 1
-        If OldLast > LastRow Then
-            LastRow = OldLast
-        End If
-        Cleared = True
-        If LastRow >= FirstRow Then
-            TableRange(HistorySheet, FirstRow, 1, LastRow, RH_SHEET_COLS).ClearContents
-        End If
-        If RowCount > 0 Then
-    'Text stays text: a fingerprint of digits is not a number (#832)
-            For Each TextColumn In Array(RH_REGIME, RH_FINGERPRINT, RH_SOURCE, RH_SOURCE_FILE)
-                TableRange(HistorySheet, FirstRow, CLng(TextColumn), FirstRow + RowCount - 1, CLng(TextColumn)).NumberFormat = "@"
-            Next TextColumn
-            TableRange(HistorySheet, FirstRow, 1, FirstRow + RowCount - 1, RH_SHEET_COLS).Value2 = Block
-        End If
+        For SheetIndex = 1 To 2
+            If Counts(SheetIndex) >= 0 Then
+    'Keep the old rows, then clear them
+                OldLasts(SheetIndex) = UsedLastRow(HistorySheets(SheetIndex))
+                If OldLasts(SheetIndex) >= FirstRows(SheetIndex) Then
+                    OldBlocks(SheetIndex) = TableRange(HistorySheets(SheetIndex), FirstRows(SheetIndex), 1, _
+                                                       OldLasts(SheetIndex), Widths(SheetIndex)).Value2
+                End If
+                LastRows(SheetIndex) = FirstRows(SheetIndex) + Counts(SheetIndex) - 1
+                If OldLasts(SheetIndex) > LastRows(SheetIndex) Then
+                    LastRows(SheetIndex) = OldLasts(SheetIndex)
+                End If
+                Cleared(SheetIndex) = True
+                If LastRows(SheetIndex) >= FirstRows(SheetIndex) Then
+                    TableRange(HistorySheets(SheetIndex), FirstRows(SheetIndex), 1, LastRows(SheetIndex), _
+                               Widths(SheetIndex)).ClearContents
+                End If
+    'Text stays text: a fingerprint or an ID of digits is not a number
+                If Counts(SheetIndex) > 0 Then
+                    If SheetIndex = 1 Then
+                        TextColumns = Array(RH_REGIME, RH_FINGERPRINT, RH_SOURCE, RH_SOURCE_FILE)
+                    Else
+                        TextColumns = Array(HD_REGIME, HD_SET, HD_CPTY, HD_CATEGORY, HD_INTRAGROUP, HD_MARGINED, _
+                                            HD_FINGERPRINT, HD_SOURCE, HD_SOURCE_FILE)
+                    End If
+                    For Each TextColumn In TextColumns
+                        TableRange(HistorySheets(SheetIndex), FirstRows(SheetIndex), CLng(TextColumn), _
+                                   FirstRows(SheetIndex) + Counts(SheetIndex) - 1, CLng(TextColumn)).NumberFormat = "@"
+                    Next TextColumn
+                    If SheetIndex = 1 Then
+                        TableRange(HistorySheets(1), FirstRows(1), 1, FirstRows(1) + Counts(1) - 1, _
+                                   Widths(1)).Value2 = RunBlock
+                    Else
+                        TableRange(HistorySheets(2), FirstRows(2), 1, FirstRows(2) + Counts(2) - 1, _
+                                   Widths(2)).Value2 = DetailBlock
+                    End If
+                End If
+            End If
+        Next SheetIndex
         If gTestFault = "history-write" Then
-            Err.Raise ERR_INJECTED_FAULT, "M_Main.WriteRunHistory", "Injected RunHistory write failure."
+            Err.Raise ERR_INJECTED_FAULT, "M_Main.WriteHistories", "Injected RunHistory write failure."
         End If
     'A filter the user set applies to the new rows too (#754)
         ReapplyOutputFilters
@@ -8921,16 +9921,23 @@ Private Sub WriteRunHistory( _
 
 CleanUp:
         On Error GoTo 0
-        If ErrorNumber <> 0 And Cleared Then
+        If ErrorNumber <> 0 Then
             On Error Resume Next
-            TableRange(HistorySheet, FirstRow, 1, LastRow, RH_SHEET_COLS).ClearContents
-            If OldLast >= FirstRow Then
-                TableRange(HistorySheet, FirstRow, 1, OldLast, RH_SHEET_COLS).Value2 = OldBlock
-            End If
-            If Err.Number <> 0 Then
-                ErrorDescription = ErrorDescription & " " & SH_RUN_HISTORY & " could not be put back: " & Err.Description
-            End If
-            Err.Clear
+            For SheetIndex = 1 To 2
+                If Cleared(SheetIndex) Then
+                    TableRange(HistorySheets(SheetIndex), FirstRows(SheetIndex), 1, LastRows(SheetIndex), _
+                               Widths(SheetIndex)).ClearContents
+                    If OldLasts(SheetIndex) >= FirstRows(SheetIndex) Then
+                        TableRange(HistorySheets(SheetIndex), FirstRows(SheetIndex), 1, OldLasts(SheetIndex), _
+                                   Widths(SheetIndex)).Value2 = OldBlocks(SheetIndex)
+                    End If
+                    If Err.Number <> 0 Then
+                        ErrorDescription = ErrorDescription & " " & SheetNames(SheetIndex - 1) & _
+                                           " could not be put back: " & Err.Description
+                    End If
+                    Err.Clear
+                End If
+            Next SheetIndex
             RefreshReportOverview
             Err.Clear
             On Error GoTo 0
@@ -8946,7 +9953,7 @@ CleanUp:
             Err.Raise ErrorNumber, ErrorSource, ErrorDescription
         End If
         If Len(CleanupDetails) > 0 Then
-            Err.Raise ERR_CLEANUP_FAILED, "M_Main.WriteRunHistory", _
+            Err.Raise ERR_CLEANUP_FAILED, "M_Main.WriteHistories", _
                       "The rows were written, but Excel settings were not restored: " & CleanupDetails
         End If
         Exit Sub
@@ -10273,7 +11280,7 @@ Private Function SheetHelpText( _
 '   Sheet help on the Ribbon shows it (#988)
 '
 ' UPDATED
-'   2026-12-08
+'   2026-12-16
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -10455,6 +11462,20 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "Netting sets and Trade legs count the VALID netting sets " & _
                     "the total sums and their calculated legs. Input fingerprint identifies the " & _
                     "inputs of the run. Source is RECORDED or IMPORTED, with the file an imported " & _
+                    "row came from."
+            Case "shResultsHistory"
+                Text = "The netting-set detail of the recorded runs: one row per reference date, " & _
+                    "regime and VALID netting set, from Results. Nothing is typed here; Clear " & _
+                    "outputs leaves it."
+                Text = Text & vbLf & vbLf & "- Record run writes these rows and RunHistory together. " & _
+                    "A date and regime whose rows do not add up to RunHistory (EAD, RC, PFE and the " & _
+                    "number of netting sets) is refused, and neither sheet changes."
+                Text = Text & vbLf & "- Export ResultsHistory file writes the rows to a CSV file; " & _
+                    "Import ResultsHistory file replaces them with those of a file whose rows add " & _
+                    "up to RunHistory, after a confirmation."
+                Text = Text & vbLf & vbLf & "Report category and Intragroup are the counterparty's " & _
+                    "on Counterparties when the run was recorded. The add-ons are those of Results; " & _
+                    "Add-on OT is CRR only. Source is RECORDED or IMPORTED, with the file an imported " & _
                     "row came from."
             Case "shBankNettingSets"
                 Text = "The bank's own figures per netting set, to reconcile with Results. The amount " & _

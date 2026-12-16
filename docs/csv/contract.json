@@ -1,7 +1,7 @@
 {
   "schema": "ksaccr-csv-contract",
-  "contract_version": 6,
-  "description": "Field-level contract of the K-SACCR CSV files, version 6: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 2, which still reads its version 1 files), the BankNettingSets and BankTrades files of the bank's own figures (version 1) and the RunHistory file of the recorded run totals (version 1), and the references between the input files (#864). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
+  "contract_version": 7,
+  "description": "Field-level contract of the K-SACCR CSV files, version 7: the Trades and NettingSets input files (NettingSets version 3, which still reads its version 1 and 2 files, and Trades version 1), the Counterparties file of the counterparty input (version 2, which still reads its version 1 files), the BankNettingSets and BankTrades files of the bank's own figures (version 1) and the RunHistory file of the recorded run totals (version 1), the ResultsHistory file of their netting-set detail (version 1), and the references between the input files (#864). CSV_CONTRACT.md explains it; tools/csv_contract.py implements it.",
   "format": {
     "encoding": "UTF-8, with or without a byte-order mark",
     "delimiter": ";",
@@ -311,6 +311,38 @@
         {"name": "trade_legs", "sheet_header": "Trade legs", "type": "integer", "min": 0, "required": true, "description": "Trade legs calculated (status OK on TradeCalc) in those netting sets.", "example": "361"},
         {"name": "input_fingerprint", "sheet_header": "Input fingerprint", "type": "id", "required": true, "description": "Fingerprint of the inputs of the recorded run, as the results status compares it.", "example": "7F00E19A"},
         {"name": "recorded_at", "sheet_header": "Recorded at", "type": "datetime", "required": true, "description": "Local date and time at which the run was recorded.", "example": "2027-01-04 17:40:12"}
+      ]
+    },
+    "ResultsHistory": {
+      "version": 1,
+      "template": "K-SACCR_ResultsHistory_v1.csv",
+      "sheet": "ResultsHistory",
+      "key": ["reference_date", "regime", "netting_set"],
+      "reserved_keys": [],
+      "max_records": 50000,
+      "examples": [
+        {"reference_date": "2026-12-31", "regime": "CRR", "netting_set": "NS-001", "counterparty": "Synthetic Bank, London", "report_category": "BANK", "intragroup": "N", "margined": "Y", "rc": "120000", "pfe": "95000.5", "ead": "258000.6", "addon_ir": "60000", "addon_fx": "15000", "addon_cr": "0", "addon_eq": "0", "addon_co": "0", "addon_ot": "0", "input_fingerprint": "7F00E19A"},
+        {"reference_date": "2026-12-31", "regime": "CRR", "netting_set": "NS-002", "counterparty": "Synthetic Corporate, Paris", "report_category": "CORPORATE", "intragroup": "", "margined": "N", "rc": "0", "pfe": "40000", "ead": "56000", "addon_ir": "0", "addon_fx": "0", "addon_cr": "0", "addon_eq": "40000", "addon_co": "0", "addon_ot": "0", "input_fingerprint": "7F00E19A"},
+        {"reference_date": "2026-12-31", "regime": "BCBS", "netting_set": "NS-001", "counterparty": "Synthetic Bank, London", "report_category": "BANK", "intragroup": "N", "margined": "Y", "rc": "120000", "pfe": "90000", "ead": "252000", "addon_ir": "58000", "addon_fx": "14000", "addon_cr": "0", "addon_eq": "0", "addon_co": "0", "addon_ot": "0", "input_fingerprint": "7F00E19A"}
+      ],
+      "columns": [
+        {"name": "reference_date", "sheet_header": "Reference date", "type": "date", "required": true, "description": "Reporting date (Params AsOfDate) of the recorded run; with the regime and the netting set, the key of the record.", "example": "2026-12-31"},
+        {"name": "regime", "sheet_header": "Regime", "type": "code", "allowed": ["BCBS", "CRR"], "required": true, "description": "Regime of the netting set's row on Results.", "example": "CRR"},
+        {"name": "netting_set", "sheet_header": "NettingSetID", "type": "id", "required": true, "description": "ID of the VALID netting set, as Results shows it.", "example": "NS-001"},
+        {"name": "counterparty", "sheet_header": "Counterparty", "type": "text", "required": false, "blank": "not provided", "description": "Counterparty of the netting set as Results shows it, at the time of the record.", "example": "Synthetic Bank, London"},
+        {"name": "report_category", "sheet_header": "Report category", "type": "code", "allowed": ["BANK", "NBFI", "CORPORATE", "CCP", "CLEARING_BROKER"], "required": false, "blank": "not classified", "description": "Category of the netting set's counterparty on the Counterparties sheet at the time of the record; blank when the netting set has no counterparty ID or the counterparty has no category.", "example": "BANK"},
+        {"name": "intragroup", "sheet_header": "Intragroup", "type": "flag", "required": false, "blank": "not provided", "description": "Intragroup flag of that counterparty at the time of the record.", "example": "N"},
+        {"name": "margined", "sheet_header": "Margined", "type": "flag", "required": true, "description": "Y for a margined netting set, N for an unmargined one, as Results shows it.", "example": "Y"},
+        {"name": "rc", "sheet_header": "RC", "type": "number", "min": 0, "required": true, "description": "Replacement cost of the netting set, in the reporting currency.", "example": "120000"},
+        {"name": "pfe", "sheet_header": "PFE", "type": "number", "min": 0, "required": true, "description": "Potential future exposure of the netting set, in the reporting currency.", "example": "95000.5"},
+        {"name": "ead", "sheet_header": "EAD", "type": "number", "min": 0, "required": true, "description": "EAD reported of the netting set (after the cap), in the reporting currency.", "example": "258000.6"},
+        {"name": "addon_ir", "sheet_header": "Add-on IR", "type": "number", "min": 0, "required": true, "description": "Interest-rate add-on of the netting set, in the reporting currency.", "example": "60000"},
+        {"name": "addon_fx", "sheet_header": "Add-on FX", "type": "number", "min": 0, "required": true, "description": "Foreign-exchange add-on of the netting set, in the reporting currency.", "example": "15000"},
+        {"name": "addon_cr", "sheet_header": "Add-on CR", "type": "number", "min": 0, "required": true, "description": "Credit add-on of the netting set, in the reporting currency.", "example": "0"},
+        {"name": "addon_eq", "sheet_header": "Add-on EQ", "type": "number", "min": 0, "required": true, "description": "Equity add-on of the netting set, in the reporting currency.", "example": "0"},
+        {"name": "addon_co", "sheet_header": "Add-on CO", "type": "number", "min": 0, "required": true, "description": "Commodity add-on of the netting set, in the reporting currency.", "example": "0"},
+        {"name": "addon_ot", "sheet_header": "Add-on OT", "type": "number", "min": 0, "required": true, "description": "Other-risks add-on of the netting set, in the reporting currency; CRR only, zero under BCBS.", "example": "0"},
+        {"name": "input_fingerprint", "sheet_header": "Input fingerprint", "type": "id", "required": true, "description": "Fingerprint of the inputs of the recorded run, as RunHistory carries it.", "example": "7F00E19A"}
       ]
     }
   },

@@ -84,8 +84,11 @@
             <button id="ksTemplateRunHistory" label="RunHistory template..." image="ksiHistorySmall" keytip="H"
                     supertip="Write the blank RunHistory CSV template, its header line alone."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksTemplateResultsHistory" label="ResultsHistory template..." image="ksiHistorySmall" keytip="Y"
+                    supertip="Write the blank ResultsHistory CSV template, its header line alone."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <button id="ksImportSpecification" label="Import specification..." image="ksiSpecificationSmall" keytip="S"
-                    supertip="Save one HTML page describing the six CSV files, every column, rule and finding code, with an example of each file."
+                    supertip="Save one HTML page describing the seven CSV files, every column, rule and finding code, with an example of each file."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
           </menu>
         </group>
@@ -136,10 +139,10 @@
         <group id="ksGrpHistory" label="History">
           <menu id="ksHistoryMenu" label="Run history" size="large" image="ksiHistoryLarge" keytip="U" itemSize="normal"
                 screentip="Run history"
-                supertip="Record the totals of the current run on RunHistory, and carry the history to another workbook as a RunHistory CSV file."
+                supertip="Record the totals of the current run on RunHistory and its netting-set detail on ResultsHistory, and carry the history to another workbook as CSV files."
                 getEnabled="RibbonGetEnabled">
             <button id="ksRecordRun" label="Record run" image="ksiHistorySmall" keytip="R"
-                    supertip="Add the TOTAL rows of Results to RunHistory, one row per regime. Refused while the results are out of date or edited; asks before it replaces a row of the same reference date and regime."
+                    supertip="Add the TOTAL rows of Results to RunHistory, one row per regime, and their VALID netting sets to ResultsHistory. Refused while the results are out of date or edited; asks before it replaces the rows of the same reference date and regime."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <button id="ksExportRunHistory" label="Export RunHistory file..." image="ksiEvidenceSmall" keytip="E"
                     supertip="Write the rows of RunHistory to a RunHistory CSV file, to import into the workbook of the next period."
@@ -147,8 +150,15 @@
             <button id="ksImportRunHistory" label="Import RunHistory file..." image="ksiImportSmall" keytip="I"
                     supertip="Replace the rows of RunHistory with those of a RunHistory CSV file that follows the contract, after a confirmation; nothing changes if it does not."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksExportResultsHistory" label="Export ResultsHistory file..." image="ksiEvidenceSmall" keytip="X"
+                    supertip="Write the rows of ResultsHistory, the netting-set detail of the recorded runs, to a ResultsHistory CSV file."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksImportResultsHistory" label="Import ResultsHistory file..." image="ksiImportSmall" keytip="N"
+                    supertip="Replace the rows of ResultsHistory with those of a ResultsHistory CSV file whose records add up to the rows of RunHistory, after a confirmation; nothing changes if they do not."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <menuSeparator id="ksHistorySepOpen"/>
             <button id="ksHistoryRunHistory" label="RunHistory" image="ksiHistorySmall" onAction="RibbonGoTo" supertip="The totals of the recorded runs, one row per reference date and regime."/>
+            <button id="ksHistoryResultsHistory" label="ResultsHistory" image="ksiHistorySmall" onAction="RibbonGoTo" supertip="The netting-set detail of the recorded runs, one row per reference date, regime and netting set."/>
           </menu>
         </group>
 
@@ -201,6 +211,7 @@
               <button id="ksGoTradeCalc" label="TradeCalc" image="ksiCalculatorSmall" onAction="RibbonGoTo" supertip="Every trade-level quantity, or why a trade was excluded."/>
               <button id="ksGoChecks" label="Checks" image="ksiChecklistSmall" onAction="RibbonGoTo" supertip="Errors, warnings and information lines."/>
               <button id="ksGoRunHistory" label="RunHistory" image="ksiHistorySmall" onAction="RibbonGoTo" supertip="The totals of the recorded runs, one row per reference date and regime."/>
+              <button id="ksGoResultsHistory" label="ResultsHistory" image="ksiHistorySmall" onAction="RibbonGoTo" supertip="The netting-set detail of the recorded runs, one row per reference date, regime and netting set."/>
               <menuSeparator id="ksGoSepReconciliation" title="Reconciliation"/>
               <button id="ksGoBankNettingSets" label="BankNettingSets" image="ksiBankNettingSetsSmall" onAction="RibbonGoTo" supertip="A bank's own figures per netting set."/>
               <button id="ksGoReconciliation" label="Reconciliation" image="ksiCompareSmall" onAction="RibbonGoTo" supertip="Bank figures against Results."/>

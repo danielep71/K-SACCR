@@ -77,6 +77,9 @@
     "RunHistory": [
       "RunHistory_Header"
     ],
+    "ResultsHistory": [
+      "ResultsHistory_Header"
+    ],
     "Counterparties": [
       "Counterparties_Header"
     ],

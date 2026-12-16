@@ -32,6 +32,7 @@
     "TradeCalc": {"role": "Output", "allow": ["filtering"]},
     "Checks": {"role": "Output", "allow": ["filtering"]},
     "RunHistory": {"role": "Output", "allow": ["filtering"], "notes": "The totals of the recorded runs (#832): written only by Record run and by the import of a RunHistory file, never typed."},
+    "ResultsHistory": {"role": "Output", "allow": ["filtering"], "notes": "The netting-set detail of the recorded runs (#1011): written only by Record run, with RunHistory, and by the import of a ResultsHistory file, never typed."},
     "BankNettingSets": {
       "role": "Bank figures",
       "unlocked_cells": ["BankNS_Scale", "BankNS_AbsTol", "BankNS_RelTol"],

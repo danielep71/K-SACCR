@@ -286,7 +286,7 @@ Public Sub RibbonAction( _
 '   M_Main.ShowSheetHelp for the active sheet
 '
 ' UPDATED
-'   2026-12-12
+'   2026-12-16
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -347,6 +347,8 @@ Public Sub RibbonAction( _
                 M_Main.ExportBankTradesCsvTemplate
             Case "ExportRunHistoryCsvTemplate"
                 M_Main.ExportRunHistoryCsvTemplate
+            Case "ExportResultsHistoryCsvTemplate"
+                M_Main.ExportResultsHistoryCsvTemplate
             Case "ExportImportSpecification"
                 M_Main.ExportImportSpecification
             Case "ExportEvidence"
@@ -359,6 +361,10 @@ Public Sub RibbonAction( _
                 M_Main.ExportRunHistoryCsv
             Case "ImportRunHistoryCsv"
                 M_Main.ImportRunHistoryCsv
+            Case "ExportResultsHistoryCsv"
+                M_Main.ExportResultsHistoryCsv
+            Case "ImportResultsHistoryCsv"
+                M_Main.ImportResultsHistoryCsv
             Case "RestoreRegulatoryParameters"
                 M_Main.RestoreRegulatoryParameters
             Case "ShowSheetHelp"
@@ -638,7 +644,7 @@ Public Function RibbonMacro( _
 '   no sheet button reaches any more (#988)
 '
 ' UPDATED
-'   2026-12-12
+'   2026-12-16
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -686,6 +692,8 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ExportBankTradesCsvTemplate"
             Case "ksTemplateRunHistory"
                 RibbonMacro = "ExportRunHistoryCsvTemplate"
+            Case "ksTemplateResultsHistory"
+                RibbonMacro = "ExportResultsHistoryCsvTemplate"
             Case "ksImportSpecification"
                 RibbonMacro = "ExportImportSpecification"
             Case "ksExportEvidence"
@@ -698,6 +706,10 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ExportRunHistoryCsv"
             Case "ksImportRunHistory"
                 RibbonMacro = "ImportRunHistoryCsv"
+            Case "ksExportResultsHistory"
+                RibbonMacro = "ExportResultsHistoryCsv"
+            Case "ksImportResultsHistory"
+                RibbonMacro = "ImportResultsHistoryCsv"
             Case "ksRestoreParameters"
                 RibbonMacro = "RestoreRegulatoryParameters"
             Case "ksHelp"
@@ -723,11 +735,11 @@ Public Function RibbonSheet( _
 '   of docs/workbook/RIBBON.md gives it; "" for any other control. The
 '   Dashboard button, the Open menu of Reconciliation and the COREP menu
 '   open the sheets of their Go to entries (#905), the History menu
-'   opens RunHistory (#832), and the Help group README and Checks (#988).
+'   opens RunHistory (#832) and ResultsHistory (#1011), and the Help group README and Checks (#988).
 '   tools/test_ribbon_contract.py checks this map against the contract.
 '
 ' UPDATED
-'   2026-12-12
+'   2026-12-16
 '==============================================================================
 '
         Select Case ControlId
@@ -765,6 +777,8 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shChecks"
             Case "ksGoRunHistory", "ksHistoryRunHistory"
                 RibbonSheet = "shRunHistory"
+            Case "ksGoResultsHistory", "ksHistoryResultsHistory"
+                RibbonSheet = "shResultsHistory"
             Case "ksGoBankNettingSets", "ksReconBankNettingSets"
                 RibbonSheet = "shBankNettingSets"
             Case "ksGoReconciliation", "ksReconReconciliation"

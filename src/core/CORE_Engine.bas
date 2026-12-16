@@ -64,7 +64,8 @@ Attribute VB_Name = "CORE_Engine"
 '   shared with the staging validation (FactorKey and the *Text
 '   functions, #209), which M_Main and CORE_CsvReader use, and the facades
 '   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames), to
-'   CORE_Reports (ReportOverview, #834) and to
+'   CORE_Reports (ReportOverview, #834; ResultsHistoryCheck and
+'   ResultsHistoryKey, #1011) and to
 '   CORE_Corep (CorepValues, CorepTargets, CorepCompleteness,
 '   CorepSheetNames, #666), which M_Main uses. The test seam
 '   gEngineFault is Public for the tests. Option Private Module keeps them
@@ -108,7 +109,7 @@ Attribute VB_Name = "CORE_Engine"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-16
 '
 ' AUTHOR
 '   Daniele Penza
@@ -9238,6 +9239,52 @@ Public Function ReportOverview( _
 '
         ReportOverview = CORE_Reports.OverviewFigures(Regime, ReferenceDate, Current, History, _
                                                       HistoryCount, MaxPoints)
+
+End Function
+
+
+Public Function ResultsHistoryCheck( _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal EveryTotal As Boolean) _
+    As String
+'
+'==============================================================================
+'                             ResultsHistoryCheck
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to the check of ResultsHistory against RunHistory
+'   (#1011): "" when the netting-set rows add up to the totals, else why
+'   not. See CORE_Reports.HistoryDetailCheck.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ResultsHistoryCheck = CORE_Reports.HistoryDetailCheck(Totals, TotalCount, Detail, DetailCount, EveryTotal)
+
+End Function
+
+
+Public Function ResultsHistoryKey( _
+    ByVal ReferenceDate As Variant, _
+    ByVal Regime As Variant) _
+    As String
+'
+'==============================================================================
+'                              ResultsHistoryKey
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The key of a row of RunHistory or ResultsHistory (#1011). See
+'   CORE_Reports.HistoryKey.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ResultsHistoryKey = CORE_Reports.HistoryKey(ReferenceDate, Regime)
 
 End Function
 
