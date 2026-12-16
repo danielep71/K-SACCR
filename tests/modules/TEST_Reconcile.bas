@@ -27,6 +27,11 @@ Attribute VB_Name = "TEST_Reconcile"
 '   fingerprint, refuses results that are not current and replaces a row
 '   of the same reference date and regime only on request; the RunHistory
 '   file is exported under the CSV contract and imported back unchanged.
+'   Record run also writes the netting sets of the run on ResultsHistory
+'   (#1011), which add up to the RunHistory totals; both sheets change
+'   together or not at all; the ResultsHistory file is exported and
+'   imported back, and an import without its RunHistory rows, or that does
+'   not add up to them, is refused.
 '
 ' PUBLIC SURFACE
 '   RunReconcileTests is the entry point. Option Private Module keeps it out
@@ -50,10 +55,11 @@ Attribute VB_Name = "TEST_Reconcile"
 '   export cases write files to the TEMP folder
 '   (K-SACCR_evidence_test_a.csv, _b.csv and _c.csv, and
 '   K-SACCR_template_test_NettingSets.csv and _Trades.csv, and
-'   K-SACCR_bank_import_test_RunHistory.csv) and delete them;
+'   K-SACCR_bank_import_test_RunHistory.csv and _ResultsHistory.csv) and
+'   delete them;
 '   export.workbook also edits an input, a bank cell and an output cell and
 '   adds a currency below the FX table, and puts them back. The history
-'   cases empty RunHistory before and after. They leave the outputs of a
+'   cases empty RunHistory and ResultsHistory before and after. They leave the outputs of a
 '   normal run. Use a development workbook.
 '
 ' STATE OWNERSHIP
@@ -73,7 +79,7 @@ Attribute VB_Name = "TEST_Reconcile"
 '   with RESULT=PASS; cases=...; checks=...; failures=0; restore=PASS.
 '
 ' UPDATED
-'   2026-10-23
+'   2026-12-16
 '
 ' AUTHOR
 '   Daniele Penza
@@ -89,8 +95,8 @@ Attribute VB_Name = "TEST_Reconcile"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES    As Long = 26              'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 294              'Checks in a complete run
+        Private Const EXPECTED_CASES    As Long = 29              'Cases in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 335              'Checks in a complete run
         Private Const TOL               As Double = 0.000001      'Tolerance of numeric checks
 
 '------------------------------------------------------------------------------
@@ -163,6 +169,9 @@ Public Sub RunReconcileTests()
         CaseBankClear
         CaseRunHistoryRecord
         CaseRunHistoryFile
+        CaseResultsHistoryRecord
+        CaseResultsHistoryCheck
+        CaseResultsHistoryFile
 
         Application.Calculation = CallerCalculation
         M_Main.gSilent = CallerSilent
@@ -1741,7 +1750,8 @@ Private Sub CaseExportCsvTemplates()
         If Len(TempFolder) = 0 Then
             TempFolder = ThisWorkbook.Path
         End If
-        Kinds = Array("NettingSets", "Trades", "BankNettingSets", "BankTrades", "RunHistory")
+        Kinds = Array("NettingSets", "Trades", "BankNettingSets", "BankTrades", "RunHistory", _
+            "ResultsHistory")
         For Each Kind In Kinds
             TargetFile = TempFolder & Application.PathSeparator & "K-SACCR_template_test_" & Kind & ".csv"
             Select Case Kind
@@ -1753,6 +1763,8 @@ Private Sub CaseExportCsvTemplates()
                     Expected = CSV_BN_HEADER & vbLf
                 Case "RunHistory"
                     Expected = CSV_RH_HEADER & vbLf
+                Case "ResultsHistory"
+                    Expected = CSV_HD_HEADER & vbLf
                 Case Else
                     Expected = CSV_BT_HEADER & vbLf
             End Select
@@ -2335,12 +2347,406 @@ Unexpected:
 End Sub
 
 
+Private Sub CaseResultsHistoryRecord()
+'
+'==============================================================================
+'                          CaseResultsHistoryRecord
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Record run writes ResultsHistory with RunHistory (#1011): one row per
+'   VALID netting set and regime, whose EAD, RC and PFE add up to its
+'   RunHistory row and whose number is that row's count of netting sets,
+'   with the figures of Results and the category of the counterparty on
+'   Counterparties; a record of the same reference date and regime is
+'   refused without a request to replace, also when only ResultsHistory
+'   holds it, and replaces both sheets on request; a failure while writing
+'   and results out of date leave both sheets unchanged.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+    Dim HistorySheet    As Worksheet    'RunHistory
+    Dim DetailSheet     As Worksheet    'ResultsHistory
+    Dim ResultsSheet    As Worksheet    'Results
+    Dim FirstRow        As Long         'First row of ResultsHistory
+    Dim TotalCount      As Long         'TOTAL rows of Results
+    Dim DetailCount     As Long         'VALID netting sets of both regimes
+    Dim ResultLine      As String       'Result line of a run or a record
+    Dim Before          As Variant      'RunHistory before a record that must change nothing
+    Dim DetailBefore    As Variant      'ResultsHistory before it
+    Dim Totals          As Variant      'The rows of RunHistory
+    Dim Detail          As Variant      'The rows of ResultsHistory
+    Dim ResultRow       As Long         'Row of Results of the first netting set
+    Dim MtmCell         As Range        'MtM of the first trade, edited and restored
+    Dim SavedFormula    As Variant      'Its formula
+    Dim ErrorNumber     As Long         'Error raised by a record
+    Dim RowIndex        As Long         'Row
+
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "history.results-record"
+        Application.Calculation = xlCalculationAutomatic
+        M_Main.gSilent = True
+        M_Main.ProtectWorkbook
+        Set HistorySheet = GetSheet(SH_RUN_HISTORY)
+        Set DetailSheet = GetSheet(SH_RESULTS_HISTORY)
+        Set ResultsSheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RESULTS_HISTORY)
+        ClearHistory
+
+    'A first record writes one row per VALID netting set and regime.
+        ResultLine = M_Main.RunSACCR_Silent()
+        TotalCount = CountTotals(ResultsSheet)
+        DetailCount = ValidSetCount(RG_CRR) + ValidSetCount(RG_BCBS)
+        ResultLine = M_Main.RecordRun_Silent()
+        TEST_Kit.Check InStr(ResultLine, "RESULT=RECORDED; rows=" & TotalCount & "; detail=" & DetailCount & ";") = 1, _
+                       "first record: " & ResultLine & ", expected " & DetailCount & " netting sets"
+        TEST_Kit.Check DetailCount > 0 And DetailRowCount() = DetailCount, _
+                       "ResultsHistory rows: " & DetailRowCount() & ", expected " & DetailCount
+
+    'They add up to RunHistory, and the check of CORE_Reports says so.
+        Totals = TableRange(HistorySheet, OutputFirstRow(SH_RUN_HISTORY), 1, _
+                            OutputFirstRow(SH_RUN_HISTORY) + TotalCount - 1, RH_SHEET_COLS).Value2
+        Detail = TableRange(DetailSheet, FirstRow, 1, FirstRow + DetailCount - 1, HD_SHEET_COLS).Value2
+        ResultLine = CORE_Engine.ResultsHistoryCheck(Totals, TotalCount, Detail, DetailCount, True)
+        TEST_Kit.Check Len(ResultLine) = 0, "the recorded rows do not add up to RunHistory: " & ResultLine
+
+    'The first row is its netting set's row of Results, with its counterparty's category.
+        For RowIndex = LastDataRow(ResultsSheet, OutputFirstRow(SH_RESULTS), RS_ID) To OutputFirstRow(SH_RESULTS) Step -1
+            If UTxt(TableCell(ResultsSheet, RowIndex, RS_ID).Value2) = UTxt(Detail(1, HD_SET)) And _
+               UTxt(TableCell(ResultsSheet, RowIndex, RS_REGIME).Value2) = UTxt(Detail(1, HD_REGIME)) Then
+                ResultRow = RowIndex
+            End If
+        Next RowIndex
+        TEST_Kit.Check ResultRow > 0 And UTxt(TableCell(ResultsSheet, ResultRow, RS_STATUS_COL).Value2) = "VALID", _
+                       "netting set of the first row: " & SafeStr(Detail(1, HD_SET))
+        TEST_Kit.Check Detail(1, HD_DATE) = ToSerial(NamedCell(PRM_ASOF).Value2) And _
+                       Abs(ToDbl(Detail(1, HD_EAD), -1#) - ToDbl(TableCell(ResultsSheet, ResultRow, RS_EAD).Value2, -2#)) <= TOL And _
+                       Abs(ToDbl(Detail(1, HD_RC), -1#) - ToDbl(TableCell(ResultsSheet, ResultRow, RS_RC).Value2, -2#)) <= TOL And _
+                       Abs(ToDbl(Detail(1, HD_ADDON_IR), -1#) - ToDbl(TableCell(ResultsSheet, ResultRow, RS_ADDON_IR).Value2, 0#)) <= TOL, _
+                       "figures of the first row: EAD " & SafeStr(Detail(1, HD_EAD)) & ", RC " & SafeStr(Detail(1, HD_RC))
+        TEST_Kit.Check SafeStr(Detail(1, HD_CATEGORY)) = ExpectedCategory(SafeStr(Detail(1, HD_SET))) And _
+                       SafeStr(Detail(1, HD_MARGINED)) = UTxt(TableCell(ResultsSheet, ResultRow, RS_MARGINED).Value2), _
+                       "category of the first row: " & SafeStr(Detail(1, HD_CATEGORY)) & ", expected " & _
+                       ExpectedCategory(SafeStr(Detail(1, HD_SET)))
+        TEST_Kit.Check SafeStr(Detail(1, HD_FINGERPRINT)) = CORE_Engine.LastRunInputs() And _
+                       SafeStr(Detail(1, HD_SOURCE)) = RH_RECORDED_SOURCE And Len(SafeStr(Detail(1, HD_SOURCE_FILE))) = 0, _
+                       "fingerprint and source: " & SafeStr(Detail(1, HD_FINGERPRINT)) & " " & SafeStr(Detail(1, HD_SOURCE))
+
+    'The same reference date and regime are replaced only on request, on both sheets.
+        Before = HistoryBlock()
+        DetailBefore = DetailBlock()
+        ResultLine = M_Main.RecordRun_Silent()
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED" And SameBlock(Before, HistoryBlock()) And _
+                       SameBlock(DetailBefore, DetailBlock()), "a refused record changed a sheet: " & ResultLine
+        ResultLine = M_Main.RecordRun_Silent(True)
+        TEST_Kit.Check InStr(ResultLine, "; detail=" & DetailCount & "; replaced=" & TotalCount & ";") > 0 And _
+                       DetailRowCount() = DetailCount, "record replacing the same key: " & ResultLine & ", rows " & DetailRowCount()
+
+    'A key held only by ResultsHistory is not replaced without a request either.
+        ClearRunHistoryOnly
+        DetailBefore = DetailBlock()
+        ResultLine = M_Main.RecordRun_Silent()
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED" And HistoryRowCount() = 0 And _
+                       SameBlock(DetailBefore, DetailBlock()), "a key only on ResultsHistory: " & ResultLine
+        ResultLine = M_Main.RecordRun_Silent(True)
+
+    'A failure while writing puts both sheets back.
+        Before = HistoryBlock()
+        DetailBefore = DetailBlock()
+        M_Main.gTestFault = "history-write"
+        ErrorNumber = 0
+        On Error Resume Next
+        ResultLine = M_Main.RecordRun_Silent(True)
+        ErrorNumber = Err.Number
+        On Error GoTo Unexpected
+        M_Main.gTestFault = vbNullString
+        TEST_Kit.Check ErrorNumber = ERR_INJECTED_FAULT And SameBlock(Before, HistoryBlock()) And _
+                       SameBlock(DetailBefore, DetailBlock()), "a failed record did not put both sheets back: error " & ErrorNumber
+
+    'Results out of date change neither sheet.
+        Set MtmCell = TableCell(GetSheet(SH_TRADES), TableFirstRow(SH_TRADES), TR_MTM)
+        SavedFormula = MtmCell.Formula
+        MtmCell.Value = ToDbl(MtmCell.Value, 0#) + 1#
+        ResultLine = M_Main.RecordRun_Silent(True)
+        MtmCell.Formula = SavedFormula
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED" And SameBlock(Before, HistoryBlock()) And _
+                       SameBlock(DetailBefore, DetailBlock()), "record of results out of date: " & ResultLine
+        ClearHistory
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        M_Main.gTestFault = vbNullString
+        On Error Resume Next
+        If Not MtmCell Is Nothing Then MtmCell.Formula = SavedFormula
+        ClearHistory
+
+End Sub
+
+
+Private Sub CaseResultsHistoryCheck()
+'
+'==============================================================================
+'                           CaseResultsHistoryCheck
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The check of ResultsHistory against RunHistory (#1011,
+'   CORE_Engine.ResultsHistoryCheck) on synthetic rows: rows that add up
+'   agree, within 0.01 or 1E-9 of a large total; an EAD, a PFE or a count
+'   that does not, and a row without a RunHistory row, are named; a
+'   RunHistory row without detail is required only by Record run.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+    Dim Totals          As Variant      'Two RunHistory rows
+    Dim Detail          As Variant      'Three ResultsHistory rows
+    Dim Problem         As String       'Result of the check
+
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "history.results-check"
+        ReDim Totals(1 To 2, 1 To RH_SHEET_COLS)
+        ReDim Detail(1 To 3, 1 To HD_SHEET_COLS)
+        Totals(1, RH_DATE) = 46387#
+        Totals(1, RH_REGIME) = RG_CRR
+        Totals(1, RH_EAD) = 300#
+        Totals(1, RH_RC) = 100#
+        Totals(1, RH_PFE) = 200#
+        Totals(1, RH_SETS) = 2#
+        Totals(2, RH_DATE) = 46387#
+        Totals(2, RH_REGIME) = RG_BCBS
+        Totals(2, RH_EAD) = 5#
+        Totals(2, RH_RC) = 0#
+        Totals(2, RH_PFE) = 5#
+        Totals(2, RH_SETS) = 1#
+        SetDetailRow Detail, 1, 46387#, "crr", 100#, 60#, 40#
+        SetDetailRow Detail, 2, 46387#, RG_CRR, 200#, 40#, 160#
+        SetDetailRow Detail, 3, 46387#, RG_BCBS, 5#, 0#, 5#
+
+    'Rows that add up agree, a regime in any case.
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 3, True)
+        TEST_Kit.Check Len(Problem) = 0, "rows that add up: " & Problem
+
+    'Record run requires every RunHistory row; an import only those it holds.
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 2, True)
+        TEST_Kit.Check InStr(Problem, "2026-12-31 BCBS") > 0 And InStr(Problem, "0 rows against 1") > 0, _
+                       "a RunHistory row without detail on Record run: " & Problem
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 2, False)
+        TEST_Kit.Check Len(Problem) = 0, "a RunHistory row without detail on an import: " & Problem
+
+    'An EAD or a PFE that does not add up is named, beyond 0.01.
+        Detail(2, HD_EAD) = 200.02
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 3, True)
+        TEST_Kit.Check InStr(Problem, "2026-12-31 CRR do not add up to RunHistory: EAD 300.02 against 300") > 0, _
+                       "an EAD that does not add up: " & Problem
+        Detail(2, HD_EAD) = 200.005
+        Detail(2, HD_PFE) = 161#
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 3, True)
+        TEST_Kit.Check InStr(Problem, ": PFE 201 against 200") > 0, "a PFE that does not add up: " & Problem
+
+    'A large total allows 1E-9 of itself.
+        Detail(2, HD_PFE) = 160#
+        Totals(1, RH_EAD) = 10000000000#
+        Detail(2, HD_EAD) = 10000000000# - 100# + 5#
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 3, True)
+        TEST_Kit.Check Len(Problem) = 0, "a large total within 1E-9: " & Problem
+        Detail(2, HD_EAD) = 10000000000# - 100# + 11#
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 3, True)
+        TEST_Kit.Check InStr(Problem, ": EAD") > 0, "a large total beyond 1E-9: " & Problem
+
+    'A row of another reference date has no RunHistory row.
+        Detail(2, HD_EAD) = 10000000000# - 100#
+        Detail(3, HD_DATE) = 46022#
+        Problem = CORE_Engine.ResultsHistoryCheck(Totals, 2, Detail, 3, False)
+        TEST_Kit.Check Problem = "no RunHistory row for 2025-12-31 BCBS", "a row without RunHistory: " & Problem
+        Problem = CORE_Engine.ResultsHistoryCheck(Empty, 0, Detail, 3, False)
+        TEST_Kit.Check Left$(Problem, 21) = "no RunHistory row for", "rows and an empty RunHistory: " & Problem
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+
+End Sub
+
+
+Private Sub CaseResultsHistoryFile()
+'
+'==============================================================================
+'                           CaseResultsHistoryFile
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The ResultsHistory file (#1011): the export follows the CSV contract
+'   and is read back as it was recorded; an import replaces the rows only
+'   on request and marks them IMPORTED with the file's name; an import is
+'   refused without the RunHistory rows of its records, and when its
+'   records do not add up to them; a file that does not follow the
+'   contract changes nothing; a ResultsHistory without rows is not
+'   exported.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+
+    Dim DetailCount     As Long         'Rows recorded on ResultsHistory
+    Dim ResultLine      As String       'Result line
+    Dim Recorded        As Variant      'ResultsHistory as recorded
+    Dim Imported        As Variant      'ResultsHistory as imported
+    Dim Before          As Variant      'ResultsHistory before an import that must change nothing
+    Dim CsvFile         As String       'The file
+    Dim RunFile         As String       'A RunHistory file
+    Dim FileName        As String       'The file's name
+    Dim FileLines       As Variant      'Its lines
+    Dim Lines()         As String       'Lines of a file written by the case
+    Dim SameValues      As Boolean      'Imported rows equal the recorded ones
+    Dim RowIndex        As Long         'Row
+    Dim ColumnIndex     As Long         'Column
+
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "history.results-export-import"
+        Application.Calculation = xlCalculationAutomatic
+        M_Main.gSilent = True
+        M_Main.ProtectWorkbook
+        CsvFile = BankTestFile("ResultsHistory")
+        RunFile = BankTestFile("RunHistory")
+        FileName = Mid$(CsvFile, InStrRev(CsvFile, Application.PathSeparator) + 1)
+        RemoveFile CsvFile
+        ClearHistory
+        ResultLine = M_Main.RunSACCR_Silent()
+        ResultLine = M_Main.RecordRun_Silent()
+        DetailCount = DetailRowCount()
+        Recorded = TableRange(GetSheet(SH_RESULTS_HISTORY), OutputFirstRow(SH_RESULTS_HISTORY), 1, _
+                              OutputFirstRow(SH_RESULTS_HISTORY) + DetailCount - 1, HD_SHEET_COLS).Value2
+
+    'The export: the header line of the contract, then one line per row.
+        ResultLine = M_Main.ExportResultsHistory_Silent(CsvFile)
+        TEST_Kit.Check ResultLine = "RESULT=OK; records=" & DetailCount & "; file=" & CsvFile, "export: " & ResultLine
+        FileLines = Split(FileText(CsvFile), vbLf)
+        TEST_Kit.Check FileLines(0) = CSV_HD_HEADER And UBound(FileLines) = DetailCount + 1 And _
+                       Len(FileLines(UBound(FileLines))) = 0, "header line and records: " & FileLines(0)
+        ResultLine = M_Main.ReadCsv_Silent("ResultsHistory", CsvFile)
+        TEST_Kit.Check Left$(ResultLine, Len("RESULT=ACCEPTED; records=" & DetailCount & ";")) = _
+                       "RESULT=ACCEPTED; records=" & DetailCount & ";", "the exported file read back: " & ResultLine
+
+    'The import replaces the rows only on request, with the values recorded.
+        ResultLine = M_Main.ImportResultsHistory_Silent(CsvFile)
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED", "import onto a sheet with rows: " & ResultLine
+        ResultLine = M_Main.ImportResultsHistory_Silent(CsvFile, True)
+        TEST_Kit.Check ResultLine = "RESULT=LOADED; records=" & DetailCount & "; file=" & CsvFile, "import: " & ResultLine
+        Imported = TableRange(GetSheet(SH_RESULTS_HISTORY), OutputFirstRow(SH_RESULTS_HISTORY), 1, _
+                              OutputFirstRow(SH_RESULTS_HISTORY) + DetailCount - 1, HD_SHEET_COLS).Value2
+        SameValues = True
+        For RowIndex = 1 To DetailCount
+            For ColumnIndex = 1 To HD_NCOLS
+                If ColumnIndex = HD_DATE Or (ColumnIndex >= HD_RC And ColumnIndex < HD_FINGERPRINT) Then
+                    If Abs(ToDbl(Imported(RowIndex, ColumnIndex), -1#) - ToDbl(Recorded(RowIndex, ColumnIndex), -2#)) > _
+                       TOL * (1# + Abs(ToDbl(Recorded(RowIndex, ColumnIndex), 0#))) Then
+                        SameValues = False
+                    End If
+                ElseIf SafeStr(Imported(RowIndex, ColumnIndex)) <> SafeStr(Recorded(RowIndex, ColumnIndex)) Then
+                    SameValues = False
+                End If
+            Next ColumnIndex
+        Next RowIndex
+        TEST_Kit.Check SameValues, "the imported rows are not the recorded ones"
+        TEST_Kit.Check SafeStr(Imported(1, HD_SOURCE)) = RH_IMPORTED_SOURCE And _
+                       SafeStr(Imported(1, HD_SOURCE_FILE)) = FileName, _
+                       "source: " & SafeStr(Imported(1, HD_SOURCE)) & " " & SafeStr(Imported(1, HD_SOURCE_FILE))
+
+    'Without the RunHistory rows of its records an import changes nothing.
+        ClearRunHistoryOnly
+        Before = DetailBlock()
+        ResultLine = M_Main.ImportResultsHistory_Silent(CsvFile, True)
+        TEST_Kit.Check InStr(ResultLine, "RESULT=REFUSED; reason=no RunHistory row for ") = 1 And _
+                       SameBlock(Before, DetailBlock()), "import without RunHistory rows: " & ResultLine
+
+    'Records that do not add up to their RunHistory row change nothing; records that do are loaded.
+        ReDim Lines(1 To 2)
+        Lines(1) = CSV_RH_HEADER
+        Lines(2) = "2026-12-31;CRR;100;40;60;1;3;0A1B2C3D;2027-01-04 17:40:12"
+        WriteBankTestFile RunFile, Lines
+        ResultLine = M_Main.ImportRunHistory_Silent(RunFile, True)
+        ReDim Lines(1 To 2)
+        Lines(1) = CSV_HD_HEADER
+        Lines(2) = "2026-12-31;CRR;NS-1;Counterparty A;BANK;N;Y;40;60;101;60;0;0;0;0;0;0A1B2C3D"
+        WriteBankTestFile CsvFile, Lines
+        ResultLine = M_Main.ImportResultsHistory_Silent(CsvFile, True)
+        TEST_Kit.Check InStr(ResultLine, "do not add up to RunHistory: EAD 101 against 100") > 0 And _
+                       SameBlock(Before, DetailBlock()), "import that does not add up: " & ResultLine
+        Lines(2) = "2026-12-31;CRR;NS-1;Counterparty A;BANK;N;Y;40;60;100;60;0;0;0;0;0;0A1B2C3D"
+        WriteBankTestFile CsvFile, Lines
+        ResultLine = M_Main.ImportResultsHistory_Silent(CsvFile, True)
+        TEST_Kit.Check ResultLine = "RESULT=LOADED; records=1; file=" & CsvFile And DetailRowCount() = 1 And _
+                       SafeStr(TableCell(GetSheet(SH_RESULTS_HISTORY), OutputFirstRow(SH_RESULTS_HISTORY), HD_CATEGORY).Value2) = "BANK", _
+                       "import that adds up: " & ResultLine
+
+    'A file that does not follow the contract changes nothing.
+        Lines(2) = "2026-12-31;EU;NS-1;Counterparty A;BANK;N;Y;40;60;100;60;0;0;0;0;0;0A1B2C3D"
+        WriteBankTestFile CsvFile, Lines
+        Before = DetailBlock()
+        ResultLine = M_Main.ImportResultsHistory_Silent(CsvFile, True)
+        TEST_Kit.Check Left$(ResultLine, 15) = "RESULT=REJECTED" And SameBlock(Before, DetailBlock()), _
+                       "import of a regime EU: " & ResultLine
+
+    'A ResultsHistory without rows is not exported.
+        ClearHistory
+        RemoveFile CsvFile
+        ResultLine = M_Main.ExportResultsHistory_Silent(CsvFile)
+        TEST_Kit.Check Left$(ResultLine, 14) = "RESULT=REFUSED" And Len(Dir$(CsvFile, vbHidden)) = 0, _
+                       "export without rows: " & ResultLine
+        RemoveFile CsvFile
+        RemoveFile RunFile
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        On Error Resume Next
+        RemoveFile CsvFile
+        RemoveFile RunFile
+        ClearHistory
+
+End Sub
+
+
 Private Sub ClearHistory()
 '
 '==============================================================================
 ' PURPOSE
-'   Empty RunHistory, which the macros protect for the user interface only
-'   (#832), so that a case starts from no row and leaves none.
+'   Empty RunHistory and ResultsHistory, which the macros protect for the
+'   user interface only (#832, #1011), so that a case starts from no row
+'   and leaves none.
+'==============================================================================
+'
+    Dim HistorySheet   As Worksheet    'RunHistory, then ResultsHistory
+    Dim FirstRow       As Long         'Its first data row
+    Dim LastRow        As Long         'Its last used row
+
+        Set HistorySheet = GetSheet(SH_RUN_HISTORY)
+        FirstRow = OutputFirstRow(SH_RUN_HISTORY)
+        LastRow = UsedLastRow(HistorySheet)
+        If LastRow >= FirstRow Then
+            TableRange(HistorySheet, FirstRow, 1, LastRow, RH_SHEET_COLS).ClearContents
+        End If
+        Set HistorySheet = GetSheet(SH_RESULTS_HISTORY)
+        FirstRow = OutputFirstRow(SH_RESULTS_HISTORY)
+        LastRow = UsedLastRow(HistorySheet)
+        If LastRow >= FirstRow Then
+            TableRange(HistorySheet, FirstRow, 1, LastRow, HD_SHEET_COLS).ClearContents
+        End If
+
+End Sub
+
+
+Private Sub ClearRunHistoryOnly()
+'
+'==============================================================================
+' PURPOSE
+'   Empty RunHistory and leave ResultsHistory as it is (#1011), for the
+'   cases of a ResultsHistory row without its RunHistory row.
 '==============================================================================
 '
     Dim HistorySheet   As Worksheet    'RunHistory
@@ -2353,6 +2759,92 @@ Private Sub ClearHistory()
         If LastRow >= FirstRow Then
             TableRange(HistorySheet, FirstRow, 1, LastRow, RH_SHEET_COLS).ClearContents
         End If
+
+End Sub
+
+
+Private Function DetailBlock() As Variant
+'
+'==============================================================================
+' PURPOSE
+'   The first thirty rows of ResultsHistory, all its columns, as Value2
+'   (#1011).
+'==============================================================================
+'
+        DetailBlock = TableRange(GetSheet(SH_RESULTS_HISTORY), OutputFirstRow(SH_RESULTS_HISTORY), 1, _
+                                 OutputFirstRow(SH_RESULTS_HISTORY) + 29, HD_SHEET_COLS).Value2
+
+End Function
+
+
+Private Function DetailRowCount() As Long
+'
+'==============================================================================
+' PURPOSE
+'   The rows of ResultsHistory with a reference date (#1011).
+'==============================================================================
+'
+        DetailRowCount = LastDataRow(GetSheet(SH_RESULTS_HISTORY), OutputFirstRow(SH_RESULTS_HISTORY), HD_DATE) - _
+                         OutputFirstRow(SH_RESULTS_HISTORY) + 1
+
+End Function
+
+
+Private Function ExpectedCategory( _
+    ByVal NettingSetId As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The report category ResultsHistory should hold for a netting set
+'   (#1011): that of the counterparty NettingSets names for it, as
+'   Counterparties gives it; "" when it names none.
+'==============================================================================
+'
+    Dim SetSheet     As Worksheet    'NettingSets
+    Dim CptySheet    As Worksheet    'Counterparties
+    Dim CptyId       As String       'Counterparty of the netting set
+    Dim RowIndex     As Long         'Row of an input sheet
+
+        Set SetSheet = GetSheet(SH_NS)
+        For RowIndex = TableFirstRow(SH_NS) To LastDataRow(SetSheet, TableFirstRow(SH_NS), NS_ID)
+            If UTxt(TableCell(SetSheet, RowIndex, NS_ID).Value2) = UTxt(NettingSetId) Then
+                CptyId = UTxt(TableCell(SetSheet, RowIndex, NS_CPTY_ID).Value2)
+                Exit For
+            End If
+        Next RowIndex
+        If Len(CptyId) = 0 Then Exit Function
+        Set CptySheet = GetSheet(SH_CPTY)
+        For RowIndex = TableFirstRow(SH_CPTY) To LastDataRow(CptySheet, TableFirstRow(SH_CPTY), CP_ID)
+            If UTxt(TableCell(CptySheet, RowIndex, CP_ID).Value2) = CptyId Then
+                ExpectedCategory = UTxt(TableCell(CptySheet, RowIndex, CP_CATEGORY).Value2)
+                Exit For
+            End If
+        Next RowIndex
+
+End Function
+
+
+Private Sub SetDetailRow( _
+    ByRef Detail As Variant, _
+    ByVal RowIndex As Long, _
+    ByVal ReferenceDate As Double, _
+    ByVal Regime As String, _
+    ByVal Ead As Double, _
+    ByVal Rc As Double, _
+    ByVal Pfe As Double)
+'
+'==============================================================================
+' PURPOSE
+'   Fill the key and the EAD, RC and PFE of a synthetic ResultsHistory row
+'   (#1011).
+'==============================================================================
+'
+        Detail(RowIndex, HD_DATE) = ReferenceDate
+        Detail(RowIndex, HD_REGIME) = Regime
+        Detail(RowIndex, HD_EAD) = Ead
+        Detail(RowIndex, HD_RC) = Rc
+        Detail(RowIndex, HD_PFE) = Pfe
 
 End Sub
 

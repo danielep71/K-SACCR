@@ -276,7 +276,8 @@ Public Function HistoryDetailCheck( _
 ' RETURNS
 '   "" when the rows agree; otherwise why they do not, for a message:
 '   "no RunHistory row for 2026-12-31 CRR", or "the netting sets of
-'   2026-12-31 CRR do not add up to RunHistory: EAD 100 against 101".
+'   2026-12-31 CRR do not add up to RunHistory: EAD 100.5 against 101",
+'   the amounts rounded to the cent and written with a point.
 '
 ' BEHAVIOR
 '   - A key is the reference date, whole days, and the regime, without
@@ -359,7 +360,7 @@ Public Function HistoryDetailCheck( _
                         HistoryDetailCheck = "the netting sets of " & _
                             KeyLabel(Totals(RowIndex, RH_DATE), Totals(RowIndex, RH_REGIME)) & _
                             " do not add up to RunHistory: " & Labels(Measure) & " " & _
-                            Format$(Sums(RowIndex, Measure + 1), "0.00") & " against " & Format$(Total, "0.00")
+                            AmountText(Sums(RowIndex, Measure + 1)) & " against " & AmountText(Total)
                         Exit Function
                     End If
                 Next Measure
@@ -438,5 +439,25 @@ Private Function AmountsAgree( _
             Tolerance = Abs(Total) * 0.000000001
         End If
         AmountsAgree = (Abs(Sum - Total) <= Tolerance)
+
+End Function
+
+
+Private Function AmountText( _
+    ByVal Amount As Double) _
+    As String
+'
+'==============================================================================
+'                                 AmountText
+'------------------------------------------------------------------------------
+' PURPOSE
+'   An amount for the messages, rounded to the cent and written with a
+'   point whatever the regional settings: "300.02", "300".
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        AmountText = Trim$(Str$(Round(Amount, 2)))
 
 End Function

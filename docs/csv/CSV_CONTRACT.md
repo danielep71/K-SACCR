@@ -752,8 +752,10 @@ under CRR. The file holds netting sets only, never a trade or a hedging set.
   the columns `Source` and `Source file` set on every imported row and left out of an
   export.
 - An import is refused when a reference date and regime of the file has no row in
-  `RunHistory`, or when its records do not add up to that row: the two sheets are
-  never left disagreeing.
+  `RunHistory`, or when its records do not add up to that row, so import the
+  RunHistory file first. An import of a RunHistory file leaves ResultsHistory as it
+  is: after replacing RunHistory, import the ResultsHistory file of the same export
+  too, or the two sheets may describe different runs.
 - `report_category` is the category of the counterparty on `Counterparties` when the
   run was recorded (`BANK`, `NBFI`, `CORPORATE`, `CCP` or `CLEARING_BROKER`), blank
   when the netting set has no classified counterparty; it is not changed when the

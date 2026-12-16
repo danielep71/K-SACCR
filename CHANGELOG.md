@@ -97,6 +97,33 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Results history** (#1011): a new protected output sheet,
+  `ResultsHistory`, after `RunHistory`, keeps the netting sets of the runs
+  you record, for charts and comparisons by netting set, counterparty and
+  report category. **Record run** now writes one row per reporting date,
+  regime and VALID netting set of `Results` (counterparty, its report
+  category and intragroup flag on `Counterparties` at the time of the
+  record, margined, RC, PFE, EAD, the six add-ons and the input fingerprint)
+  together with the RunHistory rows, under the same rules: it refuses
+  results that are not current, asks before replacing the rows of the same
+  date and regime on both sheets, and changes both or neither. The netting
+  sets must add up to the RunHistory totals (EAD, RC, PFE and the count of
+  netting sets), or the record is refused. **Export ResultsHistory file**,
+  **Import ResultsHistory file** (Run history menu) and the
+  **ResultsHistory** template (Templates menu) carry the sheet in a CSV file
+  of its own (ResultsHistory version 1, at most 50,000 records); an import is
+  refused when a date and regime of the file has no RunHistory row or does
+  not add up to it. Above 40,000 rows (`HD_WARN_ROWS` in `CORE_Config`)
+  Record run and an import warn. The CSV contract goes to version 7; the
+  other files are unchanged. `CORE_Engine.ResultsHistoryCheck` makes the
+  check available to the reports. `RecordRun_Silent` now reports
+  `detail=N`, and `ExportResultsHistory_Silent` and
+  `ImportResultsHistory_Silent` serve automation and tests;
+  `TEST_Reconcile` covers a first record, a replacement, a refusal, a
+  mismatch, the export and import, and an import without RunHistory rows
+  (29 cases, 335 checks), and `TEST_CsvReader` the two new fixtures (174
+  cases, 486 checks). Static checks only so far: the Excel run is the
+  owner's.
 - **Reports: Overview** (#834): after a run, the Overview view of the
   `Reports` sheet shows three cards (Total EAD, Replacement cost, Potential
   future exposure) with the EAD, RC and PFE of the `TOTAL` row of `Results`
