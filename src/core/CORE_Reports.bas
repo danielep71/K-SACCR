@@ -10,20 +10,23 @@ Attribute VB_Name = "CORE_Reports"
 '   No SA-CCR figure is calculated here: the totals are those of the TOTAL
 '   row of Results, and the history is the rows of RunHistory. The
 '   netting-set detail of ResultsHistory (#1011) is checked against
-'   RunHistory: HistoryDetailCheck.
+'   RunHistory: HistoryDetailCheck. The Counterparty type view (#835):
+'   the RC, PFE and EAD of a run's netting sets by the report category of
+'   their counterparty, and the change of each category's EAD against the
+'   previous period on ResultsHistory.
 '
 '   docs/workbook/REPORTS.md defines every figure.
 '
 ' PUBLIC SURFACE
-'   None outside this VBA project. OverviewFigures, HistoryDetailCheck and
-'   HistoryKey are Public for CORE_Engine, the facade M_Main calls, and
-'   for the tests; Option Private Module keeps them off the supported
-'   external surface.
+'   None outside this VBA project. OverviewFigures, CounterpartyTypeFigures,
+'   CounterpartyTypeChange, HistoryDetailCheck and HistoryKey are Public
+'   for CORE_Engine, the facade M_Main calls, and for the tests; Option
+'   Private Module keeps them off the supported external surface.
 '
 ' DEPENDENCIES
-'   CORE_Config for the RunHistory and ResultsHistory columns and the OV_
-'   positions of the result; CORE_Util for text, number and date
-'   conversion and the keys of a Collection.
+'   CORE_Config for the RunHistory and ResultsHistory columns, the report
+'   categories and the OV_ and CT_ positions of the results; CORE_Util for
+'   text, number and date conversion and the keys of a Collection.
 '
 ' STATE OWNERSHIP
 '   None: every figure is computed from the arguments of one call.
@@ -233,6 +236,307 @@ Private Function IsoDate( _
 '
         IsoDate = Format$(Year(Serial), "0000") & "-" & Format$(Month(Serial), "00") & "-" & _
                   Format$(Day(Serial), "00")
+
+End Function
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                              COUNTERPARTY TYPE
+'
+'------------------------------------------------------------------------------
+'
+
+Public Function CounterpartyTypeFigures( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long) _
+    As Variant
+'
+'==============================================================================
+'                           CounterpartyTypeFigures
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The figures of the Counterparty type view (#835): the RC, PFE and EAD
+'   of the netting sets of one run by the report category of their
+'   counterparty, and each category's share of the total EAD.
+'
+' INPUTS
+'   Regime: the regime of the run, CRR or BCBS.
+'   ReferenceDate: its reporting date, a date serial.
+'   Detail: netting-set rows as ResultsHistory holds them (#1011), a
+'   1-based two-dimensional array at least HD_EAD columns wide; Empty when
+'   DetailCount is 0. The current run's rows or those of the sheet.
+'   DetailCount: the rows of Detail to read.
+'
+' RETURNS
+'   A zero-based array of CT_SETS + 1 items:
+'   - CT_FIGURES: a CT_ROWS x 4 array of the RC, PFE, EAD and share of the
+'     total EAD of each row of the table; the share Empty when the total
+'     EAD is 0;
+'   - CT_COVERAGE: the closing line, how many netting sets are not
+'     classified and for how many of banks the intragroup flag is missing;
+'   - CT_SETS: the netting sets counted.
+'
+' BEHAVIOR
+'   - A row counts when its regime is Regime and its reference date is
+'     ReferenceDate, in whole days
+'   - Its category is the one the row holds: BANK, NBFI, CORPORATE, CCP or
+'     CLEARING_BROKER; anything else, blank included, is not classified,
+'     and is never spread over the other rows
+'   - A bank whose intragroup flag is Y adds to the intragroup row as
+'     well, which is part of the banks row and is not added to the total;
+'     a bank without the flag is counted for the closing line
+'   - The total is every netting set counted, so that it equals the
+'     totals of the run
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Figures()     As Variant    'CT_FIGURES
+    Dim Sums()        As Double     'RC, PFE and EAD by row of the table
+    Dim RowIndex      As Long       'Row of Detail
+    Dim Place         As Long       'Row of the table of a netting set
+    Dim Measure       As Long       'RC, PFE or EAD
+    Dim Columns       As Variant    'The ResultsHistory column of each measure
+    Dim Amount        As Double     'A measure of a netting set
+    Dim SetCount      As Long       'Netting sets counted
+    Dim Unclassified  As Long       'Netting sets not classified
+    Dim NoFlag        As Long       'Netting sets of banks without the intragroup flag
+    Dim Coverage      As String     'CT_COVERAGE
+    Dim Result(0 To 2) As Variant   'The result
+
+    'Each netting set of the run adds to the row of its category and to the total
+        ReDim Sums(1 To CT_ROWS, 1 To 3)
+        Columns = Array(HD_RC, HD_PFE, HD_EAD)
+        For RowIndex = 1 To DetailCount
+            If UTxt(Detail(RowIndex, HD_REGIME)) = Regime And _
+               Fix(ToSerial(Detail(RowIndex, HD_DATE))) = Fix(ReferenceDate) Then
+                SetCount = SetCount + 1
+                Place = CategoryRow(UTxt(Detail(RowIndex, HD_CATEGORY)))
+                If Place = CT_ROW_UNCLASSIFIED Then Unclassified = Unclassified + 1
+                For Measure = 0 To 2
+                    Amount = ToDbl(Detail(RowIndex, Columns(Measure)), 0#)
+                    Sums(Place, Measure + 1) = Sums(Place, Measure + 1) + Amount
+                    Sums(CT_ROW_TOTAL, Measure + 1) = Sums(CT_ROW_TOTAL, Measure + 1) + Amount
+                    If Place = CT_ROW_BANK And UTxt(Detail(RowIndex, HD_INTRAGROUP)) = "Y" Then
+                        Sums(CT_ROW_INTRAGROUP, Measure + 1) = Sums(CT_ROW_INTRAGROUP, Measure + 1) + Amount
+                    End If
+                Next Measure
+                If Place = CT_ROW_BANK Then
+                    If UTxt(Detail(RowIndex, HD_INTRAGROUP)) <> "Y" And UTxt(Detail(RowIndex, HD_INTRAGROUP)) <> "N" Then
+                        NoFlag = NoFlag + 1
+                    End If
+                End If
+            End If
+        Next RowIndex
+
+    'The figures, with each row's share of the total EAD
+        ReDim Figures(1 To CT_ROWS, 1 To 4)
+        For Place = 1 To CT_ROWS
+            For Measure = 1 To 3
+                Figures(Place, Measure) = Sums(Place, Measure)
+            Next Measure
+            If Sums(CT_ROW_TOTAL, 3) <> 0# Then
+                Figures(Place, 4) = Sums(Place, 3) / Sums(CT_ROW_TOTAL, 3)
+            End If
+        Next Place
+
+    'The closing line
+        If SetCount = 0 Then
+            Coverage = "No VALID " & Regime & " netting set is counted."
+        ElseIf Unclassified = 0 Then
+            Coverage = "Every netting set is classified by the category of its counterparty on Counterparties."
+        Else
+            Coverage = Unclassified & " netting set" & IIf(Unclassified = 1, " is", "s are") & _
+                       " not classified: no counterparty ID, an ID that is not on Counterparties, " & _
+                       "or a counterparty without a category."
+        End If
+        If NoFlag > 0 Then
+            Coverage = Coverage & " The intragroup flag is missing for " & NoFlag & " netting set" & _
+                       IIf(NoFlag = 1, vbNullString, "s") & " of banks."
+        End If
+        Result(CT_FIGURES) = Figures
+        Result(CT_COVERAGE) = Coverage
+        Result(CT_SETS) = SetCount
+        CounterpartyTypeFigures = Result
+
+End Function
+
+
+Public Function CounterpartyTypeChange( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Current As Variant, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long) _
+    As Variant
+'
+'==============================================================================
+'                           CounterpartyTypeChange
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The change of the Counterparty type view (#835): each row's EAD in the
+'   previous recorded period of the regime, from ResultsHistory (#1011),
+'   and its change since.
+'
+' INPUTS
+'   Regime: the regime of the run, CRR or BCBS.
+'   ReferenceDate: its reporting date, a date serial.
+'   Current: the EAD of each row of the table, a 1-based array of CT_ROWS
+'   numbers.
+'   Totals: the rows of RunHistory, a 1-based two-dimensional array at
+'   least RH_SOURCE columns wide; Empty when TotalCount is 0.
+'   TotalCount: the rows of Totals to read.
+'   Detail: the rows of ResultsHistory, a 1-based two-dimensional array at
+'   least HD_EAD columns wide; Empty when DetailCount is 0.
+'   DetailCount: the rows of Detail to read.
+'
+' RETURNS
+'   A zero-based array of CT_NOTE + 1 items:
+'   - CT_PREVIOUS_DATE: the reference date of the previous period, or
+'     Empty when there is none or ResultsHistory holds none of its netting
+'     sets;
+'   - CT_CHANGES: a CT_ROWS x 3 array of the previous EAD, the change and
+'     the change as a share of the previous EAD, the share Empty when that
+'     EAD is 0; Empty without a previous period;
+'   - CT_NOTE: the line that says what the change compares, or why there
+'     is none.
+'
+' BEHAVIOR
+'   - The previous period is the one of the Overview (#834): the latest
+'     reference date of the regime on RunHistory before ReferenceDate
+'   - Its netting sets are the rows of ResultsHistory of that date and
+'     regime, each in the category recorded with it, not today's
+'   - A period whose RunHistory row counts netting sets that ResultsHistory
+'     does not hold, as one recorded before #1011 or imported without its
+'     detail, gives no change
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Previous      As Long       'Row of Totals of the previous period; 0 for none
+    Dim PreviousDate  As Double     'Its reference date
+    Dim Before        As Variant    'Its figures, as CounterpartyTypeFigures gives them
+    Dim BeforeRows    As Variant    'Their CT_FIGURES
+    Dim Changes()     As Variant    'CT_CHANGES
+    Dim Place         As Long       'Row of the table
+    Dim Earlier       As Double     'Previous EAD of a row
+    Dim Result(0 To 2) As Variant   'The result
+
+    'The previous period of the regime, as the Overview chooses it
+        Result(CT_PREVIOUS_DATE) = Empty
+        Result(CT_CHANGES) = Empty
+        Previous = PreviousPeriodRow(Regime, ReferenceDate, Totals, TotalCount)
+        If Previous = 0 Then
+            Result(CT_NOTE) = "No earlier " & Regime & " run is recorded on RunHistory: no change is shown."
+            CounterpartyTypeChange = Result
+            Exit Function
+        End If
+        PreviousDate = Fix(ToSerial(Totals(Previous, RH_DATE)))
+
+    'Its netting sets on ResultsHistory
+        Before = CounterpartyTypeFigures(Regime, PreviousDate, Detail, DetailCount)
+        If CLng(Before(CT_SETS)) = 0 And ToDbl(Totals(Previous, RH_SETS), 0#) > 0# Then
+            Result(CT_NOTE) = "The " & Regime & " run of " & IsoDate(PreviousDate) & _
+                              " on RunHistory has no netting sets on ResultsHistory: no change is shown."
+            CounterpartyTypeChange = Result
+            Exit Function
+        End If
+
+    'The change of each row
+        BeforeRows = Before(CT_FIGURES)
+        ReDim Changes(1 To CT_ROWS, 1 To 3)
+        For Place = 1 To CT_ROWS
+            Earlier = BeforeRows(Place, 3)
+            Changes(Place, 1) = Earlier
+            Changes(Place, 2) = ToDbl(Current(LBound(Current) + Place - 1), 0#) - Earlier
+            If Earlier <> 0# Then
+                Changes(Place, 3) = Changes(Place, 2) / Earlier
+            End If
+        Next Place
+        Result(CT_PREVIOUS_DATE) = PreviousDate
+        Result(CT_CHANGES) = Changes
+        Result(CT_NOTE) = "Change against the " & Regime & " run of " & IsoDate(PreviousDate) & _
+                          " on ResultsHistory, each netting set in the category recorded then."
+        CounterpartyTypeChange = Result
+
+End Function
+
+
+Private Function CategoryRow( _
+    ByVal Category As String) _
+    As Long
+'
+'==============================================================================
+'                                 CategoryRow
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The row of the Counterparty type table (#835) of a report category:
+'   CT_ROW_UNCLASSIFIED for blank or any value the contract does not allow.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        Select Case Category
+            Case CP_CATEGORY_BANK
+                CategoryRow = CT_ROW_BANK
+            Case "NBFI"
+                CategoryRow = CT_ROW_NBFI
+            Case "CORPORATE"
+                CategoryRow = CT_ROW_CORPORATE
+            Case "CCP"
+                CategoryRow = CT_ROW_CCP
+            Case "CLEARING_BROKER"
+                CategoryRow = CT_ROW_BROKER
+            Case Else
+                CategoryRow = CT_ROW_UNCLASSIFIED
+        End Select
+
+End Function
+
+
+Private Function PreviousPeriodRow( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal History As Variant, _
+    ByVal HistoryCount As Long) _
+    As Long
+'
+'==============================================================================
+'                              PreviousPeriodRow
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The row of RunHistory of the previous period of a regime, as
+'   OverviewFigures chooses it: the latest reference date before
+'   ReferenceDate, in whole days, and of two rows of one date the first;
+'   0 when there is none.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim RowIndex    As Long      'Row of History
+    Dim RowDate     As Double    'Its reference date
+    Dim Latest      As Double    'The latest date found
+        Latest = -1#
+        For RowIndex = 1 To HistoryCount
+            RowDate = ToSerial(History(RowIndex, RH_DATE))
+            If UTxt(History(RowIndex, RH_REGIME)) = Regime And RowDate >= 0# And _
+               Int(RowDate) < Int(ReferenceDate) Then
+                If Int(RowDate) > Latest Then
+                    Latest = Int(RowDate)
+                    PreviousPeriodRow = RowIndex
+                End If
+            End If
+        Next RowIndex
 
 End Function
 

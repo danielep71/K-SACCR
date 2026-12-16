@@ -125,6 +125,29 @@ Use only the categories needed by a release.
   cases, 486 checks); `TEST_MainState` checks the filter and protection of
   the new sheet too (51 cases, 814 checks). The Excel quick check passed on
   the runner; the owner's Windows run is still to come.
+- **Reports: Counterparty type** (#835): after a run, the Counterparty type
+  view of the `Reports` sheet shows the run of the Overview (its regime and
+  reference date) by the report category of each netting set's counterparty
+  on `Counterparties`: banks, of which intragroup, NBFI, corporates, CCPs,
+  clearing brokers, not classified and a total equal to the Overview's
+  cards, with RC, PFE, EAD and share of EAD, and a bar chart *Share of
+  EAD*. A line under the table counts the netting sets that are not
+  classified (no counterparty ID, an unknown ID or no category) and the
+  banks without an intragroup flag. Against the latest earlier run of the
+  same regime recorded on `RunHistory`, it shows each category's previous
+  EAD and its change from the netting sets of that run on `ResultsHistory`,
+  each in the category recorded then; without that run, or without its
+  netting sets, a note says so and no change is shown. The Overview gains
+  the chart *EAD by counterparty type* under its trend. Record run and the
+  imports of RunHistory and ResultsHistory refresh the change without a new
+  run; every operation empties the view first and an edited input shows it
+  **OUT OF DATE**. The figures come from `CORE_Reports`, through
+  `CORE_Engine.ReportCounterpartyType` and
+  `CORE_Engine.ReportCounterpartyTypeChange`. `TEST_ReportViews` checks the
+  view, the change and the core functions (13 cases, 60 checks), and
+  `tools/test_report_counterparty_type.py` holds the template to the names,
+  labels, charts and status formula. Static checks only so far: the Excel
+  run is the owner's.
 - **Reports: Overview** (#834): after a run, the Overview view of the
   `Reports` sheet shows three cards (Total EAD, Replacement cost, Potential
   future exposure) with the EAD, RC and PFE of the `TOTAL` row of `Results`
@@ -140,8 +163,8 @@ Use only the categories needed by a release.
   without a new run; every operation empties the view first, and an edited
   input shows it **OUT OF DATE**. The figures are computed by a new core
   module, `CORE_Reports`, reached through `CORE_Engine.ReportOverview`. The
-  chart *EAD by counterparty type* and the table *Exposure concentration*
-  of the owner's reference come with #835 and #836. A new suite,
+  table *Exposure concentration* of the owner's reference comes with #836;
+  the chart *EAD by counterparty type* came with #835. A new suite,
   `TEST_ReportViews` (10 cases, 43 checks), checks the view; `Test_RunAll`
   now runs fifteen suites after the harness, and `tools/test_report_overview.py`
   holds the template to the names, cards, chart and status formula. Static

@@ -1684,15 +1684,17 @@ Private Sub WriteReportOverview()
 '   completed: the EAD, RC and PFE of the TOTAL row of Results of the
 '   default regime of Params, or of the first TOTAL row when that regime
 '   has none, with the reference date, then the change and the trend
-'   against RunHistory (RefreshReportOverview).
+'   against RunHistory (RefreshReportOverview). The Counterparty type view
+'   (#835) shows the same regime and reference date
+'   (WriteReportCounterpartyType).
 '
 ' ERROR POLICY
-'   An error empties the Overview again and is raised with "Reports not
-'   written: " before its description, as WriteDashboard does. A workbook
-'   without the sheet is left as it is.
+'   An error empties the Overview and the Counterparty type view again and
+'   is raised with "Reports not written: " before its description, as
+'   WriteDashboard does. A workbook without the sheet is left as it is.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
     Dim Sheet         As Worksheet    'Reports
@@ -1748,7 +1750,9 @@ Private Sub WriteReportOverview()
                                          SafeStr(GetParam(PRM_REPCCY))
         ThisWorkbook.Names.Add Name:=NM_OV_RUN, RefersTo:="=""" & Regime & "|" & CStr(CLng(ReferenceDate)) & """", _
                                Visible:=False
-    'The change and the trend against RunHistory
+    'The Counterparty type view of the same regime (#835)
+        WriteReportCounterpartyType Sheet, Regime, ReferenceDate
+    'The change and the trend against RunHistory, and the change by counterparty type
         RefreshReportOverview
         Exit Sub
 
@@ -1780,12 +1784,14 @@ Private Sub RefreshReportOverview()
 '     the note and the history come from CORE_Engine.ReportOverview
 '   - The chart's series cover the rows of the history filled, or its
 '     first, empty row when there is no earlier period
+'   - The Counterparty type view (#835) refreshes its change against
+'     ResultsHistory as well (RefreshReportCounterpartyType)
 '
 ' ERROR POLICY
 '   Raises to the caller.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
     Dim Sheet         As Worksheet    'Reports
@@ -1831,6 +1837,8 @@ Private Sub RefreshReportOverview()
     'The history and the chart of the trend
         Sheet.Range(NM_OV_HISTORY).Value2 = Overview(OV_POINTS)
         SetOverviewTrend Sheet, CLng(Overview(OV_POINT_COUNT))
+    'The change by counterparty type against ResultsHistory (#835)
+        RefreshReportCounterpartyType Sheet, CStr(Parts(0)), CDbl(Parts(1)), History, HistoryCount
 
 End Sub
 
@@ -1843,8 +1851,9 @@ Private Sub ClearReportOverview()
 ' PURPOSE
 '   Empty the Overview of the Reports sheet (#834): the figures, the
 '   change, the note, the history and the trend; the line under the title
-'   says that there are no results. Every operation starts with this, as
-'   with ClearDashboard, so that no figure outlives its run.
+'   says that there are no results. So does the Counterparty type view
+'   (#835), which shows the run of the Overview. Every operation starts
+'   with this, as with ClearDashboard, so that no figure outlives its run.
 '
 ' ERROR POLICY
 '   Best effort, and never raises: a workbook without the sheet or a name
@@ -1865,6 +1874,11 @@ Private Sub ClearReportOverview()
         Sheet.Range(NM_OV_NOTE).MergeArea.ClearContents
         Sheet.Range(NM_OV_HISTORY).ClearContents
         SetOverviewTrend Sheet, 0
+        Sheet.Range(NM_CT_INFO).Value2 = OV_NO_RESULTS
+        Sheet.Range(NM_CT_PREVIOUS).Value2 = CT_PREVIOUS_LABEL
+        Sheet.Range(NM_CT_FIGURES).ClearContents
+        Sheet.Range(NM_CT_NOTE).MergeArea.ClearContents
+        Sheet.Range(NM_CT_COVERAGE).MergeArea.ClearContents
         Err.Clear
 
 End Sub
@@ -1892,6 +1906,104 @@ Private Function OverviewRunText() As String
         End If
 
 End Function
+
+
+Private Sub WriteReportCounterpartyType( _
+    ByVal Sheet As Worksheet, _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double)
+'
+'==============================================================================
+'                         WriteReportCounterpartyType
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the Counterparty type view of the Reports sheet (#835) after a
+'   run that completed: the RC, PFE, EAD and share of each counterparty
+'   type of the VALID netting sets of the Overview's regime, the line
+'   under the title and the closing line on the netting sets not
+'   classified. The change against ResultsHistory follows
+'   (RefreshReportCounterpartyType).
+'
+' BEHAVIOR
+'   - The netting sets, with the category and intragroup flag of their
+'     counterparty, are those Record run would keep (RunDetailRows), so
+'     that the view and a recorded period read the same rows
+'   - The total row equals the Overview's EAD, RC and PFE: the TOTAL row
+'     of Results adds up the VALID netting sets of its regime
+'
+' ERROR POLICY
+'   Raises to the caller, WriteReportOverview, which empties both views.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Detail        As Variant    'The netting sets of the run, as ResultsHistory rows
+    Dim DetailCount   As Long       'Their number
+    Dim Figures       As Variant    'The result of CORE_Engine.ReportCounterpartyType
+        DetailCount = RunDetailRows(Detail, ReferenceDate)
+        Figures = CORE_Engine.ReportCounterpartyType(Regime, ReferenceDate, Detail, DetailCount)
+        Sheet.Range(NM_CT_FIGURES).Resize(CT_ROWS, 4).Value2 = Figures(CT_FIGURES)
+        Sheet.Range(NM_CT_COVERAGE).Value2 = Figures(CT_COVERAGE)
+        Sheet.Range(NM_CT_INFO).Value2 = Sheet.Range(NM_OV_INFO).Value2
+
+End Sub
+
+
+Private Sub RefreshReportCounterpartyType( _
+    ByVal Sheet As Worksheet, _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long)
+'
+'==============================================================================
+'                        RefreshReportCounterpartyType
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the change of the Counterparty type view (#835) from the EAD of
+'   each counterparty type already on the sheet, the rows of RunHistory
+'   the Overview read, and those of ResultsHistory: after a run and after
+'   every write of the histories, as RefreshReportOverview.
+'
+' BEHAVIOR
+'   - The previous date heads the column of the previous EAD; without a
+'     previous period, or without its netting sets on ResultsHistory, the
+'     header says Previous EAD, the change is empty and the note says why
+'
+' ERROR POLICY
+'   Raises to the caller.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Block         As Variant      'EAD of each row, CT_ROWS x 1
+    Dim Current(1 To CT_ROWS) As Variant    'The same as a list
+    Dim Detail        As Variant      'The rows of ResultsHistory
+    Dim DetailCount   As Long         'Their number
+    Dim Change        As Variant      'The result of CORE_Engine.ReportCounterpartyTypeChange
+    Dim Place         As Long         'Row of the table
+        Block = Sheet.Range(NM_CT_FIGURES).Columns(3).Value2
+        For Place = 1 To CT_ROWS
+            Current(Place) = Block(Place, 1)
+        Next Place
+        DetailCount = ResultsHistoryRows(Detail)
+        Change = CORE_Engine.ReportCounterpartyTypeChange(Regime, ReferenceDate, Current, Totals, TotalCount, _
+                                                          Detail, DetailCount)
+        If IsEmpty(Change(CT_PREVIOUS_DATE)) Then
+            Sheet.Range(NM_CT_PREVIOUS).Value2 = CT_PREVIOUS_LABEL
+        Else
+            Sheet.Range(NM_CT_PREVIOUS).Value2 = Change(CT_PREVIOUS_DATE)
+        End If
+        If IsEmpty(Change(CT_CHANGES)) Then
+            Sheet.Range(NM_CT_FIGURES).Offset(0, 4).Resize(CT_ROWS, 3).ClearContents
+        Else
+            Sheet.Range(NM_CT_FIGURES).Offset(0, 4).Resize(CT_ROWS, 3).Value2 = Change(CT_CHANGES)
+        End If
+        Sheet.Range(NM_CT_NOTE).Value2 = Change(CT_NOTE)
+
+End Sub
 
 
 Private Sub SetOverviewTrend( _
@@ -11405,6 +11517,10 @@ Private Function SheetHelpText( _
                     "Results, for the default regime of Params, with the change against the previous " & _
                     "period of the same regime recorded on RunHistory and the trend of the recorded " & _
                     "periods. Record run or Import RunHistory file updates the change and the trend."
+                Text = Text & vbLf & "- Counterparty type: the RC, PFE, EAD and share of EAD of the " & _
+                    "same run by the report category of each netting set's counterparty on " & _
+                    "Counterparties, with the banks within the group, the netting sets not classified, " & _
+                    "and the change of each EAD against the previous period on ResultsHistory."
                 Text = Text & vbLf & vbLf & "Nothing on it is an input. A view that is not filled yet " & _
                     "shows a placeholder."
             Case "shResults"
@@ -21223,7 +21339,8 @@ Private Sub RefreshResultsStatus()
 '   completed run. The Dashboard is recalculated whole: its status, title
 '   and unit formulas read the blocks the operation wrote or emptied (#675).
 '   So is the status formula of each COREP C 34 sheet (#666) and of the
-'   Overview of the Reports sheet (#834).
+'   Overview and the Counterparty type view of the Reports sheet (#834,
+'   #835).
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
@@ -21248,6 +21365,7 @@ Private Sub RefreshResultsStatus()
         End If
         If SheetExists(SH_REPORTS) Then
             GetSheet(SH_REPORTS).Range(OV_STATUS_CELL).Calculate
+            GetSheet(SH_REPORTS).Range(CT_STATUS_CELL).Calculate
         End If
         If CorepSheetsPresent() Then
             SheetPairs = CORE_Engine.CorepSheetNames()

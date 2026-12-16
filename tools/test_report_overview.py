@@ -34,7 +34,9 @@ def cell_reference(text: str) -> tuple[int, int]:
     return reports.column_number(match.group(1)), int(match.group(2))
 
 
-class ReportOverviewTests(unittest.TestCase):
+class ReportsTemplateCase(unittest.TestCase):
+    """The template, its workbook names, the cells and drawing of the Reports sheet, and helpers on them; no test."""
+
     package: zipfile.ZipFile
     names: dict[str, str]
     cells: dict[str, ElementTree.Element]
@@ -84,6 +86,8 @@ class ReportOverviewTests(unittest.TestCase):
             letters = chr(65 + remainder) + letters
         return f"{letters}{row}"
 
+
+class ReportOverviewTests(ReportsTemplateCase):
     def test_the_names_of_the_view_lie_inside_the_overview_block(self) -> None:
         block = self.names[reports.constant("REPORT_BLOCK_PREFIX") + "Overview"]
         match = re.fullmatch(r"Reports!(\$[A-Z]+\$\d+):(\$[A-Z]+\$\d+)", block)

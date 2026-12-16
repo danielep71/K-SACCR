@@ -211,7 +211,7 @@ Attribute VB_Name = "CORE_Config"
     'The column widths of each block, left to right, which a view restores
     'when it is shown; each view's issue sets its own (#834 to #838).
         Public Const REPORT_WIDTHS_OVERVIEW         As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Overview (#834)
-        Public Const REPORT_WIDTHS_COUNTERPARTYTYPE As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Counterparty type (#835)
+        Public Const REPORT_WIDTHS_COUNTERPARTYTYPE As String = "20|13|13|13|9|13|13|9|7|7|7|8"         'Counterparty type (#835)
         Public Const REPORT_WIDTHS_TOP10            As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Top 10 (#836)
         Public Const REPORT_WIDTHS_LIMITS           As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Limits (#837)
         Public Const REPORT_WIDTHS_NETTINGSET       As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Netting set (#838)
@@ -244,6 +244,39 @@ Attribute VB_Name = "CORE_Config"
         Public Const OV_NOTE           As Long = 4          'The line under the change table
         Public Const OV_EARLIER        As Long = 5          'Earlier recorded periods of the regime
         Public Const OV_THIS_RUN       As String = "THIS RUN"    'Source of the run's own point
+    'The Counterparty type view (#835): the cells a run writes, each a
+    'workbook name on the sheet, and its chart. It shows the regime and
+    'reference date of the Overview (NM_OV_RUN); the rows of its table are
+    'the CT_ROW_ positions, and the Overview's chart EAD by counterparty
+    'type reads the same table. docs/workbook/REPORTS.md defines every
+    'figure.
+        Public Const NM_CT_INFO        As String = "Reports_CounterpartyTypeInfo"        'The line under the title
+        Public Const NM_CT_PREVIOUS    As String = "Reports_CounterpartyTypePrevious"    'Header: previous date
+        Public Const NM_CT_FIGURES     As String = "Reports_CounterpartyTypeFigures"     'CT_ROWS x RC, PFE, EAD, share, previous EAD, change, change %
+        Public Const NM_CT_NOTE        As String = "Reports_CounterpartyTypeNote"        'What the change compares
+        Public Const NM_CT_COVERAGE    As String = "Reports_CounterpartyTypeCoverage"    'The netting sets not classified
+        Public Const CT_CHART          As String = "rptCounterpartyType_Share"           'The chart Share of EAD
+        Public Const OV_TYPE_CHART     As String = "rptOverview_CounterpartyType"        'The Overview's chart EAD by counterparty type
+        Public Const CT_STATUS_CELL    As String = "P8"                                  'The status formula, as on the Dashboard
+        Public Const CT_PREVIOUS_LABEL As String = "Previous EAD"                        'Header without a previous period
+    'The rows of the table, top to bottom.
+        Public Const CT_ROW_BANK         As Long = 1        'Banks (BANK)
+        Public Const CT_ROW_INTRAGROUP   As Long = 2        'Of which intragroup: part of the banks row
+        Public Const CT_ROW_NBFI         As Long = 3        'NBFI
+        Public Const CT_ROW_CORPORATE    As Long = 4        'CORPORATE
+        Public Const CT_ROW_CCP          As Long = 5        'CCP
+        Public Const CT_ROW_BROKER       As Long = 6        'CLEARING_BROKER
+        Public Const CT_ROW_UNCLASSIFIED As Long = 7        'No counterparty, an unknown one, or no category
+        Public Const CT_ROW_TOTAL        As Long = 8        'Every netting set: the banks row and those below it
+        Public Const CT_ROWS             As Long = 8        'Rows of the table
+    'The positions of the results of CORE_Engine.ReportCounterpartyType and
+    'CORE_Engine.ReportCounterpartyTypeChange.
+        Public Const CT_FIGURES        As Long = 0          'CT_ROWS x RC, PFE, EAD, share of the total EAD
+        Public Const CT_COVERAGE       As Long = 1          'The closing line: the netting sets not classified
+        Public Const CT_SETS           As Long = 2          'The netting sets counted
+        Public Const CT_PREVIOUS_DATE  As Long = 0          'Reference date of the previous period; Empty for none
+        Public Const CT_CHANGES        As Long = 1          'CT_ROWS x previous EAD, change, change %; Empty without one
+        Public Const CT_NOTE           As Long = 2          'The line under the table
 
 '------------------------------------------------------------------------------
 ' INPUT ROWS
