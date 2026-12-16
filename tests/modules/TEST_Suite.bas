@@ -755,7 +755,7 @@ Private Function SmokeEntries() As Variant
 '
         SmokeEntries = Array("TEST_Harness.RunTests", "TEST_Formulas.RunFormulaTests", _
                              "TEST_Cases.RunCaseTests", "TEST_Aggregation.RunAggregationTests", _
-                             "TEST_Invariants.RunInvariantTests")
+                             "TEST_Invariants.RunInvariantTests", "TEST_ReportViews.RunReportViewTests")
 
 End Function
 
