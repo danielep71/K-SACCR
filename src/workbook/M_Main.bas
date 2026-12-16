@@ -1851,7 +1851,7 @@ Private Sub ClearReportOverview()
 '   is left as it is.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
     Dim Sheet   As Worksheet    'Reports
@@ -1862,7 +1862,7 @@ Private Sub ClearReportOverview()
         Sheet.Range(NM_OV_INFO).Value2 = OV_NO_RESULTS
         Sheet.Range(NM_OV_DATES).Value2 = Array("Current", "Previous")
         Sheet.Range(NM_OV_FIGURES).ClearContents
-        Sheet.Range(NM_OV_NOTE).ClearContents
+        Sheet.Range(NM_OV_NOTE).MergeArea.ClearContents
         Sheet.Range(NM_OV_HISTORY).ClearContents
         SetOverviewTrend Sheet, 0
         Err.Clear

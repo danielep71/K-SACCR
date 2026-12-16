@@ -112,7 +112,10 @@ change over the previous figure, empty when that figure is zero.
 
 **History and trend.** The table lists the latest nine earlier periods in
 date order, then the run as `THIS RUN`, and the chart's three series read
-those rows only. Without an earlier period the note says *No earlier CRR run
+those rows only. To point them there the macro unprotects Reports for the
+change and protects it again, as Excel refuses a change to a chart's series on
+a protected sheet even to a macro; a sheet protected with a password keeps its
+chart as it is. Without an earlier period the note says *No earlier CRR run
 is recorded on RunHistory: no change and no trend are shown.*, the change and
 the history are empty and the chart draws nothing.
 
