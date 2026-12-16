@@ -6,6 +6,7 @@ The application's start and the preview's ``--check`` use the same report.
 """
 from __future__ import annotations
 
+import importlib
 import io
 import subprocess
 import sys
@@ -146,7 +147,7 @@ class PreviewCheckTests(unittest.TestCase):
 
 class ApplicationStartTests(unittest.TestCase):
     def test_the_application_prints_the_report_and_exits_with_2(self) -> None:
-        from ksaccr_desktop import __main__ as entry
+        entry = importlib.import_module("ksaccr_desktop.__main__")    # by name: mypy must not follow it into Qt
 
         problem = qt_import.QtImportProblem(qt_import.FAILED, "PySide6.QtCore",
                                             "ImportError: DLL load failed while importing QtCore",
@@ -160,7 +161,7 @@ class ApplicationStartTests(unittest.TestCase):
         self.assertNotIn("is not installed", out.getvalue())
 
     def test_check_exits_with_0_when_pyside6_can_be_imported(self) -> None:
-        from ksaccr_desktop import __main__ as entry
+        entry = importlib.import_module("ksaccr_desktop.__main__")    # by name: mypy must not follow it into Qt
 
         out = io.StringIO()
         with mock.patch.object(qt_import, "diagnose", return_value=None), redirect_stdout(out):
