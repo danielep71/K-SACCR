@@ -10,6 +10,7 @@ it is not stored in this repository.
 | [`K-SACCR_v1.3.6_User_Manual.md`](K-SACCR_v1.3.6_User_Manual.md) | The manual, in pandoc Markdown |
 | `assets/data_flow.png`, `assets/evidence_gate.png`, `assets/rc_pfe.png` | The three diagrams of the earlier manuals, unchanged from 1.2.0; `rc_pfe.png` is a copy of `docs/assets/SACCR_RC_PFE.png` |
 | `assets/home.png`, `assets/params.png`, `assets/nettingsets.png`, `assets/import_nettingsets.png`, `assets/dashboard.png`, `assets/dashboard_charts.png`, `assets/results_ead.png`, `assets/checks.png`, `assets/banknettingsets.png`, `assets/reconciliation.png`, `assets/reconsummary.png` | Screenshots of the 1.3.0 workbook, unchanged from the 1.3.5 manual: copies of `docs/assets/SACCR_Home.png`, `SACCR_Params.png`, `SACCR_NettingSets.png`, `SACCR_Import_NettingSets.png`, `SACCR_Dashboard.png`, `SACCR_Dashboard_Charts.png`, `SACCR_Results_EAD.png`, `SACCR_Checks.png`, `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png` and `SACCR_ReconSummary.png`, taken on 2026-11-27 ([provenance](../../assets/README.md#screenshots)) |
+| `assets/reports_overview.png`, `assets/runhistory.png`, `assets/resultshistory.png` | Pictures of the 1.3.6 workbook, cropped from the sheet pictures of the Excel quick check of 2026-12 (the Reports sheet on the Overview view after one run of the example portfolio; the two history sheets with no run recorded) |
 | `header.tex` | The LaTeX header the PDF build needs (`\Needspace`, the link colour `KBlue`), unchanged from 1.2.0 |
 
 The images are copies, so that the folder builds on its own and keeps the
@@ -19,9 +20,10 @@ the 1.3.0 workbook: they lack the Counterparties sheet, the COREP sheets, the
 navigation bar and on `Home`, `WeekendMask`, the Counterparty ID column and
 its drop-down, and the EAD pre-CRM column, and the captions describe only what
 they show. The screenshot of the K-SACCR tab is left out, since the tab now
-has eleven groups; the manual describes them in text. No picture of the new
-sheets is referenced yet: the manual marks their place with a comment.
-Retaking them is listed under *Status*.
+has eleven groups; the manual describes them in text. The new
+sheets have three pictures, taken from the Excel quick check: they show the
+sheets as that check leaves them, and the pictures with a recorded run are
+listed under *Status*.
 
 The Markdown is written for pandoc and LaTeX: page-break commands
 (`\Needspace`, `\newpage`, `\clearpage`) and display formulas in `\[ … \]`
@@ -79,8 +81,10 @@ manual and updated for the changes of 1.3.6:
 
 Screenshots to retake from the 1.3.6 workbook before the PDF is built, if
 time allows: the K-SACCR tab (eleven groups); new pictures of `Reports` with
-the Overview after a run and a recorded earlier period, of `RunHistory` and of
-`ResultsHistory` after **Record run**; and every screenshot whose navigation
+the Overview after a run and a recorded earlier period (the one in the manual
+has no earlier period, so no change and no trend), of `RunHistory` and of
+`ResultsHistory` after **Record run** (the two in the manual show the empty
+sheets); and every screenshot whose navigation
 bar lacks `Reports`, `RunHistory` and `ResultsHistory`, that is all eleven
 above, in particular `Home` (its links), `NettingSets` (Counterparty ID and
 its drop-down), `Params` (`WeekendMask`, the Pair column), `Results` (EAD

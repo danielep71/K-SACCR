@@ -74,7 +74,7 @@ K-SACCR 1.3.6 implements both Basel CRE52 and EU CRR rules. What each rule has b
 
 Rules no external source covers are **not validated**, in particular: the cap of a margined netting set where it binds, client clearing roles and trade exposures to a CCP, settled-to-market trades, basis and volatility transactions, the CRR climatic hedging set, the lambda shift of commodity options, the offset of commodity positions of opposite sign, and every Basel rule the published examples do not exercise. Describe the result accordingly: **“Basel rules validated against the published CRE99 examples; the CRR rules named above validated by an independent implementation and a production reconciliation; other rules implemented and illustratively tested”**. A comparison at one date with one bank's engine is not a certification of the CRR implementation.
 
-Before release, the workbook's VBA code was compiled and tested in 64-bit Windows Excel with **sixteen automated test suites, a test harness among them**, all passing. <!-- TODO: confirm the number of suites and that all passed against the release evidence of 1.3.6. --> The tests are not part of the delivered workbook. That testing covers the code as delivered: check the workbook's SHA-256 when you receive it (see *Getting started*) and do not change its VBA code.
+Before release, the workbook's VBA code was compiled and tested in 64-bit Windows Excel with **sixteen automated test suites, a test harness among them**, all passing. The tests are not part of the delivered workbook. That testing covers the code as delivered: check the workbook's SHA-256 when you receive it (see *Getting started*) and do not change its VBA code.
 
 **Changes from 1.3.5.** The SA-CCR rules are unchanged, and so is every EAD, RC and PFE of the same inputs under the same day count. New in the workbook are:
 
@@ -1565,7 +1565,7 @@ The Dashboard is a summary for reading, not a source: the figures behind it are 
 
 The `Reports` sheet, after the `Dashboard`, holds the reports of the last run, one view at a time. Nothing on it is an input: it is protected like the other output sheets, and its figures come from `Results` and `RunHistory`. It is not part of the evidence CSV or of the formatted run report.
 
-<!-- TODO: screenshot of the Reports sheet showing the Overview view (assets/reports_overview.png) once retaken in Excel; no image reference is added until then. -->
+![The Reports sheet after a run of the example portfolio, on the Overview view: the three figures of the run, the chart of the history and the table of changes. With no earlier run of the regime recorded on RunHistory, the table shows no change and no trend, and says so under it.](assets/reports_overview.png){width=98%}
 
 
 \Needspace{9\baselineskip}
@@ -1619,7 +1619,9 @@ The Overview shows the totals of the last run, their change against the previous
 
 A run replaces every output of the one before. Two output sheets keep the runs you choose to keep, so that periods can be compared: `RunHistory`, the totals of each recorded run, and `ResultsHistory`, its netting sets. Nothing on them is typed: **Record run** writes them from the current results, and an import of their CSV files loads them. A run, **Validate inputs** and **Clear outputs** leave both as they are. Neither is part of the evidence CSV or of the formatted run report.
 
-<!-- TODO: screenshots of RunHistory and ResultsHistory after a Record run (assets/runhistory.png, assets/resultshistory.png) once retaken in Excel; no image reference is added until then. -->
+![RunHistory before any run is recorded: the help text under the title and the eleven columns of the sheet, from the reference date to the source file.](assets/runhistory.png){width=98%}
+
+![ResultsHistory before any run is recorded: the eighteen columns of the sheet, from the reference date to the source file. Each recorded run adds one row for each regime and netting set, with RC, PFE, EAD and the six add-ons.](assets/resultshistory.png){width=98%}
 
 
 \Needspace{9\baselineskip}
