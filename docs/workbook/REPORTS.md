@@ -9,7 +9,8 @@ selectors a view gives itself (the netting set of #838).
 This page is the contract of the sheet's layout and navigation, and of the
 views filled so far. Each view's figures come with its own issue: Overview
 #834 ([below](#-overview)), Counterparty type #835
-([below](#-counterparty-type)), Top 10 #836, Limits #837, Netting set #838;
+([below](#-counterparty-type)), Top 10 #836 ([below](#-top-10)), Limits #837,
+Netting set #838;
 until then the view shows a placeholder. [`REPORT.md`](REPORT.md) is a different thing: the formatted run
 report of Export report (#259).
 
@@ -24,7 +25,8 @@ report of Export report (#259).
   the order of the bar. Each block is the workbook name `Reports_<View>`
   over its 16:9 landscape area, rows 5 to 34: `Reports_Overview`,
   `Reports_CounterpartyType`, `Reports_Top10`, `Reports_Limits`,
-  `Reports_NettingSet`. Every block starts with twelve columns 11 wide;
+  `Reports_NettingSet`. The Overview and the Top 10 (#836) go on to row 41,
+  under that area: rows 35 to 41 are 18 points high on the whole sheet. Every block starts with twelve columns 11 wide;
   a view's issue may change its widths, in `REPORT_WIDTHS_<VIEW>` of
   `CORE_Config` and in the template together.
 - **Row 6** of a block is the view's title, bold 20 navy; **row 7** a line
@@ -101,6 +103,8 @@ the last recorded period. Its block is D:O.
 | K25:O34 | `Reports_OverviewHistory` | Up to ten rows: reference date, EAD, RC, PFE and source (`RECORDED`, `IMPORTED` or `THIS RUN`) |
 | D16:J23 | — | The line chart `rptOverview_Trend`, *EAD, RC and PFE by reference date*, of the rows of the history filled |
 | D24:J34 | — | The bar chart `rptOverview_CounterpartyType`, *EAD by counterparty type* (#835): the EAD of each row of the [Counterparty type](#-counterparty-type) table but *of which: intragroup* and the total |
+| K36:O37 | — | The table *Exposure concentration* (#836): its title and header (Concentration, Count, EAD, Share) |
+| M38:O41 | `Reports_OverviewConcentration` | The largest counterparty, the top 3, 5 and 10 of the [Top 10](#-top-10): how many counterparties, their EAD and their share of the total EAD |
 
 **Figures.** The regime shown is the default regime of Params when `Results`
 has its `TOTAL` row, else the first `TOTAL` row. Its EAD, RC and PFE are
@@ -131,11 +135,11 @@ outputs or a failed run, nothing is written. The figures are computed by
 `CORE_Reports.OverviewFigures`, reached through `CORE_Engine.ReportOverview`,
 which reads no sheet.
 
-**Left to later issues.** The owner's reference also has a table *Exposure
-concentration*, which needs the counterparty figures of #836. The bar chart
-*EAD by counterparty type* came with #835: it reads the columns of the
-Counterparty type block, hidden while the Overview is shown, so it plots hidden
-cells too.
+**Views of later issues.** The bar chart *EAD by counterparty type* came with
+#835: it reads the columns of the Counterparty type block, hidden while the
+Overview is shown, so it plots hidden cells too. The table *Exposure
+concentration* came with #836 and is written with the Top 10; with fewer
+counterparties than a level, the level counts those there are.
 
 ## 🧾 Counterparty type
 
@@ -147,7 +151,7 @@ category of each netting set's counterparty. Its block is P:AA, its columns
 | --- | --- | --- |
 | P7 | `Reports_CounterpartyTypeInfo` | The line under the Overview's title, as there |
 | P8 | — | The status of the results, the formula of the Dashboard's C5 |
-| P9:AA22 | — | The bar chart `rptCounterpartyType_Share`, *Share of EAD*, of the rows of the table but *of which: intragroup* and the total |
+| P9:AA22 | — | The bar chart `rptCounterpartyType_Share`, *Share of EAD*, of the rows of the table but *of which: intragroup* and the total; its axis runs from 0% to 100% (#836) |
 | P24:W24 | — | The header; U24, `Reports_CounterpartyTypePrevious`, holds the reference date of the previous period, *Previous EAD* when there is none |
 | P25:P32 | — | The rows: Banks, *of which: intragroup*, NBFI, Corporates, CCPs, Clearing brokers, Not classified, Total |
 | Q25:W32 | `Reports_CounterpartyTypeFigures` | RC, PFE, EAD, share of the total EAD, previous EAD, change and change % |
@@ -195,6 +199,68 @@ changes their series. The figures are computed by
 through `CORE_Engine.ReportCounterpartyType` and
 `ReportCounterpartyTypeChange`, which read no sheet.
 
+## 🔟 Top 10
+
+The Top 10 view (#836) ranks the counterparties of the run of the Overview by
+EAD. Its block is AB:AM, its columns 6, 24, 12, 13, 16, 9, 11, 13, 9, 12, 4 and
+3 wide (`REPORT_WIDTHS_TOP10`), and it goes on to row 41.
+
+| Cells | Workbook name | Content |
+| --- | --- | --- |
+| AB7 | `Reports_Top10Info` | The line under the Overview's title, as there |
+| AB8 | — | The status of the results, the formula of the Dashboard's C5 |
+| AB10:AM14 | — | Three cards, `rptTop10_Card1` to `3`: Top 10 EAD, Portfolio share, Other counterparties, each linked to its cell of the summary |
+| AB16:AM22 | — | The chart `rptTop10_Share`, *Share and cumulative share of EAD*: the share of each counterparty ranked as columns and the cumulative share as a line, on an axis from 0% to 100% |
+| AB24:AK24 | — | The header: Rank, Counterparty, Counterparty ID, Category, EAD, Share, Cumulative share, the previous EAD, Previous rank, Change; AI24, `Reports_Top10Previous`, holds the reference date of the previous period, *Previous EAD* when there is none |
+| AB25:AH34 | `Reports_Top10Ranking` | Up to ten rows: rank, name and ID on `Counterparties`, category, EAD with a teal data bar, share and cumulative share of the total EAD |
+| AI25:AK34 | `Reports_Top10Changes` | The previous EAD and rank of each counterparty ranked, and the change of its EAD |
+| AC35:AC38, AF35:AG38 | `Reports_Top10Summary` | EAD and share of the Top 10, the Other counterparties, the Netting sets not ranked and the Total |
+| AB40 | `Reports_Top10Note` | What the previous figures compare, or why there are none |
+| AB41 | `Reports_Top10Coverage` | The closing line: how many counterparties the run has, how many are ranked and the netting sets not ranked |
+
+**Figures.** The regime, the reference date and the netting sets are those of
+the [Counterparty type](#-counterparty-type) view: the VALID netting sets of the
+regime on `Results`. Each counts under the counterparty that `NettingSets`
+names (`Counterparty ID`, #831) on `Counterparties`, so a counterparty with
+several netting sets adds them up. A netting set without a counterparty ID, or
+naming an ID that is not on `Counterparties`, is never ranked and never grouped
+by name: it counts in *Netting sets not ranked*. The counterparties are ranked
+by decreasing EAD, ties by identifier, and the ten largest are shown; the rest
+are *Other counterparties*. The summary adds up to the total EAD, which equals
+the Overview's. The shares are over that total, empty when it is zero. The
+category is the counterparty's on `Counterparties`, *Not classified* without
+one.
+
+**Previous period.** It is the Overview's: the latest reference date of the
+regime on `RunHistory` before the run's. Its netting sets are the rows of
+`ResultsHistory` of that date and regime, as the Counterparty type view reads
+them, but `ResultsHistory` records the counterparty as the text of
+`NettingSets`, not as an ID: each netting set of the period is therefore put
+under the counterparty that `NettingSets` gives it **today**, and the period is
+ranked as the run is. A counterparty ranked now with no netting set then has no
+previous EAD or rank. The change is the current EAD minus the previous one.
+The note says *Previous EAD and rank: the CRR run of 2026-06-30 on
+ResultsHistory, each netting set under the counterparty NettingSets gives it
+today.*; without an earlier period *No earlier CRR run is recorded on
+RunHistory: no previous EAD and rank are shown.*, and when `ResultsHistory`
+holds none of its netting sets *The CRR run of 2026-06-30 on RunHistory has no
+netting sets on ResultsHistory: no previous EAD and rank are shown.*
+
+**Closing line.** *The run has 12 counterparties on Counterparties: the ten
+largest are ranked, 2 are in Other counterparties.*, or *all are ranked.* with
+ten or fewer; then *Every netting set names a counterparty on Counterparties.*
+or how many netting sets are not ranked and why.
+
+**Life cycle.** The Overview's: every operation empties the view and the
+table *Exposure concentration*, a completed run writes them
+(`M_Main.WriteReportTop10`, from `WriteReportOverview`), and every write of
+`RunHistory` or `ResultsHistory` computes the previous EAD and rank, the change
+and the note again from the ranking on the sheet (`RefreshReportTop10`, from
+`RefreshReportOverview`). The cards and the chart read fixed cells, so the macro
+never changes them. The figures are computed by `CORE_Reports.Top10Figures` and
+`Top10Change`, reached through `CORE_Engine.ReportTop10` and
+`ReportTop10Change`, which read no sheet.
+
 ## ✅ Checks
 
 - `tools/test_reports_sheet.py` holds the template to `CORE_Config`: the
@@ -217,6 +283,12 @@ through `CORE_Engine.ReportCounterpartyType` and
   of its rows, no figure in the template, both charts reading the rows but the
   intragroup row and the total, also from hidden columns, the status formula,
   and the calls of `M_Main` that empty, write and refresh it with the Overview.
+- `tools/test_report_top10.py` holds the Top 10 view of the template to
+  `CORE_Config` (#836): its names inside the block, the table *Exposure
+  concentration* of the Overview under row 34, the labels, no figure in the
+  template, the cards linked to the summary, the chart and the data bar on the
+  ranking, the axis of *Share of EAD* at 100%, the status formula, and the calls
+  of `M_Main` that empty, write and refresh it with the Overview.
 - `TEST_ReportViews` (#834) checks the Overview after a run against
   `Results`, the Dashboard and `RunHistory` with no row, one row and several,
   after Record run and an import, Clear outputs, a failed run and an edited
@@ -229,5 +301,13 @@ through `CORE_Engine.ReportCounterpartyType` and
   and without the previous period's netting sets on `ResultsHistory`, refreshed
   by Record run, each netting set in its recorded category; Clear outputs and
   a failed run; the status out of date; and `CORE_Engine` without a sheet.
+  For the Top 10 (#836) it checks the ranking against the netting sets of
+  `Results`, with a counterparty of two netting sets, a tie ordered by
+  identifier, a netting set without a counterparty ID, one with an unknown ID
+  and a second regime; the shares, the summary against the Overview, the table
+  *Exposure concentration*, the closing line and the chart; fewer than ten
+  counterparties; the previous EAD and rank with and without the previous
+  period's netting sets on `ResultsHistory`, refreshed by Record run; the status
+  out of date; and `CORE_Engine` without a sheet.
 - The quick check takes a picture of each view
   (`tools/Take-SACCR-Screenshots.ps1`).

@@ -66,7 +66,8 @@ Attribute VB_Name = "CORE_Engine"
 '   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames), to
 '   CORE_Reports (ReportOverview, #834; ResultsHistoryCheck and
 '   ResultsHistoryKey, #1011; ReportCounterpartyType and
-'   ReportCounterpartyTypeChange, #835) and to
+'   ReportCounterpartyTypeChange, #835; ReportTop10 and
+'   ReportTop10Change, #836) and to
 '   CORE_Corep (CorepValues, CorepTargets, CorepCompleteness,
 '   CorepSheetNames, #666), which M_Main uses. The test seam
 '   gEngineFault is Public for the tests. Option Private Module keeps them
@@ -9292,6 +9293,65 @@ Public Function ReportCounterpartyTypeChange( _
 '
         ReportCounterpartyTypeChange = CORE_Reports.CounterpartyTypeChange(Regime, ReferenceDate, Current, _
                                                                            Totals, TotalCount, Detail, DetailCount)
+
+End Function
+
+
+Public Function ReportTop10( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant) _
+    As Variant
+'
+'==============================================================================
+'                                 ReportTop10
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#836): the counterparties of a run
+'   ranked by EAD, the summary under the ten largest and the rows of the
+'   Overview's table Exposure concentration, from the netting-set rows,
+'   NettingSets and Counterparties M_Main read. See
+'   CORE_Reports.Top10Figures.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportTop10 = CORE_Reports.Top10Figures(Regime, ReferenceDate, Detail, DetailCount, Sets, Parties)
+
+End Function
+
+
+Public Function ReportTop10Change( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal CurrentIds As Variant, _
+    ByVal CurrentEad As Variant, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant) _
+    As Variant
+'
+'==============================================================================
+'                              ReportTop10Change
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#836): the EAD and rank of each
+'   counterparty of the Top 10 in the previous period on ResultsHistory.
+'   See CORE_Reports.Top10Change.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportTop10Change = CORE_Reports.Top10Change(Regime, ReferenceDate, CurrentIds, CurrentEad, Totals, _
+                                                     TotalCount, Detail, DetailCount, Sets, Parties)
 
 End Function
 

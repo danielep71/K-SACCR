@@ -1685,19 +1685,23 @@ Private Sub WriteReportOverview()
 '   default regime of Params, or of the first TOTAL row when that regime
 '   has none, with the reference date, then the change and the trend
 '   against RunHistory (RefreshReportOverview). The Counterparty type view
-'   (#835) shows the same regime and reference date
-'   (WriteReportCounterpartyType).
+'   (#835) and the Top 10 view (#836) show the same regime and reference
+'   date (WriteReportCounterpartyType, WriteReportTop10), from the same
+'   netting-set rows (RunDetailRows).
 '
 ' ERROR POLICY
-'   An error empties the Overview and the Counterparty type view again and
-'   is raised with "Reports not written: " before its description, as
-'   WriteDashboard does. A workbook without the sheet is left as it is.
+'   An error empties the Overview, the Counterparty type view and the Top
+'   10 view again and is raised with "Reports not written: " before its
+'   description, as WriteDashboard does. A workbook without the sheet is
+'   left as it is.
 '
 ' UPDATED
 '   2026-12-16
 '==============================================================================
 '
     Dim Sheet         As Worksheet    'Reports
+    Dim Detail        As Variant      'The netting sets of the run, as ResultsHistory rows
+    Dim DetailCount   As Long         'Their number
     Dim ResultsSheet  As Worksheet    'Results
     Dim FirstRow      As Long         'First data row of Results
     Dim LastRow       As Long         'Last data row of Results
@@ -1750,8 +1754,10 @@ Private Sub WriteReportOverview()
                                          SafeStr(GetParam(PRM_REPCCY))
         ThisWorkbook.Names.Add Name:=NM_OV_RUN, RefersTo:="=""" & Regime & "|" & CStr(CLng(ReferenceDate)) & """", _
                                Visible:=False
-    'The Counterparty type view of the same regime (#835)
-        WriteReportCounterpartyType Sheet, Regime, ReferenceDate
+    'The Counterparty type view (#835) and the Top 10 view (#836) of the same regime
+        DetailCount = RunDetailRows(Detail, ReferenceDate)
+        WriteReportCounterpartyType Sheet, Regime, ReferenceDate, Detail, DetailCount
+        WriteReportTop10 Sheet, Regime, ReferenceDate, Detail, DetailCount
     'The change and the trend against RunHistory, and the change by counterparty type
         RefreshReportOverview
         Exit Sub
@@ -1785,7 +1791,9 @@ Private Sub RefreshReportOverview()
 '   - The chart's series cover the rows of the history filled, or its
 '     first, empty row when there is no earlier period
 '   - The Counterparty type view (#835) refreshes its change against
-'     ResultsHistory as well (RefreshReportCounterpartyType)
+'     ResultsHistory as well (RefreshReportCounterpartyType), and so does
+'     the Top 10 view (#836) its previous EAD and rank
+'     (RefreshReportTop10), from the same rows of ResultsHistory
 '
 ' ERROR POLICY
 '   Raises to the caller.
@@ -1806,6 +1814,8 @@ Private Sub RefreshReportOverview()
     Dim Changes       As Variant      'Previous, change and share, 3 x 3
     Dim Measure       As Long         'EAD, RC or PFE
     Dim Column        As Long         'Previous, change or share
+    Dim Detail        As Variant      'The rows of ResultsHistory
+    Dim DetailCount   As Long         'Their number
 
         If Not SheetExists(SH_REPORTS) Then Exit Sub
         RunText = OverviewRunText()
@@ -1837,8 +1847,10 @@ Private Sub RefreshReportOverview()
     'The history and the chart of the trend
         Sheet.Range(NM_OV_HISTORY).Value2 = Overview(OV_POINTS)
         SetOverviewTrend Sheet, CLng(Overview(OV_POINT_COUNT))
-    'The change by counterparty type against ResultsHistory (#835)
-        RefreshReportCounterpartyType Sheet, CStr(Parts(0)), CDbl(Parts(1)), History, HistoryCount
+    'The change by counterparty type (#835) and the previous EAD and rank of the Top 10 (#836)
+        DetailCount = ResultsHistoryRows(Detail)
+        RefreshReportCounterpartyType Sheet, CStr(Parts(0)), CDbl(Parts(1)), History, HistoryCount, Detail, DetailCount
+        RefreshReportTop10 Sheet, CStr(Parts(0)), CDbl(Parts(1)), History, HistoryCount, Detail, DetailCount
 
 End Sub
 
@@ -1851,9 +1863,11 @@ Private Sub ClearReportOverview()
 ' PURPOSE
 '   Empty the Overview of the Reports sheet (#834): the figures, the
 '   change, the note, the history and the trend; the line under the title
-'   says that there are no results. So does the Counterparty type view
-'   (#835), which shows the run of the Overview. Every operation starts
-'   with this, as with ClearDashboard, so that no figure outlives its run.
+'   says that there are no results. So do the Counterparty type view
+'   (#835) and the Top 10 view (#836), which show the run of the Overview,
+'   and the Overview's table Exposure concentration. Every operation
+'   starts with this, as with ClearDashboard, so that no figure outlives
+'   its run.
 '
 ' ERROR POLICY
 '   Best effort, and never raises: a workbook without the sheet or a name
@@ -1879,6 +1893,14 @@ Private Sub ClearReportOverview()
         Sheet.Range(NM_CT_FIGURES).ClearContents
         Sheet.Range(NM_CT_NOTE).MergeArea.ClearContents
         Sheet.Range(NM_CT_COVERAGE).MergeArea.ClearContents
+        Sheet.Range(NM_OV_CONCENTRATION).ClearContents
+        Sheet.Range(NM_T10_INFO).Value2 = OV_NO_RESULTS
+        Sheet.Range(NM_T10_PREVIOUS).Value2 = T10_PREVIOUS_LABEL
+        Sheet.Range(NM_T10_RANKING).ClearContents
+        Sheet.Range(NM_T10_CHANGES).ClearContents
+        Sheet.Range(NM_T10_SUMMARY).ClearContents
+        Sheet.Range(NM_T10_NOTE).MergeArea.ClearContents
+        Sheet.Range(NM_T10_COVERAGE).MergeArea.ClearContents
         Err.Clear
 
 End Sub
@@ -1911,7 +1933,9 @@ End Function
 Private Sub WriteReportCounterpartyType( _
     ByVal Sheet As Worksheet, _
     ByVal Regime As String, _
-    ByVal ReferenceDate As Double)
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long)
 '
 '==============================================================================
 '                         WriteReportCounterpartyType
@@ -1938,10 +1962,7 @@ Private Sub WriteReportCounterpartyType( _
 '   2026-12-16
 '==============================================================================
 '
-    Dim Detail        As Variant    'The netting sets of the run, as ResultsHistory rows
-    Dim DetailCount   As Long       'Their number
     Dim Figures       As Variant    'The result of CORE_Engine.ReportCounterpartyType
-        DetailCount = RunDetailRows(Detail, ReferenceDate)
         Figures = CORE_Engine.ReportCounterpartyType(Regime, ReferenceDate, Detail, DetailCount)
         Sheet.Range(NM_CT_FIGURES).Resize(CT_ROWS, 4).Value2 = Figures(CT_FIGURES)
         Sheet.Range(NM_CT_COVERAGE).Value2 = Figures(CT_COVERAGE)
@@ -1955,7 +1976,9 @@ Private Sub RefreshReportCounterpartyType( _
     ByVal Regime As String, _
     ByVal ReferenceDate As Double, _
     ByVal Totals As Variant, _
-    ByVal TotalCount As Long)
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long)
 '
 '==============================================================================
 '                        RefreshReportCounterpartyType
@@ -1980,15 +2003,12 @@ Private Sub RefreshReportCounterpartyType( _
 '
     Dim Block         As Variant      'EAD of each row, CT_ROWS x 1
     Dim Current(1 To CT_ROWS) As Variant    'The same as a list
-    Dim Detail        As Variant      'The rows of ResultsHistory
-    Dim DetailCount   As Long         'Their number
     Dim Change        As Variant      'The result of CORE_Engine.ReportCounterpartyTypeChange
     Dim Place         As Long         'Row of the table
         Block = Sheet.Range(NM_CT_FIGURES).Columns(3).Value2
         For Place = 1 To CT_ROWS
             Current(Place) = Block(Place, 1)
         Next Place
-        DetailCount = ResultsHistoryRows(Detail)
         Change = CORE_Engine.ReportCounterpartyTypeChange(Regime, ReferenceDate, Current, Totals, TotalCount, _
                                                           Detail, DetailCount)
         If IsEmpty(Change(CT_PREVIOUS_DATE)) Then
@@ -2002,6 +2022,109 @@ Private Sub RefreshReportCounterpartyType( _
             Sheet.Range(NM_CT_FIGURES).Offset(0, 4).Resize(CT_ROWS, 3).Value2 = Change(CT_CHANGES)
         End If
         Sheet.Range(NM_CT_NOTE).Value2 = Change(CT_NOTE)
+
+End Sub
+
+
+Private Sub WriteReportTop10( _
+    ByVal Sheet As Worksheet, _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long)
+'
+'==============================================================================
+'                              WriteReportTop10
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the Top 10 view of the Reports sheet (#836) after a run that
+'   completed: the ten largest counterparties of the VALID netting sets of
+'   the Overview's regime by EAD, with their share and cumulative share,
+'   the summary under them, the closing line, the line under the title,
+'   and the Overview's table Exposure concentration. Their previous EAD
+'   and rank follow (RefreshReportTop10).
+'
+' BEHAVIOR
+'   - The netting sets are those of the Counterparty type view
+'     (RunDetailRows), so that the total equals the Overview's EAD
+'   - Each counts under the Counterparty ID NettingSets gives it, on
+'     Counterparties; CORE_Engine.ReportTop10 ranks them
+'
+' ERROR POLICY
+'   Raises to the caller, WriteReportOverview, which empties the views.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Figures       As Variant    'The result of CORE_Engine.ReportTop10
+        Figures = CORE_Engine.ReportTop10(Regime, ReferenceDate, Detail, DetailCount, _
+                                          DashboardRows(SH_NS, NS_NCOLS), DashboardRows(SH_CPTY, CP_NCOLS))
+        Sheet.Range(NM_T10_RANKING).Value2 = Figures(T10_RANKING)
+        Sheet.Range(NM_T10_SUMMARY).Value2 = Figures(T10_SUMMARY)
+        Sheet.Range(NM_OV_CONCENTRATION).Value2 = Figures(T10_CONCENTRATION)
+        Sheet.Range(NM_T10_COVERAGE).Value2 = Figures(T10_COVERAGE)
+        Sheet.Range(NM_T10_INFO).Value2 = Sheet.Range(NM_OV_INFO).Value2
+
+End Sub
+
+
+Private Sub RefreshReportTop10( _
+    ByVal Sheet As Worksheet, _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long)
+'
+'==============================================================================
+'                             RefreshReportTop10
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the previous EAD, the previous rank and the change of each
+'   counterparty of the Top 10 view (#836) from the IDs and EAD already on
+'   the sheet, the rows of RunHistory the Overview read, those of
+'   ResultsHistory, and NettingSets and Counterparties: after a run and
+'   after every write of the histories, as RefreshReportOverview.
+'
+' BEHAVIOR
+'   - The previous date heads the column of the previous EAD; without a
+'     previous period, or without its netting sets on ResultsHistory, the
+'     header says Previous EAD, the three columns are empty and the note
+'     says why
+'
+' ERROR POLICY
+'   Raises to the caller.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Block         As Variant      'The ranking on the sheet, T10_ROWS x T10_COLUMNS
+    Dim Ids(1 To T10_ROWS) As Variant    'The Counterparty ID of each row
+    Dim Amounts(1 To T10_ROWS) As Variant    'Its EAD
+    Dim Change        As Variant      'The result of CORE_Engine.ReportTop10Change
+    Dim Row           As Long         'Row of the ranking
+        Block = Sheet.Range(NM_T10_RANKING).Value2
+        For Row = 1 To T10_ROWS
+            Ids(Row) = Block(Row, 3)
+            Amounts(Row) = Block(Row, 5)
+        Next Row
+        Change = CORE_Engine.ReportTop10Change(Regime, ReferenceDate, Ids, Amounts, Totals, TotalCount, _
+                                               Detail, DetailCount, DashboardRows(SH_NS, NS_NCOLS), _
+                                               DashboardRows(SH_CPTY, CP_NCOLS))
+        If IsEmpty(Change(T10_PREVIOUS_DATE)) Then
+            Sheet.Range(NM_T10_PREVIOUS).Value2 = T10_PREVIOUS_LABEL
+        Else
+            Sheet.Range(NM_T10_PREVIOUS).Value2 = Change(T10_PREVIOUS_DATE)
+        End If
+        If IsEmpty(Change(T10_CHANGES)) Then
+            Sheet.Range(NM_T10_CHANGES).ClearContents
+        Else
+            Sheet.Range(NM_T10_CHANGES).Value2 = Change(T10_CHANGES)
+        End If
+        Sheet.Range(NM_T10_NOTE).Value2 = Change(T10_NOTE)
 
 End Sub
 
@@ -21339,15 +21462,15 @@ Private Sub RefreshResultsStatus()
 '   completed run. The Dashboard is recalculated whole: its status, title
 '   and unit formulas read the blocks the operation wrote or emptied (#675).
 '   So is the status formula of each COREP C 34 sheet (#666) and of the
-'   Overview and the Counterparty type view of the Reports sheet (#834,
-'   #835).
+'   Overview, the Counterparty type view and the Top 10 view of the Reports
+'   sheet (#834, #835, #836).
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
 '   the next recalculation, and the outcome of the operation is unchanged.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'COREP sheet, workbook name
@@ -21366,6 +21489,7 @@ Private Sub RefreshResultsStatus()
         If SheetExists(SH_REPORTS) Then
             GetSheet(SH_REPORTS).Range(OV_STATUS_CELL).Calculate
             GetSheet(SH_REPORTS).Range(CT_STATUS_CELL).Calculate
+            GetSheet(SH_REPORTS).Range(T10_STATUS_CELL).Calculate
         End If
         If CorepSheetsPresent() Then
             SheetPairs = CORE_Engine.CorepSheetNames()

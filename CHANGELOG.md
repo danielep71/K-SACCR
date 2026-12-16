@@ -125,6 +125,32 @@ Use only the categories needed by a release.
   cases, 486 checks); `TEST_MainState` checks the filter and protection of
   the new sheet too (51 cases, 814 checks). The Excel quick check passed on
   the runner; the owner's Windows run is still to come.
+- **Reports: Top 10** (#836): after a run, the Top 10 view of the `Reports`
+  sheet ranks the counterparties of the Overview's run by EAD: each netting
+  set counts under the counterparty its `Counterparty ID` names on
+  `Counterparties`, ties are ranked by ID, and the ten largest are shown
+  with name, ID, category, EAD with a data bar, share and cumulative share,
+  under three cards (Top 10 EAD, Portfolio share, Other counterparties) and
+  a chart of the share and cumulative share. A summary adds the other
+  counterparties and the netting sets not ranked (no counterparty ID or an
+  unknown ID, never grouped by name) to the Overview's total, and a closing
+  line counts them. Against the latest earlier run of the same regime on
+  `RunHistory`, each counterparty shows its previous EAD, rank and change
+  from that run's netting sets on `ResultsHistory`, each put under the
+  counterparty `NettingSets` gives it today, as `ResultsHistory` records
+  the counterparty as text; without that run or its netting sets a note
+  says so. The Overview gains the table *Exposure concentration* (largest
+  counterparty, top 3, 5 and 10, with count, EAD and share) under its
+  history, so the Overview and the Top 10 go on to row 41, and the chart
+  *Share of EAD* of the Counterparty type view runs from 0% to 100%. Record
+  run and the imports refresh the previous figures without a new run; every
+  operation empties the view and an edited input shows it **OUT OF DATE**.
+  The figures come from `CORE_Reports`, through `CORE_Engine.ReportTop10`
+  and `CORE_Engine.ReportTop10Change`. `TEST_ReportViews` checks the view,
+  the previous period and the core functions (17 cases, 85 checks), and
+  `tools/test_report_top10.py` holds the template to the names, labels,
+  cards, chart, data bar and status formula. The user manual describes the
+  view.
 - **Reports: Counterparty type** (#835): after a run, the Counterparty type
   view of the `Reports` sheet shows the run of the Overview (its regime and
   reference date) by the report category of each netting set's counterparty
