@@ -13,7 +13,13 @@ Attribute VB_Name = "TEST_ReportViews"
 '   run and an import of a RunHistory file refresh it, and the suite's
 '   cleanup leaves no row on RunHistory or ResultsHistory; Clear outputs
 '   and a failed run leave no figure, an import without results writes
-'   none, and an edited input shows the view out of date.
+'   none, and an edited input shows the view out of date. The Counterparty
+'   type view (#835): the RC, PFE, EAD and share of each counterparty type
+'   against the netting sets of Results and the Overview, the netting sets
+'   not classified (no counterparty ID, an unknown ID, no category), a bank
+'   without the intragroup flag, an empty category, a second regime, both
+'   charts, and the change against ResultsHistory with and without the
+'   netting sets of the previous period.
 '
 ' PUBLIC SURFACE
 '   RunReportViewTests is the entry point. Option Private Module keeps it out
@@ -22,8 +28,9 @@ Attribute VB_Name = "TEST_ReportViews"
 ' DEPENDENCIES
 '   TEST_CaseRunner, which writes the inputs, records the checks and
 '   restores the workbook; M_Main for the run, Record run, the import,
-'   Clear outputs and the test fault; CORE_Engine.ReportOverview for the
-'   cases without a sheet; CORE_Util and CORE_Config for the sheets,
+'   Clear outputs and the test fault; CORE_Engine.ReportOverview,
+'   ReportCounterpartyType and ReportCounterpartyTypeChange for the cases
+'   without a sheet; CORE_Util and CORE_Config for the sheets,
 '   columns and names. The expected figures are read from Results, the
 '   Dashboard and the rows the suite writes on RunHistory.
 '
@@ -31,7 +38,8 @@ Attribute VB_Name = "TEST_ReportViews"
 '   As TEST_CaseRunner: inputs and outputs are rewritten during the run and
 '   restored at the end. RunHistory and ResultsHistory, which Record run
 '   writes together (#1011), are emptied before the first case and after
-'   the last (#1017). Use a development workbook.
+'   the last (#1017). The Counterparty type cases keep the first rows of
+'   Counterparties and put them back (#835). Use a development workbook.
 '
 ' USAGE
 '   Run TEST_ReportViews.RunReportViewTests from the Immediate window.
@@ -53,11 +61,19 @@ Attribute VB_Name = "TEST_ReportViews"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
-        Private Const CASES       As Long = 10                'Cases in a complete run
-        Private Const CHECKS      As Long = 43                'Checks in a complete run
+        Private Const CASES       As Long = 13                'Cases in a complete run
+        Private Const CHECKS      As Long = 60                'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
+        Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#835)
+
+'------------------------------------------------------------------------------
+' MODULE STATE
+'------------------------------------------------------------------------------
+        Private mSavedCpty        As Variant                  'Counterparties rows kept by SaveCounterparties
+        Private mCptySaved        As Boolean                  'They are kept and not yet restored
+        Private mCptyEvents       As Boolean                  'EnableEvents before SaveCounterparties
 
 
 Public Sub RunReportViewTests()
@@ -89,6 +105,9 @@ Public Sub RunReportViewTests()
         CaseFailedRun
         CaseStale
         CaseEngine
+        CaseCounterpartyType
+        CasePreviousTypes
+        CaseTypeEngine
 
         ClearHistory
         M_Main.gTestFault = ""
@@ -102,6 +121,7 @@ Failed:
         M_Main.gTestFault = ""
         On Error Resume Next
         ClearHistory
+        RestoreCounterparties
         On Error GoTo 0
         TEST_CaseRunner.EndSuite "unexpected error " & ErrNumber & ": " & ErrText
 
@@ -497,10 +517,11 @@ Private Sub CaseStale()
 ' PURPOSE
 '   The status of the view: current after the run, which recalculates it
 '   in manual calculation, and out of date once an input changes, as on
-'   the Dashboard. 2 checks.
+'   the Dashboard; so is the status of the Counterparty type view (#835).
+'   3 checks.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-16
 '==============================================================================
 '
     Dim Result      As String    'Result line of the run
@@ -517,6 +538,10 @@ Private Sub CaseStale()
         MtmCell.Value = ToDbl(MtmCell.Value, 0#) + 1#
         StatusCell.Calculate
         TEST_CaseRunner.ExpectTrue "status", Left$(SafeStr(StatusCell.Value), 11) = "OUT OF DATE", _
+            SafeStr(StatusCell.Value), CLASS_TAG
+        Set StatusCell = GetSheet(SH_REPORTS).Range(CT_STATUS_CELL)
+        StatusCell.Calculate
+        TEST_CaseRunner.ExpectTrue "status-counterparty-type", Left$(SafeStr(StatusCell.Value), 11) = "OUT OF DATE", _
             SafeStr(StatusCell.Value), CLASS_TAG
 
 End Sub
@@ -574,6 +599,223 @@ Private Sub CaseEngine()
         On Error GoTo 0
         TEST_CaseRunner.ExpectTrue "one-point-refused", ErrorNumber <> 0, _
             "a history of one row was accepted", CLASS_TAG
+
+End Sub
+
+
+Private Sub CaseCounterpartyType()
+'
+'==============================================================================
+'                             CaseCounterpartyType
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Counterparty type view (#835) of eight CRR netting sets and one
+'   BCBS: three banks, one intragroup and one without the intragroup
+'   flag, an NBFI and a corporate; a netting set without a counterparty
+'   ID, one naming an ID that is not on Counterparties and one whose
+'   counterparty has no category, which are not classified; no CCP and no
+'   clearing broker. Each row against the netting sets of Results, the
+'   total against the Overview, the shares, the closing line, no change
+'   without an earlier period, the line under the title and the series of
+'   both charts. 8 checks.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Reports
+    Dim Expected   As Variant    'CT_ROWS x RC, PFE, EAD
+    Dim Figures    As Range      'Reports_CounterpartyTypeFigures
+    Dim Detail     As String     'The first difference
+    Dim Place      As Long       'Row of the table
+    Dim Measure    As Long       'RC, PFE or EAD
+
+        TEST_CaseRunner.BeginCase "counterparty-type", "CRR", VALUATION, "EUR"
+        SaveCounterparties
+        BuildTypedSets
+        ClearHistory
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK" And Not IsEmpty(TotalRowOf(RG_BCBS)), _
+            Result & " (expected TOTAL CRR and TOTAL BCBS)", CLASS_TAG
+        Set Sheet = GetSheet(SH_REPORTS)
+        Set Figures = Sheet.Range(NM_CT_FIGURES)
+
+    'Each row: banks NS1 to NS3, of which intragroup NS1, NBFI NS4, corporate NS5, none
+    'for CCPs and clearing brokers, not classified NS6 to NS8; NS9 is BCBS and left out
+        Expected = TypedExpected(Array("NS1|NS2|NS3", "NS1", "NS4", "NS5", "", "", "NS6|NS7|NS8", _
+                                       "NS1|NS2|NS3|NS4|NS5|NS6|NS7|NS8"))
+        For Place = 1 To CT_ROWS
+            For Measure = 1 To 3
+                If Not Near(ToDbl(Figures.Cells(Place, Measure).Value2, -1E+300), CDbl(Expected(Place, Measure))) And _
+                   Len(Detail) = 0 Then
+                    Detail = "row " & Place & ", column " & Measure & ": " & SafeStr(Figures.Cells(Place, Measure).Value2) & _
+                             ", expected " & Expected(Place, Measure)
+                End If
+            Next Measure
+        Next Place
+        TEST_CaseRunner.ExpectTrue "rows", Len(Detail) = 0, Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "total-overview", _
+            Near(ToDbl(Figures.Cells(CT_ROW_TOTAL, 3).Value2, -1#), ToDbl(Sheet.Range(NM_OV_FIGURES).Cells(1, 1).Value2, 1#)) And _
+            Near(ToDbl(Figures.Cells(CT_ROW_TOTAL, 1).Value2, -1#), ToDbl(Sheet.Range(NM_OV_FIGURES).Cells(2, 1).Value2, 1#)) And _
+            Near(ToDbl(Figures.Cells(CT_ROW_TOTAL, 2).Value2, -1#), ToDbl(Sheet.Range(NM_OV_FIGURES).Cells(3, 1).Value2, 1#)), _
+            "total EAD " & SafeStr(Figures.Cells(CT_ROW_TOTAL, 3).Value2) & ", Overview " & _
+            SafeStr(Sheet.Range(NM_OV_FIGURES).Cells(1, 1).Value2), CLASS_TAG
+        Detail = vbNullString
+        For Place = 1 To CT_ROWS
+            If Not Near(ToDbl(Figures.Cells(Place, 4).Value2, -1#), CDbl(Expected(Place, 3)) / CDbl(Expected(CT_ROW_TOTAL, 3))) And _
+               Len(Detail) = 0 Then
+                Detail = "share of row " & Place & ": " & SafeStr(Figures.Cells(Place, 4).Value2)
+            End If
+        Next Place
+        TEST_CaseRunner.ExpectTrue "shares", Len(Detail) = 0, Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "coverage", SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2) = _
+            "3 netting sets are not classified: no counterparty ID, an ID that is not on Counterparties, " & _
+            "or a counterparty without a category. The intragroup flag is missing for 1 netting set of banks.", _
+            SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "no-previous", _
+            SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2) = CT_PREVIOUS_LABEL And _
+            Application.WorksheetFunction.CountA(Figures.Offset(0, 4).Resize(CT_ROWS, 3)) = 0 And _
+            SafeStr(Sheet.Range(NM_CT_NOTE).Value2) = _
+            "No earlier CRR run is recorded on RunHistory: no change is shown.", _
+            SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2) & "; " & _
+            Application.WorksheetFunction.CountA(Figures.Offset(0, 4).Resize(CT_ROWS, 3)) & " cells of the change; " & _
+            SafeStr(Sheet.Range(NM_CT_NOTE).Value2), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "info", SafeStr(Sheet.Range(NM_CT_INFO).Value2) = SafeStr(Sheet.Range(NM_OV_INFO).Value2) And _
+            InStr(1, SafeStr(Sheet.Range(NM_CT_INFO).Value2), "|   CRR netting sets   |", vbBinaryCompare) > 0, _
+            SafeStr(Sheet.Range(NM_CT_INFO).Value2), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "charts", Len(ChartDetail()) = 0, ChartDetail(), CLASS_TAG
+        RestoreCounterparties
+
+End Sub
+
+
+Private Sub CasePreviousTypes()
+'
+'==============================================================================
+'                              CasePreviousTypes
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The change of the Counterparty type view (#835): an earlier CRR period
+'   on RunHistory without its netting sets on ResultsHistory gives no
+'   change and says why; once they are there, Record run refreshes the
+'   view, which compares each row with the EAD of that period, each
+'   netting set in the category recorded then: NS4, an NBFI today, was
+'   recorded as a corporate. 6 checks.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Result     As String     'Result line of an operation
+    Dim Sheet      As Worksheet  'Reports
+    Dim Figures    As Range      'Reports_CounterpartyTypeFigures
+    Dim Earlier    As Double     'Date of the recorded period
+    Dim Previous   As Variant    'Its EAD by row of the table
+    Dim Detail     As String     'The first difference
+    Dim Place      As Long       'Row of the table
+    Dim Change     As Double     'Expected change of a row
+
+        TEST_CaseRunner.BeginCase "counterparty-type-previous", "CRR", VALUATION, "EUR"
+        SaveCounterparties
+        BuildTypedSets
+        ClearHistory
+        Earlier = CDbl(DateSerial(2026, 6, 30))
+    'The period of 2026-06-30: an intragroup bank 100, a corporate 50, one not classified 25
+        AddHistoryRow 1, Earlier, RG_CRR, 175#, 70#, 105#, RH_RECORDED_SOURCE
+        TableCell(GetSheet(SH_RUN_HISTORY), OutputFirstRow(SH_RUN_HISTORY), RH_SETS).Value2 = 3
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK", Result, CLASS_TAG
+        Set Sheet = GetSheet(SH_REPORTS)
+        Set Figures = Sheet.Range(NM_CT_FIGURES)
+        TEST_CaseRunner.ExpectTrue "no-detail", _
+            SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2) = CT_PREVIOUS_LABEL And _
+            Application.WorksheetFunction.CountA(Figures.Offset(0, 4).Resize(CT_ROWS, 3)) = 0 And _
+            SafeStr(Sheet.Range(NM_CT_NOTE).Value2) = _
+            "The CRR run of 2026-06-30 on RunHistory has no netting sets on ResultsHistory: no change is shown.", _
+            SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2) & "; " & SafeStr(Sheet.Range(NM_CT_NOTE).Value2), CLASS_TAG
+
+    'Its netting sets on ResultsHistory, then Record run, which refreshes the view
+        AddDetailRow 1, Earlier, RG_CRR, "NS1", CP_CATEGORY_BANK, "Y", 40#, 60#, 100#
+        AddDetailRow 2, Earlier, RG_CRR, "NS4", "CORPORATE", "", 20#, 30#, 50#
+        AddDetailRow 3, Earlier, RG_CRR, "NS6", "", "", 10#, 15#, 25#
+        Result = M_Main.RecordRun_Silent()
+        TEST_CaseRunner.ExpectTrue "record", Left$(Result, 16) = "RESULT=RECORDED;", Result, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "previous-date", ToDbl(Sheet.Range(NM_CT_PREVIOUS).Value2, -1#) = Earlier, _
+            SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2), CLASS_TAG
+    'Banks 100, of which intragroup 100, corporates 50, not classified 25, total 175
+        Previous = Array(100#, 100#, 0#, 50#, 0#, 0#, 25#, 175#)
+        For Place = 1 To CT_ROWS
+            Change = ToDbl(Figures.Cells(Place, 3).Value2, 0#) - Previous(Place - 1)
+            If Not Near(ToDbl(Figures.Cells(Place, 5).Value2, -1E+300), CDbl(Previous(Place - 1))) Or _
+               Not Near(ToDbl(Figures.Cells(Place, 6).Value2, -1E+300), Change) Then
+                If Len(Detail) = 0 Then
+                    Detail = "row " & Place & ": previous " & SafeStr(Figures.Cells(Place, 5).Value2) & _
+                             ", change " & SafeStr(Figures.Cells(Place, 6).Value2)
+                End If
+            ElseIf Previous(Place - 1) = 0# Then
+                If Not IsEmpty(Figures.Cells(Place, 7).Value2) And Len(Detail) = 0 Then
+                    Detail = "row " & Place & ": change % " & SafeStr(Figures.Cells(Place, 7).Value2) & " over 0"
+                End If
+            ElseIf Not Near(ToDbl(Figures.Cells(Place, 7).Value2, -1E+300), Change / Previous(Place - 1)) Then
+                If Len(Detail) = 0 Then Detail = "row " & Place & ": change % " & SafeStr(Figures.Cells(Place, 7).Value2)
+            End If
+        Next Place
+        TEST_CaseRunner.ExpectTrue "change", Len(Detail) = 0, Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "note", SafeStr(Sheet.Range(NM_CT_NOTE).Value2) = _
+            "Change against the CRR run of 2026-06-30 on ResultsHistory, each netting set in the category recorded then.", _
+            SafeStr(Sheet.Range(NM_CT_NOTE).Value2), CLASS_TAG
+        ClearHistory
+        RestoreCounterparties
+
+End Sub
+
+
+Private Sub CaseTypeEngine()
+'
+'==============================================================================
+'                                CaseTypeEngine
+'------------------------------------------------------------------------------
+' PURPOSE
+'   CORE_Engine.ReportCounterpartyType without a sheet: rows of another
+'   date or regime are left out, a category the contract does not allow
+'   is not classified, a bank without the flag is counted, and a total
+'   EAD of zero gives no share; ReportCounterpartyTypeChange gives no
+'   change without an earlier period. 2 checks.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Detail     As Variant    'Rows as ResultsHistory holds them
+    Dim Typed      As Variant    'The result
+    Dim Figures    As Variant    'Its figures
+    Dim Change     As Variant    'The change without a history
+    Dim RunDate    As Double     'Reference date of the run
+
+        TEST_CaseRunner.BeginCase "counterparty-type-engine", "CRR", VALUATION, "EUR"
+        RunDate = CDbl(DateSerial(2026, 9, 30))
+        ReDim Detail(1 To 4, 1 To HD_SHEET_COLS)
+        SetDetailRow Detail, 1, RunDate, RG_CRR, "A", CP_CATEGORY_BANK, "", 1#, 2#, 0#
+        SetDetailRow Detail, 2, RunDate, RG_CRR, "B", "OTHER", "", 3#, 4#, 0#
+        SetDetailRow Detail, 3, RunDate, RG_BCBS, "C", "NBFI", "", 5#, 5#, 5#
+        SetDetailRow Detail, 4, RunDate - 1#, RG_CRR, "D", "NBFI", "", 6#, 6#, 6#
+        Typed = CORE_Engine.ReportCounterpartyType(RG_CRR, RunDate, Detail, 4)
+        Figures = Typed(CT_FIGURES)
+        TEST_CaseRunner.ExpectTrue "filters", Typed(CT_SETS) = 2 And _
+            Near(ToDbl(Figures(CT_ROW_BANK, 1), -1#), 1#) And Near(ToDbl(Figures(CT_ROW_UNCLASSIFIED, 2), -1#), 4#) And _
+            Near(ToDbl(Figures(CT_ROW_NBFI, 1), -1#), 0#) And Near(ToDbl(Figures(CT_ROW_TOTAL, 2), -1#), 6#) And _
+            IsEmpty(Figures(CT_ROW_TOTAL, 4)) And IsEmpty(Figures(CT_ROW_BANK, 4)) And _
+            Typed(CT_COVERAGE) = "1 netting set is not classified: no counterparty ID, an ID that is not on " & _
+            "Counterparties, or a counterparty without a category. The intragroup flag is missing for 1 netting " & _
+            "set of banks.", _
+            "sets " & SafeStr(Typed(CT_SETS)) & "; bank RC " & SafeStr(Figures(CT_ROW_BANK, 1)) & "; total share " & _
+            SafeStr(Figures(CT_ROW_TOTAL, 4)) & "; " & SafeStr(Typed(CT_COVERAGE)), CLASS_TAG
+        Change = CORE_Engine.ReportCounterpartyTypeChange(RG_CRR, RunDate, Array(0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#), _
+                                                          Empty, 0, Detail, 4)
+        TEST_CaseRunner.ExpectTrue "no-earlier", IsEmpty(Change(CT_PREVIOUS_DATE)) And IsEmpty(Change(CT_CHANGES)) And _
+            Change(CT_NOTE) = "No earlier CRR run is recorded on RunHistory: no change is shown.", _
+            SafeStr(Change(CT_NOTE)), CLASS_TAG
 
 End Sub
 
@@ -749,8 +991,9 @@ Private Function EmptyDetail() As String
 ' PURPOSE
 '   "" when the view holds no figure: the line under the title says there
 '   are no results, the headers are Current and Previous, the figures, the
-'   note and the history are empty and the trend reads one empty row;
-'   else what is still there.
+'   note and the history are empty and the trend reads one empty row, and
+'   the Counterparty type view (#835) holds no figure, no note and no
+'   closing line; else what is still there.
 '==============================================================================
 '
     Dim Sheet   As Worksheet    'Reports
@@ -768,6 +1011,14 @@ Private Function EmptyDetail() As String
                 EmptyDetail = "note: " & SafeStr(Sheet.Range(NM_OV_NOTE).Value2)
             Case Not RowsEmpty(1)
                 EmptyDetail = "history: " & PointText(1)
+            Case SafeStr(Sheet.Range(NM_CT_INFO).Value2) <> OV_NO_RESULTS Or _
+                 SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2) <> CT_PREVIOUS_LABEL
+                EmptyDetail = "counterparty type: " & SafeStr(Sheet.Range(NM_CT_INFO).Value2) & ", " & _
+                              SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2)
+            Case Application.WorksheetFunction.CountA(Sheet.Range(NM_CT_FIGURES)) > 0 Or _
+                 Len(SafeStr(Sheet.Range(NM_CT_NOTE).Value2)) > 0 Or Len(SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2)) > 0
+                EmptyDetail = "counterparty type: " & Application.WorksheetFunction.CountA(Sheet.Range(NM_CT_FIGURES)) & _
+                              " cells; " & SafeStr(Sheet.Range(NM_CT_NOTE).Value2) & SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2)
             Case Else
                 EmptyDetail = TrendDetail(1)
         End Select
@@ -953,6 +1204,333 @@ Private Function HistoryCells( _
         End If
 
 End Function
+
+
+Private Sub BuildTypedSets()
+'
+'==============================================================================
+' PURPOSE
+'   Nine unmargined netting sets NS1 to NS9, each with one EUR swap whose
+'   notional grows with its number, NS9 in the BCBS regime and the others
+'   in the CRR regime, and their counterparties (#835): NS1 an intragroup
+'   bank, NS2 a bank without the intragroup flag, NS3 a bank outside the
+'   group, NS4 an NBFI, NS5 a corporate; NS6 names no counterparty, NS7 an
+'   ID that is not on Counterparties, NS8 a counterparty without a
+'   category; NS9 the intragroup bank of NS1.
+'==============================================================================
+'
+    Dim FirstSet    As Variant    'The row of NS1
+    Dim SetIndex    As Long       'Netting set, 1 to 9
+    Dim Column      As Long       'Column of NettingSets
+    Dim CptyIds     As Variant    'The counterparty ID of each netting set
+
+        TEST_CaseRunner.AddNettingSet "NS1", "N", "N", "", "N", "N", "", "0", "0", "0", "0", ""
+        FirstSet = TableRange(GetSheet(SH_NS), TableFirstRow(SH_NS), 1, TableFirstRow(SH_NS), NS_NCOLS).Value2
+        For SetIndex = 2 To 9
+            For Column = 1 To NS_NCOLS
+                TEST_CaseRunner.SetInputCell SH_NS, SetIndex, Column, FirstSet(1, Column)
+            Next Column
+            TEST_CaseRunner.SetInputCell SH_NS, SetIndex, NS_ID, "NS" & SetIndex
+        Next SetIndex
+        TEST_CaseRunner.SetInputCell SH_NS, 9, NS_REGIME, RG_BCBS
+        For SetIndex = 1 To 9
+            TEST_CaseRunner.AddTrade "T" & SetIndex, "IR", "", "EUR", "Linear", "Long", "", "Standard", "", _
+                                     CStr(10000 * SetIndex), CStr(100 * SetIndex), "", "2031-09-30", "2031-09-30", _
+                                     "", "", "", "", "", ""
+            TEST_CaseRunner.SetInputCell SH_TRADES, SetIndex, TR_NS, "NS" & SetIndex
+        Next SetIndex
+        CounterpartyRows().ClearContents
+        SetCounterparty 1, "CP-B1", "Bank in the group", CP_CATEGORY_BANK, "Y"
+        SetCounterparty 2, "CP-B2", "Bank without the flag", CP_CATEGORY_BANK, ""
+        SetCounterparty 3, "CP-B3", "Bank outside the group", CP_CATEGORY_BANK, "N"
+        SetCounterparty 4, "CP-N", "Fund", "NBFI", "N"
+        SetCounterparty 5, "CP-C", "Corporate", "CORPORATE", "N"
+        SetCounterparty 6, "CP-U", "Not classified", "", "N"
+        CptyIds = Array("CP-B1", "CP-B2", "CP-B3", "CP-N", "CP-C", "", "CP-X", "CP-U", "CP-B1")
+        For SetIndex = 1 To 9
+            If Len(CptyIds(SetIndex - 1)) > 0 Then
+                TEST_CaseRunner.SetInputCell SH_NS, SetIndex, NS_CPTY_ID, CptyIds(SetIndex - 1)
+            Else
+                TEST_CaseRunner.SetInputCell SH_NS, SetIndex, NS_CPTY_ID, Empty
+            End If
+        Next SetIndex
+
+End Sub
+
+
+Private Sub SetCounterparty( _
+    ByVal DataRow As Long, _
+    ByVal CptyId As String, _
+    ByVal CptyName As String, _
+    ByVal Category As String, _
+    ByVal Intragroup As String)
+'
+'==============================================================================
+' PURPOSE
+'   Write the ID, name, report category and intragroup flag of a row of
+'   Counterparties (#831); "" leaves a field blank.
+'==============================================================================
+'
+    Dim Fields         As Variant    'The four values
+    Dim FieldColumns   As Variant    'Their columns
+    Dim Index          As Long       'Field
+        Fields = Array(CptyId, CptyName, Category, Intragroup)
+        FieldColumns = Array(CP_ID, CP_NAME, CP_CATEGORY, CP_INTRAGROUP)
+        For Index = 0 To 3
+            If Len(Fields(Index)) = 0 Then
+                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, FieldColumns(Index), Empty
+            Else
+                TEST_CaseRunner.SetInputCell SH_CPTY, DataRow, FieldColumns(Index), Fields(Index)
+            End If
+        Next Index
+
+End Sub
+
+
+Private Function TypedExpected( _
+    ByVal Groups As Variant) _
+    As Variant
+'
+'==============================================================================
+' PURPOSE
+'   The expected RC, PFE and EAD of each row of the Counterparty type
+'   table, CT_ROWS x 3: the sums over the CRR netting sets of Results that
+'   each item of Groups lists, "NS1|NS2"; "" for none.
+'==============================================================================
+'
+    Dim Expected()  As Variant    'The result
+    Dim Place       As Long       'Row of the table
+    Dim Ids         As Variant    'The netting sets of a row
+    Dim IdIndex     As Long       'One of them
+    Dim SetRow      As Variant    'Its row of Results
+    Dim Measure     As Long       'RC, PFE or EAD
+        ReDim Expected(1 To CT_ROWS, 1 To 3)
+        For Place = 1 To CT_ROWS
+            For Measure = 1 To 3
+                Expected(Place, Measure) = 0#
+            Next Measure
+            If Len(Groups(Place - 1)) > 0 Then
+                Ids = Split(Groups(Place - 1), "|")
+                For IdIndex = LBound(Ids) To UBound(Ids)
+                    SetRow = ResultRowOf(CStr(Ids(IdIndex)), RG_CRR)
+                    If IsEmpty(SetRow) Then
+                        Expected(Place, 1) = -1E+300
+                    Else
+                        Expected(Place, 1) = Expected(Place, 1) + ToDbl(SetRow(1, RS_RC), 0#)
+                        Expected(Place, 2) = Expected(Place, 2) + ToDbl(SetRow(1, RS_PFE), 0#)
+                        Expected(Place, 3) = Expected(Place, 3) + ToDbl(SetRow(1, RS_EAD), 0#)
+                    End If
+                Next IdIndex
+            End If
+        Next Place
+        TypedExpected = Expected
+
+End Function
+
+
+Private Function ResultRowOf( _
+    ByVal SetId As String, _
+    ByVal Regime As String) _
+    As Variant
+'
+'==============================================================================
+' PURPOSE
+'   The row of Results of a netting set in a regime, 1 x RS_NCOLS; Empty
+'   when it has none.
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'Results
+    Dim FirstRow   As Long         'Its first data row
+    Dim RowIndex   As Long         'Row of Results
+        Set Sheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RESULTS)
+        For RowIndex = FirstRow To LastDataRow(Sheet, FirstRow, RS_ID)
+            If UTxt(TableCell(Sheet, RowIndex, RS_ID).Value2) = SetId And _
+               UTxt(TableCell(Sheet, RowIndex, RS_REGIME).Value2) = Regime Then
+                ResultRowOf = TableRange(Sheet, RowIndex, 1, RowIndex, RS_NCOLS).Value2
+                Exit Function
+            End If
+        Next RowIndex
+
+End Function
+
+
+Private Function ChartDetail() As String
+'
+'==============================================================================
+' PURPOSE
+'   "" when the chart Share of EAD reads the shares and the Overview's
+'   chart EAD by counterparty type the EAD of the rows of the table but
+'   the intragroup row and the total, both also from hidden columns;
+'   else the first difference.
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'Reports
+    Dim Charts     As Variant      'The two charts
+    Dim ReadColumns As Variant     'The column of the table each reads
+    Dim Index      As Long         'Chart
+    Dim Target     As Chart        'One of them
+    Dim Formula    As String       'Its SERIES formula
+    Dim Wanted     As String       'The categories and values expected
+    Dim Top        As Long         'First row of the table
+        Set Sheet = GetSheet(SH_REPORTS)
+        Top = Sheet.Range(NM_CT_FIGURES).Row
+        Charts = Array(CT_CHART, OV_TYPE_CHART)
+        ReadColumns = Array(4, 3)
+        For Index = 0 To 1
+            Set Target = Sheet.ChartObjects(CStr(Charts(Index))).Chart
+            Formula = Target.SeriesCollection(1).Formula
+            Wanted = UnionText(Sheet.Range(NM_CT_FIGURES).Columns(1).Offset(0, -1).Cells(1, 1).Column, Top) & "," & _
+                     UnionText(Sheet.Range(NM_CT_FIGURES).Columns(ReadColumns(Index)).Column, Top)
+            If Target.SeriesCollection.Count <> 1 Or InStr(1, Formula, Wanted, vbBinaryCompare) = 0 Then
+                ChartDetail = Charts(Index) & ": " & Formula & ", expected " & Wanted
+                Exit Function
+            End If
+            If Target.PlotVisibleOnly Then
+                ChartDetail = Charts(Index) & ": plots visible cells only"
+                Exit Function
+            End If
+        Next Index
+
+End Function
+
+
+Private Function UnionText( _
+    ByVal Column As Long, _
+    ByVal Top As Long) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The cells of a column of the table that a chart reads, as a SERIES
+'   formula writes them: "(Reports!$T$25,Reports!$T$27:$T$31)".
+'==============================================================================
+'
+    Dim Sheet   As Worksheet    'Reports
+        Set Sheet = GetSheet(SH_REPORTS)
+        UnionText = "(" & SH_REPORTS & "!" & Sheet.Cells(Top + CT_ROW_BANK - 1, Column).Address & "," & _
+                    SH_REPORTS & "!" & Sheet.Range(Sheet.Cells(Top + CT_ROW_NBFI - 1, Column), _
+                    Sheet.Cells(Top + CT_ROW_UNCLASSIFIED - 1, Column)).Address & ")"
+
+End Function
+
+
+Private Sub AddDetailRow( _
+    ByVal Position As Long, _
+    ByVal RowDate As Double, _
+    ByVal Regime As String, _
+    ByVal SetId As String, _
+    ByVal Category As String, _
+    ByVal Intragroup As String, _
+    ByVal Rc As Double, _
+    ByVal Pfe As Double, _
+    ByVal Ead As Double)
+'
+'==============================================================================
+' PURPOSE
+'   Write a row of ResultsHistory directly, at a position from its first
+'   data row, as Record run would leave it (#1011).
+'==============================================================================
+'
+    Dim Block   As Variant    'The row
+        ReDim Block(1 To 1, 1 To HD_SHEET_COLS)
+        SetDetailRow Block, 1, RowDate, Regime, SetId, Category, Intragroup, Rc, Pfe, Ead
+        TableRange(GetSheet(SH_RESULTS_HISTORY), OutputFirstRow(SH_RESULTS_HISTORY) + Position - 1, 1, _
+                   OutputFirstRow(SH_RESULTS_HISTORY) + Position - 1, HD_SHEET_COLS).Value2 = Block
+
+End Sub
+
+
+Private Sub SetDetailRow( _
+    ByRef Block As Variant, _
+    ByVal RowIndex As Long, _
+    ByVal RowDate As Double, _
+    ByVal Regime As String, _
+    ByVal SetId As String, _
+    ByVal Category As String, _
+    ByVal Intragroup As String, _
+    ByVal Rc As Double, _
+    ByVal Pfe As Double, _
+    ByVal Ead As Double)
+'
+'==============================================================================
+' PURPOSE
+'   Fill a row of a ResultsHistory block: an unmargined netting set with
+'   no add-on, a fixed fingerprint, recorded; a blank category or flag is
+'   left Empty.
+'==============================================================================
+'
+    Dim AssetClass   As Long    'Add-on column
+        Block(RowIndex, HD_DATE) = RowDate
+        Block(RowIndex, HD_REGIME) = Regime
+        Block(RowIndex, HD_SET) = SetId
+        Block(RowIndex, HD_CPTY) = "Counterparty of " & SetId
+        If Len(Category) > 0 Then Block(RowIndex, HD_CATEGORY) = Category
+        If Len(Intragroup) > 0 Then Block(RowIndex, HD_INTRAGROUP) = Intragroup
+        Block(RowIndex, HD_MARGINED) = "N"
+        Block(RowIndex, HD_RC) = Rc
+        Block(RowIndex, HD_PFE) = Pfe
+        Block(RowIndex, HD_EAD) = Ead
+        For AssetClass = 0 To AC_COUNT - 1
+            Block(RowIndex, HD_ADDON_IR + AssetClass) = 0#
+        Next AssetClass
+        Block(RowIndex, HD_FINGERPRINT) = FINGERPRINT
+        Block(RowIndex, HD_SOURCE) = RH_RECORDED_SOURCE
+
+End Sub
+
+
+Private Function CounterpartyRows() As Range
+'
+'==============================================================================
+' PURPOSE
+'   The first CPTY_ROWS data rows of the Counterparties table (#831).
+'==============================================================================
+'
+        Set CounterpartyRows = TableRange(GetSheet(SH_CPTY), TableFirstRow(SH_CPTY), 1, _
+                                          TableFirstRow(SH_CPTY) + CPTY_ROWS - 1, CP_NCOLS)
+
+End Function
+
+
+Private Sub SaveCounterparties()
+'
+'==============================================================================
+' PURPOSE
+'   Keep the first CPTY_ROWS rows of Counterparties before a case changes
+'   them (#835), for RestoreCounterparties, and switch Excel's events off
+'   until then, as TEST_InputValidation does, so that the case's writes
+'   raise no Workbook_SheetChange.
+'==============================================================================
+'
+        mSavedCpty = CounterpartyRows().Value2
+        mCptyEvents = Application.EnableEvents
+        mCptySaved = True
+        Application.EnableEvents = False
+
+End Sub
+
+
+Private Sub RestoreCounterparties()
+'
+'==============================================================================
+' PURPOSE
+'   Put back the rows SaveCounterparties kept, and Excel's events as they
+'   were, once; without a save it does nothing.
+'
+' ERROR POLICY
+'   Contained: the events are restored whatever happens.
+'==============================================================================
+'
+        If Not mCptySaved Then Exit Sub
+        mCptySaved = False
+        On Error GoTo Done
+        CounterpartyRows().Value2 = mSavedCpty
+
+Done:
+        Application.EnableEvents = mCptyEvents
+
+End Sub
 
 
 Private Function MonthEnd( _

@@ -30,8 +30,10 @@ Current source:
 - `core/CORE_Reconcile.bas`: the comparison of a bank's figures with Results
   and TradeCalc; it reads no sheet;
 - `core/CORE_Reports.bas`: the figures of the views of the Reports sheet,
-  computed from the run's totals and the rows of RunHistory that `M_Main`
-  reads: the change and the history of the Overview (#834), and the check
+  computed from the run's totals and netting sets and the rows of
+  RunHistory and ResultsHistory that `M_Main` reads: the change and the
+  history of the Overview (#834), the figures by counterparty type and
+  their change against the previous recorded period (#835), and the check
   that the rows of ResultsHistory add up to RunHistory (#1011); it reads no
   sheet;
 - `core/CORE_Util.bas`: value conversions, keyed lookups and sheet helpers;

@@ -79,7 +79,7 @@ Before release, the workbook's VBA code was compiled and tested in 64-bit Window
 **Changes from 1.3.5.** The SA-CCR rules are unchanged, and so is every EAD, RC and PFE of the same inputs under the same day count. New in the workbook are:
 
 * **Run history.** Two new output sheets keep the runs you choose to record, so that periods can be compared: `RunHistory`, one row per reference date and regime with the EAD, RC and PFE of the `TOTAL` row of `Results`, and `ResultsHistory`, the netting sets of the same runs, with their add-ons by asset class and the report category and intragroup flag of their counterparty. **Record run**, in a new **History** group of the K-SACCR tab, writes both together; each sheet is carried to the next workbook by a CSV file of its own. See *Run history: RunHistory and ResultsHistory*.
-* **Reports.** A new output sheet, `Reports`, after the `Dashboard`, shows the reports of the last run one view at a time, chosen in a bar of five tabs. The **Overview** view shows the total EAD, RC and PFE, their change against the previous recorded period and their trend; the other four views are planned for later versions. See *The Reports sheet*.
+* **Reports.** A new output sheet, `Reports`, after the `Dashboard`, shows the reports of the last run one view at a time, chosen in a bar of five tabs. The **Overview** view shows the total EAD, RC and PFE, their change against the previous recorded period and their trend; the **Counterparty type** view splits them by the category of each netting set's counterparty; the other three views are planned for later versions. See *The Reports sheet*.
 * **References between the input sheets.** A run and **Validate inputs** sum up, for each reference between the input sheets, the orphans and the rows that no row names, and report a counterparty that no netting set names. `Counterparty ID` on `NettingSets` and `NettingSetID` on `Trades` offer drop-downs of the IDs of the sheet they refer to. No EAD, status or run class changes. See *References between the input sheets*.
 * **Sheet help on the Ribbon.** The sheets no longer carry a **Help** button: a new **Help** group of the K-SACCR tab holds **Sheet help**, which shows the help of the sheet you are on, and buttons that open `README` and `Checks`. See *The K-SACCR tab and the navigation bar*.
 * **The K-SACCR tab.** Eleven groups instead of nine: **History** and **Help** are new. The **Go to** menu and the navigation bar list `Reports`, `RunHistory` and `ResultsHistory` in their Outputs section.
@@ -118,13 +118,13 @@ The sheets are listed in the order of their tabs, which is also the order of the
 |:--|:--|:--|
 | `Home` | Start page | The first sheet, on which the workbook opens: what K-SACCR calculates and does not cover, the steps of a run with the commands they use, and a link to every other sheet. Holds no input. |
 | `Params` | Configuration and reference data | Reporting date, reporting currency, default regime, days of the year, calendar, weekend, FX rates with their source and the table of closing days, which you set; supervisory parameters and supervisory-factor lookup, which are locked reference values. |
-| `Counterparties` | Input | One row per counterparty: ID, name, report category, intragroup and investment-firm flags, internal EAD limit, LEI, national code, country, comment. Read by the checks and the COREP C 34.06 sheet; no SA-CCR rule reads it. |
+| `Counterparties` | Input | One row per counterparty: ID, name, report category, intragroup and investment-firm flags, internal EAD limit, LEI, national code, country, comment. Read by the checks, the COREP C 34.06 sheet and the Counterparty type view of `Reports`; no SA-CCR rule reads it. |
 | `NettingSets` | Input | One row per netting set; margin terms, VM, NICA, collateral conditions, regime and alpha override, counterparty sector and counterparty ID. |
 | `Trades` | Input | One row per trade leg; identifiers, instrument/risk drivers, currency, dates, pricing inputs and economic-trade links. |
 | `Import_NettingSets` | Staging | Netting sets loaded from a CSV file, as text, to check and correct before they replace `NettingSets`. |
 | `Import_Trades` | Staging | Trade legs loaded from a CSV file, as text, to check and correct before they replace `Trades`. |
 | `Dashboard` | Output | The last run in one page: cards, key figures, breakdowns, concentration, data quality, reconciliation and the path from notional to EAD, with ten charts; each regime apart. |
-| `Reports` | Output | The reports of the last run, one view at a time, chosen in a bar of five tabs: **Overview** (total EAD, RC and PFE, their change against the previous recorded period and their trend) and four views planned for later versions. |
+| `Reports` | Output | The reports of the last run, one view at a time, chosen in a bar of five tabs: **Overview** (total EAD, RC and PFE, their change against the previous recorded period and their trend), **Counterparty type** (RC, PFE, EAD and share of EAD by counterparty category) and three views planned for later versions. |
 | `Results` | Output | Netting-set RC, add-ons, PFE, EAD, capped EAD, EAD pre-CRM, status; separate totals for CRR and BCBS, run summary and freshness. |
 | `HedgingSets` | Output | Per-hedging-set effective notionals and associated add-on components. |
 | `Buckets` | Output | Per-bucket and underlying-reference aggregation details. |
@@ -321,9 +321,9 @@ The labels of the large buttons are short; the full name is in the screentip tha
 | Group | Control (keytip) | What it does |
 |:---|:-------|:----------|
 | Calculation | **Run SA-CCR** (R), a split button | Its button runs **Run SA-CCR**; the arrow opens a menu with **Run SA-CCR** (R) and **Validate inputs** (V). |
-|  | **Run SA-CCR** (R) | Validate the inputs, calculate the accepted netting sets and populate every output sheet, the Dashboard, the Overview of `Reports` and the COREP sheets included, but not `RunHistory` or `ResultsHistory`; update the reconciliations where possible. A completed run opens `Results` (its message points to `Checks` when there are errors or warnings); a run that stops opens `Checks`. |
+|  | **Run SA-CCR** (R) | Validate the inputs, calculate the accepted netting sets and populate every output sheet, the Dashboard, the views of `Reports` and the COREP sheets included, but not `RunHistory` or `ResultsHistory`; update the reconciliations where possible. A completed run opens `Results` (its message points to `Checks` when there are errors or warnings); a run that stops opens `Checks`. |
 |  | **Validate inputs** (V) | Examine the inputs, `Counterparties` included, and write the findings to `Checks`, which it opens, **without calculating exposure**. It clears the previous run's outputs and reconciliations, so press **Run SA-CCR** again before reviewing or exporting. |
-|  | **Clear outputs** (C), a button of its own | Clear the calculated output areas, the Dashboard, the Overview of `Reports`, the filled cells of the COREP sheets and both reconciliations and invalidate the previous completed run; the inputs, `Params`, the bank figures, `RunHistory` and `ResultsHistory` stay, and the sheet you are on stays active. Do not assume that an error while clearing leaves no residual values. |
+|  | **Clear outputs** (C), a button of its own | Clear the calculated output areas, the Dashboard, the views of `Reports`, the filled cells of the COREP sheets and both reconciliations and invalidate the previous completed run; the inputs, `Params`, the bank figures, `RunHistory` and `ResultsHistory` stay, and the sheet you are on stays active. Do not assume that an error while clearing leaves no residual values. |
 | CSV import | **Import CSV** (I), a menu: **NettingSets file...** (N), **Trades file...** (T) | Load a CSV file you choose onto `Import_NettingSets` or `Import_Trades` as text, for checking and correction; the input sheets are not changed. |
 |  | **Import CSV** menu, *Counterparties*: **Counterparties file...** (P) | Replace the rows of `Counterparties` with the records of a CSV file, or change nothing and list what is wrong with the file. There is no staging sheet. See *Describe the counterparties*. |
 |  | **Import CSV** menu: **Clear Counterparties...** (E) | After a confirmation, clear every row of `Counterparties`. |
@@ -492,7 +492,7 @@ K-SACCR - Import Trades  ███████░░░░░░░░░░░�
 
 | Command | Steps shown |
 |:----|:--------|
-| **Run SA-CCR** and **Validate inputs** | Withdrawing the previous outputs; the calculation, 80% of the bar: loading the inputs, each trade, the hedging sets, the netting sets, Buckets and HedgingSets, Checks; then the reconciliations, and the Dashboard, the Overview of `Reports` and the COREP sheets in one step. |
+| **Run SA-CCR** and **Validate inputs** | Withdrawing the previous outputs; the calculation, 80% of the bar: loading the inputs, each trade, the hedging sets, the netting sets, Buckets and HedgingSets, Checks; then the reconciliations, and the Dashboard, the views of `Reports` and the COREP sheets in one step. |
 | **Import CSV** and **Import bank figures**, for the five files | Reading and checking the file, record by record, 90% of the bar; then writing its records to the sheet. |
 | **Import RunHistory file**, **Import ResultsHistory file** | Reading and checking the file, record by record, 90% of the bar; then writing its records to the sheet. |
 | **Record run** | Checking the run, then writing the rows to `RunHistory` and `ResultsHistory`. |
@@ -1522,7 +1522,7 @@ The `Dashboard` sheet, the first output tab, gives the last run in one page: wha
 
 ## How the Dashboard is made
 
-* **Written by every run.** A run that completes writes the Dashboard after its two reconciliations, then the Overview of `Reports` and the COREP sheets. Every operation, **Run SA-CCR**, **Validate inputs** and **Clear outputs**, first empties it, so a run that fails or stops leaves no Dashboard, and the sheet never shows part of a run.
+* **Written by every run.** A run that completes writes the Dashboard after its two reconciliations, then the views of `Reports` and the COREP sheets. Every operation, **Run SA-CCR**, **Validate inputs** and **Clear outputs**, first empties it, so a run that fails or stops leaves no Dashboard, and the sheet never shows part of a run.
 * **No new calculation.** Every figure is a count, a sum, a share or a ranking of figures the run already wrote on `Results`, `TradeCalc` and `Checks`, of the inputs of `NettingSets`, or of the results of the two reconciliation sheets.
 * **Each regime apart.** A table with amounts has one column per regime, CRR then BCBS, and amounts of the two regimes are never added; a chart shows one series per regime. A regime with no netting set shows zeros.
 * **Valid netting sets.** Amounts, rankings and shares use the netting sets whose status on `Results` is `VALID`, whose sum is the regime's TOTAL row. Counts of netting sets use every netting set of the regime. Notional, maturity and market-value figures use the trade legs used (`OK` on `TradeCalc`) of the valid netting sets; a leg counts once.
@@ -1563,7 +1563,7 @@ The Dashboard is a summary for reading, not a source: the figures behind it are 
 
 # The Reports sheet
 
-The `Reports` sheet, after the `Dashboard`, holds the reports of the last run, one view at a time. Nothing on it is an input: it is protected like the other output sheets, and its figures come from `Results` and `RunHistory`. It is not part of the evidence CSV or of the formatted run report.
+The `Reports` sheet, after the `Dashboard`, holds the reports of the last run, one view at a time. Nothing on it is an input: it is protected like the other output sheets, and its figures come from `Results`, `Counterparties`, `RunHistory` and `ResultsHistory`. It is not part of the evidence CSV or of the formatted run report.
 
 ![The Reports sheet after a run of the example portfolio, on the Overview view: the three figures of the run, the chart of the history and the table of changes. With no earlier run of the regime recorded on RunHistory, the table shows no change and no trend, and says so under it.](assets/reports_overview.png){width=98%}
 
@@ -1581,12 +1581,12 @@ Row 4, under the title, holds a bar of five tabs, one per view: **Overview**, **
 | Tab | View | State in 1.3.6 |
 |:--|:--|:--|
 | **Overview** | *Counterparty credit risk overview* | Filled by a run; see below. |
-| **Counterparty type** | *Exposure by counterparty type*: RC, PFE, EAD and share of EAD by counterparty category | Planned; shows *This view is not filled yet.* |
+| **Counterparty type** | *Exposure by counterparty type*: RC, PFE, EAD and share of EAD by counterparty category | Filled by a run; see below. |
 | **Top 10** | *Top 10 counterparties by EAD*: the ten largest counterparties, with their individual and cumulative share | Planned; shows *This view is not filled yet.* |
 | **Limits** | *Internal limit utilisation*: EAD against the internal counterparty limits | Planned; shows *This view is not filled yet.* |
 | **Netting set** | *Netting set details*: the SA-CCR breakdown of a selected netting set | Planned; shows *This view is not filled yet.* |
 
-The four planned views have their title and subtitle only; their content will come in later versions. Rely on `Results`, the `Dashboard` and `Counterparties` for those figures meanwhile.
+The three planned views have their title and subtitle only; their content will come in later versions. Rely on `Results`, the `Dashboard` and `Counterparties` for those figures meanwhile.
 
 
 \Needspace{9\baselineskip}
@@ -1601,6 +1601,7 @@ The Overview shows the totals of the last run, their change against the previous
 * **A note** under the table says what the change compares, for example *Change against the CRR run of 2026-09-30 on RunHistory; 2 earlier CRR periods recorded.*
 * **History of the totals**, a table of up to ten rows: the reference date, EAD, RC, PFE and source of up to nine earlier periods, oldest first, then the run, whose source reads `THIS RUN`; an earlier period reads `RECORDED` or `IMPORTED`, as on `RunHistory`.
 * **A line chart**, *EAD, RC and PFE by reference date*, draws that table.
+* **A bar chart**, *EAD by counterparty type*, under it, draws the EAD of each category of the Counterparty type view; it is empty when that view is.
 
 **Which figures.** The totals are those of the `TOTAL` row of `Results` of the default regime of `Params` (`Regime`); when that regime has no netting set, those of the first `TOTAL` row. They are the figures of `Results` and of the Dashboard, and the Overview shows one regime only.
 
@@ -1611,6 +1612,28 @@ The Overview shows the totals of the last run, their change against the previous
 * Every operation, **Run SA-CCR**, **Validate inputs** and **Clear outputs**, first empties the view; a run that completes writes it again, after the Dashboard. Before any run, and after a run that stops, a validation or a clear, the line under the title reads *No results yet: press Run SA-CCR.* and no figure is shown.
 * **Record run** and an import of a RunHistory or ResultsHistory file refresh the change and the trend of the figures shown, without a new run.
 * An input changed after the run leaves the figures and turns the status cell to **OUT OF DATE**, in red, as on the Dashboard. Run again before reading them.
+
+\Needspace{12\baselineskip}
+
+## The Counterparty type view
+
+The Counterparty type view shows the run of the Overview by the report category of each netting set's counterparty: banks, non-bank financial institutions (NBFI), corporates, CCPs and clearing brokers.
+
+* **The line under the title** is the Overview's: the reference date, the regime and the currency. Below it, the status cell shows the status of `Results`, as on the Overview.
+* **A bar chart**, *Share of EAD*, draws the share of each category in the total EAD.
+* **A table**, one row per category: *Banks*, then *of which: intragroup*, *NBFI*, *Corporates*, *CCPs*, *Clearing brokers*, *Not classified* and *Total*. Its columns are RC, PFE, EAD, *Share of EAD*, the EAD of the previous period, headed by its reference date, *Change* and *Change %*.
+* **A note** under the table says what the change compares, or why there is none.
+* **A closing line**, in italics, says how many netting sets are not classified and, when some banks have no intragroup flag, for how many netting sets of banks it is missing.
+
+**Which netting sets.** The `VALID` netting sets of the regime the Overview shows, those its `TOTAL` row adds up: the *Total* row equals the Overview's EAD, RC and PFE. Each netting set counts in the category of the counterparty its `Counterparty ID` names on `Counterparties` (see *Describe the counterparties*), the category that **Record run** would write on `ResultsHistory`.
+
+**Not classified.** A netting set without a counterparty ID, naming an ID that is not on `Counterparties` (warning `NS-COUNTERPARTY-UNKNOWN`), or whose counterparty has no category, is counted under *Not classified*. It is never spread over the other rows, and no category is guessed from a name or a sector. Complete `Counterparties` and the netting sets' `Counterparty ID` to classify it.
+
+**Intragroup.** *Of which: intragroup* is the part of the banks row whose counterparty has **Intragroup** `Y`. It is counted once, in the banks row, and is not drawn in the charts. A bank with a blank flag is counted in the banks row only, and the closing line says how many netting sets of banks lack the flag. A category with no netting set shows zero.
+
+**The previous period** is the Overview's: the latest period of the same regime on `RunHistory` before the run. Its EAD by category comes from the netting sets of that period on `ResultsHistory`, each in the category recorded with it, not today's: a counterparty reclassified since then moves the EAD between rows. Without an earlier period, or when `ResultsHistory` holds none of its netting sets, as for a RunHistory file imported alone, the note says so and the change columns stay blank. The change % is blank when the previous EAD is zero.
+
+**When it changes.** As the Overview: every operation empties it, a run that completes writes it, and **Record run** or an import of a RunHistory or ResultsHistory file refreshes its change without a new run. An input changed after the run turns the status cell to **OUT OF DATE**.
 
 
 \Needspace{12\baselineskip}
@@ -1680,7 +1703,7 @@ Before it writes, it checks the run. The message *Run not recorded:* followed by
 
 **Replacing a period.** When `RunHistory` already holds a row of the same reference date and regime, Record run names them and asks *Replace them, and their netting sets on ResultsHistory, with the current run?*, with **No** as the default. **No** changes nothing; **Yes** replaces the rows of that reference date and regime on both sheets. Rows of other reference dates or regimes stay.
 
-**Both sheets or neither.** The two sheets are written together. An error while writing puts both back as they were. When it is done, the workbook opens `RunHistory` and says how many rows it recorded, of which reference date, which rows it replaced, and how many netting-set rows it wrote on `ResultsHistory`. Above 40,000 rows, it adds that `ResultsHistory` holds more than 40,000 rows: export it and keep the older periods in a file. The Overview of `Reports` refreshes its change and trend.
+**Both sheets or neither.** The two sheets are written together. An error while writing puts both back as they were. When it is done, the workbook opens `RunHistory` and says how many rows it recorded, of which reference date, which rows it replaced, and how many netting-set rows it wrote on `ResultsHistory`. Above 40,000 rows, it adds that `ResultsHistory` holds more than 40,000 rows: export it and keep the older periods in a file. The views of `Reports` refresh their change and trend.
 
 **Record each period once its results are final**, after the checks and any reconciliation, and before the inputs of the next period replace them. The history records totals and netting sets, not the inputs: keep the evidence CSV, the report and the input files of the period as *Checklist: before exporting and archiving* says.
 
@@ -2302,10 +2325,12 @@ These worksheet functions are the workbook's stable public interface. The macros
 | The COREP sheets are empty after a run | No CRR netting set is `VALID`, or the sheet was cleared by **Validate inputs** or **Clear outputs**; `C8` gives the counts. | Run SA-CCR; read `C8` and `Checks`. |
 | *Run not recorded:* after **Record run** | The results are not current or were edited, Excel has not finished recalculating, the reporting date is not a date, `Results` has no `TOTAL` row, the netting sets do not add up to the totals, or a history sheet is full (see *Record run*). | Do what the message says, usually **Run SA-CCR**, then record again. |
 | The Overview of `Reports` shows no change and no trend | `RunHistory` holds no earlier period of the same regime: a run already recorded is not compared with itself. | Record the run of each period; import the RunHistory file of earlier periods. |
-| The Overview of `Reports` shows *No results yet* | No completed run since the last operation: a validation, a clear or a run that stopped empties it. | Run SA-CCR. |
+| The views of `Reports` show *No results yet* | No completed run since the last operation: a validation, a clear or a run that stopped empties it. | Run SA-CCR. |
 | Import ResultsHistory file: *The file does not match RunHistory* | A reference date and regime of the file has no `RunHistory` row, or its netting sets do not add up to it. | Import the RunHistory file of the same export first, then the ResultsHistory file. |
 | Export RunHistory file or Export ResultsHistory file: *not exported* | The sheet holds no row. | Record a run first. |
-| Four tabs of `Reports` show *This view is not filled yet.* | Only the Overview is filled in 1.3.6. | Expected; see *The Reports sheet*. |
+| The Counterparty type view of `Reports` shows EAD under *Not classified* | Netting sets without a `Counterparty ID`, naming an ID that is not on `Counterparties`, or whose counterparty has no category; the closing line counts them. | Complete `Counterparties` and the netting sets' `Counterparty ID`, and run again. |
+| The Counterparty type view shows no change | No earlier period of the regime on `RunHistory`, or its netting sets are not on `ResultsHistory`; the note says which. | Record the run of each period; import the ResultsHistory file with the RunHistory file. |
+| Three tabs of `Reports` show *This view is not filled yet.* | Only the Overview and the Counterparty type view are filled in 1.3.6. | Expected; see *The Reports sheet*. |
 | A click on a sheet button takes a moment | A sheet button runs its command once it is drawn back, up to a little over a second after the click. | Expected; do not click again. |
 | `CSV-CONTEXT-FX-NOTIONAL` | The notional currency of an FX trade, or the reporting currency for a blank one, is not a currency of its pair. | Enter the notional of one of the pair's legs, in that leg's currency. |
 | Import CSV: *Nothing was loaded* | A structural finding: not UTF-8, invalid CSV, another delimiter (`CSV-DELIMITER`), a missing, unknown or repeated column, a wrong field count, or a file over a limit. | Correct the file, for example save it as UTF-8 with `;` between fields and the exact header, and import it again. |
@@ -2373,7 +2398,7 @@ A stopped operation is materially different from an excluded trade. A run can st
 * **Restore parameters** puts back the whole regulatory set at once, not a single value, and refuses while a factor row stands below the factor table. Write down a what-if value before you restore if you will need it again.
 * Workbook protection has no password and prevents accidental edits only. On a protected sheet, rows and columns cannot be deleted and columns cannot be inserted, resized or formatted; filtering works only on `Trades`, `Basel_vs_CRR` and the seven output sheets, through their existing AutoFilter. The two reconciliation sheets are not protected at all. Changing a locked value needs a deliberate maintenance unlock.
 * The navigation bar's lower sections scroll with the rows; only `Home`, the inputs and the sections that fit whole in the frozen rows stay in view. Hiding the bar lasts for the session only.
-* **Reports** shows one view filled, the Overview; the views Counterparty type, Top 10, Limits and Netting set are planned and show a placeholder. The Overview shows the default regime only, and its change and trend need earlier periods recorded on `RunHistory`.
+* **Reports** shows two views filled, the Overview and Counterparty type; the views Top 10, Limits and Netting set are planned and show a placeholder. Both show the default regime only; the Overview's change and trend need earlier periods recorded on `RunHistory`, and the change by counterparty type their netting sets on `ResultsHistory`. A netting set whose counterparty is missing or has no category is shown as not classified.
 * **Run history.** Only the runs you record are kept, by reference date and regime: a later record of the same date and regime replaces the earlier one, after a confirmation. The history holds totals and netting sets, not inputs or trades; `RunHistory` holds at most 10,000 rows and `ResultsHistory` 50,000, and above 40,000 netting-set rows the workbook advises exporting the older periods. The history stays in its workbook until its files are exported and imported into another; an import replaces the whole sheet.
 * The Dashboard and the report summarize a run; they add no calculation, and the PDF report leaves rows out of `Checks` and the reconciliations, as it says. The report's PDF depends on the printer driver for its page setup.
 * **Download prices** needs Microsoft 365 for closing prices, or access to the ECB data portal for the reference rates; the ECB does not publish every currency.
@@ -2530,7 +2555,7 @@ When a conflict arises between general explanatory prose and the **actual applic
 | **Economic trade ID** | Shared identifier linking modeled legs of one economic trade. |
 | **CSV contract version 7** | The columns, keys, references and rules of the seven CSV files, described by the import specification page: NettingSets files of version 3 (versions 1 and 2 still read), Counterparties files of version 2 (version 1 still read), Trades, BankNettingSets, BankTrades, RunHistory and ResultsHistory files of version 1. |
 | **Counterparty sector** | The optional FINREP sector of a netting set's counterparty (`CB`, `GG`, `CI`, `OFC`, `NFC`, `HH`), used by the Dashboard, the report and COREP C 34.06 only. |
-| **Counterparties** | The optional input sheet that describes each counterparty: ID, name, category, flags, limit, LEI, national code and country. Linked from `NettingSets` by **Counterparty ID**; read by the checks and COREP C 34.06, never by an SA-CCR rule. |
+| **Counterparties** | The optional input sheet that describes each counterparty: ID, name, category, flags, limit, LEI, national code and country. Linked from `NettingSets` by **Counterparty ID**; read by the checks, COREP C 34.06 and the Counterparty type view of `Reports`, never by an SA-CCR rule. |
 | **LEI** | Legal Entity Identifier (ISO 17442): 20 characters whose last two are check digits. |
 | **COREP C 34** | The EBA reporting templates for counterparty credit risk; eight sheets of the workbook reproduce them, filled in part by a run. |
 | **EAD pre-CRM** | The exposure value before credit-risk mitigation that COREP reports: the netting set treated as unmargined and without collateral. Column `AD` of `Results`. |
@@ -2548,8 +2573,9 @@ When a conflict arises between general explanatory prose and the **actual applic
 | **Home** | The first sheet, on which the workbook opens: scope, the steps of a run and a link to every sheet. |
 | **Navigation bar** | Column A of every sheet: a link to every sheet, `Home`, the inputs and the sections that fit at the top in the frozen rows, the other sections scrolling with the rows. Hidden and shown by the **Navigation bar** toggle or the triangle in `B1`. |
 | **Dashboard** | The output sheet that gives the last run in one page, each regime apart. |
-| **Reports** | The output sheet that shows the reports of the last run one view at a time, chosen in a bar of five tabs; in this version only the Overview is filled. |
+| **Reports** | The output sheet that shows the reports of the last run one view at a time, chosen in a bar of five tabs; in this version the Overview and Counterparty type views are filled. |
 | **Overview** | The view of `Reports` with the total EAD, RC and PFE of the default regime, their change against the previous recorded period and their trend. |
+| **Counterparty type** | The view of `Reports` with the RC, PFE, EAD and share of EAD of the Overview's run by the report category of each netting set's counterparty, and the change of each category's EAD against the previous recorded period. |
 | **RunHistory / ResultsHistory** | The output sheets that keep the recorded runs: one row per reference date and regime with the totals, and one row per reference date, regime and netting set with its figures. |
 | **Record run** | The command that writes the current run to `RunHistory` and `ResultsHistory`, both or neither; refused unless the results are current and unedited. |
 | **ReconSummary** | The sheet that sums the two reconciliations per measure, over the rows compared. |

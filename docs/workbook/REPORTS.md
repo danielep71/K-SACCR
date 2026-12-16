@@ -8,8 +8,9 @@ selectors a view gives itself (the netting set of #838).
 
 This page is the contract of the sheet's layout and navigation, and of the
 views filled so far. Each view's figures come with its own issue: Overview
-#834 ([below](#-overview)), Counterparty type #835, Top 10 #836, Limits #837,
-Netting set #838; until then the view shows a placeholder. [`REPORT.md`](REPORT.md) is a different thing: the formatted run
+#834 ([below](#-overview)), Counterparty type #835
+([below](#-counterparty-type)), Top 10 #836, Limits #837, Netting set #838;
+until then the view shows a placeholder. [`REPORT.md`](REPORT.md) is a different thing: the formatted run
 report of Export report (#259).
 
 ## 🧭 Layout
@@ -98,7 +99,8 @@ the last recorded period. Its block is D:O.
 | L18:O20 | `Reports_OverviewFigures` | EAD, RC and PFE by current, previous, change and change % |
 | K21 | `Reports_OverviewNote` | What the change compares, or that no earlier period is recorded |
 | K25:O34 | `Reports_OverviewHistory` | Up to ten rows: reference date, EAD, RC, PFE and source (`RECORDED`, `IMPORTED` or `THIS RUN`) |
-| D16:J34 | — | The line chart `rptOverview_Trend`, *EAD, RC and PFE by reference date*, of the rows of the history filled |
+| D16:J23 | — | The line chart `rptOverview_Trend`, *EAD, RC and PFE by reference date*, of the rows of the history filled |
+| D24:J34 | — | The bar chart `rptOverview_CounterpartyType`, *EAD by counterparty type* (#835): the EAD of each row of the [Counterparty type](#-counterparty-type) table but *of which: intragroup* and the total |
 
 **Figures.** The regime shown is the default regime of Params when `Results`
 has its `TOTAL` row, else the first `TOTAL` row. Its EAD, RC and PFE are
@@ -129,9 +131,69 @@ outputs or a failed run, nothing is written. The figures are computed by
 `CORE_Reports.OverviewFigures`, reached through `CORE_Engine.ReportOverview`,
 which reads no sheet.
 
-**Left to later issues.** The owner's reference also has a bar chart *EAD by
-counterparty type* and a table *Exposure concentration*. They need the
-counterparty figures of #835 and #836, which will add them to this view.
+**Left to later issues.** The owner's reference also has a table *Exposure
+concentration*, which needs the counterparty figures of #836. The bar chart
+*EAD by counterparty type* came with #835: it reads the columns of the
+Counterparty type block, hidden while the Overview is shown, so it plots hidden
+cells too.
+
+## 🧾 Counterparty type
+
+The Counterparty type view (#835) splits the run of the Overview by the report
+category of each netting set's counterparty. Its block is P:AA, its columns
+20, 13, 13, 13, 9, 13, 13, 9, 7, 7, 7 and 8 wide (`REPORT_WIDTHS_COUNTERPARTYTYPE`).
+
+| Cells | Workbook name | Content |
+| --- | --- | --- |
+| P7 | `Reports_CounterpartyTypeInfo` | The line under the Overview's title, as there |
+| P8 | — | The status of the results, the formula of the Dashboard's C5 |
+| P9:AA22 | — | The bar chart `rptCounterpartyType_Share`, *Share of EAD*, of the rows of the table but *of which: intragroup* and the total |
+| P24:W24 | — | The header; U24, `Reports_CounterpartyTypePrevious`, holds the reference date of the previous period, *Previous EAD* when there is none |
+| P25:P32 | — | The rows: Banks, *of which: intragroup*, NBFI, Corporates, CCPs, Clearing brokers, Not classified, Total |
+| Q25:W32 | `Reports_CounterpartyTypeFigures` | RC, PFE, EAD, share of the total EAD, previous EAD, change and change % |
+| P33 | `Reports_CounterpartyTypeNote` | What the change compares, or why there is none |
+| P34 | `Reports_CounterpartyTypeCoverage` | The closing line, in italics: the netting sets not classified and the banks without the intragroup flag |
+
+**Figures.** The regime and the reference date are those of the Overview, so
+the total row equals its EAD, RC and PFE. The netting sets are the VALID ones of
+that regime on `Results`, which its `TOTAL` row adds up, each with the category
+and intragroup flag Record run would write on `ResultsHistory` (#1011): those of
+the counterparty that `NettingSets` names (`Counterparty ID`, #831) on
+`Counterparties`. A netting set without a counterparty ID, naming an ID that is
+not on `Counterparties` (WARNING `NS-COUNTERPARTY-UNKNOWN`, #864), or whose
+counterparty has no category, is *Not classified*: shown, and never spread over
+the other rows. No category is inferred from a name or from the FINREP sector.
+*Of which: intragroup* is the banks whose flag is `Y`; it is part of the banks
+row, counted once in the total and left out of both charts. A category with no
+netting set shows zero. The share is each row's EAD over the total EAD, empty
+when that is zero.
+
+**Previous period.** It is the Overview's: the latest reference date of the
+regime on `RunHistory` before the run's. Its netting sets are the rows of
+`ResultsHistory` of that date and regime, each in the category and with the
+flag recorded with it, not today's. The change is the current EAD minus the
+previous one; the change % is the change over the previous EAD, empty when that
+is zero. Without an earlier period the note says *No earlier CRR run is recorded
+on RunHistory: no change is shown.*; when `ResultsHistory` holds none of its
+netting sets, as for a period recorded before #1011 or a RunHistory file
+imported alone, it says *The CRR run of 2026-06-30 on RunHistory has no netting
+sets on ResultsHistory: no change is shown.* In both cases the header says
+*Previous EAD* and the change is empty.
+
+**Closing line.** *Every netting set is classified by the category of its
+counterparty on Counterparties.*, or how many are not and why they can be; then,
+when some netting sets of banks have no intragroup flag, how many.
+
+**Life cycle.** The Overview's: every operation empties the view, a completed
+run writes it (`M_Main.WriteReportCounterpartyType`, from
+`WriteReportOverview`), and every write of `RunHistory` or `ResultsHistory`
+(Record run, an import of either file) computes the previous EAD, the change
+and the note again from the EAD on the sheet (`RefreshReportCounterpartyType`,
+from `RefreshReportOverview`). The charts read fixed cells, so the macro never
+changes their series. The figures are computed by
+`CORE_Reports.CounterpartyTypeFigures` and `CounterpartyTypeChange`, reached
+through `CORE_Engine.ReportCounterpartyType` and
+`ReportCounterpartyTypeChange`, which read no sheet.
 
 ## ✅ Checks
 
@@ -150,9 +212,22 @@ counterparty figures of #835 and #836, which will add them to this view.
   cards linked to the figures, the chart reading the history, the status
   formula of the Dashboard, and the calls of `M_Main` that empty, write and
   refresh the view.
+- `tools/test_report_counterparty_type.py` holds the Counterparty type view of
+  the template to `CORE_Config` (#835): its names inside the block, the labels
+  of its rows, no figure in the template, both charts reading the rows but the
+  intragroup row and the total, also from hidden columns, the status formula,
+  and the calls of `M_Main` that empty, write and refresh it with the Overview.
 - `TEST_ReportViews` (#834) checks the Overview after a run against
   `Results`, the Dashboard and `RunHistory` with no row, one row and several,
   after Record run and an import, Clear outputs, a failed run and an edited
-  input, and leaves no row on `RunHistory` or `ResultsHistory` (#1017).
+  input, and leaves no row on `RunHistory` or `ResultsHistory` (#1017). For the
+  Counterparty type view (#835) it checks each row against the netting sets of
+  `Results` and the total against the Overview, with an intragroup bank, a bank
+  without the flag, a netting set without a counterparty ID, one with an
+  unknown ID and one whose counterparty has no category, an empty category and
+  a second regime; the shares, the closing line, both charts; the change with
+  and without the previous period's netting sets on `ResultsHistory`, refreshed
+  by Record run, each netting set in its recorded category; Clear outputs and
+  a failed run; the status out of date; and `CORE_Engine` without a sheet.
 - The quick check takes a picture of each view
   (`tools/Take-SACCR-Screenshots.ps1`).

@@ -65,7 +65,8 @@ Attribute VB_Name = "CORE_Engine"
 '   functions, #209), which M_Main and CORE_CsvReader use, and the facades
 '   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames), to
 '   CORE_Reports (ReportOverview, #834; ResultsHistoryCheck and
-'   ResultsHistoryKey, #1011) and to
+'   ResultsHistoryKey, #1011; ReportCounterpartyType and
+'   ReportCounterpartyTypeChange, #835) and to
 '   CORE_Corep (CorepValues, CorepTargets, CorepCompleteness,
 '   CorepSheetNames, #666), which M_Main uses. The test seam
 '   gEngineFault is Public for the tests. Option Private Module keeps them
@@ -9239,6 +9240,58 @@ Public Function ReportOverview( _
 '
         ReportOverview = CORE_Reports.OverviewFigures(Regime, ReferenceDate, Current, History, _
                                                       HistoryCount, MaxPoints)
+
+End Function
+
+
+Public Function ReportCounterpartyType( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long) _
+    As Variant
+'
+'==============================================================================
+'                            ReportCounterpartyType
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#835): the RC, PFE, EAD and share
+'   of each counterparty type of a run, from its netting-set rows M_Main
+'   read. See CORE_Reports.CounterpartyTypeFigures.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportCounterpartyType = CORE_Reports.CounterpartyTypeFigures(Regime, ReferenceDate, Detail, DetailCount)
+
+End Function
+
+
+Public Function ReportCounterpartyTypeChange( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Current As Variant, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long) _
+    As Variant
+'
+'==============================================================================
+'                         ReportCounterpartyTypeChange
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#835): the change of the EAD of
+'   each counterparty type against the previous period on ResultsHistory.
+'   See CORE_Reports.CounterpartyTypeChange.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportCounterpartyTypeChange = CORE_Reports.CounterpartyTypeChange(Regime, ReferenceDate, Current, _
+                                                                           Totals, TotalCount, Detail, DetailCount)
 
 End Function
 
