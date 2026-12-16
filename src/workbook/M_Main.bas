@@ -1905,7 +1905,7 @@ Private Sub SetOverviewTrend( _
 '   Point the three series of the Overview's trend (EAD, RC, PFE) at the
 '   rows of the history filled, so that the chart draws no empty period;
 '   at the first row, empty, when PointCount is 0, so that it draws
-'   nothing.
+'   nothing; the axes show their labels only when there are rows.
 '
 ' WHY THIS EXISTS
 '   Excel refuses a change to the series of a chart on a protected sheet,
@@ -1926,6 +1926,7 @@ Private Sub SetOverviewTrend( _
     Dim RowCount      As Long       'Rows the series read
     Dim Index         As Long       'Series: 1 EAD, 2 RC, 3 PFE
     Dim WasProtected  As Boolean    'The sheet was protected before
+    Dim LabelPlace    As Long       'Where the axes show their labels
         On Error GoTo Done
         If InStr(1, gKeepProtection, "|" & Sheet.Name & "|", vbBinaryCompare) > 0 Then Exit Sub
         Set Trend = Sheet.ChartObjects(OV_CHART).Chart
@@ -1940,6 +1941,10 @@ Private Sub SetOverviewTrend( _
                 .Values = First.Offset(0, Index).Resize(RowCount, 1)
             End With
         Next Index
+        LabelPlace = xlTickLabelPositionNone
+        If PointCount > 0 Then LabelPlace = xlTickLabelPositionNextToAxis
+        Trend.Axes(xlCategory).TickLabelPosition = LabelPlace
+        Trend.Axes(xlValue).TickLabelPosition = LabelPlace
 Done:
         If WasProtected Then ProtectSheet Sheet
 

@@ -3,8 +3,8 @@
 A completed run writes the Overview into workbook names of the Reports sheet, which CORE_Config names: the line under
 the title, the current and previous dates, the figures (EAD, RC and PFE by current, previous, change and change %),
 the note under them and the history the trend chart reads. The cards link to the figures, the chart reads only the
-history, and the status cell holds the formula of the Dashboard. These tests hold the template to those constants and
-M_Main to the life cycle docs/workbook/REPORTS.md gives the view: emptied at the start of every operation, written
+history and shows no axis labels while it is empty, and the status cell holds the formula of the Dashboard. These
+tests hold the template to those constants and M_Main to the life cycle docs/workbook/REPORTS.md gives the view: emptied at the start of every operation, written
 after a run that completed, and refreshed after every write of RunHistory.
 """
 
@@ -152,6 +152,9 @@ class ReportOverviewTests(unittest.TestCase):
                 self.assertEqual(category.text, f"Reports!${first[0]}${upper}:${first[0]}${upper}")
                 column = self.address(left + index, upper)[0]
                 self.assertEqual(values.text, f"Reports!${column}${upper}:${column}${upper}")
+        # The empty template shows no axis labels: the macro shows them when the history holds rows.
+        positions = [axis.find(f"{C}tickLblPos") for axis in (*chart.iter(C + "catAx"), *chart.iter(C + "valAx"))]
+        self.assertEqual([position.attrib["val"] for position in positions if position is not None], ["none", "none"])
 
     def test_the_status_cell_holds_the_formula_of_the_dashboard(self) -> None:
         cell = self.cells[reports.constant("OV_STATUS_CELL")]

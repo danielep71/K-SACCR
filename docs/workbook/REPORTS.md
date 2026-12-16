@@ -117,7 +117,7 @@ change and protects it again, as Excel refuses a change to a chart's series on
 a protected sheet even to a macro; a sheet protected with a password keeps its
 chart as it is. Without an earlier period the note says *No earlier CRR run
 is recorded on RunHistory: no change and no trend are shown.*, the change and
-the history are empty and the chart draws nothing.
+the history are empty and the chart draws nothing, without axis labels.
 
 **Life cycle.** As the Dashboard: every operation (Run, Validate, Clear
 outputs) empties the view first, and a run that completes writes it. A hidden

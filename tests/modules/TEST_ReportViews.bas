@@ -702,14 +702,16 @@ Private Function TrendDetail( _
 '==============================================================================
 ' PURPOSE
 '   "" when each of the three series of the trend reads the first RowCount
-'   rows of the history: the dates, then its measure's column; else the
-'   formula of the first series that does not.
+'   rows of the history: the dates, then its measure's column, and the
+'   value axis shows its labels only when RowCount is above 1 (an empty
+'   history); else the first difference.
 '==============================================================================
 '
-    Dim Sheet     As Worksheet    'Reports
-    Dim First     As Range        'First cell of the history
-    Dim Formula   As String       'SERIES formula of a series
-    Dim Index     As Long         'Series: 1 EAD, 2 RC, 3 PFE
+    Dim Sheet       As Worksheet    'Reports
+    Dim First       As Range        'First cell of the history
+    Dim Formula     As String       'SERIES formula of a series
+    Dim Index       As Long         'Series: 1 EAD, 2 RC, 3 PFE
+    Dim LabelPlace  As Long         'Where the value axis shows its labels
         Set Sheet = GetSheet(SH_REPORTS)
         Set First = Sheet.Range(NM_OV_HISTORY).Cells(1, 1)
         For Index = 1 To 3
@@ -720,6 +722,10 @@ Private Function TrendDetail( _
                 Exit Function
             End If
         Next Index
+        LabelPlace = Sheet.ChartObjects(OV_CHART).Chart.Axes(xlValue).TickLabelPosition
+        If (RowCount = 1) <> (LabelPlace = xlTickLabelPositionNone) Then
+            TrendDetail = "axis labels " & LabelPlace & " for " & RowCount & " rows"
+        End If
 
 End Function
 
