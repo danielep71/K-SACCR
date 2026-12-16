@@ -122,8 +122,9 @@ Use only the categories needed by a release.
   `TEST_Reconcile` covers a first record, a replacement, a refusal, a
   mismatch, the export and import, and an import without RunHistory rows
   (29 cases, 335 checks), and `TEST_CsvReader` the two new fixtures (174
-  cases, 486 checks). Static checks only so far: the Excel run is the
-  owner's.
+  cases, 486 checks); `TEST_MainState` checks the filter and protection of
+  the new sheet too (51 cases, 814 checks). The Excel quick check passed on
+  the runner; the owner's Windows run is still to come.
 - **Reports: Overview** (#834): after a run, the Overview view of the
   `Reports` sheet shows three cards (Total EAD, Replacement cost, Potential
   future exposure) with the EAD, RC and PFE of the `TOTAL` row of `Results`

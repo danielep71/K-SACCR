@@ -27,7 +27,7 @@
     {
       "entry_point": "TEST_MainState.RunMainStateTests",
       "cases": 51,
-      "checks": {"32-bit": 809, "64-bit": 809}
+      "checks": {"32-bit": 814, "64-bit": 814}
     },
     {
       "entry_point": "TEST_Cases.RunCaseTests",
