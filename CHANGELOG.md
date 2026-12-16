@@ -346,8 +346,8 @@ Use only the categories needed by a release.
   describes the references between the input sheets, the `REF-SUMMARY` and `CP-NO-NETTING-SET` lines and the
   drop-downs (#864). The manual covers Sheet help in place of the Help buttons (#988), the K-SACCR tab in
   eleven groups, COREP C 34.03 under the EBA validation rules without its known gaps (#922), the CSV contract
-  version 7 and K-SACCR Desktop as a preview of v2.0.0 (#944, #698, #950, #865). The screenshots are those of
-  the 1.3.5 manual; the pictures of Reports, RunHistory and ResultsHistory are still to be taken. The README, the
+  version 7 and K-SACCR Desktop as a preview of v2.0.0 (#944, #698, #950, #865). The other screenshots are those of
+  the 1.3.5 manual; Reports, RunHistory and ResultsHistory have pictures from the Excel quick check. The README, the
   repository structure and the CSV contract link to it.
 - The desktop application's README (`desktop/ksaccr_desktop/README.md`) has a Setup section:
   it creates the checkout's `.venv` and installs PySide6 into it, the environment its start
