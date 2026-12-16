@@ -1674,6 +1674,283 @@ Private Sub ClearDashboard()
 End Sub
 
 
+Private Sub WriteReportOverview()
+'
+'==============================================================================
+'                             WriteReportOverview
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the Overview of the Reports sheet (#834) after a run that
+'   completed: the EAD, RC and PFE of the TOTAL row of Results of the
+'   default regime of Params, or of the first TOTAL row when that regime
+'   has none, with the reference date, then the change and the trend
+'   against RunHistory (RefreshReportOverview).
+'
+' ERROR POLICY
+'   An error empties the Overview again and is raised with "Reports not
+'   written: " before its description, as WriteDashboard does. A workbook
+'   without the sheet is left as it is.
+'
+' UPDATED
+'   2026-12-15
+'==============================================================================
+'
+    Dim Sheet         As Worksheet    'Reports
+    Dim ResultsSheet  As Worksheet    'Results
+    Dim FirstRow      As Long         'First data row of Results
+    Dim LastRow       As Long         'Last data row of Results
+    Dim Block         As Variant      'The rows of Results
+    Dim RowIndex      As Long         'Row of Results
+    Dim Chosen        As Long         'The TOTAL row shown; 0 for none
+    Dim Wanted        As String       'The default regime of Params
+    Dim Regime        As String       'Regime of a row
+    Dim ReferenceDate As Double       'Reporting date of the run
+    Dim Totals        As Variant      'EAD, RC and PFE, 3 x 1
+    Dim ErrNumber     As Long         'Error captured before the cleanup
+    Dim ErrSource     As String       'Its source
+    Dim ErrText       As String       'Its description
+
+        If Not SheetExists(SH_REPORTS) Then Exit Sub
+        On Error GoTo Failed
+        ClearReportOverview
+    'The TOTAL row of the default regime, else the first one
+        Wanted = UTxt(GetParam(PRM_REGIME))
+        Set ResultsSheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RESULTS)
+        LastRow = LastDataRow(ResultsSheet, FirstRow, RS_ID)
+        If LastRow >= FirstRow Then
+            Block = TableRange(ResultsSheet, FirstRow, 1, LastRow, RS_NCOLS).Value2
+            For RowIndex = 1 To UBound(Block, 1)
+                Regime = UTxt(Block(RowIndex, RS_REGIME))
+                If (Regime = RG_CRR Or Regime = RG_BCBS) And UTxt(Block(RowIndex, RS_ID)) = "TOTAL " & Regime Then
+                    If Regime = Wanted Then
+                        Chosen = RowIndex
+                        Exit For
+                    End If
+                    If Chosen = 0 Then Chosen = RowIndex
+                End If
+            Next RowIndex
+        End If
+        ReferenceDate = ToSerial(GetParam(PRM_ASOF))
+        If Chosen = 0 Or ReferenceDate < 0# Then Exit Sub
+    'The run's totals, its reference date, and the line under the title
+        Set Sheet = GetSheet(SH_REPORTS)
+        Regime = UTxt(Block(Chosen, RS_REGIME))
+        ReferenceDate = Int(ReferenceDate)
+        ReDim Totals(1 To 3, 1 To 1)
+        Totals(1, 1) = ToDbl(Block(Chosen, RS_EAD))
+        Totals(2, 1) = ToDbl(Block(Chosen, RS_RC))
+        Totals(3, 1) = ToDbl(Block(Chosen, RS_PFE))
+        Sheet.Range(NM_OV_FIGURES).Columns(1).Value2 = Totals
+        Sheet.Range(NM_OV_DATES).Cells(1, 1).Value2 = ReferenceDate
+        Sheet.Range(NM_OV_INFO).Value2 = "Reference date " & CORE_Export.ReportDateText(ReferenceDate) & _
+                                         "   |   " & Regime & " netting sets   |   Amounts in " & _
+                                         SafeStr(GetParam(PRM_REPCCY))
+        ThisWorkbook.Names.Add Name:=NM_OV_RUN, RefersTo:="=""" & Regime & "|" & CStr(CLng(ReferenceDate)) & """", _
+                               Visible:=False
+    'The change and the trend against RunHistory
+        RefreshReportOverview
+        Exit Sub
+
+Failed:
+        ErrNumber = Err.Number
+        ErrSource = Err.Source
+        ErrText = Err.Description
+        ClearReportOverview
+        Err.Raise ErrNumber, ErrSource, "Reports not written: " & ErrText
+
+End Sub
+
+
+Private Sub RefreshReportOverview()
+'
+'==============================================================================
+'                            RefreshReportOverview
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the change and the trend of the Overview (#834) from the run's
+'   totals already on the sheet and the rows of RunHistory: after a run,
+'   and after every write of RunHistory (Record run, Import RunHistory
+'   file), so that the view follows the history without a new run.
+'
+' BEHAVIOR
+'   - Without the figures of a run (the hidden name NM_OV_RUN), nothing
+'     is written: the view stays empty, as after Clear outputs
+'   - The previous date heads the Previous column; the change, its share,
+'     the note and the history come from CORE_Engine.ReportOverview
+'   - The chart's series cover the rows of the history filled, or its
+'     first, empty row when there is no earlier period
+'
+' ERROR POLICY
+'   Raises to the caller.
+'
+' UPDATED
+'   2026-12-15
+'==============================================================================
+'
+    Dim Sheet         As Worksheet    'Reports
+    Dim RunText       As String       'Regime|reference date of the figures
+    Dim Parts         As Variant      'Its two parts
+    Dim Totals        As Variant      'The current totals, 3 x 1
+    Dim Current(1 To 3) As Variant    'The same as a list
+    Dim History       As Variant      'The rows of RunHistory
+    Dim HistoryCount  As Long         'Their number
+    Dim Overview      As Variant      'The result of CORE_Engine.ReportOverview
+    Dim Figures       As Variant      'Its figures, 3 x 4
+    Dim Changes       As Variant      'Previous, change and share, 3 x 3
+    Dim Measure       As Long         'EAD, RC or PFE
+    Dim Column        As Long         'Previous, change or share
+
+        If Not SheetExists(SH_REPORTS) Then Exit Sub
+        RunText = OverviewRunText()
+        If Len(RunText) = 0 Then Exit Sub
+        Parts = Split(RunText, "|")
+        Set Sheet = GetSheet(SH_REPORTS)
+        Totals = Sheet.Range(NM_OV_FIGURES).Columns(1).Value2
+        For Measure = 1 To 3
+            Current(Measure) = Totals(Measure, 1)
+        Next Measure
+        HistoryCount = RunHistoryRows(History)
+        Overview = CORE_Engine.ReportOverview(CStr(Parts(0)), CDbl(Parts(1)), Current, History, HistoryCount, _
+                                              Sheet.Range(NM_OV_HISTORY).Rows.Count)
+    'The previous date, the change and the note
+        If IsEmpty(Overview(OV_PREVIOUS_DATE)) Then
+            Sheet.Range(NM_OV_DATES).Cells(1, 2).Value2 = "Previous"
+        Else
+            Sheet.Range(NM_OV_DATES).Cells(1, 2).Value2 = Overview(OV_PREVIOUS_DATE)
+        End If
+        Figures = Overview(OV_FIGURES)
+        ReDim Changes(1 To 3, 1 To 3)
+        For Measure = 1 To 3
+            For Column = 1 To 3
+                Changes(Measure, Column) = Figures(Measure, Column + 1)
+            Next Column
+        Next Measure
+        Sheet.Range(NM_OV_FIGURES).Offset(0, 1).Resize(3, 3).Value2 = Changes
+        Sheet.Range(NM_OV_NOTE).Value2 = Overview(OV_NOTE)
+    'The history and the chart of the trend
+        Sheet.Range(NM_OV_HISTORY).Value2 = Overview(OV_POINTS)
+        SetOverviewTrend Sheet, CLng(Overview(OV_POINT_COUNT))
+
+End Sub
+
+
+Private Sub ClearReportOverview()
+'
+'==============================================================================
+'                             ClearReportOverview
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Empty the Overview of the Reports sheet (#834): the figures, the
+'   change, the note, the history and the trend; the line under the title
+'   says that there are no results. Every operation starts with this, as
+'   with ClearDashboard, so that no figure outlives its run.
+'
+' ERROR POLICY
+'   Best effort, and never raises: a workbook without the sheet or a name
+'   is left as it is.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Sheet   As Worksheet    'Reports
+        On Error Resume Next
+        ThisWorkbook.Names(NM_OV_RUN).Delete
+        If Not SheetExists(SH_REPORTS) Then Exit Sub
+        Set Sheet = GetSheet(SH_REPORTS)
+        Sheet.Range(NM_OV_INFO).Value2 = OV_NO_RESULTS
+        Sheet.Range(NM_OV_DATES).Value2 = Array("Current", "Previous")
+        Sheet.Range(NM_OV_FIGURES).ClearContents
+        Sheet.Range(NM_OV_NOTE).MergeArea.ClearContents
+        Sheet.Range(NM_OV_HISTORY).ClearContents
+        SetOverviewTrend Sheet, 0
+        Err.Clear
+
+End Sub
+
+
+Private Function OverviewRunText() As String
+'
+'==============================================================================
+'                               OverviewRunText
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The regime and reference date of the Overview's figures, "CRR|46326",
+'   from the hidden name NM_OV_RUN; "" when the view holds no figures.
+'
+' UPDATED
+'   2026-12-15
+'==============================================================================
+'
+    Dim Text    As String    'The name's formula, ="CRR|46326"
+        On Error Resume Next
+        Text = ThisWorkbook.Names(NM_OV_RUN).RefersTo
+        On Error GoTo 0
+        If Len(Text) > 3 And Left$(Text, 2) = "=""" And Right$(Text, 1) = """" Then
+            OverviewRunText = Mid$(Text, 3, Len(Text) - 3)
+        End If
+
+End Function
+
+
+Private Sub SetOverviewTrend( _
+    ByVal Sheet As Worksheet, _
+    ByVal PointCount As Long)
+'
+'==============================================================================
+'                               SetOverviewTrend
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Point the three series of the Overview's trend (EAD, RC, PFE) at the
+'   rows of the history filled, so that the chart draws no empty period;
+'   at the first row, empty, when PointCount is 0, so that it draws
+'   nothing; the axes show their labels only when there are rows.
+'
+' WHY THIS EXISTS
+'   Excel refuses a change to the series of a chart on a protected sheet,
+'   also to a macro under UserInterfaceOnly: the sheet is unprotected for
+'   the change and protected again by ProtectSheet, with its options.
+'
+' ERROR POLICY
+'   Never raises: a sheet that cannot be unprotected (a password, or one
+'   gKeepProtection lists) keeps its chart as it is, and the protection is
+'   restored also when a change fails.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Trend         As Chart      'The chart
+    Dim First         As Range      'First cell of the history
+    Dim RowCount      As Long       'Rows the series read
+    Dim Index         As Long       'Series: 1 EAD, 2 RC, 3 PFE
+    Dim WasProtected  As Boolean    'The sheet was protected before
+    Dim LabelPlace    As Long       'Where the axes show their labels
+        On Error GoTo Done
+        If InStr(1, gKeepProtection, "|" & Sheet.Name & "|", vbBinaryCompare) > 0 Then Exit Sub
+        Set Trend = Sheet.ChartObjects(OV_CHART).Chart
+        Set First = Sheet.Range(NM_OV_HISTORY).Cells(1, 1)
+        RowCount = PointCount
+        If RowCount < 1 Then RowCount = 1
+        WasProtected = Sheet.ProtectContents Or Sheet.ProtectDrawingObjects
+        If WasProtected Then Sheet.Unprotect
+        For Index = 1 To 3
+            With Trend.SeriesCollection(Index)
+                .XValues = First.Resize(RowCount, 1)
+                .Values = First.Offset(0, Index).Resize(RowCount, 1)
+            End With
+        Next Index
+        LabelPlace = xlTickLabelPositionNone
+        If PointCount > 0 Then LabelPlace = xlTickLabelPositionNextToAxis
+        Trend.Axes(xlCategory).TickLabelPosition = LabelPlace
+        Trend.Axes(xlValue).TickLabelPosition = LabelPlace
+Done:
+        If WasProtected Then ProtectSheet Sheet
+
+End Sub
+
+
 Private Function DashboardRows( _
     ByVal SheetName As String, _
     ByVal ColumnCount As Long) _
@@ -8554,20 +8831,22 @@ Private Sub WriteRunHistory( _
 '   below its header, in place of the rows that are there: the regime, the
 '   fingerprint and the source as text, the dates and figures as numbers
 '   in the formats of the template's columns. A filter the user set on the
-'   sheet is applied again to the new rows.
+'   sheet is applied again to the new rows, and the Overview of the
+'   Reports sheet refreshes its change and trend (#834).
 '
 ' ERROR POLICY
 '   Raises ERR_RUN_ACTIVE while an operation runs, before the sheet
-'   changes. An error while writing puts the sheet back as it was and is
-'   raised; settings that could not be restored are added to its
-'   description.
+'   changes. An error while writing, the refresh of the Overview included,
+'   puts the sheet back as it was, refreshes the Overview from it, best
+'   effort, and is raised; settings that could not be restored are added
+'   to its description.
 '
 ' TEST SEAM
 '   gTestFault = "history-write" raises ERR_INJECTED_FAULT once the rows
 '   are written.
 '
 ' UPDATED
-'   2026-12-11
+'   2026-12-15
 '==============================================================================
 '
 
@@ -8637,6 +8916,8 @@ Private Sub WriteRunHistory( _
         End If
     'A filter the user set applies to the new rows too (#754)
         ReapplyOutputFilters
+    'The Overview of the Reports sheet follows the history (#834)
+        RefreshReportOverview
 
 CleanUp:
         On Error GoTo 0
@@ -8649,6 +8930,9 @@ CleanUp:
             If Err.Number <> 0 Then
                 ErrorDescription = ErrorDescription & " " & SH_RUN_HISTORY & " could not be put back: " & Err.Description
             End If
+            Err.Clear
+            RefreshReportOverview
+            Err.Clear
             On Error GoTo 0
         End If
         If StateCaptured Then
@@ -10110,6 +10394,10 @@ Private Function SheetHelpText( _
                 Text = "The reports of the last run, one view at a time: Overview, Counterparty type, " & _
                     "Top 10, Limits and Netting set. Click a tab of the bar under the title to show its " & _
                     "view; the other views' columns are hidden, so the report always sits under the bar."
+                Text = Text & vbLf & vbLf & "- Overview: the EAD, RC and PFE of the run's TOTAL row on " & _
+                    "Results, for the default regime of Params, with the change against the previous " & _
+                    "period of the same regime recorded on RunHistory and the trend of the recorded " & _
+                    "periods. Record run or Import RunHistory file updates the change and the trend."
                 Text = Text & vbLf & vbLf & "Nothing on it is an input. A view that is not filled yet " & _
                     "shows a placeholder."
             Case "shResults"
@@ -19703,10 +19991,12 @@ Private Function ExecuteOperation( _
 '     changing them, and restores the captured values on every path;
 '     nothing is changed if the capture itself fails
 '   - Withdraws both reconciliations, the fingerprint of the output sheets,
-'     the Dashboard and the COREP cells (#45, #675, #666), then
-'     recalculates the inputs, except for Clear outputs
+'     the Dashboard, the Overview of Reports and the COREP cells (#45,
+'     #675, #834, #666), then recalculates the inputs, except for Clear
+'     outputs
 '   - Runs the engine, then for a completed run the reconciliations, the
-'     Dashboard, the COREP sheets and the fingerprint of the outputs
+'     Dashboard, the Overview, the COREP sheets and the fingerprint of the
+'     outputs
 '   - Shows its progress in the status bar when the caller started one
 '     (ProgressShow, #807): the engine takes 80% of the bar, then the
 '     reconciliations, the Dashboard and the COREP sheets
@@ -19720,8 +20010,9 @@ Private Function ExecuteOperation( _
 '
 ' DEPENDENCIES
 '   ReportFailure, ReportOutcome, ProtectWorkbook, ForgetRunOutputs,
-'   ClearDashboard, ClearCorep, ClearReconciliation, InputsRecalculated,
-'   CORE_Engine.Calculate, ReconcileAfterRun, WriteDashboard, WriteCorep,
+'   ClearDashboard, ClearReportOverview, ClearCorep, ClearReconciliation,
+'   InputsRecalculated, CORE_Engine.Calculate, ReconcileAfterRun,
+'   WriteDashboard, WriteReportOverview, WriteCorep,
 '   RememberRunOutputs, ClearAllOutputs, ReapplyOutputFilters,
 '   RefreshResultsStatus, RestoreSettings, ProgressShow, ProgressSink
 '
@@ -19789,6 +20080,7 @@ Private Function ExecuteOperation( _
         mReconLine = ""
         ForgetRunOutputs
         ClearDashboard
+        ClearReportOverview
         ClearCorep
         Select Case Operation
             Case OP_RUN
@@ -19843,6 +20135,7 @@ Private Function ExecuteOperation( _
                     mTradeReconState = ReconcileAfterRun(RECON_TR)
                     ProgressShow ENGINE_STEPS + 1, STEPS, "writing the Dashboard and the COREP sheets"
                     WriteDashboard
+                    WriteReportOverview
                     WriteCorep
                     RememberRunOutputs
                 Else
@@ -19908,14 +20201,15 @@ Private Sub RefreshResultsStatus()
 '   had already been withdrawn (#204), and show "No results" after a
 '   completed run. The Dashboard is recalculated whole: its status, title
 '   and unit formulas read the blocks the operation wrote or emptied (#675).
-'   So is the status formula of each COREP C 34 sheet (#666).
+'   So is the status formula of each COREP C 34 sheet (#666) and of the
+'   Overview of the Reports sheet (#834).
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
 '   the next recalculation, and the outcome of the operation is unchanged.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-15
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'COREP sheet, workbook name
@@ -19930,6 +20224,9 @@ Private Sub RefreshResultsStatus()
         End If
         If SheetExists(SH_DASHBOARD) Then
             GetSheet(SH_DASHBOARD).Calculate
+        End If
+        If SheetExists(SH_REPORTS) Then
+            GetSheet(SH_REPORTS).Range(OV_STATUS_CELL).Calculate
         End If
         If CorepSheetsPresent() Then
             SheetPairs = CORE_Engine.CorepSheetNames()

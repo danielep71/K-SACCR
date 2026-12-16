@@ -63,7 +63,8 @@ Attribute VB_Name = "CORE_Engine"
 '   LoadRunContext, the RunContext it fills, NormalizePair and the rules
 '   shared with the staging validation (FactorKey and the *Text
 '   functions, #209), which M_Main and CORE_CsvReader use, and the facades
-'   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames) and to
+'   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames), to
+'   CORE_Reports (ReportOverview, #834) and to
 '   CORE_Corep (CorepValues, CorepTargets, CorepCompleteness,
 '   CorepSheetNames, #666), which M_Main uses. The test seam
 '   gEngineFault is Public for the tests. Option Private Module keeps them
@@ -9210,6 +9211,33 @@ Public Function DashboardBlockNames() As Variant
 '==============================================================================
 '
         DashboardBlockNames = CORE_Dashboard.BlockNames()
+
+End Function
+
+
+Public Function ReportOverview( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Current As Variant, _
+    ByVal History As Variant, _
+    ByVal HistoryCount As Long, _
+    ByVal MaxPoints As Long) _
+    As Variant
+'
+'==============================================================================
+'                                ReportOverview
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#834): the figures of the Overview
+'   of the Reports sheet, from the run's totals and the rows of
+'   RunHistory M_Main read. See CORE_Reports.OverviewFigures.
+'
+' UPDATED
+'   2026-12-15
+'==============================================================================
+'
+        ReportOverview = CORE_Reports.OverviewFigures(Regime, ReferenceDate, Current, History, _
+                                                      HistoryCount, MaxPoints)
 
 End Function
 

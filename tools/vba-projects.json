@@ -59,6 +59,7 @@
         "src/core/CORE_Export.bas",
         "src/core/CORE_ImportSpec.bas",
         "src/core/CORE_Reconcile.bas",
+        "src/core/CORE_Reports.bas",
         "src/core/CORE_Util.bas",
         "src/modules/SACCR_Formulas.bas",
         "src/workbook/M_FormulaTest.bas",
@@ -80,6 +81,7 @@
         "src/core/CORE_Export.bas",
         "src/core/CORE_ImportSpec.bas",
         "src/core/CORE_Reconcile.bas",
+        "src/core/CORE_Reports.bas",
         "src/core/CORE_Util.bas",
         "src/modules/SACCR_Formulas.bas",
         "src/workbook/M_FormulaTest.bas",
@@ -103,6 +105,7 @@
         "tests/modules/TEST_MainState.bas",
         "tests/modules/TEST_Reconcile.bas",
         "tests/modules/TEST_Report.bas",
+        "tests/modules/TEST_ReportViews.bas",
         "tests/modules/TEST_Suite.bas"
       ]
     }

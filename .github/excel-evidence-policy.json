@@ -85,6 +85,11 @@
       "checks": {"32-bit": 56, "64-bit": 56}
     },
     {
+      "entry_point": "TEST_ReportViews.RunReportViewTests",
+      "cases": 10,
+      "checks": {"32-bit": 42, "64-bit": 42}
+    },
+    {
       "entry_point": "TEST_Buttons.RunButtonTests",
       "cases": 11,
       "checks": {"32-bit": 32, "64-bit": 32}

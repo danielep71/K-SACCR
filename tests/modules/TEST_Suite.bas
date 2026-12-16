@@ -73,7 +73,7 @@ Attribute VB_Name = "TEST_Suite"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const SUITE_COUNT   As Long = 15    'Suites run by Test_RunAll
+        Private Const SUITE_COUNT   As Long = 16    'Suites run by Test_RunAll
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -708,12 +708,12 @@ Private Function SuiteEntries() As Variant
 '                                 SuiteEntries
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The entry points of the harness and the fourteen suites, in the order
+'   The entry points of the harness and the fifteen suites, in the order
 '   of .github/excel-evidence-policy.json, as Module.Procedure. The policy
 '   gate reads this list.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-15
 '==============================================================================
 '
 
@@ -732,7 +732,8 @@ Private Function SuiteEntries() As Variant
                        "TEST_Reconcile.RunReconcileTests", "TEST_CsvReader.RunCsvReaderTests", _
                        "TEST_Import.RunImportTests", "TEST_FormulaRandom.RunFormulaRandomTests", _
                        "TEST_Dashboard.RunDashboardTests", "TEST_Corep.RunCorepTests", _
-                       "TEST_Report.RunReportTests", "TEST_Buttons.RunButtonTests")
+                       "TEST_Report.RunReportTests", "TEST_ReportViews.RunReportViewTests", _
+                       "TEST_Buttons.RunButtonTests")
         SuiteEntries = Suites
 
 End Function
@@ -828,6 +829,8 @@ Private Sub RunEntry( _
                 TEST_Corep.RunCorepTests
             Case "TEST_Report.RunReportTests"
                 TEST_Report.RunReportTests
+            Case "TEST_ReportViews.RunReportViewTests"
+                TEST_ReportViews.RunReportViewTests
             Case "TEST_Buttons.RunButtonTests"
                 TEST_Buttons.RunButtonTests
             Case Else
