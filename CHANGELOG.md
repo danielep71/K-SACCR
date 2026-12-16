@@ -307,6 +307,20 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **The desktop start tells why PySide6 cannot be imported** (#1012). A failed
+  Qt import used to print "PySide6 is not installed" whatever the cause, which
+  sent the user to install a package that was there: after an upgrade that did
+  not finish, the `PySide6` folder had lost its `__init__.py`. The start of
+  `python -m ksaccr_desktop` and the preview's `--check` now print the Python
+  in use and its version, the exception as it was raised, what was found of
+  PySide6 (not found, a folder without `__init__.py`, or installed and
+  failing) and the next step: install it, or remove every Qt package of that
+  Python and install it again. The exit code stays 2. The diagnosis is
+  `desktop/ksaccr_app/qt_import.py`, tested without PySide6 by
+  `tools/test_qt_import.py`; `Start-Desktop-Preview.cmd` no longer tells the
+  user to install a PySide6 that may be installed. `desktop/Start-Desktop.cmd`
+  is a double-click start of the application: it finds the checkout from its
+  own folder, runs the new `--check` and opens the window without a console.
 - **COREP C 34.03 meets the EBA 4.2 validation rules** (#922; decisions 19 and
   20 of `docs/corep/C34.md`). The CMV of every row is also netted per category
   sub-set, the number of risk categories of the leg's transaction, so a row of

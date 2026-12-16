@@ -83,12 +83,28 @@ def demo_files(root: Path) -> list[Path]:
     return files
 
 
+def _qt_import() -> ModuleType:
+    """The Qt-free diagnosis of a failed PySide6 import, shared with the application (#1012).
+
+    It is found next to this file, in the checkout's ``desktop`` folder, never under the ``root`` that ``check``
+    is given to choose the demo data.
+    """
+    folder = str(Path(__file__).resolve().parents[1])
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    return importlib.import_module("ksaccr_app.qt_import")
+
+
 def check(root: Path, importer: Callable[[str], ModuleType] = importlib.import_module) -> tuple[int, str]:
-    """The exit code of --check and a line that says why: PySide6 first, then the demo data."""
-    try:
-        importer("PySide6.QtWidgets")
-    except ImportError as error:
-        return EXIT_NO_PYSIDE6, f"PySide6 cannot be imported: {error}"
+    """The exit code of --check and the text that says why: PySide6 first, then the demo data.
+
+    A PySide6 that cannot be imported is told as the application tells it (#1012): the Python in use, the
+    exception, what was found of the package and the next step, from ``ksaccr_app/qt_import.py``.
+    """
+    qt_import = _qt_import()
+    problem = qt_import.diagnose(importer)
+    if problem is not None:
+        return EXIT_NO_PYSIDE6, qt_import.report(problem)
     missing = [str(path) for path in demo_files(root) if not path.is_file()]
     if missing:
         return EXIT_NO_DATA, "demo data missing: " + ", ".join(missing)

@@ -13,19 +13,29 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--theme", default=None, help="the theme, Light or Dark (default: the one saved in the settings)")
     parser.add_argument("--size", metavar="WxH", help="window size, such as 1100x700")
     parser.add_argument("--settings", metavar="FILE", help="the settings file (default: the user's K-SACCR folder)")
+    parser.add_argument("--check", action="store_true",
+                        help="check that PySide6 can be imported and exit: 0 when it can, 2 with the report when it "
+                             "cannot (the launcher Start-Desktop.cmd runs it first)")
     parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page after a demo run, and exit")
     parser.add_argument("--scale", metavar="FACTOR", default=None,
                         help="screen scale of the run, 1 to 4 (1.5 or 150%% is a high-DPI screen), in place of the "
                              "display's own; the files are named after the scale the window had")
     args = parser.parse_args(argv)
 
-    try:
-        from PySide6.QtCore import Qt, QTimer
-        from PySide6.QtGui import QGuiApplication
-        from PySide6.QtWidgets import QApplication
-    except ImportError:
-        print("PySide6 is not installed: python -m pip install PySide6")
+    # A failed Qt import is told as it is: the Python in use, the exception, what was found of PySide6 and the
+    # next step (#1012), not "not installed" whatever the cause.
+    from ksaccr_app import qt_import
+
+    qt_report = qt_import.check_and_report()
+    if qt_report is not None:
+        print(qt_report)
         return 2
+    if args.check:
+        print("PySide6 can be imported: ready")
+        return 0
+    from PySide6.QtCore import Qt, QTimer
+    from PySide6.QtGui import QGuiApplication
+    from PySide6.QtWidgets import QApplication
     from ksaccr_app.app_settings import Settings, load_settings, settings_path
 
     from .demo import DemoEngine
