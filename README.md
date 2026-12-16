@@ -415,7 +415,8 @@ run of `feat/165-randomized-formula-tests` at 009a92d on 2026-11-19, and for
 2026-11-23, for `TEST_Report` from the quick run of `feat/259-report-writer` at
 20ed2af on 2026-11-26, and for `TEST_Corep` from the quick run of
 `feat/666-corep-writer` at f686780 on 2026-12-05, and for `TEST_Buttons` from the quick
-run of `feat/928-button-press-look` at 88cc85e on 2026-12-06:
+run of `feat/928-button-press-look` at 88cc85e on 2026-12-06, and for `TEST_ReportViews` from the
+quick run of `feat/834-report-overview` at 9a72925 on 2026-12-16:
 
 ```text
 SACCR TEST SUMMARY 2026-11-19 09:36:50
@@ -433,7 +434,7 @@ SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Dashboard        cases=6; checks=65; failures=0; restore=PASS  (6,5 s)
   PASS  TEST_Corep            cases=10; checks=30; failures=0; restore=PASS  (6,1 s)
   PASS  TEST_Report           cases=5; checks=56; failures=0; restore=PASS  (19,8 s)
-  PASS  TEST_ReportViews      cases=10; checks=42; failures=0; restore=PASS  (0,0 s)
+  PASS  TEST_ReportViews      cases=10; checks=42; failures=0; restore=PASS  (16,0 s)
   PASS  TEST_Buttons          cases=11; checks=32; failures=0; restore=PASS  (16,2 s)
 RESULT=PASS; suites=16; passed=16; failed=0; seconds=126,6
 ```
