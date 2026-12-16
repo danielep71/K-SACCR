@@ -848,7 +848,7 @@ def template_findings(root: Path, contract: dict[str, Any]) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--kind", choices=("Trades", "NettingSets", "Counterparties", "BankNettingSets", "BankTrades", "RunHistory"), help="Kind of the file to validate")
+    parser.add_argument("--kind", choices=("Trades", "NettingSets", "Counterparties", "BankNettingSets", "BankTrades", "RunHistory", "ResultsHistory"), help="Kind of the file to validate")
     parser.add_argument("file", nargs="?", type=Path, help="CSV file to validate")
     parser.add_argument("--write-templates", action="store_true", help="Write the blank templates and the field tables of CSV_CONTRACT.md")
     args = parser.parse_args()

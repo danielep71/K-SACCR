@@ -44,19 +44,23 @@ PORTFOLIO = "tests/csv/portfolio.json"
 STAGED = "tests/csv/staged.json"
 DIAGNOSTICS = "docs/diagnostics.json"  # The registry every code a reference declares must be in (#864)
 ENGINE_HEADERS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS", "Counterparties": "CP_HEADERS",
-                  "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS"}
+                  "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS",
+                  "ResultsHistory": "HD_HEADERS"}
 ENGINE_WIDTH = {"NettingSets": "NS_NCOLS", "Trades": "TR_NCOLS", "Counterparties": "CP_NCOLS",
-                "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS", "RunHistory": "RH_NCOLS"}
+                "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS", "RunHistory": "RH_NCOLS",
+                "ResultsHistory": "HD_NCOLS"}
 EXPORT_CONSTANTS = {"NettingSets": ("CSV_NS_FILE", "CSV_NS_HEADER"), "Trades": ("CSV_TR_FILE", "CSV_TR_HEADER"),
                     "Counterparties": ("CSV_CP_FILE", "CSV_CP_HEADER"),
                     "BankNettingSets": ("CSV_BN_FILE", "CSV_BN_HEADER"), "BankTrades": ("CSV_BT_FILE", "CSV_BT_HEADER"),
-                    "RunHistory": ("CSV_RH_FILE", "CSV_RH_HEADER")}
+                    "RunHistory": ("CSV_RH_FILE", "CSV_RH_HEADER"),
+                    "ResultsHistory": ("CSV_HD_FILE", "CSV_HD_HEADER")}
 KEY_COLUMN = {"NettingSets": "NettingSetID", "Trades": "TradeID", "Counterparties": "CounterpartyID",
-              "BankNettingSets": "NettingSetID", "BankTrades": "TradeID", "RunHistory": "Reference date"}
+              "BankNettingSets": "NettingSetID", "BankTrades": "TradeID", "RunHistory": "Reference date",
+              "ResultsHistory": "Reference date"}
 # Columns of a sheet after the file's own: RunHistory says where each row came from (#832).
-SHEET_ONLY = {"RunHistory": ["Source", "Source file"]}
+SHEET_ONLY = {"RunHistory": ["Source", "Source file"], "ResultsHistory": ["Source", "Source file"]}
 # Sheets nobody types on, so their code columns have no drop-down (#832).
-NO_LISTS = {"RunHistory"}
+NO_LISTS = {"RunHistory", "ResultsHistory"}
 # Staging sheet and its header anchor per file (#208); the header row starts with the CSV line column.
 STAGING = {"NettingSets": ("Import_NettingSets", "ImportNettingSets_Header"),
            "Trades": ("Import_Trades", "ImportTrades_Header")}

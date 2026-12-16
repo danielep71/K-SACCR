@@ -71,6 +71,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const SH_IMPORT_TR   As String = "Import_Trades"          'Staged Trades CSV records (#208)
         Public Const SH_RUN_HISTORY As String = "RunHistory"             'Totals of the recorded runs (#832)
         Public Const SH_REPORTS     As String = "Reports"                'Five report views of the last run (#833)
+        Public Const SH_RESULTS_HISTORY As String = "ResultsHistory"    'Netting-set detail of the recorded runs (#1011)
 
 '------------------------------------------------------------------------------
 ' PROTECTION
@@ -507,6 +508,10 @@ Attribute VB_Name = "CORE_Config"
         Public Const CSV_RH_FILE As String = "K-SACCR_RunHistory_v1.csv"
         Public Const CSV_RH_HEADER As String = "reference_date;regime;ead;rc;pfe;netting_sets;trade_legs;" & _
             "input_fingerprint;recorded_at"
+        Public Const CSV_HD_FILE As String = "K-SACCR_ResultsHistory_v1.csv"
+        Public Const CSV_HD_HEADER As String = "reference_date;regime;netting_set;counterparty;report_category;" & _
+            "intragroup;margined;rc;pfe;ead;addon_ir;addon_fx;addon_cr;addon_eq;addon_co;addon_ot;" & _
+            "input_fingerprint"
 
 '------------------------------------------------------------------------------
 ' CSV STAGING
@@ -678,6 +683,37 @@ Attribute VB_Name = "CORE_Config"
     'The Source of a row says where it came from.
         Public Const RH_RECORDED_SOURCE As String = "RECORDED"    'Source of a row of Record run
         Public Const RH_IMPORTED_SOURCE As String = "IMPORTED"    'Source of a row of an imported file
+
+'------------------------------------------------------------------------------
+' RESULTS HISTORY
+'------------------------------------------------------------------------------
+    'The ResultsHistory sheet holds the netting-set detail of the recorded
+    'runs (#1011): one row per reference date, regime and VALID netting set,
+    'written by Record run in the same operation as RunHistory, or by the
+    'import of a ResultsHistory file, never typed. Its table is located
+    'through the workbook name of its first header cell. The file carries
+    'columns 1 to HD_NCOLS; the sheet adds the source of the row and the file
+    'it was imported from. The add-on columns follow the order of AC_.
+        Public Const NM_HD_HEADER   As String = "ResultsHistory_Header"    'Header cell "Reference date"
+        Public Const HD_DATE        As Long = 1     'Reference date: Params AsOfDate of the run
+        Public Const HD_REGIME      As Long = 2     'BCBS or CRR
+        Public Const HD_SET         As Long = 3     'Netting set ID
+        Public Const HD_CPTY        As Long = 4     'Counterparty name, as on Counterparties when recorded
+        Public Const HD_CATEGORY    As Long = 5     'Report category of the counterparty; blank when not classified
+        Public Const HD_INTRAGROUP  As Long = 6     'Intragroup flag of the counterparty
+        Public Const HD_MARGINED    As Long = 7     'Margined flag of the netting set
+        Public Const HD_RC          As Long = 8     'RC of the netting set
+        Public Const HD_PFE         As Long = 9     'PFE of the netting set
+        Public Const HD_EAD         As Long = 10    'EAD of the netting set
+        Public Const HD_ADDON_IR    As Long = 11    'First add-on column (interest rate); six follow in AC_ order
+        Public Const HD_FINGERPRINT As Long = 17    'Input fingerprint of the run
+        Public Const HD_NCOLS       As Long = 17    'Columns of the file
+        Public Const HD_SOURCE      As Long = 18    'RECORDED or IMPORTED
+        Public Const HD_SOURCE_FILE As Long = 19    'Name of the imported file; blank for a recorded row
+        Public Const HD_SHEET_COLS  As Long = 19    'Columns of the sheet
+    'Rows from which Record run and the import warn that the sheet is long.
+    'The hard limit is the 50,000 records of the contract.
+        Public Const HD_WARN_ROWS   As Long = 40000    'Row count that triggers the warning
 
 '------------------------------------------------------------------------------
 ' RECONCILIATION

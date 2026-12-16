@@ -34,8 +34,8 @@ Attribute VB_Name = "CORE_ImportSpec"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Public Const IMPORT_SPEC_FILE   As String = "K-SACCR_Import_Specification_v6.html"    'File name the export offers
-        Public Const IMPORT_SPEC_BYTES  As Long = 59584    'Length of the page in UTF-8 bytes
+        Public Const IMPORT_SPEC_FILE   As String = "K-SACCR_Import_Specification_v7.html"    'File name the export offers
+        Public Const IMPORT_SPEC_BYTES  As Long = 59991    'Length of the page in UTF-8 bytes
 
 
 Public Function ImportSpecificationText() As String
@@ -110,6 +110,11 @@ Public Function ImportSpecExample( _
                 Text = Text & "2026-09-30;CRR;1250000.5;400000;500000.36;12;348;0A1B2C3D;2026-10-02 09:15:00" & vbLf
                 Text = Text & "2026-09-30;BCBS;0;0;0;0;0;0A1B2C3D;2026-10-02 09:15:00" & vbLf
                 Text = Text & "2026-12-31;CRR;1310000;420000;515714.29;13;361;7F00E19A;2027-01-04 17:40:12" & vbLf
+            Case "ResultsHistory"
+                Text = Text & "reference_date;regime;netting_set;counterparty;report_category;intragroup;margined;rc;pfe;ead;addon_ir;addon_fx;addon_cr;addon_eq;addon_co;addon_ot;input_fingerprint" & vbLf
+                Text = Text & "2026-12-31;CRR;NS-001;Synthetic Bank, London;BANK;N;Y;120000;95000.5;258000.6;60000;15000;0;0;0;0;7F00E19A" & vbLf
+                Text = Text & "2026-12-31;CRR;NS-002;Synthetic Corporate, Paris;CORPORATE;;N;0;40000;56000;0;0;0;40000;0;0;7F00E19A" & vbLf
+                Text = Text & "2026-12-31;BCBS;NS-001;Synthetic Bank, London;BANK;N;Y;120000;90000;252000;58000;14000;0;0;0;0;7F00E19A" & vbLf
         End Select
         ImportSpecExample = Text
 
@@ -126,7 +131,7 @@ Private Sub AppendPart1( _
         Page = Page & "<head>" & vbLf
         Page = Page & "<meta charset=""utf-8"">" & vbLf
         Page = Page & "<meta name=""viewport"" content=""width=device-width, initial-scale=1"">" & vbLf
-        Page = Page & "<title>K-SACCR CSV import specification, contract version 6</title>" & vbLf
+        Page = Page & "<title>K-SACCR CSV import specification, contract version 7</title>" & vbLf
         Page = Page & "<style>" & vbLf
         Page = Page & ":root { --ink: #1b2733; --muted: #4a5a68; --line: #c9d3dd; --head: #e8f0fa; --accent: #1f5aa6; --code: #f4f6f8; }" & vbLf
         Page = Page & "* { box-sizing: border-box; }" & vbLf
@@ -166,10 +171,11 @@ Private Sub AppendPart1( _
         Page = Page & "<body>" & vbLf
         Page = Page & "<header>" & vbLf
         Page = Page & "<h1>K-SACCR CSV import specification</h1>" & vbLf
-        Page = Page & "<p class=""lead"">CSV contract version 6, for NettingSets files of version 3, whose blank template is <code>K-SACCR_NettingSets_v3.csv</code>, and Trades files of version 1, whose blank template is <cod"
+        Page = Page & "<p class=""lead"">CSV contract version 7, for NettingSets files of version 3, whose blank template is <code>K-SACCR_NettingSets_v3.csv</code>, and Trades files of version 1, whose blank template is <cod"
         Page = Page & "e>K-SACCR_Trades_v1.csv</code>, and Counterparties files of version 2, whose blank template is <code>K-SACCR_Counterparties_v2.csv</code>, and BankNettingSets files of version 1, whose blank template "
         Page = Page & "is <code>K-SACCR_BankNettingSets_v1.csv</code>, and BankTrades files of version 1, whose blank template is <code>K-SACCR_BankTrades_v1.csv</code>, and RunHistory files of version 1, whose blank templa"
-        Page = Page & "te is <code>K-SACCR_RunHistory_v1.csv</code>. A file's version changes only when a column is added, removed or renamed, not with each K-SACCR release.</p>" & vbLf
+        Page = Page & "te is <code>K-SACCR_RunHistory_v1.csv</code>, and ResultsHistory files of version 1, whose blank template is <code>K-SACCR_ResultsHistory_v1.csv</code>. A file's version changes only when a column is "
+        Page = Page & "added, removed or renamed, not with each K-SACCR release.</p>" & vbLf
         Page = Page & "</header>" & vbLf
         Page = Page & "<nav><ol><li><a href=""#files"">Files</a></li><li><a href=""#format"">File format</a></li><li><a href=""#header"">Header</a></li><li><a href=""#types"">Value types</a></li><li><a href=""#blanks"">Blank fields, "
         Page = Page & "empty files and limits</a></li><li><a href=""#nettingsets"">NettingSets file</a></li><li><a href=""#trades"">Trades file</a></li><li><a href=""#counterparties"">Counterparties file</a></li><li><a href=""#ban"
@@ -180,7 +186,6 @@ Private Sub AppendPart1( _
         Page = Page & "<h2>Files</h2>" & vbLf
         Page = Page & "<p>Each file carries the inputs of one sheet: a record of <code>NettingSets</code> is one netting set, a record of <code>Trades</code> one leg. <strong>Import CSV</strong> on the staging sheet <code>I"
         Page = Page & "mport_NettingSets</code> or <code>Import_Trades</code> reads a file; <strong>Validate staging</strong> checks the staged rows of both against each other and against Params; <strong>Commit import</stro"
-        Page = Page & "ng> then replaces the input sheet. The <strong>Templates</strong> menu of the K-SACCR tab writes the blank template of each file, the header alone.</p>" & vbLf
 
 End Sub
 
@@ -190,6 +195,7 @@ Private Sub AppendPart2( _
 '
 '   Piece 2 of 10 of the page.
 '
+        Page = Page & "ng> then replaces the input sheet. The <strong>Templates</strong> menu of the K-SACCR tab writes the blank template of each file, the header alone.</p>" & vbLf
         Page = Page & "<p>The Counterparties file carries one record per counterparty, for the sheet <code>Counterparties</code>; a netting set names its counterparty in the last column of NettingSets. It has no staging she"
         Page = Page & "et: <strong>Counterparties file...</strong> in the Import CSV menu, or <strong>Import CSV</strong> on the sheet, replace the rows of the sheet with the records of a file that follows the contract, and"
         Page = Page & " change nothing otherwise.</p>" & vbLf
@@ -210,6 +216,8 @@ Private Sub AppendPart2( _
         Page = Page & "<tr><td>BankTrades</td><td class=""num"">1</td><td>BankTrades</td><td><code>trade_id</code></td><td class=""num"">50,000</td><td><code>K-SACCR_BankTrades_v1.csv</code></td></tr>" & vbLf
         Page = Page & "<tr><td>RunHistory</td><td class=""num"">1</td><td>RunHistory</td><td><code>reference_date</code> + <code>regime</code></td><td class=""num"">10,000</td><td><code>K-SACCR_RunHistory_v1.csv</code></td></tr"
         Page = Page & ">" & vbLf
+        Page = Page & "<tr><td>ResultsHistory</td><td class=""num"">1</td><td>ResultsHistory</td><td><code>reference_date</code> + <code>regime</code> + <code>netting_set</code></td><td class=""num"">50,000</td><td><code>K-SACC"
+        Page = Page & "R_ResultsHistory_v1.csv</code></td></tr>" & vbLf
         Page = Page & "</tbody>" & vbLf
         Page = Page & "</table>" & vbLf
         Page = Page & "</section>" & vbLf
@@ -247,9 +255,6 @@ Private Sub AppendPart2( _
         Page = Page & "<p>A Counterparties file whose header is exactly the column set of version 1, the template <code>K-SACCR_Counterparties_v1.csv</code>, is still read: <code>investment_firm</code> is blank in each of i"
         Page = Page & "ts records.</p>" & vbLf
         Page = Page & "</section>" & vbLf
-        Page = Page & "<section id=""types"">" & vbLf
-        Page = Page & "<h2>Value types</h2>" & vbLf
-        Page = Page & "<table>" & vbLf
 
 End Sub
 
@@ -259,6 +264,9 @@ Private Sub AppendPart3( _
 '
 '   Piece 3 of 10 of the page.
 '
+        Page = Page & "<section id=""types"">" & vbLf
+        Page = Page & "<h2>Value types</h2>" & vbLf
+        Page = Page & "<table>" & vbLf
         Page = Page & "<thead><tr><th>Type</th><th>Written as</th><th>Rules</th></tr></thead>" & vbLf
         Page = Page & "<tbody>" & vbLf
         Page = Page & "<tr><td><code>id</code></td><td>Text, read as text, so leading zeros are kept (<code>00123</code>)</td><td>At most 64 characters; no <code>|</code>, <code>#</code>; no control character. Keys are comp"
@@ -289,7 +297,7 @@ Private Sub AppendPart3( _
         Page = Page & "</ul>" & vbLf
         Page = Page & "<table><thead><tr><th>File</th><th>Records per file</th></tr></thead><tbody><tr><td>NettingSets</td><td class=""num"">10,000</td></tr><tr><td>Trades</td><td class=""num"">100,000</td></tr><tr><td>Counterp"
         Page = Page & "arties</td><td class=""num"">10,000</td></tr><tr><td>BankNettingSets</td><td class=""num"">10,000</td></tr><tr><td>BankTrades</td><td class=""num"">50,000</td></tr><tr><td>RunHistory</td><td class=""num"">10,"
-        Page = Page & "000</td></tr></tbody></table>" & vbLf
+        Page = Page & "000</td></tr><tr><td>ResultsHistory</td><td class=""num"">50,000</td></tr></tbody></table>" & vbLf
         Page = Page & "<p>A file of more than 134,217,728 bytes (128 MiB), a byte-order mark included, is rejected from its size alone. These limits are the import's. The sheets' drop-down lists cover only the rows a user t"
         Page = Page & "ypes into, and the calculation reads every row of the input sheets, so they limit neither the import nor the calculation.</p>" & vbLf
         Page = Page & "</section>" & vbLf
@@ -316,9 +324,6 @@ Private Sub AppendPart3( _
         Page = Page & "/td><td>N</td><td><code>N</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">7</td><td><code>margin_disputes</code></td><td>Margin disputes</td><td>Y doubles the MPOR.</td><td>flag</td><td>no</td><td><code>Y</code>, <code>N</code></td><td>N</td><td><code>N<"
         Page = Page & "/code></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">8</td><td><code>mpor_override_business_days</code></td><td>MPOR override (BD)</td><td>MPOR in business days, applied only when not below the computed MPOR.</td><td>integer (&ge; 1)"
-        Page = Page & "</td><td>no</td><td></td><td>no override</td><td><code>20</code></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">9</td><td><code>variation_margin_net_amount</code></td><td>Net VM</td><td>Net variation margin: held positive, posted negative.</td><td>number</td><td>no</td><td></td><td>0</td><td"
 
 End Sub
 
@@ -328,6 +333,9 @@ Private Sub AppendPart4( _
 '
 '   Piece 4 of 10 of the page.
 '
+        Page = Page & "<tr><td class=""num"">8</td><td><code>mpor_override_business_days</code></td><td>MPOR override (BD)</td><td>MPOR in business days, applied only when not below the computed MPOR.</td><td>integer (&ge; 1)"
+        Page = Page & "</td><td>no</td><td></td><td>no override</td><td><code>20</code></td></tr>" & vbLf
+        Page = Page & "<tr><td class=""num"">9</td><td><code>variation_margin_net_amount</code></td><td>Net VM</td><td>Net variation margin: held positive, posted negative.</td><td>number</td><td>no</td><td></td><td>0</td><td"
         Page = Page & "><code>-150000</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">10</td><td><code>independent_collateral_net_amount</code></td><td>NICA</td><td>Net independent collateral amount.</td><td>number</td><td>no</td><td></td><td>0</td><td><code>250000<"
         Page = Page & "/code></td></tr>" & vbLf
@@ -385,9 +393,6 @@ Private Sub AppendPart4( _
         Page = Page & "</td><td><code>NS-001</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">3</td><td><code>asset_class</code></td><td>Asset class</td><td>Asset class; OT is CRR only.</td><td>code</td><td>yes</td><td><code>IR</code>, <code>FX</code>, <code>CR</code>, <cod"
         Page = Page & "e>EQ</code>, <code>CO</code>, <code>OT</code></td><td></td><td><code>IR</code></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">4</td><td><code>sub_class</code></td><td>Sub-class</td><td>Regulatory sub-class, such as AAA or CQS3 for credit, SINGLE or INDEX for equity; required by the engine where the asset "
-        Page = Page & "class needs one.</td><td>id (at most 64 characters)</td><td>no</td><td></td><td></td><td></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">5</td><td><code>risk_factor</code></td><td>Risk factor / reference</td><td>Currency, currency pair, reference entity or other hedging key.</td><td>id (at most 64 characters)</td><t"
 
 End Sub
 
@@ -397,6 +402,9 @@ Private Sub AppendPart5( _
 '
 '   Piece 5 of 10 of the page.
 '
+        Page = Page & "<tr><td class=""num"">4</td><td><code>sub_class</code></td><td>Sub-class</td><td>Regulatory sub-class, such as AAA or CQS3 for credit, SINGLE or INDEX for equity; required by the engine where the asset "
+        Page = Page & "class needs one.</td><td>id (at most 64 characters)</td><td>no</td><td></td><td></td><td></td></tr>" & vbLf
+        Page = Page & "<tr><td class=""num"">5</td><td><code>risk_factor</code></td><td>Risk factor / reference</td><td>Currency, currency pair, reference entity or other hedging key.</td><td>id (at most 64 characters)</td><t"
         Page = Page & "d>yes</td><td></td><td></td><td><code>EUR</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">6</td><td><code>instrument</code></td><td>Instrument</td><td>Instrument type.</td><td>code</td><td>no</td><td><code>Linear</code>, <code>Option</code>, <code>CDO</code></td><td>Lin"
         Page = Page & "ear</td><td><code>Linear</code></td></tr>" & vbLf
@@ -454,9 +462,6 @@ Private Sub AppendPart5( _
         Page = Page & "<tr><td><code>mtm-value</code></td><td><code>CSV-ECON-MTM-VALUE</code></td><td>In an economic trade, every leg but the MtM leg has a MtM of 0.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>same-netting-set</code></td><td><code>CSV-ECON-NETTING-SET</code></td><td>The legs of an economic trade are in one netting set.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>same-settlement</code></td><td><code>CSV-ECON-SETTLEMENT</code></td><td>The legs of an economic trade have one settlement type (blank read as N) and one next reset date.</td></tr>" & vbLf
-        Page = Page & "<tr><td><code>asset-class</code></td><td><code>CSV-ECON-ASSET-CLASS</code></td><td>Two legs of an economic trade in the same asset class are both options.</td></tr>" & vbLf
-        Page = Page & "</tbody>" & vbLf
-        Page = Page & "</table>" & vbLf
 
 End Sub
 
@@ -466,6 +471,9 @@ Private Sub AppendPart6( _
 '
 '   Piece 6 of 10 of the page.
 '
+        Page = Page & "<tr><td><code>asset-class</code></td><td><code>CSV-ECON-ASSET-CLASS</code></td><td>Two legs of an economic trade in the same asset class are both options.</td></tr>" & vbLf
+        Page = Page & "</tbody>" & vbLf
+        Page = Page & "</table>" & vbLf
         Page = Page & "<h3>Rules against Params</h3>" & vbLf
         Page = Page & "<p>Judged by <strong>Validate staging</strong> against the reporting date, the FX table, the supervisory-factor table and the regime of each netting set, its <code>regime_override</code> or else the P"
         Page = Page & "arams regime.</p>" & vbLf
@@ -523,9 +531,6 @@ Private Sub AppendPart6( _
         Page = Page & "unterparty or clearing broker. Never inferred from the name or the FINREP sector.</td><td>code</td><td>no</td><td><code>BANK</code>, <code>NBFI</code>, <code>CORPORATE</code>, <code>CCP</code>, <code>"
         Page = Page & "CLEARING_BROKER</code></td><td>not classified</td><td><code>BANK</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">4</td><td><code>intragroup</code></td><td>Intragroup</td><td>Y for a counterparty of the reporting bank&#x27;s own group.</td><td>flag</td><td>no</td><td><code>Y</code>, <code>N</c"
-        Page = Page & "ode></td><td>not provided</td><td><code>N</code></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">5</td><td><code>investment_firm</code></td><td>Investment firm</td><td>Y for an investment firm, N for another financial corporation; read only for a counterparty whose netting set"
-        Page = Page & "s give the sector OFC, to report the detailed sector of COREP C 34.06.</td><td>flag</td><td>no</td><td><code>Y</code>, <code>N</code></td><td>not provided</td><td><code>N</code></td></tr>" & vbLf
 
 End Sub
 
@@ -535,6 +540,9 @@ Private Sub AppendPart7( _
 '
 '   Piece 7 of 10 of the page.
 '
+        Page = Page & "ode></td><td>not provided</td><td><code>N</code></td></tr>" & vbLf
+        Page = Page & "<tr><td class=""num"">5</td><td><code>investment_firm</code></td><td>Investment firm</td><td>Y for an investment firm, N for another financial corporation; read only for a counterparty whose netting set"
+        Page = Page & "s give the sector OFC, to report the detailed sector of COREP C 34.06.</td><td>flag</td><td>no</td><td><code>Y</code>, <code>N</code></td><td>not provided</td><td><code>N</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">6</td><td><code>internal_ead_limit</code></td><td>Internal EAD limit</td><td>Internal limit on the counterparty&#x27;s EAD, in the reporting currency; 0 is a limit of zero, not a m"
         Page = Page & "issing limit.</td><td>number (&ge; 0)</td><td>no</td><td></td><td>no limit</td><td><code>25000000</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">7</td><td><code>lei</code></td><td>LEI</td><td>Legal Entity Identifier (ISO 17442): 20 upper-case letters and digits whose check digits pass ISO 7064 MOD 97-10.</td><td>lei</td><td"
@@ -592,9 +600,6 @@ Private Sub AppendPart7( _
         Page = Page & "<tr><td class=""num"">11</td><td><code>addon_co</code></td><td>AddOn CO</td><td>Bank commodity add-on, in the amount scale of the sheet.</td><td>number</td><td>no</td><td></td><td>not compared</td><td><"
         Page = Page & "code>0</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">12</td><td><code>addon_ot</code></td><td>AddOn OT</td><td>Bank other add-on, in the amount scale of the sheet.</td><td>number</td><td>no</td><td></td><td>not compared</td><td><code"
-        Page = Page & ">0</code></td></tr>" & vbLf
-        Page = Page & "<tr><td class=""num"">13</td><td><code>multiplier</code></td><td>Multiplier</td><td>Bank multiplier, a ratio that is never scaled.</td><td>number (&ge; 0)</td><td>no</td><td></td><td>not compared</td><t"
-        Page = Page & "d><code>1</code></td></tr>" & vbLf
 
 End Sub
 
@@ -604,6 +609,9 @@ Private Sub AppendPart8( _
 '
 '   Piece 8 of 10 of the page.
 '
+        Page = Page & ">0</code></td></tr>" & vbLf
+        Page = Page & "<tr><td class=""num"">13</td><td><code>multiplier</code></td><td>Multiplier</td><td>Bank multiplier, a ratio that is never scaled.</td><td>number (&ge; 0)</td><td>no</td><td></td><td>not compared</td><t"
+        Page = Page & "d><code>1</code></td></tr>" & vbLf
         Page = Page & "<tr><td class=""num"">14</td><td><code>comment</code></td><td>Comment</td><td>Free text, not read by the reconciliation.</td><td>text (at most 500 characters)</td><td>no</td><td></td><td></td><td><code>"
         Page = Page & "Month-end figures</code></td></tr>" & vbLf
         Page = Page & "</tbody>" & vbLf
@@ -661,9 +669,6 @@ Private Sub AppendPart8( _
         Page = Page & "<h3>Example</h3>" & vbLf
         Page = Page & "<pre class=""csv"" id=""example-banktrades"">trade_id;notional;mtm;maturity;supervisory_duration;adjusted_notional;supervisory_delta;mf_unmargined;mf_margined;effective_notional_unmargined;effective_notio"
         Page = Page & "nal_margined;standalone_addon;comment" & vbLf
-        Page = Page & "TRD-101-IR;5000000;-1200000;3;2.8;14000000;-1;1;0.3;14000000;4200000;70000;Month-end figures" & vbLf
-        Page = Page & "000245;1000000;;;;;;;;;;;" & vbLf
-        Page = Page & "TRD-CCP-1;2000000;-15000;;;;;;;;;;&quot;Cleared swap, &quot;&quot;bank&quot;&quot;&quot;" & vbLf
 
 End Sub
 
@@ -673,6 +678,9 @@ Private Sub AppendPart9( _
 '
 '   Piece 9 of 10 of the page.
 '
+        Page = Page & "TRD-101-IR;5000000;-1200000;3;2.8;14000000;-1;1;0.3;14000000;4200000;70000;Month-end figures" & vbLf
+        Page = Page & "000245;1000000;;;;;;;;;;;" & vbLf
+        Page = Page & "TRD-CCP-1;2000000;-15000;;;;;;;;;;&quot;Cleared swap, &quot;&quot;bank&quot;&quot;&quot;" & vbLf
         Page = Page & "</pre>" & vbLf
         Page = Page & "</section>" & vbLf
         Page = Page & "<section id=""runhistory"">" & vbLf
@@ -730,9 +738,6 @@ Private Sub AppendPart9( _
         Page = Page & "<thead><tr><th>Finding</th><th>Meaning</th></tr></thead>" & vbLf
         Page = Page & "<tbody>" & vbLf
         Page = Page & "<tr><td><code>CSV-ENCODING</code></td><td>The file is not valid UTF-8 or contains a NUL character.</td></tr>" & vbLf
-        Page = Page & "<tr><td><code>CSV-SYNTAX</code></td><td>The record is not valid CSV: a quote inside an unquoted field, text after a closing quote, a lone CR, or a quoted field left open at the end of the file.</td></"
-        Page = Page & "tr>" & vbLf
-        Page = Page & "<tr><td><code>CSV-EMPTY</code></td><td>The file has no header record.</td></tr>" & vbLf
 
 End Sub
 
@@ -742,6 +747,9 @@ Private Sub AppendPart10( _
 '
 '   Piece 10 of 10 of the page.
 '
+        Page = Page & "<tr><td><code>CSV-SYNTAX</code></td><td>The record is not valid CSV: a quote inside an unquoted field, text after a closing quote, a lone CR, or a quoted field left open at the end of the file.</td></"
+        Page = Page & "tr>" & vbLf
+        Page = Page & "<tr><td><code>CSV-EMPTY</code></td><td>The file has no header record.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>CSV-DELIMITER</code></td><td>The header is a single field that contains a comma or a tab: the file uses another delimiter than &#x27;;&#x27;.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>CSV-HEADER-DUPLICATE</code></td><td>A column name appears more than once in the header.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>CSV-HEADER-MISSING</code></td><td>A column of the contract is missing from the header.</td></tr>" & vbLf

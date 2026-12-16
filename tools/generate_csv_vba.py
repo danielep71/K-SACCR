@@ -37,7 +37,8 @@ from import_spec import example_text, render
 SCHEMA = "src/core/CORE_CsvSchema.bas"
 # The constant of the expected sheet headers of each file, which the engine compares with the header row (#35).
 HEADER_CONSTANTS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS", "Counterparties": "CP_HEADERS",
-                    "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS"}
+                    "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS",
+                    "ResultsHistory": "HD_HEADERS"}
 UNREAD_COLUMNS = {"comment"}   # Columns the engine does not read: an empty entry in the expected headers
 HEADER_PIECE = 80              # Characters of a header constant per continuation line
 SPECIFICATION_MODULE = "src/core/CORE_ImportSpec.bas"
@@ -141,9 +142,9 @@ SCHEMA_HEADER = '''Attribute VB_Name = "CORE_CsvSchema"
 '   of the contract, with its columns (1 To ColumnCount, in contract
 '   order) and rules (1 To RuleCount; erased when there is none); the CSV_
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
-'   CP_HEADERS, BN_HEADERS, BT_HEADERS and RH_HEADERS the sheet headers
-'   the engine expects (#756, #831, #832), and CSV_COUNTRY_CODES the
-'   assigned country codes (#863). CsvReferenceOf fills a CsvReference
+'   CP_HEADERS, BN_HEADERS, BT_HEADERS, RH_HEADERS and HD_HEADERS the
+'   sheet headers the engine expects (#756, #831, #832, #1011), and
+'   CSV_COUNTRY_CODES the assigned country codes (#863). CsvReferenceOf fills a CsvReference
 '   for each of the CSV_REFERENCE_COUNT references between the files
 '   (#864), which the engine's summary on Checks reads.
 '   Allowed values, reserved keys and column lists are separated by "|",
@@ -201,7 +202,7 @@ SCHEMA_TYPES = '''
 
     'One file of the contract; its columns and rules are separate arrays.
         Public Type CsvSpec
-            Kind                As String     'Trades, NettingSets, Counterparties, a bank file or RunHistory
+            Kind                As String     'Trades, NettingSets, Counterparties, a bank file, RunHistory or ResultsHistory
             Sheet               As String     'Sheet the file carries
             Key                 As String     'Key column, or "|"-joined key columns
             ReservedKeys        As String     'Keys a record may not use

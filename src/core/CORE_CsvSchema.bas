@@ -16,9 +16,9 @@ Attribute VB_Name = "CORE_CsvSchema"
 '   of the contract, with its columns (1 To ColumnCount, in contract
 '   order) and rules (1 To RuleCount; erased when there is none); the CSV_
 '   constants hold the format and type limits, and NS_HEADERS, TR_HEADERS,
-'   CP_HEADERS, BN_HEADERS, BT_HEADERS and RH_HEADERS the sheet headers
-'   the engine expects (#756, #831, #832), and CSV_COUNTRY_CODES the
-'   assigned country codes (#863). CsvReferenceOf fills a CsvReference
+'   CP_HEADERS, BN_HEADERS, BT_HEADERS, RH_HEADERS and HD_HEADERS the
+'   sheet headers the engine expects (#756, #831, #832, #1011), and
+'   CSV_COUNTRY_CODES the assigned country codes (#863). CsvReferenceOf fills a CsvReference
 '   for each of the CSV_REFERENCE_COUNT references between the files
 '   (#864), which the engine's summary on Checks reads.
 '   Allowed values, reserved keys and column lists are separated by "|",
@@ -38,7 +38,7 @@ Attribute VB_Name = "CORE_CsvSchema"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Public Const CSV_CONTRACT_VERSION As Long = 6    'Contract version
+        Public Const CSV_CONTRACT_VERSION As Long = 7    'Contract version
         Public Const CSV_DELIMITER        As String = ";"    'Field separator
         Public Const CSV_MAX_BYTES        As Long = 134217728    'Largest file, in bytes
         Public Const CSV_MAX_DIGITS       As Long = 15    'Significant digits of a number
@@ -90,6 +90,10 @@ Attribute VB_Name = "CORE_CsvSchema"
         Public Const RH_HEADERS As String = _
             "Reference date|Regime|EAD|RC|PFE|Netting sets|Trade legs|Input fingerprint|" & _
             "Recorded at"
+        Public Const HD_HEADERS As String = _
+            "Reference date|Regime|NettingSetID|Counterparty|Report category|Intragroup|" & _
+            "Margined|RC|PFE|EAD|Add-on IR|Add-on FX|Add-on CR|Add-on EQ|Add-on CO|Add-on OT|" & _
+            "Input fingerprint"
 
 '------------------------------------------------------------------------------
 ' TYPES
@@ -126,7 +130,7 @@ Attribute VB_Name = "CORE_CsvSchema"
 
     'One file of the contract; its columns and rules are separate arrays.
         Public Type CsvSpec
-            Kind                As String     'Trades, NettingSets, Counterparties, a bank file or RunHistory
+            Kind                As String     'Trades, NettingSets, Counterparties, a bank file, RunHistory or ResultsHistory
             Sheet               As String     'Sheet the file carries
             Key                 As String     'Key column, or "|"-joined key columns
             ReservedKeys        As String     'Keys a record may not use
@@ -340,6 +344,36 @@ Public Function CsvSpecOf( _
                 SetColumn Columns(7), "trade_legs", "integer", True, "", True, 0, False, 0, False, 0
                 SetColumn Columns(8), "input_fingerprint", "id", True, "", False, 0, False, 0, False, 0
                 SetColumn Columns(9), "recorded_at", "datetime", True, "", False, 0, False, 0, False, 0
+                Spec.RuleCount = 0
+                Erase Rules
+                CsvSpecOf = True
+            Case "ResultsHistory"
+                Spec.Kind = "ResultsHistory"
+                Spec.Sheet = "ResultsHistory"
+                Spec.Key = "reference_date|regime|netting_set"
+                Spec.ReservedKeys = ""
+                Spec.MaxRecords = 50000
+                Spec.Version = 1
+                Spec.EarlierColumns = ""
+                Spec.ColumnCount = 17
+                ReDim Columns(1 To 17)
+                SetColumn Columns(1), "reference_date", "date", True, "", False, 0, False, 0, False, 0
+                SetColumn Columns(2), "regime", "code", True, "BCBS|CRR", False, 0, False, 0, False, 0
+                SetColumn Columns(3), "netting_set", "id", True, "", False, 0, False, 0, False, 0
+                SetColumn Columns(4), "counterparty", "text", False, "", False, 0, False, 0, False, 0
+                SetColumn Columns(5), "report_category", "code", False, "BANK|NBFI|CORPORATE|CCP|CLEARING_BROKER", False, 0, False, 0, False, 0
+                SetColumn Columns(6), "intragroup", "flag", False, "Y|N", False, 0, False, 0, False, 0
+                SetColumn Columns(7), "margined", "flag", True, "Y|N", False, 0, False, 0, False, 0
+                SetColumn Columns(8), "rc", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(9), "pfe", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(10), "ead", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(11), "addon_ir", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(12), "addon_fx", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(13), "addon_cr", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(14), "addon_eq", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(15), "addon_co", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(16), "addon_ot", "number", True, "", True, 0, False, 0, False, 0
+                SetColumn Columns(17), "input_fingerprint", "id", True, "", False, 0, False, 0, False, 0
                 Spec.RuleCount = 0
                 Erase Rules
                 CsvSpecOf = True
