@@ -157,7 +157,9 @@ class FakeHost:
         return str(answer(*args)) if callable(answer) else str(answer)
 
     def _record(self, replace: bool) -> str:
+        # As the workbook: the rows of the run's reference date and regime are replaced
         for kind, line in HISTORY_RECORDED.items():
+            self.history[kind] = [row for row in self.history[kind] if not row.startswith("2026-09-30;CRR;")]
             self.history[kind].append(line)
         return "RESULT=RECORDED; rows=1; detail=1; replaced=0; date=2026-09-30"
 
@@ -428,6 +430,17 @@ class RunTest(EngineTest):
         self.assertEqual([(r["reference_date"], r["ead"]) for r in result.tables["run_history"]], [("2026-09-30", "42")])
         self.assertEqual([r["netting_set"] for r in result.tables["results_history"]], ["NS1"])
         self.assertEqual(result.tables["results_history"][0]["report_category"], "BANK")
+
+    def test_a_run_recorded_again_with_the_same_inputs_keeps_its_detail(self) -> None:
+        # Codex on #1031: the detail rows of a run recorded again are equal to the earlier ones, so a diff of the
+        # rows alone would return none, and recording that result would drop the run's netting sets
+        host = FakeHost(self.processes)
+        host.history["RunHistory"].append(HISTORY_RECORDED["RunHistory"].replace("09:00:00", "08:00:00"))
+        host.history["ResultsHistory"].append(HISTORY_RECORDED["ResultsHistory"])
+        engine, host = self.engine(host)
+        result = engine.run(self.request(), timeout_s=30)
+        self.assertEqual([row["recorded_at"] for row in result.tables["run_history"]], ["2026-10-01 09:00:00"])
+        self.assertEqual([row["netting_set"] for row in result.tables["results_history"]], ["NS1"])
 
     def test_a_run_the_workbook_will_not_record_has_no_records(self) -> None:
         engine, host = self.engine(FakeHost(self.processes, {"M_Main.RecordRun_Silent": "RESULT=REFUSED; reason=x"}))

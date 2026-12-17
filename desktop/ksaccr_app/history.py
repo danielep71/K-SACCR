@@ -80,6 +80,47 @@ def replaced_keys(history: Mapping[str, Rows], records: Mapping[str, Sequence[Ma
     return [f"{row['reference_date']} {row['regime']}" for row in history.get("RunHistory", []) if key(row) in new]
 
 
+def _amount(value: Any) -> float:
+    try:
+        return float(str(value).strip() or 0)
+    except ValueError:
+        return 0.0
+
+
+def _agree(total_sum: float, total: float) -> bool:
+    """As the workbook's AmountsAgree: within a cent, or within 1E-9 of a total above 10,000,000."""
+    return abs(total_sum - total) <= max(0.01, abs(total) * 1e-9)
+
+
+def detail_problem(history: Mapping[str, Rows]) -> str:
+    """Why the ResultsHistory rows do not add up to RunHistory, or "" when they do: the check the workbook's
+    import of a ResultsHistory file makes (CORE_Reports.HistoryDetailCheck, only the reference dates and regimes
+    the detail holds). Every detail row has its RunHistory row, and for each such row the netting sets number
+    its count and their EAD, RC and PFE sum to its totals."""
+    totals: dict[tuple[str, ...], Mapping[str, str]] = {}
+    for row in history.get("RunHistory", []):
+        totals.setdefault(key(row), row)
+    sums: dict[tuple[str, ...], list[float]] = {}
+    for row in history.get("ResultsHistory", []):
+        if key(row) not in totals:
+            return f"no RunHistory row for {row.get('reference_date', '')} {row.get('regime', '')}"
+        found = sums.setdefault(key(row), [0.0, 0.0, 0.0, 0.0])
+        found[0] += 1
+        for index, name in enumerate(("ead", "rc", "pfe"), start=1):
+            found[index] += _amount(row.get(name))
+    for run_key, found in sums.items():
+        total = totals[run_key]
+        label = f"{total.get('reference_date', '')} {total.get('regime', '')}"
+        if found[0] != _amount(total.get("netting_sets")):
+            return (f"the netting sets of {label} do not add up to RunHistory: {found[0]:.0f} rows against "
+                    f"{total.get('netting_sets', '')} netting sets")
+        for index, name in enumerate(("ead", "rc", "pfe"), start=1):
+            if not _agree(found[index], _amount(total.get(name))):
+                return (f"the netting sets of {label} do not add up to RunHistory: {name.upper()} "
+                        f"{found[index]:.2f} against {_amount(total.get(name)):.2f}")
+    return ""
+
+
 def documents(history: Mapping[str, Rows], contract: Mapping[str, Any]) -> dict[str, str]:
     """The history as the text of its files; a kind without rows has an empty text (no file)."""
     return {kind: pf.csv_text(kind, history.get(kind, []), contract) if history.get(kind) else "" for kind in KINDS}
@@ -117,6 +158,11 @@ def read_folder(folder: Path, contract: Mapping[str, Any]) -> tuple[dict[str, Ro
     if not found["RunHistory"] and not problems:
         problems.append(pf.Problem("HISTORY-EMPTY", "RunHistory", 0, "", "",
                                    f"{FILE_NAMES['RunHistory']} is missing or holds no recorded run"))
+    # The pair must agree as the workbook's import checks it, or every later run would be refused (Codex, #1031)
+    mismatch = "" if problems else detail_problem(found)
+    if mismatch:
+        problems.append(pf.Problem("HISTORY-DETAIL-MISMATCH", "ResultsHistory", 0, "", "",
+                                   f"{FILE_NAMES['ResultsHistory']}: {mismatch}"))
     return (None if problems else found), problems
 
 

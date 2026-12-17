@@ -99,7 +99,8 @@ documents in the `history` table of the portfolio file (schema version 2,
 - *Export to a folder* and *Import from a folder* write and read the
   RunHistory and ResultsHistory files, the same the workbook imports and
   exports; an import replaces the recorded runs only when both files keep the
-  contract.
+  contract and the netting sets add up to the totals, as the workbook's import
+  checks them.
 
 Every other run stays in the database's `runs` table, as before.
 

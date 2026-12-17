@@ -10,6 +10,7 @@ docs/desktop/WORKBOOK_COVERAGE.md lists the sheets and the owner's decisions.
 from __future__ import annotations
 
 import datetime as dt
+import re
 from dataclasses import dataclass
 from typing import Any, Sequence
 
@@ -23,6 +24,7 @@ KIND_COREP = "corep"      # a COREP template: header row, code row, then rows of
 
 # How a page shows a column: by its header, in the part's ``formats``.
 FORMAT_DATE, FORMAT_PERCENT, FORMAT_AMOUNT, FORMAT_COUNT = "date", "percent", "amount", "count"
+_ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 _EXCEL_EPOCH = dt.date(1899, 12, 30)
 
@@ -39,9 +41,13 @@ class Part:
     first_header: str = ""                  # ``found``: the header that starts the table
     headers: tuple[str | None, ...] = ()    # ``rows``: the header of each column, None to leave it out
     formats: tuple[tuple[str, str], ...] = ()
+    dated: str = ""                         # the format of a column whose header is a date (read_grid)
 
     def format_of(self, header: str) -> str:
-        return dict(self.formats).get(header, "")
+        found = dict(self.formats).get(header, "")
+        if not found and self.dated and _ISO_DATE.fullmatch(header):
+            return self.dated
+        return found
 
 
 _AMOUNTS = ("EAD", "RC", "PFE", "Previous EAD", "Change", "Limit", "Headroom", "Current", "Previous")
@@ -60,7 +66,7 @@ REPORT_VIEWS: tuple[tuple[str, tuple[Part, ...]], ...] = (
     ("Overview", (
         Part("report_overview_info", "Run", "Reports", "D7", KIND_LINES),
         Part("report_overview_figures", "Change against the previous period", "Reports", "K17:O20",
-             formats=_formats()),
+             formats=_formats(), dated=FORMAT_AMOUNT),     # the current and previous columns, headed by their date
         Part("report_overview_note", "Note", "Reports", "K21", KIND_LINES),
         Part("report_overview_history", "History of the totals", "Reports", "K24:O34",
              formats=_formats("Reference date")),

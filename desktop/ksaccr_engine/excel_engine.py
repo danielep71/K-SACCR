@@ -285,6 +285,11 @@ def parse_result_line(line: str) -> dict[str, str]:
     return fields
 
 
+def _history_key(row: Mapping[str, Any]) -> tuple[str, str]:
+    """The key of a recorded run: its reference date and regime, as the contract compares them."""
+    return str(row.get("reference_date", "")).strip(), str(row.get("regime", "")).strip().upper()
+
+
 def read_contract_csv(path: Path) -> list[dict[str, str]]:
     """The records of a file of the CSV contract as the workbook writes it (UTF-8, ``;``), by its header."""
     with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -498,20 +503,27 @@ class ExcelVBAEngine:
 
     def _read_records(self, host: ExcelHost, run_dir: Path) -> tuple[str, dict[str, list[dict[str, Any]]]]:
         """The records the workbook's Record run writes for this run, read after the views so that they do not
-        change them: the recorded runs are written out before and after the record, and the rows that are new
-        or changed are the run's. Returns the record's result line (``RECORDED`` or ``REFUSED`` with the reason)
-        and the rows by table, keyed by the fields of the CSV contract's files."""
+        change them: the recorded runs are written out before and after the record, and the RunHistory rows that
+        are new or changed (their ``recorded_at`` always is) name the reference dates and regimes the record
+        wrote. Every row of those keys, in both files, is the run's: a run recorded again with the same inputs
+        writes detail rows equal to the earlier ones, which are the run's all the same. Returns the record's
+        result line (``RECORDED`` or ``REFUSED`` with the reason) and the rows by table, keyed by the fields of
+        the CSV contract's files."""
         folder = run_dir / "records"
         folder.mkdir()
         before = {kind: self._export_history(host, kind, folder / f"{kind}-before.csv") for kind in HISTORY_KINDS}
         line = host.run_macro(MACRO_RECORD, True)
         if parse_result_line(line).get("RESULT") != "RECORDED":
             return str(line), {}
-        tables: dict[str, list[dict[str, Any]]] = {}
-        for kind in HISTORY_KINDS:
-            after = self._export_history(host, kind, folder / f"{kind}-after.csv")
-            earlier = {tuple(row.items()) for row in before[kind]}
-            tables[HISTORY_TABLES[kind]] = [row for row in after if tuple(row.items()) not in earlier]
+        after = {kind: self._export_history(host, kind, folder / f"{kind}-after.csv") for kind in HISTORY_KINDS}
+        earlier = {tuple(row.items()) for row in before["RunHistory"]}
+        recorded = {_history_key(row) for row in after["RunHistory"] if tuple(row.items()) not in earlier}
+        if not recorded:
+            # A record within the same second as the earlier one: the line names the date it wrote
+            date = parse_result_line(line).get("date", "")
+            recorded = {_history_key(row) for row in after["RunHistory"] if row.get("reference_date") == date}
+        tables = {HISTORY_TABLES[kind]: [row for row in after[kind] if _history_key(row) in recorded]
+                  for kind in HISTORY_KINDS}
         return str(line), tables
 
     @staticmethod

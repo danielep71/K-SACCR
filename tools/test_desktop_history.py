@@ -56,7 +56,7 @@ WORKBOOK_TABLES: dict[str, list[dict[str, Any]]] = {
     "corep_c3410": [{"Line": "COREP C_34.10: C_34.10"},
                     {"Row": "0010", "Item": "Exposures to QCCPs", "0010 Exposure value": 1200.0}],
     "basel_vs_crr": [{"#": 1.0, "Area": "EAD and alpha", "Same / different": "Same"}],
-    "run_history": [run_row("2026-09-30", ead="10528000")],
+    "run_history": [run_row("2026-09-30", ead="6020000")],
     "results_history": [detail_row("2026-09-30", ead="6020000")],
 }
 
@@ -112,6 +112,26 @@ class HistoryTest(unittest.TestCase):
             self.assertTrue(problems and "run-history.csv" in problems[0].message)
         self.assertEqual(hs.documents({"RunHistory": []}, CONTRACT), {"RunHistory": "", "ResultsHistory": ""})
 
+    def test_files_that_do_not_add_up_are_refused_as_the_workbook_refuses_them(self) -> None:
+        # Codex on #1031: each file keeps the contract, but the pair must agree as the workbook's import checks it
+        good = {"RunHistory": [run_row("2026-06-30"), run_row("2026-09-30")],
+                "ResultsHistory": [detail_row("2026-06-30")]}
+        self.assertEqual(hs.detail_problem(good), "")    # a run without detail is accepted, as in the workbook
+        cases = (
+            ([detail_row("2026-03-31")], "no RunHistory row for 2026-03-31 CRR"),
+            ([detail_row("2026-06-30", ead="99")], "EAD 99.00 against 100.00"),
+            ([detail_row("2026-06-30"), detail_row("2026-06-30", "NS2", ead="0")], "2 rows against 1 netting sets"),
+        )
+        for detail, message in cases:
+            history = {"RunHistory": good["RunHistory"], "ResultsHistory": detail}
+            self.assertIn(message, hs.detail_problem(history))
+            with tempfile.TemporaryDirectory() as folder:
+                hs.write_folder(history, Path(folder), CONTRACT)
+                found, problems = hs.read_folder(Path(folder), CONTRACT)
+                self.assertIsNone(found)
+                self.assertEqual([p.code for p in problems], ["HISTORY-DETAIL-MISMATCH"])
+        self.assertTrue(hs._agree(20_000_000.015, 20_000_000.0))   # within 1E-9 of a large total
+
 
 class DisplayTest(unittest.TestCase):
     """The cells of the parts as the pages write them: the workbook's figures, in the units chosen."""
@@ -124,6 +144,16 @@ class DisplayTest(unittest.TestCase):
         self.assertEqual(vd.cell(part, "Status", "BREACH"), "BREACH")
         self.assertEqual(vd.cell(part, "Status", None), "")
         self.assertEqual(vd.text_rows(part, [{"EAD": 1.5, "Status": "OK"}]), [{"EAD": "1.50", "Status": "OK"}])
+
+    def test_the_overview_columns_headed_by_a_date_are_amounts(self) -> None:
+        # Codex on #1031: the current and previous columns are headed by their dates, and are scaled as Change is
+        part = views.PARTS_BY_KEY["report_overview_figures"]
+        rows = views.read_grid(part, [["", 46295.0, 46203.0, "Change", "Change %"],
+                                      ["EAD", 2_000_000.0, 1_000_000.0, 1_000_000.0, 1.0]])
+        shown = vd.text_rows(part, rows, "Millions")[0]
+        self.assertEqual([shown["2026-09-30"], shown["2026-06-30"], shown["Change"], shown["Change %"]],
+                         ["2.00", "1.00", "1.00", "100.0%"])
+        self.assertEqual(views.PARTS_BY_KEY["report_overview_history"].format_of("2026-09-30"), "")
 
     def test_the_pages_name_only_parts_the_adapter_reads(self) -> None:
         keys = [key for _, tabs in vd.REPORT_TABS for key in tabs] + list(vd.LIMIT_KEYS) + list(vd.BASEL_KEYS)
@@ -218,7 +248,7 @@ class WindowTest(unittest.TestCase):
         self.run_once(window)
         given = engine.requests[-1].history
         self.assertEqual(sorted(given), ["ResultsHistory", "RunHistory"])
-        self.assertIn("2026-09-30;CRR;10528000", given["RunHistory"].read_text(encoding="utf-8"))
+        self.assertIn("2026-09-30;CRR;6020000", given["RunHistory"].read_text(encoding="utf-8"))
         # Export, then import into a new portfolio file: the same recorded runs.
         self.assertTrue(window.export_history(folder / "out"))
         other, _ = self.live_window(WorkbookEngine())
