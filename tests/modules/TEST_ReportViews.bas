@@ -1707,11 +1707,12 @@ Private Sub WriteSelection( _
 '
 '==============================================================================
 ' PURPOSE
-'   Write a selection cell, or empty it for a blank text (#838).
+'   Write a selection cell, or empty it for a blank text (#838); the cell is
+'   the first of a merged area, which is emptied whole.
 '==============================================================================
 '
         If Len(Text) = 0 Then
-            Target.ClearContents
+            Target.MergeArea.ClearContents
         Else
             Target.Value2 = Text
         End If
