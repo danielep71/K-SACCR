@@ -57,7 +57,7 @@ class ReportLimitsTests(overview.ReportsTemplateCase):
         self.assertEqual([self.text(self.address(summary_left - 1, row)) for row in range(summary_top, summary_bottom + 1)],
                          SUMMARY)
         self.assertEqual([self.text(self.address(summary_left - 1 + offset, summary_top - 1)) for offset in range(3)],
-                         ["Status", "Counterparties", "EAD"])
+                         ["Status", "Number", "EAD"])
         for name in ("NM_LMR_RANKING", "NM_LMR_SUMMARY"):
             first_column, first_row, last_column, last_row = self.area(name)
             for row in range(first_row, last_row + 1):
