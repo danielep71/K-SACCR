@@ -1360,6 +1360,9 @@ Private Sub CaseLimitsFigures()
                SafeStr(Table(RowIndex, LM_ID)) = "P12", LS_NO_LIMIT, vbNullString) And Len(Detail) = 0 Then
                 Detail = SafeStr(Table(RowIndex, LM_ID)) & ": " & SafeStr(Table(RowIndex, LM_STATUS))
             End If
+            If Not IsEmpty(Table(RowIndex, LM_UTILISATION)) And Len(Detail) = 0 Then
+                Detail = SafeStr(Table(RowIndex, LM_ID)) & ": utilisation " & CStr(Table(RowIndex, LM_UTILISATION))
+            End If
         Next RowIndex
         TEST_CaseRunner.ExpectTrue "levels-invalid", Len(Detail) = 0 And Counts(LM_SUM_OK) = 0 And _
             Counts(LM_SUM_BREACH) = 0 And Counts(LM_SUM_NO_LIMIT) = 2 And _

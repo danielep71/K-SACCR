@@ -1317,7 +1317,8 @@ Public Function LimitsFigures( _
             If LimitKinds(Position) = LIMIT_VALID Then
                 Table(Rank, LM_LIMIT) = Limits(Position)
                 Table(Rank, LM_HEADROOM) = Limits(Position) - Ead(Position)
-                If Limits(Position) > 0# Then Table(Rank, LM_UTILISATION) = Utilisation(Position)
+                'No utilisation without valid levels: -1 only places the row in the sort
+                If Limits(Position) > 0# And Utilisation(Position) >= 0# Then Table(Rank, LM_UTILISATION) = Utilisation(Position)
             End If
             Table(Rank, LM_STATUS) = Status(Position)
             Table(Rank, LM_NOTE) = Notes(Position)
