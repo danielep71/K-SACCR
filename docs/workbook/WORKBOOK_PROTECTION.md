@@ -69,7 +69,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `Import_NettingSets` | Staging | Columns `D:V` below `ImportNettingSets_Header` | Inserting rows |
 | `Import_Trades` | Staging | Columns `D:AE` below `ImportTrades_Header` | Inserting rows |
 | `Dashboard` | Output | — | — (written by every run, #675) |
-| `Reports` | Output | — | — (five views of the last run, one shown at a time by the bar of row 4, #833) |
+| `Reports` | Output | `BA9:BC9` and `BE9:BG9`, the counterparty and the netting set chosen in the Netting set view (#838) | — (five views of the last run, one shown at a time by the bar of row 4, #833) |
 | `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks` | Output | — | Filtering (#754) |
 | `Limits` | Output | — | Filtering; written only by a run, from the limits of `Counterparties` and the EAD of its netting sets (#837) |
 | `RunHistory` | Output | — | Filtering; written only by Record run and the import of a RunHistory file (#832) |
@@ -83,7 +83,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `TestCatalogue` | Test | `L7:L34` | — |
 | `FormulaTest` | Test | `E4`, `H4`, `E7:E28`, `F7:F28`, `G9:G28`, `H13:J21`, `K15`, `G33:H81`, `K33:L81` | — |
 | `Basel_vs_CRR` | Reference | — | Filtering |
-| `Lists` | Reference | — | — (hidden: the country codes of the Country drop-down of `Counterparties`, #863, and the currencies of the reporting-currency drop-down of `Params`, #875) |
+| `Lists` | Reference | — | — (hidden: the country codes of the Country drop-down of `Counterparties`, #863, the currencies of the reporting-currency drop-down of `Params`, #875, and the lists of the two drop-downs of the Netting set view of `Reports`, #838) |
 
 Selecting and copying any cell is always allowed. Deleting rows or columns,
 formatting cells and inserting columns are not: to remove an input row, clear

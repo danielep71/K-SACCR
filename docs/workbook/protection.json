@@ -25,7 +25,7 @@
       "notes": "The staged values; the CSV line column and the metadata stay locked."
     },
     "Dashboard": {"role": "Output", "notes": "Written by every run (#675): the values of the data table, which its charts read."},
-    "Reports": {"role": "Output", "notes": "Five report views of the last run, one shown at a time by the bar of row 4 (#833); nothing on it is typed."},
+    "Reports": {"role": "Output", "unlocked_cells": ["BA9:BC9", "BE9:BG9"], "notes": "Five report views of the last run, one shown at a time by the bar of row 4 (#833). The only cells typed are the two selections of the Netting set view (#838), the counterparty (BA9:BC9) and the netting set (BE9:BG9), each with a drop-down; a selection changes no input, so it leaves the results current."},
     "Results": {"role": "Output", "allow": ["filtering"]},
     "Limits": {"role": "Output", "allow": ["filtering"], "notes": "The EAD of each counterparty against its internal limit (#837): written only by a run, never typed."},
     "HedgingSets": {"role": "Output", "allow": ["filtering"]},
@@ -60,6 +60,6 @@
     "TestCatalogue": {"role": "Test", "unlocked_cells": ["L7:L34"]},
     "FormulaTest": {"role": "Test", "unlocked_cells": ["E4", "H4", "E7:E28", "F7:F28", "G9:G28", "H13:J21", "K15", "G33:H81", "K33:L81"]},
     "Basel_vs_CRR": {"role": "Reference", "allow": ["filtering"]},
-    "Lists": {"role": "Reference", "notes": "Hidden: the ISO 3166-1 country codes of the Country drop-down of Counterparties (#863), generated from docs/csv/iso3166-1.csv, and the currencies of the reporting-currency drop-down of Params (#875), from docs/csv/currencies.csv; every cell is locked."}
+    "Lists": {"role": "Reference", "notes": "Hidden: the ISO 3166-1 country codes of the Country drop-down of Counterparties (#863), generated from docs/csv/iso3166-1.csv, and the currencies of the reporting-currency drop-down of Params (#875), from docs/csv/currencies.csv; and the helper of the Netting set view of Reports (#838), the lists of its two drop-downs, from Results; every cell is locked."}
   }
 }

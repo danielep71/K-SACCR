@@ -3,15 +3,15 @@
 The **Reports** sheet (#833) holds the reports of the last run on one sheet,
 one view at a time: **Overview**, **Counterparty type**, **Top 10**,
 **Limits** and **Netting set**. It follows the Dashboard (#675), which stays
-as it is, and is an output sheet: nothing on it is typed, except the
-selectors a view gives itself (the netting set of #838).
+as it is, and is an output sheet: nothing on it is typed, except the two
+selections of the Netting set view (#838), the only unlocked cells of the
+protected sheet.
 
 This page is the contract of the sheet's layout and navigation, and of the
 views filled so far. Each view's figures come with its own issue: Overview
 #834 ([below](#-overview)), Counterparty type #835
 ([below](#-counterparty-type)), Top 10 #836 ([below](#-top-10)), Limits #837
-([below](#-limits)), Netting set #838;
-until then the view shows a placeholder. [`REPORT.md`](REPORT.md) is a different thing: the formatted run
+([below](#-limits)), Netting set #838 ([below](#-netting-set)). [`REPORT.md`](REPORT.md) is a different thing: the formatted run
 report of Export report (#259).
 
 ## 🧭 Layout
@@ -81,7 +81,7 @@ follows, on the 16:9 area of its block:
 | Counterparty type | #835 | Title *Exposure by counterparty type*. A table of RC, PFE, EAD and share per counterparty type, with an *of which: intragroup* row and a total row; a bar chart *Share of EAD*; a closing line in italics |
 | Top 10 | #836 | Title *Top 10 counterparties by EAD*. Three cards (Top 10 EAD, Portfolio share, Other counterparties); a table of rank, counterparty, type, EAD with a data bar, share and cumulative share |
 | Limits | #837 | Title *Internal limit utilisation*. Three cards (Escalation, Breach, Early warning: counterparties per status); a six-line summary by status; a table of the ten most critical counterparties with EAD, limit, utilisation, headroom and status. See *Limits* below |
-| Netting set | #838 | Title *Netting set details*. Selectors for the counterparty and the netting set, and its margin status; three cards (RC, PFE, EAD); a table *Add-on by asset class* with amount and share; a table *Exposure calculation* (multiplier, PFE, alpha, EAD with their products); a band with the difference from the engine's output |
+| Netting set | #838 | Title *Netting set details*. Selectors for the counterparty and the netting set, and its margin status; three cards (RC, PFE, EAD); a table *Add-on by asset class* with amount and share; a table *Margin and cap*; the last five periods; a table *Exposure calculation* (RC, aggregate add-on, multiplier, PFE, alpha, EAD, each with the engine's value and the difference); a band with the difference from the engine's output. See *Netting set* below |
 
 Common to all: card and table headers navy with white bold text, alternate
 rows shaded light grey, totals bold, bars and charts teal, amounts in the
@@ -315,6 +315,58 @@ BREACH (`LIMIT-BREACH`), an INFO for each EARLY WARNING
 Every operation empties the sheet and the view, and an edited input shows
 them **OUT OF DATE**, as the other views.
 
+## 🔍 Netting set
+
+The Netting set view (#838) shows the SA-CCR breakdown of one netting set of
+the last run, chosen by the user. It is the only view with an input: two
+selection cells, the only unlocked cells of the protected sheet
+(`docs/workbook/protection.json`). Every figure is a formula on the netting
+set's row of Results; the macro writes only the line under the title and the
+regime and reference date of the Overview's run.
+
+**The selection** is a counterparty (`BA9:BC9`, `Reports_NettingSetCounterparty`)
+and a netting set (`BE9:BG9`, `Reports_NettingSetId`), each with a drop-down.
+The counterparty is the name of the `Counterparty` column of Results (as typed
+in `NettingSets`), not the ID of `Counterparties`; a netting set with none is
+listed as *(no counterparty)*. The counterparty list holds the distinct
+names of the run, sorted; the netting set list holds the netting sets of the
+Overview's regime, those of the counterparty when one is chosen. Both
+selections start empty and are **kept** across runs and *Clear outputs*: a
+selection that is no longer in the run shows *not a netting set of the run*
+and no figure. A selection changes no input, so it does not change the input
+fingerprint and does not make the results out of date.
+
+**The helper** is hidden, on `Lists` (columns `K:T`, rows 5 to 10014, one row
+per row of Results): the state of the selection in `L5:L15` and the earlier
+periods in `L17:L26`, the netting set and counterparty keys, running counts
+and the two lists, read by the dynamic names `Lists_NSCounterparties` and
+`Lists_NSNettingSets`. It reads Results through the names
+`Lists_NSResultsId`, `Lists_NSResultsCounterparty` and `Lists_NSResultsRegime`
+(a shared formula cannot name another sheet), and calculates with Excel 2016
+functions only. Up to 10,000 netting sets are listed.
+
+**The cells**, in the block `Reports_NettingSet` (`AZ5:BK34`):
+
+| Cells | Name | Content |
+| --- | --- | --- |
+| AZ7 | `Reports_NettingSetInfo` | The line under the title, written by the run |
+| AZ8, BJ8:BK8 | `Reports_NettingSetRun` | The status formula, as on the other views; the regime and the reference date of the run |
+| BH9 | `Reports_NettingSetMargin` | *Margined, MPOR n business days* or *Unmargined* |
+| AZ15 | `Reports_NettingSetMessage` | What the view shows, or why it shows nothing (no results, nothing chosen, not in the run, not VALID) |
+| BB18:BC23 | `Reports_NettingSetAddOn` | The add-on of IR, FX, CR, EQ, CO and OT, and its share of the aggregate |
+| BG18:BG23 | `Reports_NettingSetCap` | V, C, the MPOR, the EAD on the margined basis, the unmargined cap and whether it applies (*n/a* when unmargined) |
+| BH18:BK22 | `Reports_NettingSetPrevious` | The last five earlier periods of the netting set in the regime on ResultsHistory (#1011), the latest first: date, EAD, RC, PFE |
+| BH23 | `Reports_NettingSetPreviousNote` | The source, or *No earlier CRR period of it is recorded* |
+| BI25:BK30 | `Reports_NettingSetCalculation` | RC, aggregate add-on, multiplier, PFE, alpha and EAD: the amount recomputed in the view, the engine's value on Results and the difference |
+| AZ31 | `Reports_NettingSetBand` | *The figures above reproduce the engine's output* or the difference |
+
+The three cards (RC, PFE, EAD) are hidden shapes linked to the cells of the
+calculation. A netting set that is not VALID shows no figure and says so; a
+margined set whose cap applies shows the EAD of the cap.
+
+Every operation that empties the other views empties this one, except the
+selection; an edited input shows it **OUT OF DATE**.
+
 ## ✅ Checks
 
 - `tools/test_reports_sheet.py` holds the template to `CORE_Config`: the
@@ -347,6 +399,15 @@ them **OUT OF DATE**, as the other views.
   `CORE_Config` (#837): its names inside the block, the labels, no figure in the
   template, the cards linked to the summary, the colours of the status, the
   status formula, and the calls of `M_Main` that empty, write and refresh it.
+- `tools/test_report_netting_set.py` holds the Netting set view of the template
+  to `CORE_Config` (#838): its names inside the block, the labels, no figure in
+  the template, the two unlocked selection cells with their drop-downs, the
+  cards linked to the calculation, the status formula, the helper on `Lists`
+  with its names, and the calls of `M_Main` that empty, write and refresh it.
+- `TEST_ReportViews` case `CaseNettingSetView` runs an unmargined set, a
+  margined set with and without the cap, the counterparty filter, an unknown
+  selection, a set with and without rows on ResultsHistory, a selection on the
+  protected sheet that leaves the results current, and Clear outputs.
 - `TEST_ReportViews` (#834) checks the Overview after a run against
   `Results`, the Dashboard and `RunHistory` with no row, one row and several,
   after Record run and an import, Clear outputs, a failed run and an edited
