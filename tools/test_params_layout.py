@@ -111,6 +111,32 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertEqual(self.text(f"C{self.row('SF_Table') - 1}"),
                          "Supervisory parameters (CRE52.72 / CRR Art. 279a, 280a-280f)")
 
+    def test_the_three_limit_levels_follow_the_weekend_mask_as_yellow_inputs(self) -> None:
+        # #837: the levels of the internal limits are an internal policy, not a regulatory parameter, so they are
+        # unlocked yellow inputs with percent format and a validation, and the supervisory table starts after one
+        # spacer row.
+        expected = {"LimitEarlyWarning": "0.8", "LimitBreach": "1", "LimitEscalation": "1.2"}
+        weekend = self.row("WeekendMask")
+        for offset, (name, value) in enumerate(expected.items(), start=1):
+            row = self.row(name)
+            self.assertEqual(row, weekend + offset, name)
+            self.assertEqual(self.at(name).column, "E", name)
+            self.assertEqual(self.text(f"C{row}"), name)
+            self.assertEqual(self.text(f"E{row}"), value, name)
+            self.assertRegex(self.xml, rf'<dataValidation type="decimal" allowBlank="1"[^>]*sqref="E{row}">'
+                                       r"<formula1>0</formula1><formula2>10</formula2>")
+            cell = self.sheet.find(f'.//{MAIN}c[@r="E{row}"]')
+            assert cell is not None
+            self.assertEqual(cell.attrib["s"], "116", name)  # percent, yellow fill, unlocked
+        spacer = self.sheet.find(f'.//{MAIN}row[@r="{self.row("LimitEscalation") + 1}"]')
+        assert spacer is not None
+        self.assertEqual(len(list(spacer)), 0)
+        self.assertEqual(self.row("SF_Table") - 2, self.row("LimitEscalation") + 1)
+        regulatory = (ROOT / "src" / "core" / "CORE_Engine.bas").read_text(encoding="cp1252")
+        block = regulatory.split("Public Function RegulatoryParameterCodes()")[1].split("End Function")[0]
+        for name in expected:
+            self.assertNotIn(name, block)  # Restore regulatory parameters never touches the levels
+
     def test_the_fx_table_has_only_a_pair_label_and_the_engine_does_not_read_prices(self) -> None:
         # Download prices builds the pair in code and keeps its price formulas in a hidden scratch column.
         # Column F is the pair label of #887, a formula of the reporting currency and the code that nothing
@@ -180,7 +206,7 @@ class ParamsLayoutTests(unittest.TestCase):
         # Each parameter is a row: its code in column C, its value in column E under its own workbook name.
         groups = (["AsOfDate", "ReportingCcy", "Regime", "Alpha", "MultiplierFloor"],
                   ["LambdaThresholdIR", "LambdaThresholdCO", "DaycountConvention", "YearConvention", "Calendar",
-                   "WeekendMask"])
+                   "WeekendMask", "LimitEarlyWarning", "LimitBreach", "LimitEscalation"])
         for group in groups:
             rows = [self.row(name) for name in group]
             self.assertEqual(rows, list(range(rows[0], rows[0] + len(group))), group)  # consecutive, in this order
@@ -318,7 +344,7 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertNotRegex(self.xml, r'sqref="G\d+:G\d+"[^>]*><formula1>AND\(ISNUMBER\(G')
         matrix = (ROOT / "docs" / "workbook" / "protection.json").read_text(encoding="utf-8")
         self.assertIn(f'"FX_Table+{FX_SPARE}", "Holiday_Table+{HOLIDAY_ROWS}"', matrix)
-        self.assertIn('"unlocked_cells": ["AsOfDate", "ReportingCcy", "Regime", "YearConvention", "Calendar", "WeekendMask", "FX_Source"',
+        self.assertIn('"unlocked_cells": ["AsOfDate", "ReportingCcy", "Regime", "YearConvention", "Calendar", "WeekendMask", "LimitEarlyWarning", "LimitBreach", "LimitEscalation", "FX_Source"',
                       matrix)
 
     def test_the_trades_validations_read_the_moved_tables(self) -> None:

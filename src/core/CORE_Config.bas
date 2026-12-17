@@ -166,6 +166,9 @@ Attribute VB_Name = "CORE_Config"
         Public Const PRM_DAYCOUNT     As String = "YearConvention"         'Days of the conventional year, the denominator (#721)
         Public Const PRM_CALENDAR     As String = "Calendar"               'NONE, TABLE, TARGET, WEEKENDS, +TABLE (#721, #884)
         Public Const PRM_WEEKEND      As String = "WeekendMask"            'Days of the weekend, Monday 1 to Sunday 64 (#892)
+        Public Const PRM_LIM_EARLY    As String = "LimitEarlyWarning"      'Utilisation from which a counterparty is EARLY WARNING (#837)
+        Public Const PRM_LIM_BREACH   As String = "LimitBreach"            'Utilisation above which a counterparty is in BREACH (#837)
+        Public Const PRM_LIM_ESCAL    As String = "LimitEscalation"        'Utilisation above which a counterparty is in ESCALATION (#837)
         Public Const NM_HOLIDAY_TABLE As String = "Holiday_Table"          'Closing days of the calendar, from its header (#721)
 
 '------------------------------------------------------------------------------
@@ -1022,6 +1025,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_PRM_DUP_SAME As String = "PRM-DUP-SAME"    'active
         Public Const DIAG_PRM_HOLIDAY As String = "PRM-HOLIDAY"    'active
         Public Const DIAG_PRM_IR_CORRELATION As String = "PRM-IR-CORRELATION"    'active
+        Public Const DIAG_PRM_LIMITS As String = "PRM-LIMITS"    'active
         Public Const DIAG_PRM_WEEKEND As String = "PRM-WEEKEND"    'active
         Public Const DIAG_PRM_NAME As String = "PRM-NAME"    'active
         Public Const DIAG_PRM_NUMBER As String = "PRM-NUMBER"    'active

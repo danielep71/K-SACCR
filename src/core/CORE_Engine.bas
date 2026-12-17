@@ -432,6 +432,10 @@ Attribute VB_Name = "CORE_Engine"
         Private pRegime       As String     'Default regime
         Private pLamThrIR     As Double     'CRR lambda threshold, IR options
         Private pLamThrCO     As Double     'CRR lambda threshold, commodity options
+        Private pLimEarly     As Double     'Limit utilisation from which a counterparty is EARLY WARNING (#837)
+        Private pLimBreach    As Double     'Limit utilisation above which a counterparty is in BREACH (#837)
+        Private pLimEscal     As Double     'Limit utilisation above which a counterparty is in ESCALATION (#837)
+        Private pLimitsOk     As Boolean    'The three limit levels are numbers above zero and increase (#837)
 
 
 '
@@ -1086,6 +1090,7 @@ Private Sub ResetState()
         mEconRead = 0
         mEconUsed = 0
         mCpCount = 0
+        pLimitsOk = False
 
 '------------------------------------------------------------------------------
 ' RESET INDEXES AND ARRAYS
@@ -1332,16 +1337,20 @@ Public Function ParameterCodes() As Variant
 '   (ParamsText) and the evidence report of M_Main (#45). WeekendMask is
 '   one of them (#892, Codex on #894): a broken name stops the run with
 '   PRM-NAME instead of being read as the default 96, and a changed mask
-'   changes the input fingerprint.
+'   changes the input fingerprint. The three limit levels (#837) are
+'   parameter codes too, so that a changed level changes the fingerprint,
+'   but they are not regulatory parameters: RegulatoryParameterCodes does
+'   not list them and Restore regulatory parameters leaves them as typed.
 ' RETURNS
 '   An array of the supported parameter codes.
 ' UPDATED
-'   2026-12-01
+'   2026-12-17
 '==============================================================================
         ParameterCodes = Array(PRM_ASOF, PRM_REPCCY, PRM_ALPHA, PRM_FLOOR, PRM_DAYNUM, PRM_BDYEAR, _
                       PRM_MINMAT, PRM_SDFLOOR, PRM_MPOR_BIL, PRM_MPOR_CLR, PRM_MPOR_LARGE, _
                       PRM_BASIS, PRM_VOLF, PRM_RHO12, PRM_RHO23, PRM_RHO13, PRM_IRFULL, _
-                      PRM_REGIME, PRM_LAMIR, PRM_LAMCO, PRM_DAYCOUNT, PRM_CALENDAR, PRM_WEEKEND)
+                      PRM_REGIME, PRM_LAMIR, PRM_LAMCO, PRM_DAYCOUNT, PRM_CALENDAR, PRM_WEEKEND, _
+                      PRM_LIM_EARLY, PRM_LIM_BREACH, PRM_LIM_ESCAL)
 End Function
 
 
@@ -1687,6 +1696,115 @@ Private Sub ParamInRange( _
 End Sub
 
 
+Private Sub LoadLimitLevels()
+'
+'------------------------------------------------------------------------------
+'                          READ THE THREE LIMIT LEVELS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Reads LimitEarlyWarning, LimitBreach and LimitEscalation from Params
+'   into pLimEarly, pLimBreach and pLimEscal, and sets pLimitsOk when the
+'   three are numbers above zero that increase (#837)
+'
+' WHY THIS EXISTS
+'   The levels are an internal policy applied to the counterparty limits,
+'   not a parameter of SA-CCR: a wrong level must not stop a run or change
+'   an EAD, so it is an ERROR line on Checks that withholds the limit
+'   statuses (CheckLimits) and never sets mParamError
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - A blank level takes its default (80%, 100%, 120%) with a PRM-DEFAULT
+'     warning, as a blank numeric parameter does
+'   - A level that is not a number, not above zero, or an error value, and
+'     levels that do not increase strictly (early warning below breach
+'     below escalation), give one PRM-LIMITS ERROR line each and leave
+'     pLimitsOk False
+'
+' ERROR POLICY
+'   None of its own: it logs and returns
+'
+' DEPENDENCIES
+'   GetParam, IsNum, IsBlankCell, DescribeValue, LogMsg
+'
+' NOTES
+'   The three levels are part of the input fingerprint through
+'   ParameterCodes, so that a changed level shows the results as out of
+'   date
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME       As String = "CORE_Engine.LoadLimitLevels"
+
+    Dim Codes(0 To 2)     As String    'The three codes, in increasing order of level
+    Dim Defaults(0 To 2)  As Double    'Their defaults
+    Dim Levels(0 To 2)    As Double    'The levels read
+    Dim RawValue          As Variant   'A level as typed
+    Dim LevelIndex        As Long      'Level, 0 to 2
+    Dim Usable            As Boolean   'Every level is a number above zero
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+    'Each level in turn: a number above zero, or its default when blank
+        Codes(0) = PRM_LIM_EARLY
+        Codes(1) = PRM_LIM_BREACH
+        Codes(2) = PRM_LIM_ESCAL
+        Defaults(0) = 0.8
+        Defaults(1) = 1#
+        Defaults(2) = 1.2
+        Usable = True
+        For LevelIndex = 0 To 2
+            RawValue = GetParam(Codes(LevelIndex))
+            Levels(LevelIndex) = Defaults(LevelIndex)
+            If IsNum(RawValue) Then
+                If CDbl(RawValue) > 0# Then
+                    Levels(LevelIndex) = CDbl(RawValue)
+                Else
+                    Usable = False
+                    LogMsg DIAG_PRM_LIMITS, Codes(LevelIndex), SEV_ERROR, SH_PARAMS, Codes(LevelIndex), _
+                           Codes(LevelIndex) & " must be a number above zero (found " & DescribeValue(RawValue) & _
+                           ") - the limit statuses are not written."
+                End If
+            ElseIf IsBlankCell(RawValue) And Not IsError(RawValue) Then
+                LogMsg DIAG_PRM_DEFAULT, Codes(LevelIndex), SEV_WARN, SH_PARAMS, Codes(LevelIndex), _
+                       "Parameter missing - default " & CStr(Defaults(LevelIndex)) & " used."
+            Else
+                Usable = False
+                LogMsg DIAG_PRM_LIMITS, Codes(LevelIndex), SEV_ERROR, SH_PARAMS, Codes(LevelIndex), _
+                       Codes(LevelIndex) & " must be a number above zero (found " & DescribeValue(RawValue) & _
+                       ") - the limit statuses are not written."
+            End If
+        Next LevelIndex
+
+'------------------------------------------------------------------------------
+' CHECK THE ORDER
+'------------------------------------------------------------------------------
+    'The levels must increase strictly, or no status can be told apart
+        pLimEarly = Levels(0)
+        pLimBreach = Levels(1)
+        pLimEscal = Levels(2)
+        If Usable And (pLimEarly >= pLimBreach Or pLimBreach >= pLimEscal) Then
+            Usable = False
+            LogMsg DIAG_PRM_LIMITS, PRM_LIM_EARLY, SEV_ERROR, SH_PARAMS, PRM_LIM_EARLY, _
+                   "The limit levels must increase: LimitEarlyWarning " & CStr(pLimEarly) & ", LimitBreach " & _
+                   CStr(pLimBreach) & ", LimitEscalation " & CStr(pLimEscal) & " - the limit statuses are not written."
+        End If
+        pLimitsOk = Usable
+
+End Sub
+
+
 Private Function NumParam( _
     ByVal Code As String, _
     ByVal DefaultValue As Double) _
@@ -1991,6 +2109,8 @@ Private Sub ReadConvention()
         Else
             pWeekendMask = CLng(Resolved)
         End If
+
+        LoadLimitLevels
 
         If mParamError Then
             Exit Sub

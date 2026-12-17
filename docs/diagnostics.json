@@ -126,6 +126,11 @@
       "description": "The IR bucket correlations  ,",
       "status": "active"
     },
+    "PRM-LIMITS": {
+      "constant": "DIAG_PRM_LIMITS",
+      "description": "The three limit levels (LimitEarlyWarning, LimitBreach, LimitEscalation) must be numbers above zero and increase; otherwise no limit status is written.",
+      "status": "active"
+    },
     "PRM-READ": {
       "constant": "DIAG_PRM_READ",
       "description": "Params cannot be read; the message gives the reason.",
