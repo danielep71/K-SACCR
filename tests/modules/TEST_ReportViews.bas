@@ -80,7 +80,7 @@ Attribute VB_Name = "TEST_ReportViews"
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
         Private Const CASES       As Long = 20                'Cases in a complete run
-        Private Const CHECKS      As Long = 116               'Checks in a complete run
+        Private Const CHECKS      As Long = 117               'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
@@ -1514,7 +1514,7 @@ Private Sub CaseNettingSetView()
 '   another regime or of another counterparty; the previous periods of a
 '   set with and without ResultsHistory rows; a selection written on the
 '   protected sheet, which leaves the results current; and the view empty
-'   after Clear outputs with the selection kept. 14 checks.
+'   after Clear outputs with the selection kept. 15 checks.
 '
 ' UPDATED
 '   2026-12-17
@@ -1545,6 +1545,9 @@ Private Sub CaseNettingSetView()
         TEST_CaseRunner.SetInputCell SH_NS, 3, NS_MTA, 0#
     'NS4 under another counterparty name
         TEST_CaseRunner.SetInputCell SH_NS, 4, NS_CPTY, "Other fund"
+    'NS8 under an ID that starts with TOTAL but is not reserved, which the engine accepts
+        TEST_CaseRunner.SetInputCell SH_NS, 8, NS_ID, "TOTAL DESK"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 8, TR_NS, "TOTAL DESK"
         Set Sheet = GetSheet(SH_REPORTS)
         ChooseInView Sheet, vbNullString, vbNullString
         Result = M_Main.RunSACCR_Silent()
@@ -1564,6 +1567,14 @@ Private Sub CaseNettingSetView()
             SafeStr(Sheet.Range(NM_NV_CAP).Cells(3, 1).Value2) = "n/a" And _
             SafeStr(Sheet.Range(NM_NV_CAP).Cells(6, 1).Value2) = "n/a" And _
             Left$(SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), Len(Cpty) + 13) = "Counterparty " & Cpty, _
+            Detail & "; " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'A netting set whose ID starts with TOTAL is listed and shown; only the reserved IDs are not
+        ChooseInView Sheet, vbNullString, "TOTAL DESK"
+        Detail = ViewMismatch(Sheet, ResultRowOf("TOTAL DESK", RG_CRR))
+        TEST_CaseRunner.ExpectTrue "total-prefix", Len(Detail) = 0 And _
+            Left$(SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), Len(Cpty) + 13) = "Counterparty " & Cpty And _
+            Left$(SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), 9) <> "Netting s", _
             Detail & "; " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
 
     'A margined set whose cap applies: EAD is the cap, the margin status gives the MPOR
