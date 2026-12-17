@@ -9661,6 +9661,25 @@ Public Function LimitInfoText() As String
 End Function
 
 
+Public Function LimitReport() As Variant
+'
+'==============================================================================
+'                                LimitReport
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The table of the Limits view of the Reports sheet (#837) for the last
+'   run: the most critical counterparties with a limit, how many are shown
+'   and how many have a limit. See CORE_Reports.LimitsReportRows.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        LimitReport = CORE_Reports.LimitsReportRows(mLimRows, mLimRowCount)
+
+End Function
+
+
 Public Function LimitRows() As Variant
 '
 '==============================================================================

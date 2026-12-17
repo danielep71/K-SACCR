@@ -1881,6 +1881,7 @@ Private Sub WriteReportOverview()
         DetailCount = RunDetailRows(Detail, ReferenceDate)
         WriteReportCounterpartyType Sheet, Regime, ReferenceDate, Detail, DetailCount
         WriteReportTop10 Sheet, Regime, ReferenceDate, Detail, DetailCount
+        WriteReportLimits Sheet
     'The change and the trend against RunHistory, and the change by counterparty type
         RefreshReportOverview
         Exit Sub
@@ -1891,6 +1892,62 @@ Failed:
         ErrText = Err.Description
         ClearReportOverview
         Err.Raise ErrNumber, ErrSource, "Reports not written: " & ErrText
+
+End Sub
+
+
+Private Sub WriteReportLimits( _
+    ByVal Sheet As Worksheet)
+'
+'==============================================================================
+'                              WriteReportLimits
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the Limits view of the Reports sheet (#837) after a run that
+'   completed: the summary of the statuses, the most critical
+'   counterparties with a limit, and the line under the title. The figures
+'   are those the engine computed for the Limits sheet (CORE_Engine.
+'   LimitReport, LimitSummary): the two read one run.
+'
+' ERROR POLICY
+'   Raises to the caller, WriteReportOverview, which empties the views.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Report        As Variant    'The ranking, the rows shown, the counterparties with a limit
+    Dim Counts        As Variant    'The numbers of the summary
+    Dim Amounts       As Variant    'Their EAD
+    Dim Summary       As Variant    'LM_SUMMARY_ITEMS x 2
+    Dim Item          As Long       'Item of the summary
+    Dim Coverage      As String     'The counterparties shown
+        Report = CORE_Engine.LimitReport()
+        Counts = CORE_Engine.LimitSummary(False)
+        Amounts = CORE_Engine.LimitSummary(True)
+        If IsEmpty(Counts) Then Exit Sub
+        ReDim Summary(1 To LMR_SUMMARY_ROWS, 1 To 2)
+        For Item = 1 To LMR_SUMMARY_ROWS
+            Summary(Item, 1) = Counts(Item)
+            Summary(Item, 2) = Amounts(Item)
+        Next Item
+        Sheet.Range(NM_LMR_SUMMARY).Value2 = Summary
+        Sheet.Range(NM_LMR_RANKING).Value2 = Report(0)
+        If CLng(Report(2)) = 0 Then
+            Coverage = "No counterparty has a limit with a status."
+        ElseIf CLng(Report(2)) <= LMR_ROWS Then
+            Coverage = "All " & CStr(Report(2)) & " counterpart" & IIf(CLng(Report(2)) = 1, "y", "ies") & _
+                       " with a limit " & IIf(CLng(Report(2)) = 1, "is", "are") & " shown."
+        Else
+            Coverage = "The " & CStr(LMR_ROWS) & " most critical of " & CStr(Report(2)) & _
+                       " counterparties with a limit are shown."
+        End If
+        If CLng(Counts(LM_SUM_NO_ID)) + CLng(Counts(LM_SUM_UNKNOWN)) > 0 Then
+            Coverage = Coverage & " Not counted: " & CStr(Counts(LM_SUM_NO_ID)) & " netting set" & _
+                       IIf(CLng(Counts(LM_SUM_NO_ID)) = 1, vbNullString, "s") & " without a counterparty ID and " & _
+                       CStr(Counts(LM_SUM_UNKNOWN)) & " naming an ID that is not on Counterparties."
+        End If
+        Sheet.Range(NM_LMR_INFO).Value2 = CORE_Engine.LimitInfoText() & " " & Coverage
 
 End Sub
 
@@ -1988,7 +2045,8 @@ Private Sub ClearReportOverview()
 '   change, the note, the history and the trend; the line under the title
 '   says that there are no results. So do the Counterparty type view
 '   (#835) and the Top 10 view (#836), which show the run of the Overview,
-'   and the Overview's table Exposure concentration. Every operation
+'   and the Overview's table Exposure concentration, and the Limits view
+'   (#837). Every operation
 '   starts with this, as with ClearDashboard, so that no figure outlives
 '   its run.
 '
@@ -2024,6 +2082,9 @@ Private Sub ClearReportOverview()
         Sheet.Range(NM_T10_SUMMARY).ClearContents
         Sheet.Range(NM_T10_NOTE).MergeArea.ClearContents
         Sheet.Range(NM_T10_COVERAGE).MergeArea.ClearContents
+        Sheet.Range(NM_LMR_INFO).Value2 = OV_NO_RESULTS
+        Sheet.Range(NM_LMR_RANKING).ClearContents
+        Sheet.Range(NM_LMR_SUMMARY).ClearContents
         Err.Clear
 
 End Sub
@@ -21631,6 +21692,7 @@ Private Sub RefreshResultsStatus()
             GetSheet(SH_REPORTS).Range(OV_STATUS_CELL).Calculate
             GetSheet(SH_REPORTS).Range(CT_STATUS_CELL).Calculate
             GetSheet(SH_REPORTS).Range(T10_STATUS_CELL).Calculate
+            GetSheet(SH_REPORTS).Range(LMR_STATUS_CELL).Calculate
         End If
         If CorepSheetsPresent() Then
             SheetPairs = CORE_Engine.CorepSheetNames()

@@ -26,7 +26,12 @@ Attribute VB_Name = "TEST_ReportViews"
 '   fewer than ten counterparties, the summary against the Overview, the
 '   Overview's table Exposure concentration, the chart, and the previous
 '   EAD and rank with and without the netting sets of the previous period
-'   on ResultsHistory.
+'   on ResultsHistory. The Limits sheet and view (#837): the status at,
+'   just above and just below each level, a limit of zero, no limit, a
+'   limit that is not usable, netting sets that are not VALID, the order
+'   of the rows, the summary, netting sets with no ID or an unknown one,
+'   levels that are not valid, the lines on Checks, the table and cards of
+'   the Reports view, and both emptied by Clear outputs.
 '
 ' PUBLIC SURFACE
 '   RunReportViewTests is the entry point. Option Private Module keeps it out
@@ -37,7 +42,7 @@ Attribute VB_Name = "TEST_ReportViews"
 '   restores the workbook; M_Main for the run, Record run, the import,
 '   Clear outputs and the test fault; CORE_Engine.ReportOverview,
 '   ReportCounterpartyType, ReportCounterpartyTypeChange, ReportTop10 and
-'   ReportTop10Change for the cases without a sheet; CORE_Util and CORE_Config for the sheets,
+'   ReportTop10Change, and CORE_Reports.LimitsFigures, for the cases without a sheet; CORE_Util and CORE_Config for the sheets,
 '   columns and names. The expected figures are read from Results, the
 '   Dashboard and the rows the suite writes on RunHistory.
 '
@@ -68,8 +73,8 @@ Attribute VB_Name = "TEST_ReportViews"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
-        Private Const CASES       As Long = 17                'Cases in a complete run
-        Private Const CHECKS      As Long = 85                'Checks in a complete run
+        Private Const CASES       As Long = 19                'Cases in a complete run
+        Private Const CHECKS      As Long = 102               'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
@@ -119,6 +124,8 @@ Public Sub RunReportViewTests()
         CaseTop10Few
         CaseTop10Previous
         CaseTop10Engine
+        CaseLimitsFigures
+        CaseLimitsRun
 
         ClearHistory
         M_Main.gTestFault = ""
@@ -1218,6 +1225,310 @@ Private Sub CaseTop10Engine()
             SafeStr(Change(T10_NOTE)), CLASS_TAG
 
 End Sub
+
+
+Private Sub CaseLimitsFigures()
+'
+'==============================================================================
+'                              CaseLimitsFigures
+'------------------------------------------------------------------------------
+' PURPOSE
+'   CORE_Reports.LimitsFigures without a sheet (#837): the status at, just
+'   above and just below each level, a limit of zero, no limit, a limit
+'   that is not usable, netting sets that are not VALID, the order of the
+'   rows, the summary, the netting sets with no ID or an unknown one, levels
+'   that are not valid, and the table of the Reports view. 7 checks.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Ids(1 To 12)       As String     'Counterparty IDs
+    Dim Names(1 To 12)     As String     'Names
+    Dim Categories(1 To 12) As String    'Report categories
+    Dim Intras(1 To 12)    As String     'Intragroup flags
+    Dim Limits(1 To 12)    As Double     'Limits
+    Dim Kinds(1 To 12)     As Long       'Their kinds
+    Dim SetKeys(1 To 20)   As String     'Netting sets: counterparty
+    Dim SetValid(1 To 20)  As Boolean    'Whether VALID
+    Dim SetEad(1 To 20)    As Double     'Their EAD
+    Dim SetCount           As Long       'Netting sets
+    Dim Figures            As Variant    'The result
+    Dim Table              As Variant    'Its rows
+    Dim Counts             As Variant    'Its numbers
+    Dim Amounts            As Variant    'Its EAD
+    Dim Report             As Variant    'The table of the Reports view
+    Dim Wanted             As Variant    'Expected statuses, by counterparty
+    Dim Place              As Long       'Counterparty
+    Dim RowIndex           As Long       'Row of Table
+    Dim Detail             As String     'The first difference
+    Dim Order              As String     'The IDs in the order of the rows
+
+        TEST_CaseRunner.BeginCase "limits-figures", "CRR", VALUATION, "EUR"
+        For Place = 1 To 12
+            Ids(Place) = "P" & Place
+            Names(Place) = "Party " & Place
+            Limits(Place) = 100#
+            Kinds(Place) = LIMIT_VALID
+        Next Place
+        Categories(1) = CP_CATEGORY_BANK
+        Intras(1) = "Y"
+        Limits(7) = 0#
+        Limits(8) = 0#
+        Kinds(9) = LIMIT_NONE
+        Kinds(12) = LIMIT_BAD
+    'One VALID netting set each, but P10 and P11, which also have one that is not VALID
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P1", True, 120#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P2", True, 120.5
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P3", True, 100#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P4", True, 100.01
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P5", True, 80#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P6", True, 79.99
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P7", True, 5#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P8", True, 0#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P9", True, 50#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P10", True, 10#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P10", False, 0#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P11", True, 90#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "P11", False, 0#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, vbNullString, True, 7#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "#", False, 0#
+        AddLimitSet SetKeys, SetValid, SetEad, SetCount, "ZZ", True, 3#
+        Figures = CORE_Reports.LimitsFigures(True, 0.8, 1#, 1.2, 12, Ids, Names, Categories, Intras, Limits, Kinds, _
+                                             SetCount, SetKeys, SetValid, SetEad)
+        Table = Figures(LM_FIG_ROWS)
+        Counts = Figures(LM_FIG_COUNTS)
+        Amounts = Figures(LM_FIG_AMOUNTS)
+
+    'At the level is not above it; each level is crossed just above
+        Wanted = Array(LS_BREACH, LS_ESCALATION, LS_EARLY, LS_BREACH, LS_EARLY, LS_OK, LS_EARLY, LS_OK, LS_NO_LIMIT, _
+                       LS_INCOMPLETE, LS_EARLY, LS_NO_LIMIT)
+        For Place = 1 To 12
+            RowIndex = LimitRowOf(Table, 12, Ids(Place))
+            If RowIndex = 0 Then
+                If Len(Detail) = 0 Then Detail = Ids(Place) & " is not listed"
+            ElseIf SafeStr(Table(RowIndex, LM_STATUS)) <> Wanted(Place - 1) And Len(Detail) = 0 Then
+                Detail = Ids(Place) & ": " & SafeStr(Table(RowIndex, LM_STATUS)) & ", expected " & Wanted(Place - 1)
+            End If
+        Next Place
+        TEST_CaseRunner.ExpectTrue "statuses", Len(Detail) = 0, Detail, CLASS_TAG
+
+    'Most critical first: the status, then the utilisation, a limit of zero above all, then the EAD
+        For RowIndex = 1 To 12
+            Order = Order & IIf(RowIndex > 1, ",", vbNullString) & SafeStr(Table(RowIndex, LM_ID))
+        Next RowIndex
+        TEST_CaseRunner.ExpectTrue "order", Order = "P2,P1,P4,P7,P3,P11,P5,P10,P6,P8,P9,P12", Order, CLASS_TAG
+
+    'Utilisation, headroom and note
+        TEST_CaseRunner.ExpectTrue "figures", Near(ToDbl(Table(LimitRowOf(Table, 12, "P1"), LM_UTILISATION), -1#), 1.2) And _
+            Near(ToDbl(Table(LimitRowOf(Table, 12, "P1"), LM_HEADROOM), 0#), -20#) And _
+            Table(LimitRowOf(Table, 12, "P1"), LM_CATEGORY) = "Bank" And _
+            Table(LimitRowOf(Table, 12, "P1"), LM_INTRAGROUP) = "Y" And _
+            IsEmpty(Table(LimitRowOf(Table, 12, "P7"), LM_UTILISATION)) And _
+            Near(ToDbl(Table(LimitRowOf(Table, 12, "P7"), LM_HEADROOM), 0#), -5#) And _
+            InStr(1, SafeStr(Table(LimitRowOf(Table, 12, "P7"), LM_NOTE)), "zero", vbTextCompare) > 0 And _
+            IsEmpty(Table(LimitRowOf(Table, 12, "P9"), LM_LIMIT)) And IsEmpty(Table(LimitRowOf(Table, 12, "P9"), LM_HEADROOM)) And _
+            InStr(1, SafeStr(Table(LimitRowOf(Table, 12, "P11"), LM_NOTE)), "lower bound", vbTextCompare) > 0 And _
+            Table(LimitRowOf(Table, 12, "P10"), LM_SETS) = 2 And Table(LimitRowOf(Table, 12, "P10"), LM_VALID) = 1 And _
+            InStr(1, SafeStr(Table(LimitRowOf(Table, 12, "P12"), LM_NOTE)), "CP-LIMIT", vbBinaryCompare) > 0, _
+            "P1 " & SafeStr(Table(LimitRowOf(Table, 12, "P1"), LM_UTILISATION)) & "; P7 note " & _
+            SafeStr(Table(LimitRowOf(Table, 12, "P7"), LM_NOTE)), CLASS_TAG
+
+    'The summary counts counterparties and adds their EAD
+        TEST_CaseRunner.ExpectTrue "summary", Counts(LM_SUM_OK) = 2 And Counts(LM_SUM_EARLY) = 4 And _
+            Counts(LM_SUM_BREACH) = 2 And Counts(LM_SUM_ESCAL) = 1 And Counts(LM_SUM_NO_LIMIT) = 2 And _
+            Counts(LM_SUM_INCOMPLETE) = 1 And Near(Amounts(LM_SUM_OK), 79.99) And Near(Amounts(LM_SUM_EARLY), 275#) And _
+            Near(Amounts(LM_SUM_BREACH), 220.01) And Near(Amounts(LM_SUM_ESCAL), 120.5) And _
+            Near(Amounts(LM_SUM_NO_LIMIT), 50#) And Near(Amounts(LM_SUM_INCOMPLETE), 10#), _
+            "OK " & Counts(LM_SUM_OK) & ", early " & Counts(LM_SUM_EARLY) & ", breach " & Counts(LM_SUM_BREACH) & _
+            ", escalation " & Counts(LM_SUM_ESCAL) & ", no limit " & Counts(LM_SUM_NO_LIMIT) & ", incomplete " & _
+            Counts(LM_SUM_INCOMPLETE), CLASS_TAG
+
+    'Netting sets with no ID (blank, or an error value) and with an ID that is not accepted
+        TEST_CaseRunner.ExpectTrue "unlinked", Counts(LM_SUM_NO_ID) = 2 And Counts(LM_SUM_UNKNOWN) = 1 And _
+            Near(Amounts(LM_SUM_NO_ID), 7#) And Near(Amounts(LM_SUM_UNKNOWN), 3#) And Figures(LM_FIG_SETS) = SetCount, _
+            Counts(LM_SUM_NO_ID) & " without an ID, " & Counts(LM_SUM_UNKNOWN) & " unknown", CLASS_TAG
+
+    'Levels that are not valid give no status, but a missing limit is still NO LIMIT
+        Figures = CORE_Reports.LimitsFigures(False, 0.8, 1#, 1.2, 12, Ids, Names, Categories, Intras, Limits, Kinds, _
+                                             SetCount, SetKeys, SetValid, SetEad)
+        Table = Figures(LM_FIG_ROWS)
+        Counts = Figures(LM_FIG_COUNTS)
+        Detail = vbNullString
+        For RowIndex = 1 To 12
+            If SafeStr(Table(RowIndex, LM_STATUS)) <> IIf(SafeStr(Table(RowIndex, LM_ID)) = "P9" Or _
+               SafeStr(Table(RowIndex, LM_ID)) = "P12", LS_NO_LIMIT, vbNullString) And Len(Detail) = 0 Then
+                Detail = SafeStr(Table(RowIndex, LM_ID)) & ": " & SafeStr(Table(RowIndex, LM_STATUS))
+            End If
+        Next RowIndex
+        TEST_CaseRunner.ExpectTrue "levels-invalid", Len(Detail) = 0 And Counts(LM_SUM_OK) = 0 And _
+            Counts(LM_SUM_BREACH) = 0 And Counts(LM_SUM_NO_LIMIT) = 2 And _
+            InStr(1, SafeStr(Table(LimitRowOf(Table, 12, "P1"), LM_NOTE)), "PRM-LIMITS", vbBinaryCompare) > 0, Detail, CLASS_TAG
+
+    'The table of the Reports view leaves out NO LIMIT and holds at most ten rows
+        Figures = CORE_Reports.LimitsFigures(True, 0.8, 1#, 1.2, 12, Ids, Names, Categories, Intras, Limits, Kinds, _
+                                             SetCount, SetKeys, SetValid, SetEad)
+        Report = CORE_Reports.LimitsReportRows(Figures(LM_FIG_ROWS), 12)
+        TEST_CaseRunner.ExpectTrue "report-rows", Report(1) = 10 And Report(2) = 10 And Report(0)(1, 3) = "P2" And _
+            Report(0)(1, 9) = LS_ESCALATION And Report(0)(10, 3) = "P8" And Report(0)(1, 1) = 1 And Report(0)(10, 1) = 10, _
+            "shown " & Report(1) & " of " & Report(2) & "; first " & SafeStr(Report(0)(1, 3)), CLASS_TAG
+
+End Sub
+
+
+Private Sub CaseLimitsRun()
+'
+'==============================================================================
+'                                CaseLimitsRun
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Limits sheet and the Limits view of the Reports sheet after a run
+'   (#837): the netting sets of the typed case, each counterparty with the
+'   limit that gives one status, the rows most critical first against the
+'   EAD of Results, the summary, the lines on Checks, the Reports table and
+'   cards, and the sheets empty after Clear outputs. 10 checks.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Limits
+    Dim Reports    As Worksheet  'Reports
+    Dim FirstRow   As Long       'First data row of Limits
+    Dim Ead(1 To 5) As Double    'EAD of NS1 to NS5
+    Dim Place      As Long       'Netting set
+    Dim Ratios     As Variant    'Utilisation wanted for CP-B1, CP-B2, CP-B3, CP-N
+    Dim Order      As String     'The IDs in the order of the rows
+    Dim Detail     As String     'The first difference
+    Dim Counts     As Variant    'The summary on the sheet
+
+        TEST_CaseRunner.BeginCase "limits-run", "CRR", VALUATION, "EUR"
+        SaveCounterparties
+        BuildTypedSets
+        ClearHistory
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK", Result, CLASS_TAG
+
+    'The limits that give 50%, 90%, 110% and 150% of the EAD of NS1 to NS4, a limit of zero for CP-U, none for CP-C
+        For Place = 1 To 5
+            Ead(Place) = ToDbl(ResultRowOf("NS" & Place, RG_CRR)(1, RS_EAD), 0#)
+        Next Place
+        Ratios = Array(0.5, 0.9, 1.1, 1.5)
+        For Place = 1 To 4
+            TEST_CaseRunner.SetInputCell SH_CPTY, Place, CP_LIMIT, Ead(Place) / Ratios(Place - 1)
+        Next Place
+        TEST_CaseRunner.SetInputCell SH_CPTY, 6, CP_LIMIT, 0#
+        Result = M_Main.RunSACCR_Silent()
+        Set Sheet = GetSheet(SH_LIMITS)
+        Set Reports = GetSheet(SH_REPORTS)
+        FirstRow = OutputFirstRow(SH_LIMITS)
+
+    'ESCALATION, BREACH, EARLY WARNING (a limit of zero first), OK, NO LIMIT
+        For Place = 0 To 5
+            Order = Order & IIf(Place > 0, ",", vbNullString) & SafeStr(TableCell(Sheet, FirstRow + Place, LM_ID).Value2)
+        Next Place
+        TEST_CaseRunner.ExpectTrue "rows", Left$(Result, 9) = "RESULT=OK" And Order = "CP-N,CP-B3,CP-U,CP-B2,CP-B1,CP-C" And _
+            SafeStr(TableCell(Sheet, FirstRow + 6, LM_ID).Value2) = vbNullString And _
+            SafeStr(TableCell(Sheet, FirstRow, LM_STATUS).Value2) = LS_ESCALATION And _
+            SafeStr(TableCell(Sheet, FirstRow + 1, LM_STATUS).Value2) = LS_BREACH And _
+            SafeStr(TableCell(Sheet, FirstRow + 2, LM_STATUS).Value2) = LS_EARLY And _
+            SafeStr(TableCell(Sheet, FirstRow + 3, LM_STATUS).Value2) = LS_EARLY And _
+            SafeStr(TableCell(Sheet, FirstRow + 4, LM_STATUS).Value2) = LS_OK And _
+            SafeStr(TableCell(Sheet, FirstRow + 5, LM_STATUS).Value2) = LS_NO_LIMIT, Result & "; " & Order, CLASS_TAG
+
+    'The figures are those of Results: EAD, utilisation and headroom
+        TEST_CaseRunner.ExpectTrue "figures", _
+            Near(ToDbl(TableCell(Sheet, FirstRow, LM_EAD).Value2, -1#), Ead(4)) And _
+            Near(ToDbl(TableCell(Sheet, FirstRow, LM_UTILISATION).Value2, -1#), 1.5) And _
+            Near(ToDbl(TableCell(Sheet, FirstRow + 1, LM_UTILISATION).Value2, -1#), 1.1) And _
+            Near(ToDbl(TableCell(Sheet, FirstRow + 1, LM_HEADROOM).Value2, 0#), Ead(3) / 1.1 - Ead(3)) And _
+            IsEmpty(TableCell(Sheet, FirstRow + 2, LM_UTILISATION).Value2) And _
+            Near(ToDbl(TableCell(Sheet, FirstRow + 4, LM_EAD).Value2, -1#), Ead(1)) And _
+            IsEmpty(TableCell(Sheet, FirstRow + 5, LM_LIMIT).Value2), _
+            SafeStr(TableCell(Sheet, FirstRow, LM_UTILISATION).Value2), CLASS_TAG
+
+    'The summary of the sheet: one counterparty each, two for EARLY WARNING; one netting set with no ID, one unknown
+        Counts = Sheet.Range(NM_LM_COUNTS).Value2
+        TEST_CaseRunner.ExpectTrue "summary", Counts(1, LM_SUM_OK) = 1 And Counts(1, LM_SUM_EARLY) = 2 And _
+            Counts(1, LM_SUM_BREACH) = 1 And Counts(1, LM_SUM_ESCAL) = 1 And Counts(1, LM_SUM_NO_LIMIT) = 1 And _
+            Counts(1, LM_SUM_INCOMPLETE) = 0 And Counts(1, LM_SUM_NO_ID) = 1 And Counts(1, LM_SUM_UNKNOWN) = 1 And _
+            Near(ToDbl(Sheet.Range(NM_LM_AMOUNTS).Cells(1, LM_SUM_OK).Value2, -1#), Ead(1)), _
+            "OK " & SafeStr(Counts(1, LM_SUM_OK)) & ", early " & SafeStr(Counts(1, LM_SUM_EARLY)), CLASS_TAG
+
+    'The same findings on Checks, with their codes
+        TEST_CaseRunner.ExpectChecksCode "checks-escalation", SEV_WARN, DIAG_LIMIT_ESCALATION, CLASS_TAG
+        TEST_CaseRunner.ExpectChecksCode "checks-breach", SEV_WARN, DIAG_LIMIT_BREACH, CLASS_TAG
+        TEST_CaseRunner.ExpectChecksCode "checks-early", SEV_INFO, DIAG_LIMIT_EARLY, CLASS_TAG
+        TEST_CaseRunner.ExpectChecksCode "checks-zero", SEV_INFO, DIAG_LIMIT_ZERO, CLASS_TAG
+
+    'The Reports view: the five counterparties with a limit, the most critical first, and its cards
+        TEST_CaseRunner.ExpectTrue "reports", _
+            SafeStr(Reports.Range(NM_LMR_RANKING).Cells(1, 3).Value2) = "CP-N" And _
+            SafeStr(Reports.Range(NM_LMR_RANKING).Cells(1, 9).Value2) = LS_ESCALATION And _
+            SafeStr(Reports.Range(NM_LMR_RANKING).Cells(5, 3).Value2) = "CP-B1" And _
+            IsEmpty(Reports.Range(NM_LMR_RANKING).Cells(6, 1).Value2) And _
+            Reports.Range(NM_LMR_SUMMARY).Cells(LM_SUM_ESCAL, 1).Value2 = 1 And _
+            Reports.Range(NM_LMR_SUMMARY).Cells(LM_SUM_EARLY, 1).Value2 = 2 And _
+            InStr(1, SafeStr(Reports.Range(NM_LMR_INFO).Value2), "All 5 counterparties with a limit are shown", _
+                  vbBinaryCompare) > 0, SafeStr(Reports.Range(NM_LMR_INFO).Value2), CLASS_TAG
+
+    'Clear outputs empties both
+        Result = M_Main.ClearOutputs_Silent()
+        TEST_CaseRunner.ExpectTrue "clear", Application.WorksheetFunction.CountA(Sheet.Range(NM_LM_COUNTS)) = 0 And _
+            IsEmpty(TableCell(Sheet, FirstRow, LM_ID).Value2) And _
+            SafeStr(Sheet.Range(LM_INFO_CELL).Value2) = OV_NO_RESULTS And _
+            Application.WorksheetFunction.CountA(Reports.Range(NM_LMR_RANKING)) = 0 And _
+            Application.WorksheetFunction.CountA(Reports.Range(NM_LMR_SUMMARY)) = 0 And _
+            SafeStr(Reports.Range(NM_LMR_INFO).Value2) = OV_NO_RESULTS, Result, CLASS_TAG
+        RestoreCounterparties
+
+End Sub
+
+
+Private Sub AddLimitSet( _
+    ByRef Keys() As String, _
+    ByRef Valid() As Boolean, _
+    ByRef Amounts() As Double, _
+    ByRef Count As Long, _
+    ByVal Key As String, _
+    ByVal IsValid As Boolean, _
+    ByVal Amount As Double)
+'
+'==============================================================================
+' PURPOSE
+'   Add a netting set to the arrays CORE_Reports.LimitsFigures reads (#837).
+'==============================================================================
+'
+        Count = Count + 1
+        Keys(Count) = Key
+        Valid(Count) = IsValid
+        Amounts(Count) = Amount
+
+End Sub
+
+
+Private Function LimitRowOf( _
+    ByVal Table As Variant, _
+    ByVal RowCount As Long, _
+    ByVal CptyId As String) _
+    As Long
+'
+'==============================================================================
+' PURPOSE
+'   The row of a counterparty in the rows LimitsFigures returned; 0 when
+'   it is not listed.
+'==============================================================================
+'
+    Dim RowIndex   As Long    'Row of Table
+        For RowIndex = 1 To RowCount
+            If SafeStr(Table(RowIndex, LM_ID)) = CptyId Then
+                LimitRowOf = RowIndex
+                Exit Function
+            End If
+        Next RowIndex
+
+End Function
 
 
 '

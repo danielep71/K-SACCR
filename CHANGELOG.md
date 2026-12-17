@@ -97,6 +97,9 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Limits** (#837): a new output sheet, `Limits`, and the Limits view of Reports compare each counterparty's EAD with its internal limit: OK, EARLY WARNING, BREACH, ESCALATION, INCOMPLETE or NO LIMIT, at three levels on Params (80%, 100%, 120%).
+  Each run lists them from the most critical and adds a Checks line for every BREACH and ESCALATION (`LIMIT-*`, `PRM-LIMITS`). Static checks only so far: the Excel run is the owner's.
+
 - **Results history** (#1011): a new protected output sheet,
   `ResultsHistory`, after `RunHistory`, keeps the netting sets of the runs
   you record, for charts and comparisons by netting set, counterparty and

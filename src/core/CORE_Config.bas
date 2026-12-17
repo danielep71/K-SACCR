@@ -217,7 +217,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const REPORT_WIDTHS_OVERVIEW         As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Overview (#834)
         Public Const REPORT_WIDTHS_COUNTERPARTYTYPE As String = "20|13|13|13|9|13|13|9|7|7|7|8"         'Counterparty type (#835)
         Public Const REPORT_WIDTHS_TOP10            As String = "6|24|12|13|16|9|11|13|9|12|4|3"         'Top 10 (#836)
-        Public Const REPORT_WIDTHS_LIMITS           As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Limits (#837)
+        Public Const REPORT_WIDTHS_LIMITS           As String = "6|24|12|13|14|14|12|14|15|4|3|3"        'Limits (#837)
         Public Const REPORT_WIDTHS_NETTINGSET       As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Netting set (#838)
     'The tab colours: the active view's tab is teal with white text, the
     'others light grey with navy text (owner's reference, 2026-12-14).
@@ -831,6 +831,13 @@ Attribute VB_Name = "CORE_Config"
         Public Const LM_SUMMARY_ITEMS As Long = 8   'Items of the summary
         Public Const LM_STATUS_CELL As String = "C5"    'The status formula, as on Results
         Public Const LM_INFO_CELL   As String = "C4"    'The line under the title: the regime and the levels
+        Public Const NM_LMR_INFO    As String = "Reports_LimitsInfo"       'The line under the title of the view
+        Public Const NM_LMR_RANKING As String = "Reports_LimitsRanking"    'LMR_ROWS x LMR_COLUMNS
+        Public Const NM_LMR_SUMMARY As String = "Reports_LimitsSummary"    'LM_SUMMARY_ITEMS x numbers, EAD
+        Public Const LMR_STATUS_CELL As String = "AN8"                     'The status formula, as on the Top 10 view
+        Public Const LMR_ROWS       As Long = 10    'Counterparties shown, the most critical with a limit
+        Public Const LMR_SUMMARY_ROWS As Long = 6   'Rows of the summary: the six statuses
+        Public Const LMR_COLUMNS    As Long = 9     'Rank, name, ID, category, EAD, limit, utilisation, headroom, status
         Public Const LIMIT_NONE     As Long = 0     'A counterparty's limit: blank, there is none
         Public Const LIMIT_VALID    As Long = 1     'A number from 0 up
         Public Const LIMIT_BAD      As Long = 2     'Entered, but not a number from 0 up: CP-LIMIT on Checks

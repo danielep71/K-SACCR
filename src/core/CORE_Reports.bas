@@ -26,9 +26,9 @@ Attribute VB_Name = "CORE_Reports"
 ' PUBLIC SURFACE
 '   None outside this VBA project. OverviewFigures, CounterpartyTypeFigures,
 '   CounterpartyTypeChange, Top10Figures, Top10Change, LimitsFigures,
-'   HistoryDetailCheck and HistoryKey are Public for CORE_Engine, the
-'   facade M_Main calls, and for the tests; Option Private Module keeps them off the supported
-'   external surface.
+'   LimitsReportRows, HistoryDetailCheck and HistoryKey are Public for
+'   CORE_Engine, the facade M_Main calls, and for the tests; Option
+'   Private Module keeps them off the supported external surface.
 '
 ' DEPENDENCIES
 '   CORE_Config for the RunHistory, ResultsHistory, NettingSets and
@@ -1335,6 +1335,71 @@ Public Function LimitsFigures( _
         Result(LM_FIG_ROWCOUNT) = PartyCount
         Result(LM_FIG_SETS) = SetCount
         LimitsFigures = Result
+
+End Function
+
+
+Public Function LimitsReportRows( _
+    ByVal Table As Variant, _
+    ByVal RowCount As Long) _
+    As Variant
+'
+'==============================================================================
+'                              LimitsReportRows
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The table of the Limits view of the Reports sheet (#837): the most
+'   critical counterparties with a limit, from the rows of the Limits sheet.
+'
+' INPUTS
+'   Table: the rows LimitsFigures returned, LM_NCOLS wide, most critical
+'   first; Empty when RowCount is 0.
+'   RowCount: the rows of Table.
+'
+' RETURNS
+'   A zero-based array of 3 items: the ranking, LMR_ROWS x LMR_COLUMNS
+'   (rank, name, ID, category, EAD, limit, utilisation, headroom, status),
+'   the rows after the last one shown Empty; the number of rows shown; and
+'   the number of counterparties with a limit and a status.
+'
+' BEHAVIOR
+'   - A counterparty counts when its status is neither NO LIMIT nor blank
+'   - The first LMR_ROWS of them, in the order of Table, are shown
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Ranking()     As Variant    'The table
+    Dim Shown         As Long       'Rows filled
+    Dim WithLimit     As Long       'Counterparties with a limit and a status
+    Dim RowIndex      As Long       'Row of Table
+    Dim StatusText    As String     'Its status
+    Dim Result(0 To 2) As Variant   'The result
+
+        ReDim Ranking(1 To LMR_ROWS, 1 To LMR_COLUMNS)
+        For RowIndex = 1 To RowCount
+            StatusText = SafeStr(Table(RowIndex, LM_STATUS))
+            If Len(StatusText) > 0 And StatusText <> LS_NO_LIMIT Then
+                WithLimit = WithLimit + 1
+                If Shown < LMR_ROWS Then
+                    Shown = Shown + 1
+                    Ranking(Shown, 1) = Shown
+                    Ranking(Shown, 2) = Table(RowIndex, LM_NAME)
+                    Ranking(Shown, 3) = Table(RowIndex, LM_ID)
+                    Ranking(Shown, 4) = Table(RowIndex, LM_CATEGORY)
+                    Ranking(Shown, 5) = Table(RowIndex, LM_EAD)
+                    Ranking(Shown, 6) = Table(RowIndex, LM_LIMIT)
+                    Ranking(Shown, 7) = Table(RowIndex, LM_UTILISATION)
+                    Ranking(Shown, 8) = Table(RowIndex, LM_HEADROOM)
+                    Ranking(Shown, 9) = StatusText
+                End If
+            End If
+        Next RowIndex
+        Result(0) = Ranking
+        Result(1) = Shown
+        Result(2) = WithLimit
+        LimitsReportRows = Result
 
 End Function
 
