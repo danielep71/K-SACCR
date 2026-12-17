@@ -1527,13 +1527,12 @@ Private Sub CaseNettingSetView()
     Dim Row3       As Variant    'Results row of NS3
     Dim Detail     As String     'The first difference
     Dim Previous   As Variant    'The previous periods table
-    Dim Written    As Boolean    'A locked cell accepted a write
 
         TEST_CaseRunner.BeginCase "netting-set-view", "CRR", VALUATION, "EUR"
         SaveCounterparties
         BuildTypedSets
         ClearHistory
-        Cpty = "Test case netting-set-view"
+        Cpty = "Test case " & "netting-set-view.crr"
     'NS2 margined with a threshold far above its exposure, so that the cap applies; NS3 margined without one
         TEST_CaseRunner.SetInputCell SH_NS, 2, NS_MARGINED, "Y"
         TEST_CaseRunner.SetInputCell SH_NS, 2, NS_FREQ, 1
@@ -1653,15 +1652,12 @@ Private Sub CaseNettingSetView()
             SafeStr(Sheet.Range(NM_NV_PREVIOUS_NOTE).Value2), CLASS_TAG
         ClearHistory
 
-    'The sheet is protected: the selection was written on it, a cell that is not a selection refuses a write
-        On Error Resume Next
-        Sheet.Range("AZ15").Value2 = "typed"
-        Written = (Err.Number = 0)
-        Err.Clear
-        On Error GoTo 0
-        TEST_CaseRunner.ExpectTrue "protected", Sheet.ProtectContents And Not Written And _
+    'The sheet is protected, with the two selection cells unlocked and a cell of the view locked (a macro can write
+    'a locked cell, so the lock is read, not tried)
+        TEST_CaseRunner.ExpectTrue "protected", Sheet.ProtectContents And _
+            Sheet.Range(NM_NV_MESSAGE).Locked And Sheet.Range(NM_NV_CALCULATION).Locked And _
             Not Sheet.Range(NM_NV_COUNTERPARTY).Locked And Not Sheet.Range(NM_NV_ID).Locked, _
-            "protected " & CStr(Sheet.ProtectContents) & ", written " & CStr(Written), CLASS_TAG
+            "protected " & CStr(Sheet.ProtectContents) & ", message locked " & CStr(Sheet.Range(NM_NV_MESSAGE).Locked), CLASS_TAG
 
     'A selection does not change the inputs: the status stays current, as that of the Overview
         Sheet.Range(NV_STATUS_CELL).Calculate
