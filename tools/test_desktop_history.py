@@ -165,6 +165,12 @@ class DisplayTest(unittest.TestCase):
         self.assertEqual([shown["2026-09-30"], shown["2026-06-30"], shown["Change"], shown["Change %"]],
                          ["2.00", "1.00", "1.00", "100.0%"])
         self.assertEqual(views.PARTS_BY_KEY["report_overview_history"].format_of("2026-09-30"), "")
+        # Codex on #1031: the Counterparty type and Top 10 views head their previous EAD by its date as well
+        for key in ("report_counterparty_type", "report_top10_ranking"):
+            part = views.PARTS_BY_KEY[key]
+            rows = views.read_grid(part, [["EAD", 46203.0, "Change"], [2_000_000.0, 1_000_000.0, 1_000_000.0]])
+            self.assertEqual(vd.text_rows(part, rows, "Millions")[0],
+                             {"EAD": "2.00", "2026-06-30": "1.00", "Change": "1.00"}, key)
 
     def test_the_pages_name_only_parts_the_adapter_reads(self) -> None:
         keys = [key for _, tabs in vd.REPORT_TABS for key in tabs] + list(vd.LIMIT_KEYS) + list(vd.BASEL_KEYS)

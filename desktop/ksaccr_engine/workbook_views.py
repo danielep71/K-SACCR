@@ -76,13 +76,13 @@ REPORT_VIEWS: tuple[tuple[str, tuple[Part, ...]], ...] = (
     ("Counterparty type", (
         Part("report_counterparty_type_info", "Run", "Reports", "P7", KIND_LINES),
         Part("report_counterparty_type", "Exposure by counterparty type", "Reports", "P24:W32",
-             formats=_formats()),
+             formats=_formats(), dated=FORMAT_AMOUNT),    # the previous EAD, headed by its date
         Part("report_counterparty_type_note", "Notes", "Reports", "P33:P34", KIND_LINES),
     )),
     ("Top 10", (
         Part("report_top10_info", "Run", "Reports", "AB7", KIND_LINES),
         Part("report_top10_ranking", "Top 10 counterparties by EAD", "Reports", "AB24:AK34",
-             formats=_formats(counts=("Rank", "Previous rank"))),
+             formats=_formats(counts=("Rank", "Previous rank")), dated=FORMAT_AMOUNT),  # as above
         Part("report_top10_summary", "Summary", "Reports", "AC35:AG38", KIND_ROWS,
              headers=("Line", None, None, "EAD", "Share"), formats=_formats()),
         Part("report_top10_note", "Notes", "Reports", "AB40:AB41", KIND_LINES),
