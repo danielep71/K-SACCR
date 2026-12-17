@@ -44,6 +44,8 @@ def main() -> int:
         commands.append((name, command))
     commands.append(("excel-evidence-policy",
                      [sys.executable, "tools/check_excel_evidence.py", "--root", str(root), "--check-policy"]))
+    commands.append(("readme-counts",
+                     [sys.executable, "tools/sync_readme_counts.py", "--root", str(root), "--check"]))
     commands.append(("generated-case-tests",
                      [sys.executable, "tools/generate_case_tests.py", "--root", str(root), "--check"]))
     commands.append(("settings-manifest",
