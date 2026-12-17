@@ -212,7 +212,7 @@ Attribute VB_Name = "CORE_Config"
     'when it is shown; each view's issue sets its own (#834 to #838).
         Public Const REPORT_WIDTHS_OVERVIEW         As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Overview (#834)
         Public Const REPORT_WIDTHS_COUNTERPARTYTYPE As String = "20|13|13|13|9|13|13|9|7|7|7|8"         'Counterparty type (#835)
-        Public Const REPORT_WIDTHS_TOP10            As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Top 10 (#836)
+        Public Const REPORT_WIDTHS_TOP10            As String = "6|24|12|13|16|9|11|13|9|12|4|3"         'Top 10 (#836)
         Public Const REPORT_WIDTHS_LIMITS           As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Limits (#837)
         Public Const REPORT_WIDTHS_NETTINGSET       As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Netting set (#838)
     'The tab colours: the active view's tab is teal with white text, the
@@ -277,6 +277,43 @@ Attribute VB_Name = "CORE_Config"
         Public Const CT_PREVIOUS_DATE  As Long = 0          'Reference date of the previous period; Empty for none
         Public Const CT_CHANGES        As Long = 1          'CT_ROWS x previous EAD, change, change %; Empty without one
         Public Const CT_NOTE           As Long = 2          'The line under the table
+    'The Top 10 view (#836): the cells a run writes, each a workbook name on
+    'the sheet, and its chart. It ranks the counterparties of the netting
+    'sets of the Overview's regime and reference date (NM_OV_RUN) by EAD,
+    'and fills the Overview's table Exposure concentration from the same
+    'ranking. docs/workbook/REPORTS.md defines every figure.
+        Public Const NM_T10_INFO         As String = "Reports_Top10Info"               'The line under the title
+        Public Const NM_T10_RANKING      As String = "Reports_Top10Ranking"            'T10_ROWS x T10_COLUMNS
+        Public Const NM_T10_PREVIOUS     As String = "Reports_Top10Previous"           'Header: previous date
+        Public Const NM_T10_CHANGES      As String = "Reports_Top10Changes"            'T10_ROWS x previous EAD, previous rank, change
+        Public Const NM_T10_SUMMARY      As String = "Reports_Top10Summary"            'T10_SUMMARY_ROWS x EAD, share
+        Public Const NM_T10_NOTE         As String = "Reports_Top10Note"               'What the previous figures compare
+        Public Const NM_T10_COVERAGE     As String = "Reports_Top10Coverage"           'The counterparties and the netting sets not ranked
+        Public Const NM_OV_CONCENTRATION As String = "Reports_OverviewConcentration"   'T10_LEVELS x counterparties, EAD, share
+        Public Const T10_CHART           As String = "rptTop10_Share"                  'The chart of the share and the cumulative share
+        Public Const T10_STATUS_CELL     As String = "AB8"                             'The status formula, as on the Dashboard
+        Public Const T10_PREVIOUS_LABEL  As String = "Previous EAD"                    'Header without a previous period
+        Public Const T10_LEVELS          As String = "1|3|5|10"                        'The rows of the table Exposure concentration
+        Public Const T10_ROWS            As Long = 10       'Counterparties ranked
+        Public Const T10_COLUMNS         As Long = 7        'Rank, name, ID, category, EAD, share, cumulative share
+    'The rows of the summary under the ranking, top to bottom.
+        Public Const T10_SUM_TOP         As Long = 1        'The counterparties ranked
+        Public Const T10_SUM_OTHERS      As Long = 2        'The counterparties after the tenth
+        Public Const T10_SUM_UNRANKED    As Long = 3        'Netting sets without a counterparty on Counterparties
+        Public Const T10_SUM_TOTAL       As Long = 4        'Every netting set: the three rows above
+        Public Const T10_SUMMARY_ROWS    As Long = 4        'Rows of the summary
+    'The positions of the results of CORE_Engine.ReportTop10 and
+    'CORE_Engine.ReportTop10Change.
+        Public Const T10_RANKING         As Long = 0        'T10_ROWS x T10_COLUMNS; the rows after T10_RANKED Empty
+        Public Const T10_SUMMARY         As Long = 1        'T10_SUMMARY_ROWS x EAD, share of the total EAD
+        Public Const T10_CONCENTRATION   As Long = 2        'A row per T10_LEVELS x counterparties, EAD, share
+        Public Const T10_COVERAGE        As Long = 3        'The closing line
+        Public Const T10_RANKED          As Long = 4        'Rows of T10_RANKING filled
+        Public Const T10_PARTIES         As Long = 5        'Counterparties of the run
+        Public Const T10_SETS            As Long = 6        'Netting sets counted
+        Public Const T10_PREVIOUS_DATE   As Long = 0        'Reference date of the previous period; Empty for none
+        Public Const T10_CHANGES         As Long = 1        'T10_ROWS x previous EAD, previous rank, change; Empty without one
+        Public Const T10_NOTE            As Long = 2        'The line under the table
 
 '------------------------------------------------------------------------------
 ' INPUT ROWS

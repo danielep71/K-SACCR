@@ -13,20 +13,26 @@ Attribute VB_Name = "CORE_Reports"
 '   RunHistory: HistoryDetailCheck. The Counterparty type view (#835):
 '   the RC, PFE and EAD of a run's netting sets by the report category of
 '   their counterparty, and the change of each category's EAD against the
-'   previous period on ResultsHistory.
+'   previous period on ResultsHistory. The Top 10 view (#836): the
+'   counterparties of a run's netting sets ranked by EAD, by the
+'   Counterparty ID NettingSets gives each, with the rows of the
+'   Overview's table Exposure concentration, and each one's EAD and rank in
+'   the previous period on ResultsHistory.
 '
 '   docs/workbook/REPORTS.md defines every figure.
 '
 ' PUBLIC SURFACE
 '   None outside this VBA project. OverviewFigures, CounterpartyTypeFigures,
-'   CounterpartyTypeChange, HistoryDetailCheck and HistoryKey are Public
-'   for CORE_Engine, the facade M_Main calls, and for the tests; Option
-'   Private Module keeps them off the supported external surface.
+'   CounterpartyTypeChange, Top10Figures, Top10Change, HistoryDetailCheck
+'   and HistoryKey are Public for CORE_Engine, the facade M_Main calls,
+'   and for the tests; Option Private Module keeps them off the supported
+'   external surface.
 '
 ' DEPENDENCIES
-'   CORE_Config for the RunHistory and ResultsHistory columns, the report
-'   categories and the OV_ and CT_ positions of the results; CORE_Util for
-'   text, number and date conversion and the keys of a Collection.
+'   CORE_Config for the RunHistory, ResultsHistory, NettingSets and
+'   Counterparties columns, the report categories and the OV_, CT_ and
+'   T10_ positions of the results; CORE_Util for text, number and date
+'   conversion and the keys of a Collection.
 '
 ' STATE OWNERSHIP
 '   None: every figure is computed from the arguments of one call.
@@ -537,6 +543,572 @@ Private Function PreviousPeriodRow( _
                 End If
             End If
         Next RowIndex
+
+End Function
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                                    TOP 10
+'
+'------------------------------------------------------------------------------
+'
+
+Public Function Top10Figures( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant) _
+    As Variant
+'
+'==============================================================================
+'                                Top10Figures
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The figures of the Top 10 view (#836): the counterparties of the
+'   netting sets of one run ranked by EAD, the ten largest with their
+'   share and cumulative share of the total EAD, the summary under them,
+'   and the rows of the Overview's table Exposure concentration.
+'
+' INPUTS
+'   Regime: the regime of the run, CRR or BCBS.
+'   ReferenceDate: its reporting date, a date serial.
+'   Detail: netting-set rows as ResultsHistory holds them (#1011), a
+'   1-based two-dimensional array at least HD_EAD columns wide; Empty when
+'   DetailCount is 0. The current run's rows or those of the sheet.
+'   DetailCount: the rows of Detail to read.
+'   Sets: the rows of NettingSets, a 1-based two-dimensional array at
+'   least NS_CPTY_ID columns wide, or Empty.
+'   Parties: the rows of Counterparties, a 1-based two-dimensional array at
+'   least CP_CATEGORY columns wide, or Empty.
+'
+' RETURNS
+'   A zero-based array of T10_SETS + 1 items:
+'   - T10_RANKING: a T10_ROWS x T10_COLUMNS array of the rank, name, ID,
+'     category, EAD, share and cumulative share of the total EAD of each
+'     counterparty ranked; the rows after T10_RANKED Empty, the shares
+'     Empty when the total EAD is 0;
+'   - T10_SUMMARY: a T10_SUMMARY_ROWS x 2 array of the EAD and share of
+'     the counterparties ranked, the other counterparties, the netting
+'     sets not ranked and the total;
+'   - T10_CONCENTRATION: a row per level of T10_LEVELS of the number of
+'     counterparties, their EAD and their share;
+'   - T10_COVERAGE: the closing line;
+'   - T10_RANKED: the rows of T10_RANKING filled;
+'   - T10_PARTIES: the counterparties of the run;
+'   - T10_SETS: the netting sets counted.
+'
+' BEHAVIOR
+'   - A row counts when its regime is Regime and its reference date is
+'     ReferenceDate, in whole days
+'   - Its counterparty is the Counterparty ID that NettingSets gives its
+'     netting set today (RunParties); a netting set without one, or
+'     naming an ID that is not on Counterparties, is not ranked and is
+'     never grouped by name
+'   - The counterparties are ranked by decreasing EAD, ties by identifier
+'   - The counterparties ranked, the others and the netting sets not
+'     ranked add up to the total, every netting set counted
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Keys()        As String     'Key of each counterparty of the run
+    Dim Amounts()     As Double     'Its EAD
+    Dim Places()      As Long       'Its row of Parties
+    Dim PartyCount    As Long       'Counterparties of the run
+    Dim NoId          As Long       'Netting sets without a counterparty ID
+    Dim Unknown       As Long       'Netting sets naming an ID that is not on Counterparties
+    Dim Unranked      As Double     'The EAD of both
+    Dim SetCount      As Long       'Netting sets counted
+    Dim Total         As Double     'Their EAD
+    Dim Order         As Variant    'The counterparties ranked, by their place in Keys
+    Dim Ranked        As Long       'Rows of the ranking filled
+    Dim Ranking()     As Variant    'T10_RANKING
+    Dim Summary()     As Variant    'T10_SUMMARY
+    Dim Concentration() As Variant  'T10_CONCENTRATION
+    Dim Levels        As Variant    'The levels of the concentration table
+    Dim Level         As Long       'Row of the concentration table
+    Dim Counted       As Long       'Counterparties of a level
+    Dim Rank          As Long       'Rank of a counterparty
+    Dim Place         As Long       'Its place in Keys
+    Dim Cumulative    As Double     'EAD of the counterparties ranked so far
+    Dim OtherTotal    As Double     'EAD of the counterparties after the tenth
+    Dim IsRanked()    As Boolean    'Whether each counterparty of Keys is ranked
+    Dim Coverage      As String     'T10_COVERAGE
+    Dim Others        As Long       'Counterparties after the tenth
+    Dim Result(0 To 6) As Variant   'The result
+
+    'The counterparties of the run and the ten largest
+        PartyCount = RunParties(Regime, ReferenceDate, Detail, DetailCount, Sets, Parties, Keys, Amounts, Places, _
+                                NoId, Unknown, Unranked, SetCount, Total)
+        Ranked = PartyCount
+        If Ranked > T10_ROWS Then Ranked = T10_ROWS
+        Order = TopParties(Keys, Amounts, PartyCount, Ranked)
+
+    'The ranking, with each counterparty's share and the cumulative share
+        ReDim Ranking(1 To T10_ROWS, 1 To T10_COLUMNS)
+        For Rank = 1 To Ranked
+            Place = Order(Rank)
+            Cumulative = Cumulative + Amounts(Place)
+            Ranking(Rank, 1) = Rank
+            Ranking(Rank, 2) = SafeStr(Parties(Places(Place), CP_NAME))
+            Ranking(Rank, 3) = SafeStr(Parties(Places(Place), CP_ID))
+            Ranking(Rank, 4) = CategoryLabel(UTxt(Parties(Places(Place), CP_CATEGORY)))
+            Ranking(Rank, 5) = Amounts(Place)
+            If Total <> 0# Then
+                Ranking(Rank, 6) = Amounts(Place) / Total
+                Ranking(Rank, 7) = Cumulative / Total
+            End If
+        Next Rank
+
+    'The summary: the ten, the others, the netting sets not ranked, the total
+        If PartyCount > Ranked Then
+            ReDim IsRanked(1 To PartyCount)
+            For Rank = 1 To Ranked
+                IsRanked(Order(Rank)) = True
+            Next Rank
+            For Place = 1 To PartyCount
+                If Not IsRanked(Place) Then OtherTotal = OtherTotal + Amounts(Place)
+            Next Place
+        End If
+        ReDim Summary(1 To T10_SUMMARY_ROWS, 1 To 2)
+        Summary(T10_SUM_TOP, 1) = Cumulative
+        Summary(T10_SUM_OTHERS, 1) = OtherTotal
+        Summary(T10_SUM_UNRANKED, 1) = Unranked
+        Summary(T10_SUM_TOTAL, 1) = Total
+        If Total <> 0# Then
+            For Place = 1 To T10_SUMMARY_ROWS
+                Summary(Place, 2) = Summary(Place, 1) / Total
+            Next Place
+        End If
+
+    'The Overview's table Exposure concentration: the largest, the top 3, 5 and 10
+        Levels = Split(T10_LEVELS, "|")
+        ReDim Concentration(1 To UBound(Levels) + 1, 1 To 3)
+        For Level = 1 To UBound(Levels) + 1
+            Counted = CLng(Levels(Level - 1))
+            If Counted > Ranked Then Counted = Ranked
+            Concentration(Level, 1) = Counted
+            Concentration(Level, 2) = 0#
+            For Rank = 1 To Counted
+                Concentration(Level, 2) = Concentration(Level, 2) + Amounts(Order(Rank))
+            Next Rank
+            If Total <> 0# Then
+                Concentration(Level, 3) = Concentration(Level, 2) / Total
+            End If
+        Next Level
+
+    'The closing line: the counterparties of the run and the netting sets not ranked
+        If SetCount = 0 Then
+            Coverage = "No VALID " & Regime & " netting set is counted."
+        Else
+            If PartyCount = 0 Then
+                Coverage = "No netting set names a counterparty on Counterparties: none is ranked."
+            ElseIf PartyCount <= T10_ROWS Then
+                Coverage = "The run has " & PartyCount & " counterpart" & IIf(PartyCount = 1, "y", "ies") & _
+                           " on Counterparties: all are ranked."
+            Else
+                Others = PartyCount - T10_ROWS
+                Coverage = "The run has " & PartyCount & " counterparties on Counterparties: the ten largest are " & _
+                           "ranked, " & Others & IIf(Others = 1, " is", " are") & " in Other counterparties."
+            End If
+            If NoId + Unknown = 0 Then
+                Coverage = Coverage & " Every netting set names a counterparty on Counterparties."
+            Else
+                Coverage = Coverage & " Not ranked: " & NoId & " netting set" & IIf(NoId = 1, vbNullString, "s") & _
+                           " without a counterparty ID and " & Unknown & " naming an ID that is not on Counterparties."
+            End If
+        End If
+        Result(T10_RANKING) = Ranking
+        Result(T10_SUMMARY) = Summary
+        Result(T10_CONCENTRATION) = Concentration
+        Result(T10_COVERAGE) = Coverage
+        Result(T10_RANKED) = Ranked
+        Result(T10_PARTIES) = PartyCount
+        Result(T10_SETS) = SetCount
+        Top10Figures = Result
+
+End Function
+
+
+Public Function Top10Change( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal CurrentIds As Variant, _
+    ByVal CurrentEad As Variant, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant) _
+    As Variant
+'
+'==============================================================================
+'                                 Top10Change
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The previous period of the Top 10 view (#836): the EAD and the rank of
+'   each counterparty ranked in the previous recorded period of the
+'   regime, from ResultsHistory (#1011), and the change of its EAD since.
+'
+' INPUTS
+'   Regime: the regime of the run, CRR or BCBS.
+'   ReferenceDate: its reporting date, a date serial.
+'   CurrentIds: the Counterparty ID of each row of the ranking, a 1-based
+'   array of T10_ROWS values, blank for a row not filled.
+'   CurrentEad: the EAD of each row, a 1-based array of T10_ROWS values.
+'   Totals: the rows of RunHistory, a 1-based two-dimensional array at
+'   least RH_SOURCE columns wide; Empty when TotalCount is 0.
+'   TotalCount: the rows of Totals to read.
+'   Detail: the rows of ResultsHistory, a 1-based two-dimensional array at
+'   least HD_EAD columns wide; Empty when DetailCount is 0.
+'   DetailCount: the rows of Detail to read.
+'   Sets: the rows of NettingSets, as for Top10Figures.
+'   Parties: the rows of Counterparties, as for Top10Figures.
+'
+' RETURNS
+'   A zero-based array of T10_NOTE + 1 items:
+'   - T10_PREVIOUS_DATE: the reference date of the previous period, or
+'     Empty when there is none or ResultsHistory holds none of its netting
+'     sets;
+'   - T10_CHANGES: a T10_ROWS x 3 array of the previous EAD, the previous
+'     rank and the change of the EAD, Empty for a counterparty that had no
+'     netting set then; Empty without a previous period;
+'   - T10_NOTE: the line that says what the previous figures are, or why
+'     there are none.
+'
+' BEHAVIOR
+'   - The previous period is the one of the Overview (#834): the latest
+'     reference date of the regime on RunHistory before ReferenceDate
+'   - Its netting sets are the rows of ResultsHistory of that date and
+'     regime, each under the counterparty NettingSets gives it today, and
+'     they are ranked as the run's are, every counterparty of the period
+'   - A period whose RunHistory row counts netting sets that ResultsHistory
+'     does not hold, as one recorded before #1011 or imported without its
+'     detail, gives no previous figures
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Previous      As Long       'Row of Totals of the previous period; 0 for none
+    Dim PreviousDate  As Double     'Its reference date
+    Dim Keys()        As String     'Key of each counterparty of the period
+    Dim Amounts()     As Double     'Its EAD
+    Dim Places()      As Long       'Its row of Parties
+    Dim PartyCount    As Long       'Counterparties of the period
+    Dim NoId          As Long       'Netting sets without a counterparty ID
+    Dim Unknown       As Long       'Netting sets naming an ID that is not on Counterparties
+    Dim Unranked      As Double     'The EAD of both
+    Dim SetCount      As Long       'Netting sets of the period
+    Dim Total         As Double     'Their EAD
+    Dim Changes()     As Variant    'T10_CHANGES
+    Dim Row           As Long       'Row of the ranking
+    Dim Key           As String     'Key of its counterparty
+    Dim Place         As Long       'Its place in Keys; 0 when it had no netting set then
+    Dim Candidate     As Long       'A place in Keys
+    Dim Result(0 To 2) As Variant   'The result
+
+    'The previous period of the regime, as the Overview chooses it
+        Result(T10_PREVIOUS_DATE) = Empty
+        Result(T10_CHANGES) = Empty
+        Previous = PreviousPeriodRow(Regime, ReferenceDate, Totals, TotalCount)
+        If Previous = 0 Then
+            Result(T10_NOTE) = "No earlier " & Regime & " run is recorded on RunHistory: " & _
+                               "no previous EAD and rank are shown."
+            Top10Change = Result
+            Exit Function
+        End If
+        PreviousDate = Fix(ToSerial(Totals(Previous, RH_DATE)))
+
+    'Its netting sets on ResultsHistory, ranked by counterparty
+        PartyCount = RunParties(Regime, PreviousDate, Detail, DetailCount, Sets, Parties, Keys, Amounts, Places, _
+                                NoId, Unknown, Unranked, SetCount, Total)
+        If SetCount = 0 And ToDbl(Totals(Previous, RH_SETS), 0#) > 0# Then
+            Result(T10_NOTE) = "The " & Regime & " run of " & IsoDate(PreviousDate) & _
+                               " on RunHistory has no netting sets on ResultsHistory: " & _
+                               "no previous EAD and rank are shown."
+            Top10Change = Result
+            Exit Function
+        End If
+
+    'The previous EAD and rank of each counterparty ranked now
+        ReDim Changes(1 To T10_ROWS, 1 To 3)
+        For Row = 1 To T10_ROWS
+            Key = UTxt(CurrentIds(LBound(CurrentIds) + Row - 1))
+            If Len(Key) > 0 Then
+                Place = 0
+                For Candidate = 1 To PartyCount
+                    If Keys(Candidate) = Key Then
+                        Place = Candidate
+                        Exit For
+                    End If
+                Next Candidate
+                If Place > 0 Then
+                    Changes(Row, 1) = Amounts(Place)
+                    Changes(Row, 2) = PartyRank(Keys, Amounts, PartyCount, Place)
+                    Changes(Row, 3) = ToDbl(CurrentEad(LBound(CurrentEad) + Row - 1), 0#) - Amounts(Place)
+                End If
+            End If
+        Next Row
+        Result(T10_PREVIOUS_DATE) = PreviousDate
+        Result(T10_CHANGES) = Changes
+        Result(T10_NOTE) = "Previous EAD and rank: the " & Regime & " run of " & IsoDate(PreviousDate) & _
+                           " on ResultsHistory, each netting set under the counterparty NettingSets gives it today."
+        Top10Change = Result
+
+End Function
+
+
+Private Function RunParties( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant, _
+    ByRef Keys() As String, _
+    ByRef Amounts() As Double, _
+    ByRef Places() As Long, _
+    ByRef NoId As Long, _
+    ByRef Unknown As Long, _
+    ByRef Unranked As Double, _
+    ByRef SetCount As Long, _
+    ByRef Total As Double) _
+    As Long
+'
+'==============================================================================
+'                                 RunParties
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The counterparties of the netting sets of one run (#836): for each,
+'   its key, the upper-case Counterparty ID, its EAD and its row of
+'   Parties, in Keys, Amounts and Places from 1; returns their number.
+'
+' BEHAVIOR
+'   - A row of Detail counts when its regime is Regime and its reference
+'     date is ReferenceDate, in whole days: SetCount and Total
+'   - Its counterparty is the Counterparty ID of its netting set on Sets,
+'     the first row of that ID; a netting set that is not on Sets or has
+'     no ID adds to NoId, one whose ID is not on Parties to Unknown, both
+'     to Unranked
+'   - IDs and netting-set IDs compare trimmed and case-insensitively, as
+'     the input checks of #864 do
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim SetIndex      As Collection    'Row of Sets by netting-set ID
+    Dim PartyIndex    As Collection    'Row of Parties by Counterparty ID
+    Dim Found         As Collection    'Place in Keys by Counterparty ID
+    Dim RowIndex      As Long          'Row of Sets, Parties or Detail
+    Dim SetRow        As Long          'Row of Sets of a netting set
+    Dim PartyRow      As Long          'Row of Parties of its counterparty
+    Dim Place         As Long          'Place of its counterparty in Keys
+    Dim CounterpartyId As String       'Its Counterparty ID, upper case
+    Dim Amount        As Double        'Its EAD
+    Dim PartyCount    As Long          'Counterparties found
+
+    'The netting sets and the counterparties by their IDs, the first row of each
+        Set SetIndex = New Collection
+        If IsArray(Sets) Then
+            For RowIndex = 1 To UBound(Sets, 1)
+                If Len(UTxt(Sets(RowIndex, NS_ID))) > 0 Then
+                    If KeyIndex(SetIndex, UTxt(Sets(RowIndex, NS_ID))) = 0 Then
+                        KeyAdd SetIndex, UTxt(Sets(RowIndex, NS_ID)), RowIndex
+                    End If
+                End If
+            Next RowIndex
+        End If
+        Set PartyIndex = New Collection
+        If IsArray(Parties) Then
+            For RowIndex = 1 To UBound(Parties, 1)
+                If Len(UTxt(Parties(RowIndex, CP_ID))) > 0 Then
+                    If KeyIndex(PartyIndex, UTxt(Parties(RowIndex, CP_ID))) = 0 Then
+                        KeyAdd PartyIndex, UTxt(Parties(RowIndex, CP_ID)), RowIndex
+                    End If
+                End If
+            Next RowIndex
+        End If
+
+    'Each netting set of the run adds to its counterparty, or to those not ranked
+        ReDim Keys(1 To DetailCount + 1)
+        ReDim Amounts(1 To DetailCount + 1)
+        ReDim Places(1 To DetailCount + 1)
+        Set Found = New Collection
+        For RowIndex = 1 To DetailCount
+            If UTxt(Detail(RowIndex, HD_REGIME)) = Regime And _
+               Fix(ToSerial(Detail(RowIndex, HD_DATE))) = Fix(ReferenceDate) Then
+                SetCount = SetCount + 1
+                Amount = ToDbl(Detail(RowIndex, HD_EAD), 0#)
+                Total = Total + Amount
+                CounterpartyId = vbNullString
+                SetRow = KeyIndex(SetIndex, UTxt(Detail(RowIndex, HD_SET)))
+                If SetRow > 0 Then CounterpartyId = UTxt(Sets(SetRow, NS_CPTY_ID))
+                PartyRow = 0
+                If Len(CounterpartyId) > 0 Then PartyRow = KeyIndex(PartyIndex, CounterpartyId)
+                If Len(CounterpartyId) = 0 Then
+                    NoId = NoId + 1
+                    Unranked = Unranked + Amount
+                ElseIf PartyRow = 0 Then
+                    Unknown = Unknown + 1
+                    Unranked = Unranked + Amount
+                Else
+                    Place = KeyIndex(Found, CounterpartyId)
+                    If Place = 0 Then
+                        PartyCount = PartyCount + 1
+                        Place = PartyCount
+                        KeyAdd Found, CounterpartyId, Place
+                        Keys(Place) = CounterpartyId
+                        Places(Place) = PartyRow
+                    End If
+                    Amounts(Place) = Amounts(Place) + Amount
+                End If
+            End If
+        Next RowIndex
+        RunParties = PartyCount
+
+End Function
+
+
+Private Function TopParties( _
+    ByRef Keys() As String, _
+    ByRef Amounts() As Double, _
+    ByVal PartyCount As Long, _
+    ByVal Ranked As Long) _
+    As Variant
+'
+'==============================================================================
+'                                 TopParties
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The places in Keys of the Ranked largest counterparties, first to
+'   last, as a 1-based array of Ranked + 1 items: by decreasing EAD, ties
+'   by identifier (PartyBefore). A selection, not a sort, as only the
+'   first ten are needed.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Order()       As Variant    'The result
+    Dim Chosen()      As Boolean    'A counterparty already ranked
+    Dim Rank          As Long       'Rank filled
+    Dim Place         As Long       'Place in Keys
+    Dim Best          As Long       'The first counterparty not ranked yet
+        ReDim Order(1 To Ranked + 1)
+        ReDim Chosen(1 To PartyCount + 1)
+        For Rank = 1 To Ranked
+            Best = 0
+            For Place = 1 To PartyCount
+                If Not Chosen(Place) Then
+                    If Best = 0 Then
+                        Best = Place
+                    ElseIf PartyBefore(Keys, Amounts, Place, Best) Then
+                        Best = Place
+                    End If
+                End If
+            Next Place
+            Chosen(Best) = True
+            Order(Rank) = Best
+        Next Rank
+        TopParties = Order
+
+End Function
+
+
+Private Function PartyRank( _
+    ByRef Keys() As String, _
+    ByRef Amounts() As Double, _
+    ByVal PartyCount As Long, _
+    ByVal Place As Long) _
+    As Long
+'
+'==============================================================================
+'                                  PartyRank
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The rank of the counterparty at Place in Keys among PartyCount: one
+'   more than the counterparties that come before it (PartyBefore).
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Other   As Long    'Place of another counterparty
+        PartyRank = 1
+        For Other = 1 To PartyCount
+            If Other <> Place Then
+                If PartyBefore(Keys, Amounts, Other, Place) Then PartyRank = PartyRank + 1
+            End If
+        Next Other
+
+End Function
+
+
+Private Function PartyBefore( _
+    ByRef Keys() As String, _
+    ByRef Amounts() As Double, _
+    ByVal First As Long, _
+    ByVal Second As Long) _
+    As Boolean
+'
+'==============================================================================
+'                                 PartyBefore
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when the counterparty at First ranks before the one at Second: a
+'   larger EAD, or the same EAD and an identifier that sorts first, as
+'   text.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        If Amounts(First) <> Amounts(Second) Then
+            PartyBefore = Amounts(First) > Amounts(Second)
+        Else
+            PartyBefore = StrComp(Keys(First), Keys(Second), vbBinaryCompare) < 0
+        End If
+
+End Function
+
+
+Private Function CategoryLabel( _
+    ByVal Category As String) _
+    As String
+'
+'==============================================================================
+'                                CategoryLabel
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The label of a report category in the Top 10 table (#836): Not
+'   classified for blank or any value the contract does not allow.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        Select Case Category
+            Case CP_CATEGORY_BANK
+                CategoryLabel = "Bank"
+            Case "NBFI"
+                CategoryLabel = "NBFI"
+            Case "CORPORATE"
+                CategoryLabel = "Corporate"
+            Case "CCP"
+                CategoryLabel = "CCP"
+            Case "CLEARING_BROKER"
+                CategoryLabel = "Clearing broker"
+            Case Else
+                CategoryLabel = "Not classified"
+        End Select
 
 End Function
 

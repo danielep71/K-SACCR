@@ -19,7 +19,14 @@ Attribute VB_Name = "TEST_ReportViews"
 '   not classified (no counterparty ID, an unknown ID, no category), a bank
 '   without the intragroup flag, an empty category, a second regime, both
 '   charts, and the change against ResultsHistory with and without the
-'   netting sets of the previous period.
+'   netting sets of the previous period. The Top 10 view (#836): the
+'   ranking of the counterparties against the netting sets of Results,
+'   a counterparty with two netting sets, a tie ordered by identifier,
+'   netting sets without an ID and with an unknown ID, a second regime,
+'   fewer than ten counterparties, the summary against the Overview, the
+'   Overview's table Exposure concentration, the chart, and the previous
+'   EAD and rank with and without the netting sets of the previous period
+'   on ResultsHistory.
 '
 ' PUBLIC SURFACE
 '   RunReportViewTests is the entry point. Option Private Module keeps it out
@@ -29,8 +36,8 @@ Attribute VB_Name = "TEST_ReportViews"
 '   TEST_CaseRunner, which writes the inputs, records the checks and
 '   restores the workbook; M_Main for the run, Record run, the import,
 '   Clear outputs and the test fault; CORE_Engine.ReportOverview,
-'   ReportCounterpartyType and ReportCounterpartyTypeChange for the cases
-'   without a sheet; CORE_Util and CORE_Config for the sheets,
+'   ReportCounterpartyType, ReportCounterpartyTypeChange, ReportTop10 and
+'   ReportTop10Change for the cases without a sheet; CORE_Util and CORE_Config for the sheets,
 '   columns and names. The expected figures are read from Results, the
 '   Dashboard and the rows the suite writes on RunHistory.
 '
@@ -38,8 +45,8 @@ Attribute VB_Name = "TEST_ReportViews"
 '   As TEST_CaseRunner: inputs and outputs are rewritten during the run and
 '   restored at the end. RunHistory and ResultsHistory, which Record run
 '   writes together (#1011), are emptied before the first case and after
-'   the last (#1017). The Counterparty type cases keep the first rows of
-'   Counterparties and put them back (#835). Use a development workbook.
+'   the last (#1017). The Counterparty type and Top 10 cases keep the
+'   first rows of Counterparties and put them back (#835, #836). Use a development workbook.
 '
 ' USAGE
 '   Run TEST_ReportViews.RunReportViewTests from the Immediate window.
@@ -61,8 +68,8 @@ Attribute VB_Name = "TEST_ReportViews"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
-        Private Const CASES       As Long = 13                'Cases in a complete run
-        Private Const CHECKS      As Long = 60                'Checks in a complete run
+        Private Const CASES       As Long = 17                'Cases in a complete run
+        Private Const CHECKS      As Long = 85                'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
@@ -108,6 +115,10 @@ Public Sub RunReportViewTests()
         CaseCounterpartyType
         CasePreviousTypes
         CaseTypeEngine
+        CaseTop10
+        CaseTop10Few
+        CaseTop10Previous
+        CaseTop10Engine
 
         ClearHistory
         M_Main.gTestFault = ""
@@ -517,8 +528,8 @@ Private Sub CaseStale()
 ' PURPOSE
 '   The status of the view: current after the run, which recalculates it
 '   in manual calculation, and out of date once an input changes, as on
-'   the Dashboard; so is the status of the Counterparty type view (#835).
-'   3 checks.
+'   the Dashboard; so are the status of the Counterparty type view (#835)
+'   and of the Top 10 view (#836). 4 checks.
 '
 ' UPDATED
 '   2026-12-16
@@ -542,6 +553,10 @@ Private Sub CaseStale()
         Set StatusCell = GetSheet(SH_REPORTS).Range(CT_STATUS_CELL)
         StatusCell.Calculate
         TEST_CaseRunner.ExpectTrue "status-counterparty-type", Left$(SafeStr(StatusCell.Value), 11) = "OUT OF DATE", _
+            SafeStr(StatusCell.Value), CLASS_TAG
+        Set StatusCell = GetSheet(SH_REPORTS).Range(T10_STATUS_CELL)
+        StatusCell.Calculate
+        TEST_CaseRunner.ExpectTrue "status-top10", Left$(SafeStr(StatusCell.Value), 11) = "OUT OF DATE", _
             SafeStr(StatusCell.Value), CLASS_TAG
 
 End Sub
@@ -820,6 +835,391 @@ Private Sub CaseTypeEngine()
 End Sub
 
 
+Private Sub CaseTop10()
+'
+'==============================================================================
+'                                  CaseTop10
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Top 10 view (#836) of fifteen CRR netting sets and one BCBS:
+'   twelve counterparties, CP-A with two netting sets and CP-T1 and CP-T2
+'   of equal EAD; a netting set without a counterparty ID and one naming
+'   an ID that is not on Counterparties, which are not ranked; the BCBS
+'   netting set of CP-A is left out. The ranking against the netting sets
+'   of Results, the tie ordered by identifier, the shares, the summary
+'   against the Overview, the Overview's table Exposure concentration, the
+'   closing line, no previous figures without an earlier period, the line
+'   under the title and the series of the chart. 10 checks.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Reports
+    Dim Ranking    As Range      'Reports_Top10Ranking
+    Dim Summary    As Range      'Reports_Top10Summary
+    Dim Concentration As Range   'Reports_OverviewConcentration
+    Dim Expected   As Variant    'The counterparties: ID and EAD, largest first
+    Dim Detail     As String     'The first difference
+    Dim Rank       As Long       'Row of the ranking
+    Dim Total      As Double     'The Overview's EAD
+    Dim Cumulative As Double     'EAD of the rows so far
+    Dim Unranked   As Double     'EAD of the netting sets not ranked
+    Dim Levels     As Variant    'The rows of the concentration table
+    Dim Level      As Long       'One of them
+    Dim Counted    As Long       'Its counterparties
+
+        TEST_CaseRunner.BeginCase "top10", "CRR", VALUATION, "EUR"
+        SaveCounterparties
+        BuildRankedSets
+        ClearHistory
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK" And Not IsEmpty(TotalRowOf(RG_BCBS)), _
+            Result & " (expected TOTAL CRR and TOTAL BCBS)", CLASS_TAG
+        Set Sheet = GetSheet(SH_REPORTS)
+        Set Ranking = Sheet.Range(NM_T10_RANKING)
+        Set Summary = Sheet.Range(NM_T10_SUMMARY)
+        Total = ToDbl(Sheet.Range(NM_OV_FIGURES).Cells(1, 1).Value2, 0#)
+
+    'The ten largest of the twelve, with their name and category; NS16 is BCBS and left out
+        Expected = RankedExpected(Array("CP-A", "CP-T1", "CP-T2", "CP-02", "CP-03", "CP-04", "CP-05", "CP-06", _
+                                        "CP-07", "CP-08", "CP-09", "CP-10"), _
+                                  Array("NS1|NS15", "NS14", "NS13", "NS2", "NS3", "NS4", "NS5", "NS6", "NS7", "NS8", _
+                                        "NS9", "NS10"))
+        For Rank = 1 To T10_ROWS
+            If Len(Detail) = 0 Then
+                If ToDbl(Ranking.Cells(Rank, 1).Value2, -1#) <> Rank Or _
+                   SafeStr(Ranking.Cells(Rank, 3).Value2) <> Expected(Rank, 1) Or _
+                   SafeStr(Ranking.Cells(Rank, 2).Value2) <> "Name of " & Expected(Rank, 1) Or _
+                   SafeStr(Ranking.Cells(Rank, 4).Value2) <> RankedCategory(CStr(Expected(Rank, 1))) Or _
+                   Not Near(ToDbl(Ranking.Cells(Rank, 5).Value2, -1E+300), CDbl(Expected(Rank, 2))) Then
+                    Detail = "rank " & Rank & ": " & SafeStr(Ranking.Cells(Rank, 1).Value2) & ", " & _
+                             SafeStr(Ranking.Cells(Rank, 2).Value2) & ", " & SafeStr(Ranking.Cells(Rank, 3).Value2) & _
+                             ", " & SafeStr(Ranking.Cells(Rank, 4).Value2) & ", " & SafeStr(Ranking.Cells(Rank, 5).Value2) & _
+                             "; expected " & Expected(Rank, 1) & " " & Expected(Rank, 2)
+                End If
+            End If
+        Next Rank
+        TEST_CaseRunner.ExpectTrue "ranking", Len(Detail) = 0, Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "ties", SafeStr(Ranking.Cells(2, 3).Value2) = "CP-T1" And _
+            SafeStr(Ranking.Cells(3, 3).Value2) = "CP-T2" And _
+            ToDbl(Ranking.Cells(2, 5).Value2, -1#) = ToDbl(Ranking.Cells(3, 5).Value2, 1#), _
+            SafeStr(Ranking.Cells(2, 3).Value2) & " " & SafeStr(Ranking.Cells(2, 5).Value2) & ", " & _
+            SafeStr(Ranking.Cells(3, 3).Value2) & " " & SafeStr(Ranking.Cells(3, 5).Value2), CLASS_TAG
+
+    'Each row's share of the Overview's EAD and the cumulative share
+        Detail = vbNullString
+        For Rank = 1 To T10_ROWS
+            Cumulative = Cumulative + CDbl(Expected(Rank, 2))
+            If (Not Near(ToDbl(Ranking.Cells(Rank, 6).Value2, -1#), CDbl(Expected(Rank, 2)) / Total) Or _
+                Not Near(ToDbl(Ranking.Cells(Rank, 7).Value2, -1#), Cumulative / Total)) And Len(Detail) = 0 Then
+                Detail = "rank " & Rank & ": share " & SafeStr(Ranking.Cells(Rank, 6).Value2) & ", cumulative " & _
+                         SafeStr(Ranking.Cells(Rank, 7).Value2)
+            End If
+        Next Rank
+        TEST_CaseRunner.ExpectTrue "shares", Len(Detail) = 0, Detail, CLASS_TAG
+
+    'The ten, the two others, NS11 and NS12 not ranked, and the total, which is the Overview's EAD
+        Unranked = SetEad("NS11") + SetEad("NS12")
+        TEST_CaseRunner.ExpectTrue "summary", _
+            Near(ToDbl(Summary.Cells(T10_SUM_TOP, 1).Value2, -1#), Cumulative) And _
+            Near(ToDbl(Summary.Cells(T10_SUM_OTHERS, 1).Value2, -1#), CDbl(Expected(11, 2)) + CDbl(Expected(12, 2))) And _
+            Near(ToDbl(Summary.Cells(T10_SUM_UNRANKED, 1).Value2, -1#), Unranked) And _
+            Near(ToDbl(Summary.Cells(T10_SUM_TOTAL, 1).Value2, -1#), Total) And _
+            Near(ToDbl(Summary.Cells(T10_SUM_TOP, 1).Value2, 0#) + ToDbl(Summary.Cells(T10_SUM_OTHERS, 1).Value2, 0#) + _
+                 ToDbl(Summary.Cells(T10_SUM_UNRANKED, 1).Value2, 0#), Total) And _
+            Near(ToDbl(Summary.Cells(T10_SUM_TOTAL, 2).Value2, -1#), 1#) And _
+            Near(ToDbl(Summary.Cells(T10_SUM_UNRANKED, 2).Value2, -1#), Unranked / Total), _
+            "top " & SafeStr(Summary.Cells(1, 1).Value2) & ", others " & SafeStr(Summary.Cells(2, 1).Value2) & _
+            ", not ranked " & SafeStr(Summary.Cells(3, 1).Value2) & ", total " & SafeStr(Summary.Cells(4, 1).Value2) & _
+            "; Overview " & Total, CLASS_TAG
+
+    'The Overview's table: the largest, the top 3, 5 and 10 of the same ranking
+        Set Concentration = Sheet.Range(NM_OV_CONCENTRATION)
+        Levels = Split(T10_LEVELS, "|")
+        Detail = vbNullString
+        For Level = 1 To UBound(Levels) + 1
+            Counted = CLng(Levels(Level - 1))
+            Cumulative = 0#
+            For Rank = 1 To Counted
+                Cumulative = Cumulative + ToDbl(Ranking.Cells(Rank, 5).Value2, 0#)
+            Next Rank
+            If (ToDbl(Concentration.Cells(Level, 1).Value2, -1#) <> Counted Or _
+                Not Near(ToDbl(Concentration.Cells(Level, 2).Value2, -1#), Cumulative) Or _
+                Not Near(ToDbl(Concentration.Cells(Level, 3).Value2, -1#), Cumulative / Total)) And Len(Detail) = 0 Then
+                Detail = "row " & Level & ": " & SafeStr(Concentration.Cells(Level, 1).Value2) & ", " & _
+                         SafeStr(Concentration.Cells(Level, 2).Value2) & ", " & SafeStr(Concentration.Cells(Level, 3).Value2)
+            End If
+        Next Level
+        TEST_CaseRunner.ExpectTrue "concentration", Len(Detail) = 0, Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "coverage", SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2) = _
+            "The run has 12 counterparties on Counterparties: the ten largest are ranked, 2 are in Other " & _
+            "counterparties. Not ranked: 1 netting set without a counterparty ID and 1 naming an ID that is not on " & _
+            "Counterparties.", SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "no-previous", _
+            SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2) = T10_PREVIOUS_LABEL And _
+            Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_CHANGES)) = 0 And _
+            SafeStr(Sheet.Range(NM_T10_NOTE).Value2) = _
+            "No earlier CRR run is recorded on RunHistory: no previous EAD and rank are shown.", _
+            SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2) & "; " & _
+            Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_CHANGES)) & " cells of the previous period; " & _
+            SafeStr(Sheet.Range(NM_T10_NOTE).Value2), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "info", SafeStr(Sheet.Range(NM_T10_INFO).Value2) = SafeStr(Sheet.Range(NM_OV_INFO).Value2) And _
+            InStr(1, SafeStr(Sheet.Range(NM_T10_INFO).Value2), "|   CRR netting sets   |", vbBinaryCompare) > 0, _
+            SafeStr(Sheet.Range(NM_T10_INFO).Value2), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "chart", Len(Top10ChartDetail()) = 0, Top10ChartDetail(), CLASS_TAG
+        RestoreCounterparties
+
+End Sub
+
+
+Private Sub CaseTop10Few()
+'
+'==============================================================================
+'                                 CaseTop10Few
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Top 10 view (#836) of the netting sets of the Counterparty type
+'   cases: six counterparties, fewer than ten, all ranked, the others row
+'   zero, the rows after the sixth empty, the category of each, the
+'   closing line and the Overview's table, whose top 5 and top 10 hold
+'   five and six counterparties. 5 checks.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Reports
+    Dim Ranking    As Range      'Reports_Top10Ranking
+    Dim Summary    As Range      'Reports_Top10Summary
+    Dim Concentration As Range   'Reports_OverviewConcentration
+    Dim Order      As Variant    'The IDs expected, largest first
+    Dim Labels     As Variant    'Their categories
+    Dim Detail     As String     'The first difference
+    Dim Rank       As Long       'Row of the ranking
+
+        TEST_CaseRunner.BeginCase "top10-few", "CRR", VALUATION, "EUR"
+        SaveCounterparties
+        BuildTypedSets
+        ClearHistory
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK", Result, CLASS_TAG
+        Set Sheet = GetSheet(SH_REPORTS)
+        Set Ranking = Sheet.Range(NM_T10_RANKING)
+        Set Summary = Sheet.Range(NM_T10_SUMMARY)
+        Set Concentration = Sheet.Range(NM_OV_CONCENTRATION)
+
+    'The EAD grows with the netting set: NS8, NS5, NS4, NS3, NS2, NS1
+        Order = Array("CP-U", "CP-C", "CP-N", "CP-B3", "CP-B2", "CP-B1")
+        Labels = Array("Not classified", "Corporate", "NBFI", "Bank", "Bank", "Bank")
+        For Rank = 1 To 6
+            If (SafeStr(Ranking.Cells(Rank, 3).Value2) <> Order(Rank - 1)) And Len(Detail) = 0 Then
+                Detail = "rank " & Rank & ": " & SafeStr(Ranking.Cells(Rank, 3).Value2) & ", expected " & Order(Rank - 1)
+            End If
+        Next Rank
+        TEST_CaseRunner.ExpectTrue "fewer", Len(Detail) = 0 And _
+            Application.WorksheetFunction.CountA(Ranking.Offset(6, 0).Resize(4)) = 0 And _
+            ToDbl(Summary.Cells(T10_SUM_OTHERS, 1).Value2, -1#) = 0# And _
+            ToDbl(Summary.Cells(T10_SUM_OTHERS, 2).Value2, -1#) = 0#, _
+            Detail & "; " & Application.WorksheetFunction.CountA(Ranking.Offset(6, 0).Resize(4)) & " cells after the sixth; others " & _
+            SafeStr(Summary.Cells(T10_SUM_OTHERS, 1).Value2), CLASS_TAG
+        Detail = vbNullString
+        For Rank = 1 To 6
+            If SafeStr(Ranking.Cells(Rank, 4).Value2) <> Labels(Rank - 1) And Len(Detail) = 0 Then
+                Detail = "rank " & Rank & ": " & SafeStr(Ranking.Cells(Rank, 4).Value2) & ", expected " & Labels(Rank - 1)
+            End If
+        Next Rank
+        TEST_CaseRunner.ExpectTrue "categories", Len(Detail) = 0, Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "coverage", SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2) = _
+            "The run has 6 counterparties on Counterparties: all are ranked. Not ranked: 1 netting set without a " & _
+            "counterparty ID and 1 naming an ID that is not on Counterparties.", _
+            SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "concentration", ToDbl(Concentration.Cells(3, 1).Value2, -1#) = 5# And _
+            ToDbl(Concentration.Cells(4, 1).Value2, -1#) = 6# And _
+            Near(ToDbl(Concentration.Cells(4, 2).Value2, -1#), ToDbl(Summary.Cells(T10_SUM_TOP, 1).Value2, 1#)), _
+            "top 5 " & SafeStr(Concentration.Cells(3, 1).Value2) & ", top 10 " & SafeStr(Concentration.Cells(4, 1).Value2) & _
+            " " & SafeStr(Concentration.Cells(4, 2).Value2), CLASS_TAG
+        RestoreCounterparties
+
+End Sub
+
+
+Private Sub CaseTop10Previous()
+'
+'==============================================================================
+'                              CaseTop10Previous
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The previous period of the Top 10 view (#836): an earlier CRR period
+'   on RunHistory without its netting sets on ResultsHistory gives no
+'   previous figures and says why; once they are there, Record run
+'   refreshes the view, which gives each counterparty its EAD and rank
+'   then, each netting set under the counterparty NettingSets gives it
+'   today, and leaves blank those that had no netting set then. 6 checks.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Result     As String     'Result line of an operation
+    Dim Sheet      As Worksheet  'Reports
+    Dim Ranking    As Range      'Reports_Top10Ranking
+    Dim Changes    As Range      'Reports_Top10Changes
+    Dim Earlier    As Double     'Date of the recorded period
+    Dim Detail     As String     'The first difference
+    Dim Rank       As Long       'Row of the ranking
+    Dim Previous   As Double     'Expected previous EAD of a row; 0 for none
+    Dim Before     As Long       'Expected previous rank; 0 for none
+
+        TEST_CaseRunner.BeginCase "top10-previous", "CRR", VALUATION, "EUR"
+        SaveCounterparties
+        BuildTypedSets
+        ClearHistory
+        Earlier = CDbl(DateSerial(2026, 6, 30))
+    'The period of 2026-06-30: four netting sets, EAD 475
+        AddHistoryRow 1, Earlier, RG_CRR, 475#, 170#, 305#, RH_RECORDED_SOURCE
+        TableCell(GetSheet(SH_RUN_HISTORY), OutputFirstRow(SH_RUN_HISTORY), RH_SETS).Value2 = 4
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK", Result, CLASS_TAG
+        Set Sheet = GetSheet(SH_REPORTS)
+        Set Ranking = Sheet.Range(NM_T10_RANKING)
+        Set Changes = Sheet.Range(NM_T10_CHANGES)
+        TEST_CaseRunner.ExpectTrue "no-detail", _
+            SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2) = T10_PREVIOUS_LABEL And _
+            Application.WorksheetFunction.CountA(Changes) = 0 And _
+            SafeStr(Sheet.Range(NM_T10_NOTE).Value2) = "The CRR run of 2026-06-30 on RunHistory has no netting sets " & _
+            "on ResultsHistory: no previous EAD and rank are shown.", _
+            SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2) & "; " & SafeStr(Sheet.Range(NM_T10_NOTE).Value2), CLASS_TAG
+
+    'Its netting sets: CP-B2 300, CP-B1 100, NS4 recorded as a corporate but CP-N today 50, NS6 without ID 25
+        AddDetailRow 1, Earlier, RG_CRR, "NS2", CP_CATEGORY_BANK, "", 100#, 200#, 300#
+        AddDetailRow 2, Earlier, RG_CRR, "NS1", CP_CATEGORY_BANK, "Y", 40#, 60#, 100#
+        AddDetailRow 3, Earlier, RG_CRR, "NS4", "CORPORATE", "", 20#, 30#, 50#
+        AddDetailRow 4, Earlier, RG_CRR, "NS6", "", "", 10#, 15#, 25#
+        Result = M_Main.RecordRun_Silent()
+        TEST_CaseRunner.ExpectTrue "record", Left$(Result, 16) = "RESULT=RECORDED;", Result, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "previous-date", ToDbl(Sheet.Range(NM_T10_PREVIOUS).Value2, -1#) = Earlier, _
+            SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2), CLASS_TAG
+        For Rank = 1 To 6
+            Select Case SafeStr(Ranking.Cells(Rank, 3).Value2)
+                Case "CP-B2"
+                    Previous = 300#
+                    Before = 1
+                Case "CP-B1"
+                    Previous = 100#
+                    Before = 2
+                Case "CP-N"
+                    Previous = 50#
+                    Before = 3
+                Case Else
+                    Previous = 0#
+                    Before = 0
+            End Select
+            If Before = 0 Then
+                If Application.WorksheetFunction.CountA(Changes.Rows(Rank)) > 0 And Len(Detail) = 0 Then
+                    Detail = "rank " & Rank & ": previous figures for " & SafeStr(Ranking.Cells(Rank, 3).Value2)
+                End If
+            ElseIf (Not Near(ToDbl(Changes.Cells(Rank, 1).Value2, -1#), Previous) Or _
+                    ToDbl(Changes.Cells(Rank, 2).Value2, -1#) <> Before Or _
+                    Not Near(ToDbl(Changes.Cells(Rank, 3).Value2, -1E+300), _
+                             ToDbl(Ranking.Cells(Rank, 5).Value2, 0#) - Previous)) And Len(Detail) = 0 Then
+                Detail = "rank " & Rank & " " & SafeStr(Ranking.Cells(Rank, 3).Value2) & ": previous " & _
+                         SafeStr(Changes.Cells(Rank, 1).Value2) & ", rank " & SafeStr(Changes.Cells(Rank, 2).Value2) & _
+                         ", change " & SafeStr(Changes.Cells(Rank, 3).Value2)
+            End If
+        Next Rank
+        TEST_CaseRunner.ExpectTrue "previous", Len(Detail) = 0, Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "note", SafeStr(Sheet.Range(NM_T10_NOTE).Value2) = _
+            "Previous EAD and rank: the CRR run of 2026-06-30 on ResultsHistory, each netting set under the " & _
+            "counterparty NettingSets gives it today.", SafeStr(Sheet.Range(NM_T10_NOTE).Value2), CLASS_TAG
+        ClearHistory
+        RestoreCounterparties
+
+End Sub
+
+
+Private Sub CaseTop10Engine()
+'
+'==============================================================================
+'                               CaseTop10Engine
+'------------------------------------------------------------------------------
+' PURPOSE
+'   CORE_Engine.ReportTop10 without a sheet: rows of another date or
+'   regime are left out, IDs compare without case, a tie is ordered by
+'   identifier, a netting set that is not on NettingSets or has no ID is
+'   not ranked, and a total EAD of zero gives no share;
+'   ReportTop10Change gives no previous figures without an earlier
+'   period. 3 checks.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+    Dim Detail     As Variant    'Rows as ResultsHistory holds them
+    Dim Sets       As Variant    'Rows as NettingSets holds them
+    Dim Parties    As Variant    'Rows as Counterparties holds them
+    Dim Top10      As Variant    'The result
+    Dim Ranking    As Variant    'Its ranking
+    Dim Summary    As Variant    'Its summary
+    Dim Change     As Variant    'The previous period without a history
+    Dim RunDate    As Double     'Reference date of the run
+
+        TEST_CaseRunner.BeginCase "top10-engine", "CRR", VALUATION, "EUR"
+        RunDate = CDbl(DateSerial(2026, 9, 30))
+        ReDim Detail(1 To 6, 1 To HD_SHEET_COLS)
+        SetDetailRow Detail, 1, RunDate, RG_CRR, "A", "", "", 1#, 1#, 5#
+        SetDetailRow Detail, 2, RunDate, RG_CRR, "b", "", "", 1#, 1#, 5#
+        SetDetailRow Detail, 3, RunDate, RG_CRR, "C", "", "", 1#, 1#, 7#
+        SetDetailRow Detail, 4, RunDate, RG_BCBS, "A", "", "", 1#, 1#, 100#
+        SetDetailRow Detail, 5, RunDate - 1#, RG_CRR, "A", "", "", 1#, 1#, 100#
+        SetDetailRow Detail, 6, RunDate, RG_CRR, "Z", "", "", 1#, 1#, 2#
+        ReDim Sets(1 To 3, 1 To NS_NCOLS)
+        Sets(1, NS_ID) = "A"
+        Sets(1, NS_CPTY_ID) = "cp-2"
+        Sets(2, NS_ID) = "B"
+        Sets(2, NS_CPTY_ID) = "CP-1"
+        Sets(3, NS_ID) = "C"
+        ReDim Parties(1 To 2, 1 To CP_NCOLS)
+        Parties(1, CP_ID) = "CP-2"
+        Parties(1, CP_NAME) = "Two"
+        Parties(2, CP_ID) = "CP-1"
+        Parties(2, CP_NAME) = "One"
+        Parties(2, CP_CATEGORY) = CP_CATEGORY_BANK
+    'CP-1 and CP-2 tie at 5; C has no ID and Z is not on NettingSets: 9 not ranked of 19
+        Top10 = CORE_Engine.ReportTop10(RG_CRR, RunDate, Detail, 6, Sets, Parties)
+        Ranking = Top10(T10_RANKING)
+        Summary = Top10(T10_SUMMARY)
+        TEST_CaseRunner.ExpectTrue "figures", Top10(T10_SETS) = 4 And Top10(T10_PARTIES) = 2 And _
+            Top10(T10_RANKED) = 2 And Ranking(1, 3) = "CP-1" And Ranking(1, 2) = "One" And Ranking(1, 4) = "Bank" And _
+            Ranking(2, 3) = "CP-2" And Ranking(2, 4) = "Not classified" And IsEmpty(Ranking(3, 1)) And _
+            Near(ToDbl(Ranking(2, 7), -1#), 10# / 19#) And Near(ToDbl(Summary(T10_SUM_UNRANKED, 1), -1#), 9#) And _
+            Near(ToDbl(Summary(T10_SUM_TOTAL, 1), -1#), 19#) And Near(ToDbl(Summary(T10_SUM_OTHERS, 1), -1#), 0#) And _
+            Top10(T10_COVERAGE) = "The run has 2 counterparties on Counterparties: all are ranked. Not ranked: " & _
+            "2 netting sets without a counterparty ID and 0 naming an ID that is not on Counterparties.", _
+            "sets " & SafeStr(Top10(T10_SETS)) & "; first " & SafeStr(Ranking(1, 3)) & "; second " & _
+            SafeStr(Ranking(2, 3)) & "; not ranked " & SafeStr(Summary(T10_SUM_UNRANKED, 1)) & "; " & _
+            SafeStr(Top10(T10_COVERAGE)), CLASS_TAG
+    'A total of zero gives no share
+        ReDim Detail(1 To 1, 1 To HD_SHEET_COLS)
+        SetDetailRow Detail, 1, RunDate, RG_CRR, "B", "", "", 0#, 0#, 0#
+        Top10 = CORE_Engine.ReportTop10(RG_CRR, RunDate, Detail, 1, Sets, Parties)
+        Ranking = Top10(T10_RANKING)
+        Summary = Top10(T10_SUMMARY)
+        TEST_CaseRunner.ExpectTrue "zero", Ranking(1, 3) = "CP-1" And IsEmpty(Ranking(1, 6)) And _
+            IsEmpty(Ranking(1, 7)) And IsEmpty(Summary(T10_SUM_TOTAL, 2)), _
+            SafeStr(Ranking(1, 3)) & "; share " & SafeStr(Ranking(1, 6)), CLASS_TAG
+        Change = CORE_Engine.ReportTop10Change(RG_CRR, RunDate, Array("CP-1", "", "", "", "", "", "", "", "", ""), _
+                                               Array(0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#), Empty, 0, Detail, 1, _
+                                               Sets, Parties)
+        TEST_CaseRunner.ExpectTrue "no-earlier", IsEmpty(Change(T10_PREVIOUS_DATE)) And IsEmpty(Change(T10_CHANGES)) And _
+            Change(T10_NOTE) = "No earlier CRR run is recorded on RunHistory: no previous EAD and rank are shown.", _
+            SafeStr(Change(T10_NOTE)), CLASS_TAG
+
+End Sub
+
+
 '
 '------------------------------------------------------------------------------
 '
@@ -992,8 +1392,9 @@ Private Function EmptyDetail() As String
 '   "" when the view holds no figure: the line under the title says there
 '   are no results, the headers are Current and Previous, the figures, the
 '   note and the history are empty and the trend reads one empty row, and
-'   the Counterparty type view (#835) holds no figure, no note and no
-'   closing line; else what is still there.
+'   the Counterparty type view (#835) and the Top 10 view (#836) hold no
+'   figure, no note and no closing line, nor the Overview's table Exposure
+'   concentration; else what is still there.
 '==============================================================================
 '
     Dim Sheet   As Worksheet    'Reports
@@ -1019,6 +1420,20 @@ Private Function EmptyDetail() As String
                  Len(SafeStr(Sheet.Range(NM_CT_NOTE).Value2)) > 0 Or Len(SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2)) > 0
                 EmptyDetail = "counterparty type: " & Application.WorksheetFunction.CountA(Sheet.Range(NM_CT_FIGURES)) & _
                               " cells; " & SafeStr(Sheet.Range(NM_CT_NOTE).Value2) & SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2)
+            Case SafeStr(Sheet.Range(NM_T10_INFO).Value2) <> OV_NO_RESULTS Or _
+                 SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2) <> T10_PREVIOUS_LABEL
+                EmptyDetail = "top 10: " & SafeStr(Sheet.Range(NM_T10_INFO).Value2) & ", " & _
+                              SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2)
+            Case Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_RANKING)) + _
+                 Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_CHANGES)) + _
+                 Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_SUMMARY)) + _
+                 Application.WorksheetFunction.CountA(Sheet.Range(NM_OV_CONCENTRATION)) > 0 Or _
+                 Len(SafeStr(Sheet.Range(NM_T10_NOTE).Value2)) > 0 Or Len(SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2)) > 0
+                EmptyDetail = "top 10: " & Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_RANKING)) & _
+                              " cells of the ranking, " & _
+                              Application.WorksheetFunction.CountA(Sheet.Range(NM_OV_CONCENTRATION)) & _
+                              " of the concentration; " & SafeStr(Sheet.Range(NM_T10_NOTE).Value2) & _
+                              SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2)
             Case Else
                 EmptyDetail = TrendDetail(1)
         End Select
@@ -1351,6 +1766,204 @@ Private Function ResultRowOf( _
                 Exit Function
             End If
         Next RowIndex
+
+End Function
+
+
+Private Sub BuildRankedSets()
+'
+'==============================================================================
+' PURPOSE
+'   Sixteen unmargined netting sets NS1 to NS16, each with one EUR swap
+'   whose notional grows with its number, NS16 in the BCBS regime and the
+'   others in the CRR regime, and their counterparties (#836): CP-A, a
+'   bank, has NS1, NS15 and NS16; NS2 to NS10 have CP-02 to CP-10,
+'   corporates but CP-10, which has no category; NS11 names an ID that is
+'   not on Counterparties and NS12 none; NS13 and NS14 hold the same swap
+'   for CP-T2 and CP-T1, two NBFI of equal EAD.
+'==============================================================================
+'
+    Dim FirstSet    As Variant    'The row of NS1
+    Dim SetIndex    As Long       'Netting set, 1 to 16
+    Dim Column      As Long       'Column of NettingSets
+    Dim Size        As Long       'The size of a netting set's swap
+    Dim CptyIds     As Variant    'The counterparty ID of each netting set
+    Dim PartyIds    As Variant    'The counterparties on Counterparties
+    Dim Category    As String     'The category of one of them
+
+        TEST_CaseRunner.AddNettingSet "NS1", "N", "N", "", "N", "N", "", "0", "0", "0", "0", ""
+        FirstSet = TableRange(GetSheet(SH_NS), TableFirstRow(SH_NS), 1, TableFirstRow(SH_NS), NS_NCOLS).Value2
+        For SetIndex = 2 To 16
+            For Column = 1 To NS_NCOLS
+                TEST_CaseRunner.SetInputCell SH_NS, SetIndex, Column, FirstSet(1, Column)
+            Next Column
+            TEST_CaseRunner.SetInputCell SH_NS, SetIndex, NS_ID, "NS" & SetIndex
+        Next SetIndex
+        TEST_CaseRunner.SetInputCell SH_NS, 16, NS_REGIME, RG_BCBS
+        For SetIndex = 1 To 16
+            Size = SetIndex
+            If SetIndex = 14 Then Size = 13
+            TEST_CaseRunner.AddTrade "T" & SetIndex, "IR", "", "EUR", "Linear", "Long", "", "Standard", "", _
+                                     CStr(10000 * Size), CStr(100 * Size), "", "2031-09-30", "2031-09-30", _
+                                     "", "", "", "", "", ""
+            TEST_CaseRunner.SetInputCell SH_TRADES, SetIndex, TR_NS, "NS" & SetIndex
+        Next SetIndex
+        CounterpartyRows().ClearContents
+        PartyIds = Array("CP-A", "CP-T1", "CP-T2", "CP-02", "CP-03", "CP-04", "CP-05", "CP-06", "CP-07", "CP-08", _
+                         "CP-09", "CP-10")
+        For SetIndex = 0 To UBound(PartyIds)
+            Select Case RankedCategory(CStr(PartyIds(SetIndex)))
+                Case "Bank"
+                    Category = CP_CATEGORY_BANK
+                Case "NBFI"
+                    Category = "NBFI"
+                Case "Corporate"
+                    Category = "CORPORATE"
+                Case Else
+                    Category = vbNullString
+            End Select
+            SetCounterparty SetIndex + 1, CStr(PartyIds(SetIndex)), "Name of " & PartyIds(SetIndex), Category, "N"
+        Next SetIndex
+        CptyIds = Array("CP-A", "CP-02", "CP-03", "CP-04", "CP-05", "CP-06", "CP-07", "CP-08", "CP-09", "CP-10", _
+                        "CP-X", "", "CP-T2", "CP-T1", "CP-A", "CP-A")
+        For SetIndex = 1 To 16
+            If Len(CptyIds(SetIndex - 1)) > 0 Then
+                TEST_CaseRunner.SetInputCell SH_NS, SetIndex, NS_CPTY_ID, CptyIds(SetIndex - 1)
+            Else
+                TEST_CaseRunner.SetInputCell SH_NS, SetIndex, NS_CPTY_ID, Empty
+            End If
+        Next SetIndex
+
+End Sub
+
+
+Private Function RankedCategory( _
+    ByVal CptyId As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The category label the Top 10 shows for a counterparty of
+'   BuildRankedSets (#836).
+'==============================================================================
+'
+        Select Case CptyId
+            Case "CP-A"
+                RankedCategory = "Bank"
+            Case "CP-T1", "CP-T2"
+                RankedCategory = "NBFI"
+            Case "CP-10"
+                RankedCategory = "Not classified"
+            Case Else
+                RankedCategory = "Corporate"
+        End Select
+
+End Function
+
+
+Private Function RankedExpected( _
+    ByVal Ids As Variant, _
+    ByVal Groups As Variant) _
+    As Variant
+'
+'==============================================================================
+' PURPOSE
+'   The expected ranking of the Top 10 (#836): the ID and EAD of each
+'   counterparty of Ids, the EAD the sum over the CRR netting sets of
+'   Results its item of Groups lists, "NS1|NS15"; largest first, ties by
+'   ID. A 1-based two-dimensional array.
+'==============================================================================
+'
+    Dim Expected()  As Variant    'The result
+    Dim Index       As Long       'Counterparty
+    Dim Sets        As Variant    'Its netting sets
+    Dim SetIndex    As Long       'One of them
+    Dim Slot        As Long       'Place during the insertion
+    Dim HeldId      As Variant    'The counterparty moved
+    Dim HeldEad     As Variant    'Its EAD
+        ReDim Expected(1 To UBound(Ids) + 1, 1 To 2)
+        For Index = 1 To UBound(Ids) + 1
+            Expected(Index, 1) = Ids(Index - 1)
+            Expected(Index, 2) = 0#
+            Sets = Split(Groups(Index - 1), "|")
+            For SetIndex = LBound(Sets) To UBound(Sets)
+                Expected(Index, 2) = Expected(Index, 2) + SetEad(CStr(Sets(SetIndex)))
+            Next SetIndex
+        Next Index
+        For Index = 2 To UBound(Expected, 1)
+            HeldId = Expected(Index, 1)
+            HeldEad = Expected(Index, 2)
+            Slot = Index
+            Do While Slot > 1
+                If Expected(Slot - 1, 2) > HeldEad Or _
+                   (Expected(Slot - 1, 2) = HeldEad And StrComp(Expected(Slot - 1, 1), HeldId, vbBinaryCompare) < 0) Then
+                    Exit Do
+                End If
+                Expected(Slot, 1) = Expected(Slot - 1, 1)
+                Expected(Slot, 2) = Expected(Slot - 1, 2)
+                Slot = Slot - 1
+            Loop
+            Expected(Slot, 1) = HeldId
+            Expected(Slot, 2) = HeldEad
+        Next Index
+        RankedExpected = Expected
+
+End Function
+
+
+Private Function SetEad( _
+    ByVal SetId As String) _
+    As Double
+'
+'==============================================================================
+' PURPOSE
+'   The EAD of a CRR netting set on Results; -1E+300 when it has none, so
+'   that a check against it fails.
+'==============================================================================
+'
+    Dim SetRow   As Variant    'Its row of Results
+        SetRow = ResultRowOf(SetId, RG_CRR)
+        If IsEmpty(SetRow) Then
+            SetEad = -1E+300
+        Else
+            SetEad = ToDbl(SetRow(1, RS_EAD), 0#)
+        End If
+
+End Function
+
+
+Private Function Top10ChartDetail() As String
+'
+'==============================================================================
+' PURPOSE
+'   "" when the chart of the Top 10 (#836) has two series, the shares and
+'   the cumulative shares of the ranking by rank; else the first
+'   difference.
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'Reports
+    Dim Ranking    As Range        'Reports_Top10Ranking
+    Dim Target     As Chart        'The chart
+    Dim Index      As Long         'Series
+    Dim Formula    As String       'Its SERIES formula
+    Dim Wanted     As String       'The values expected
+    Dim Ranks      As String       'The categories expected
+        Set Sheet = GetSheet(SH_REPORTS)
+        Set Ranking = Sheet.Range(NM_T10_RANKING)
+        Set Target = Sheet.ChartObjects(T10_CHART).Chart
+        If Target.SeriesCollection.Count <> 2 Then
+            Top10ChartDetail = T10_CHART & ": " & Target.SeriesCollection.Count & " series"
+            Exit Function
+        End If
+        Ranks = SH_REPORTS & "!" & Ranking.Columns(1).Address
+        For Index = 1 To 2
+            Formula = Target.SeriesCollection(Index).Formula
+            Wanted = SH_REPORTS & "!" & Ranking.Columns(5 + Index).Address
+            If InStr(1, Formula, Ranks & "," & Wanted, vbBinaryCompare) = 0 Then
+                Top10ChartDetail = T10_CHART & " series " & Index & ": " & Formula & ", expected " & Ranks & "," & Wanted
+                Exit Function
+            End If
+        Next Index
 
 End Function
 

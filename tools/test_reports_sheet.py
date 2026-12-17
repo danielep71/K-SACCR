@@ -27,6 +27,7 @@ EMU = 9525
 NAV_SHAPES = re.compile(r"^(NavBar|NavBarTop|NavBarHide|NavBarShow|Nav_.+)$")  # the navigation bar of #615
 LABELS = {"Overview": "Overview", "CounterpartyType": "Counterparty type", "Top10": "Top 10", "Limits": "Limits",
           "NettingSet": "Netting set"}
+EXTENDED_BLOCKS = {"Overview": 41, "Top10": 41}  # the blocks that go on below the 16:9 area, to this row (#836)
 
 
 def config() -> str:
@@ -113,10 +114,12 @@ class ReportsSheetTests(unittest.TestCase):
             with self.subTest(view=view):
                 first, last, top, bottom = self.block(view)
                 self.assertEqual(first, expected_first)
-                self.assertEqual((top, bottom), (5, 34))
+                # Rows 5 to 34 are the 16:9 area; the Overview's table Exposure concentration and the summary of
+                # the Top 10 go on below it, to row 41 (#836).
+                self.assertEqual((top, bottom), (5, EXTENDED_BLOCKS.get(view, 34)))
                 widths = self.columns()
                 pixels = sum(int(widths[column][0] * buttons.EXCEL_PX_PER_UNIT) for column in range(first, last + 1))
-                self.assertAlmostEqual(pixels / ((bottom - top + 1) * 20), 16 / 9, delta=0.15)
+                self.assertAlmostEqual(pixels / ((34 - top + 1) * 20), 16 / 9, delta=0.15)
                 expected_first = last + 1
 
     def test_the_template_widths_are_the_constants_of_each_view(self) -> None:
