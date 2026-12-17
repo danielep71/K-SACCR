@@ -128,12 +128,16 @@ def documents(history: Mapping[str, Rows], contract: Mapping[str, Any]) -> dict[
 
 def write_folder(history: Mapping[str, Rows], folder: Path, contract: Mapping[str, Any]) -> dict[str, Path]:
     """Write the files of the history into a folder, for the workbook or for the engine; a kind without rows is
-    not written, as the workbook refuses an empty file."""
+    not written, as the workbook refuses an empty file, and an older file of that kind is removed, so that the
+    folder holds the history written and nothing else (Codex, #1031)."""
     written: dict[str, Path] = {}
     for kind, text in documents(history, contract).items():
+        path = Path(folder) / FILE_NAMES[kind]
         if text:
-            written[kind] = Path(folder) / FILE_NAMES[kind]
-            pf._write(written[kind], text)
+            written[kind] = path
+            pf._write(path, text)
+        else:
+            path.unlink(missing_ok=True)
     return written
 
 

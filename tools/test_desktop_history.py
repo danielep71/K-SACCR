@@ -112,6 +112,17 @@ class HistoryTest(unittest.TestCase):
             self.assertTrue(problems and "run-history.csv" in problems[0].message)
         self.assertEqual(hs.documents({"RunHistory": []}, CONTRACT), {"RunHistory": "", "ResultsHistory": ""})
 
+    def test_an_export_without_detail_removes_an_older_detail_file(self) -> None:
+        # Codex on #1031: totals exported over an earlier export with detail must import as they were exported
+        with tempfile.TemporaryDirectory() as folder:
+            hs.write_folder({"RunHistory": [run_row("2026-06-30")], "ResultsHistory": [detail_row("2026-06-30")]},
+                            Path(folder), CONTRACT)
+            totals = {"RunHistory": [run_row("2026-09-30")], "ResultsHistory": []}
+            written = hs.write_folder(totals, Path(folder), CONTRACT)
+            self.assertEqual(list(written), ["RunHistory"])
+            self.assertFalse((Path(folder) / "results-history.csv").exists())
+            self.assertEqual(hs.read_folder(Path(folder), CONTRACT), (totals, []))
+
     def test_files_that_do_not_add_up_are_refused_as_the_workbook_refuses_them(self) -> None:
         # Codex on #1031: each file keeps the contract, but the pair must agree as the workbook's import checks it
         good = {"RunHistory": [run_row("2026-06-30"), run_row("2026-09-30")],
