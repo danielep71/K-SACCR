@@ -346,23 +346,41 @@ class MigrationTest(Base):
     def test_each_schema_step_runs_in_order_from_the_file_version(self) -> None:
         self.open().close()
         steps: list[int] = []
+        current = ps.SCHEMA_VERSION
 
         def step(connection: sqlite3.Connection, _contract: Any) -> None:
-            steps.append(1)
-            connection.execute(f"INSERT INTO {ps.META} (name, value) VALUES ('step', 'one to two')")
+            steps.append(current)
+            connection.execute(f"INSERT INTO {ps.META} (name, value) VALUES ('step', 'one more')")
 
-        with mock.patch.object(ps, "SCHEMA_VERSION", 2), mock.patch.dict(ps.MIGRATIONS, {1: step}):
+        with mock.patch.object(ps, "SCHEMA_VERSION", current + 1), mock.patch.dict(ps.MIGRATIONS, {current: step}):
             store = ps.PortfolioStore.open(self.path, CONTRACT)
             self.addCleanup(store.close)
-            self.assertEqual(steps, [1])
-            self.assertEqual(store._pragma("user_version"), 2)
-            self.assertEqual(store._meta("step"), "one to two")
+            self.assertEqual(steps, [current])
+            self.assertEqual(store._pragma("user_version"), current + 1)
+            self.assertEqual(store._meta("step"), "one more")
             self.assertIsNotNone(store.backup_path)
-        with mock.patch.object(ps, "SCHEMA_VERSION", 3), self.assertRaises(ps.StoreError) as raised:
+        with mock.patch.object(ps, "SCHEMA_VERSION", current + 2), self.assertRaises(ps.StoreError) as raised:
             ps.PortfolioStore.open(self.tmp / "copy.sqlite", CONTRACT).close()
             shutil.copy(self.path, self.tmp / "copy.sqlite")
             ps.PortfolioStore.open(self.tmp / "copy.sqlite", CONTRACT)
         self.assertEqual(raised.exception.code, ps.STORE_MIGRATION)
+
+    def test_a_version_1_file_gains_the_table_of_the_recorded_runs(self) -> None:
+        store = self.open()
+        store.connection.execute("DROP TABLE history")
+        store.connection.execute("PRAGMA user_version = 1")
+        store.close()
+        store = ps.PortfolioStore.open(self.path, CONTRACT)
+        self.addCleanup(store.close)
+        self.assertEqual(store._pragma("user_version"), ps.SCHEMA_VERSION)
+        self.assertIsNotNone(store.backup_path)
+        self.assertEqual(store.history(), {})
+        store.set_history({"RunHistory": "a;b\n1;2\n"})
+        self.assertEqual(store.history(), {"RunHistory": "a;b\n1;2\n"})
+        store.set_history({"RunHistory": ""})
+        self.assertEqual(store.history(), {})
+        with self.assertRaises(ps.StoreError):
+            store.set_history({"Trades": "x"})
 
     def test_a_file_of_a_later_version_or_not_a_portfolio_is_refused_and_left_alone(self) -> None:
         store = self.open()

@@ -244,12 +244,12 @@ class WindowTest(unittest.TestCase):
         for _ in range(5):
             self.app.processEvents()
 
-    def test_it_starts_and_shuts_down_with_the_eight_sections(self) -> None:
+    def test_it_starts_and_shuts_down_with_its_sections(self) -> None:
         window = self.window(demo.DemoEngine())
-        self.assertEqual([window.nav.item(i).text() for i in range(window.nav.count())],
-                         ["Dashboard", "Counterparties", "Trades", "Netting Sets", "Calculation", "Results",
-                          "Reports", "Settings"])
-        self.assertEqual(window.stack.count(), 8)
+        sections = ["Dashboard", "Counterparties", "Trades", "Netting Sets", "Calculation", "Results",
+                    "Report views", "History", "Limits", "Reconciliation", "COREP", "Basel vs CRR", "Reports", "Settings"]
+        self.assertEqual([window.nav.item(i).text() for i in range(window.nav.count())], sections)
+        self.assertEqual(window.stack.count(), len(sections))
         self.assertEqual(window.views["Dashboard"].mode, "empty")
         self.assertTrue(window.close())
 
@@ -276,11 +276,12 @@ class WindowTest(unittest.TestCase):
             return names, out, (int.from_bytes(header[:4], "big"), int.from_bytes(header[4:], "big"))
 
     def test_screenshots_at_a_scale_save_one_picture_per_page_named_with_it(self) -> None:
+        assert QT is not None
         names, out, size = self.shoot(1.0, "--scale", "1.5")
         self.assertEqual(out.splitlines()[-1], "0")
-        self.assertEqual(len(names), 8)
+        self.assertEqual(len(names), len(QT[2].SECTIONS))
         self.assertEqual(names[0], "01-dashboard@1.5x.png")
-        self.assertEqual(names[-1], "08-settings@1.5x.png")
+        self.assertEqual(names[-1], f"{len(QT[2].SECTIONS):02d}-settings@1.5x.png")
         self.assertEqual(size, (1350, 900))
 
     def test_the_scale_replaces_the_one_the_display_is_set_to(self) -> None:

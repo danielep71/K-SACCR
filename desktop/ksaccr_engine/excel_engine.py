@@ -11,6 +11,7 @@ Everything that touches COM sits behind ``ExcelHost``, so the whole flow is test
 """
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import hashlib
 import json
@@ -21,11 +22,13 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
 
+from . import workbook_views as views
 from .contract import (
     CONTRACT_VERSION,
     ENGINE_FAILED,
     ENGINE_TIMEOUT,
     ENGINE_UNAVAILABLE,
+    HISTORY_KINDS,
     INPUT_KINDS,
     INPUT_REJECTED,
     RUN_CANCELLED,
@@ -66,6 +69,14 @@ MACRO_COMMIT = "M_Main.CommitStaging_Silent"
 MACRO_RUN = "M_Main.RunSACCR_Silent"
 MACRO_EVIDENCE = "M_Main.ExportEvidence_Silent"
 MACRO_REBASE_FX = "M_Main.RebaseFxTable_Silent"
+# The recorded runs (#832, #1011): loaded before the run, so that the report views compare with them, and the
+# run's own records read after it, as Record run would write them (#1014).
+MACRO_IMPORT_HISTORY = {"RunHistory": "M_Main.ImportRunHistory_Silent",
+                        "ResultsHistory": "M_Main.ImportResultsHistory_Silent"}
+MACRO_EXPORT_HISTORY = {"RunHistory": "M_Main.ExportRunHistory_Silent",
+                        "ResultsHistory": "M_Main.ExportResultsHistory_Silent"}
+MACRO_RECORD = "M_Main.RecordRun_Silent"
+HISTORY_TABLES = {"RunHistory": "run_history", "ResultsHistory": "results_history"}
 STAGED_KINDS = ("NettingSets", "Trades")          # loaded to a staging sheet, then validated and committed
 DIRECT_KINDS = ("Counterparties", "BankNettingSets", "BankTrades")   # loaded straight to their sheet
 REQUIRED_NAMES = ("Params_Code", "Params_Value", "FX_Table", "Holiday_Table")
@@ -144,6 +155,10 @@ class ExcelHost(Protocol):
     def write_block(self, name: str, row_offset: int, column_offset: int, rows: Sequence[Sequence[Any]]) -> None: ...
 
     def read_table(self, sheet: str, first_header: str) -> tuple[list[str], list[list[Any]]]: ...
+
+    def read_range(self, sheet: str, address: str) -> list[list[Any]]:
+        """The values of an area of a sheet (``C4:D6``), row by row, as Value2 gives them (#1014)."""
+        ...
 
     def close(self) -> None: ...
 
@@ -270,6 +285,12 @@ def parse_result_line(line: str) -> dict[str, str]:
     return fields
 
 
+def read_contract_csv(path: Path) -> list[dict[str, str]]:
+    """The records of a file of the CSV contract as the workbook writes it (UTF-8, ``;``), by its header."""
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        return [dict(row) for row in csv.DictReader(handle, delimiter=";")]
+
+
 def _serial(value: dt.date) -> float:
     return float((value - _EXCEL_EPOCH).days)
 
@@ -357,6 +378,7 @@ class ExcelVBAEngine:
             workbook.parent.mkdir()
             shutil.copy2(self._workbook, workbook)
             inputs = self._copy_inputs(request, run_dir)
+            history = self._copy_history(request, run_dir)
             report("Starting the engine")
             host = self._factory.create()
             host.start(self._macro_security)
@@ -377,6 +399,7 @@ class ExcelVBAEngine:
             self._apply_settings(host, request)
             report("Loading the inputs")
             self._load_inputs(host, inputs)
+            self._load_history(host, history)
             report("Calculating")
             line = host.run_macro(MACRO_RUN)
             summary = parse_result_line(line)
@@ -386,6 +409,8 @@ class ExcelVBAEngine:
                 raise EngineError(RUN_STOPPED, "The engine stopped: the inputs could not be loaded.",
                                   self._first_findings(tables))
             evidence = self._export_evidence(host, request, run_dir)
+            summary["record"], records = self._read_records(host, run_dir)
+            tables.update(records)
             summary["macro_security"] = self._macro_security
             return RunResult(
                 run_id=request.run_id, engine=EngineVersion(ENGINE_NAME, self.version().version,
@@ -428,6 +453,11 @@ class ExcelVBAEngine:
                 raise EngineError(INPUT_REJECTED, f"Unknown input kind {kind!r}.")
             if not Path(path).is_file():
                 raise EngineError(INPUT_REJECTED, f"The {kind} file was not found.", str(path))
+        for kind, path in request.history.items():
+            if kind not in HISTORY_KINDS:
+                raise EngineError(INPUT_REJECTED, f"Unknown history kind {kind!r}.")
+            if not Path(path).is_file():
+                raise EngineError(INPUT_REJECTED, f"The {kind} file was not found.", str(path))
         for kind in ("NettingSets", "Trades"):
             if kind not in request.inputs:
                 raise EngineError(INPUT_REJECTED, f"The {kind} file is required.")
@@ -447,6 +477,50 @@ class ExcelVBAEngine:
             shutil.copy2(path, target)
             copies[kind] = target
         return copies
+
+    @staticmethod
+    def _copy_history(request: RunRequest, run_dir: Path) -> dict[str, Path]:
+        folder = run_dir / "history"
+        folder.mkdir()
+        copies: dict[str, Path] = {}
+        for kind, path in request.history.items():
+            copies[kind] = folder / f"{kind}.csv"
+            shutil.copy2(path, copies[kind])
+        return copies
+
+    def _load_history(self, host: ExcelHost, history: Mapping[str, Path]) -> None:
+        """Load the recorded runs into the engine's copy, replacing those it holds (a file holds one record at
+        least: the workbook refuses an empty one)."""
+        for kind in HISTORY_KINDS:
+            if kind in history:
+                self._expect(host.run_macro(MACRO_IMPORT_HISTORY[kind], str(history[kind]), True), "LOADED",
+                             f"The {kind} file was not accepted.")
+
+    def _read_records(self, host: ExcelHost, run_dir: Path) -> tuple[str, dict[str, list[dict[str, Any]]]]:
+        """The records the workbook's Record run writes for this run, read after the views so that they do not
+        change them: the recorded runs are written out before and after the record, and the rows that are new
+        or changed are the run's. Returns the record's result line (``RECORDED`` or ``REFUSED`` with the reason)
+        and the rows by table, keyed by the fields of the CSV contract's files."""
+        folder = run_dir / "records"
+        folder.mkdir()
+        before = {kind: self._export_history(host, kind, folder / f"{kind}-before.csv") for kind in HISTORY_KINDS}
+        line = host.run_macro(MACRO_RECORD, True)
+        if parse_result_line(line).get("RESULT") != "RECORDED":
+            return str(line), {}
+        tables: dict[str, list[dict[str, Any]]] = {}
+        for kind in HISTORY_KINDS:
+            after = self._export_history(host, kind, folder / f"{kind}-after.csv")
+            earlier = {tuple(row.items()) for row in before[kind]}
+            tables[HISTORY_TABLES[kind]] = [row for row in after if tuple(row.items()) not in earlier]
+        return str(line), tables
+
+    @staticmethod
+    def _export_history(host: ExcelHost, kind: str, path: Path) -> list[dict[str, str]]:
+        """The rows of a history sheet as its file of the CSV contract holds them; none when it is empty."""
+        line = host.run_macro(MACRO_EXPORT_HISTORY[kind], str(path))
+        if parse_result_line(line).get("RESULT") != "OK" or not path.is_file():
+            return []
+        return read_contract_csv(path)
 
     def _probe(self, host: ExcelHost) -> None:
         for name in REQUIRED_NAMES:
@@ -534,6 +608,28 @@ class ExcelVBAEngine:
                                   f"{', '.join(missing)}: the workbook does not match this adapter.")
             tables[table] = [dict(zip(headers, row)) for row in rows]
         tables["parameters"] = self._read_parameters(host)
+        tables.update(self._read_views(host))
+        return tables
+
+    @staticmethod
+    def _read_views(host: ExcelHost) -> dict[str, list[dict[str, Any]]]:
+        """The parts of the workbook the window shows besides the result tables (workbook_views, #1014): the
+        Reports views, Limits, the reconciliation, the COREP templates and Basel_vs_CRR, as the run left them.
+        A part the workbook cannot give (a sheet an older workbook lacks) is left out, and its page says so;
+        a closed or killed Excel still ends the run."""
+        tables: dict[str, list[dict[str, Any]]] = {}
+        for part in views.ALL_PARTS:
+            try:
+                if part.kind == views.KIND_FOUND:
+                    headers, rows = host.read_table(part.sheet, part.first_header)
+                    if not headers:
+                        continue
+                    tables[part.key] = views.read_found(part, headers, rows)
+                else:
+                    tables[part.key] = views.read_grid(part, host.read_range(part.sheet, part.address))
+            except HostError as exc:
+                if exc.kind != "other":
+                    raise
         return tables
 
     @staticmethod

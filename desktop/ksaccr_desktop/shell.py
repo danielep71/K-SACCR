@@ -5,13 +5,16 @@ imports Excel: the engine is handed to ``MainWindow`` by whoever starts the appl
 """
 from __future__ import annotations
 
+import dataclasses
 import sqlite3
 from pathlib import Path
 from typing import Any
 
 from ksaccr_app import app_settings as cfg
+from ksaccr_app import history as hs
 from ksaccr_app import portfolio as pf
 from ksaccr_app import portfolio_store as ps
+from ksaccr_app import views_display as vd
 from ksaccr_app.dashboard import Dashboard, build_dashboard
 from ksaccr_app.engines import (
     EngineFactory,
@@ -52,6 +55,7 @@ from PySide6.QtWidgets import (
 )
 
 from .demo import DEMO_NAME
+from .history_page import HistoryPage
 from .input_pages import InputPage, choose_folder, problems_text
 from .results_pages import ReportsPage, ResultsPage
 from .settings_pages import SettingsPage
@@ -59,6 +63,7 @@ from .states import StateView
 from .theme import apply_theme
 from .tokens import LIGHT, THEMES, Tokens
 from .widgets import addon_table, figures_cards, label, netting_set_table, rows_table
+from .workbook_pages import PartsPage, ReportViewsPage
 
 # (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
 SECTIONS = (
@@ -68,9 +73,18 @@ SECTIONS = (
     ("Netting Sets", "Edits the portfolio", None),
     ("Calculation", "Needs the engine", None),
     ("Results", "Reads the engine's result", None),
+    ("Report views", "Reads the engine workbook", None),
+    ("History", "Keeps the recorded runs", None),
+    ("Limits", "Reads the engine workbook", None),
+    ("Reconciliation", "Reads the engine workbook", None),
+    ("COREP", "Reads the engine workbook", None),
+    ("Basel vs CRR", "Reads the engine workbook", None),
     ("Reports", "Writes the run out", None),
     ("Settings", "Independent", None),
 )
+# The pages of the parts of the engine workbook (#1014), filled from a run's result like Results.
+WORKBOOK_PAGES = ("Report views", "Limits", "Reconciliation", "COREP", "Basel vs CRR")
+SHORTCUT_PAGES = 9          # Ctrl+1 to Ctrl+9 reach the first nine sections
 # The input pages and the file of the contract each edits.
 INPUT_PAGES = {"Counterparties": "Counterparties", "Netting Sets": "NettingSets", "Trades": "Trades"}
 # The synthetic portfolio of demo mode, never written: the engine's own live-check fixtures (#696).
@@ -109,6 +123,8 @@ class MainWindow(QMainWindow):
         self.portfolio_note = ""                     # what opening the file did: a migration, a CSV folder read
         self.unkept: dict[str, str] = {}             # runs the portfolio file refused to keep, and why
         self.input_pages: dict[str, InputPage] = {}
+        self.history: dict[str, hs.Rows] = {kind: [] for kind in hs.KINDS}   # the recorded runs (#1014)
+        self.history_note = ""                       # why the recorded runs of the file could not be read
         self.relay = RunRelay()
         self.relay.event.connect(self._on_event)
         self.setWindowTitle("K-SACCR Desktop" + (" - demo mode" if demo else ""))
@@ -153,7 +169,7 @@ class MainWindow(QMainWindow):
         self._reset_pages()
         self.nav.setCurrentRow(0)
         self.nav.setFocus()
-        for number in range(len(SECTIONS)):
+        for number in range(min(len(SECTIONS), SHORTCUT_PAGES)):
             QShortcut(QKeySequence(f"Ctrl+{number + 1}"), self, activated=lambda n=number: self.show_page(n))
         QShortcut(QKeySequence("Ctrl+B"), self, activated=self.toggle_sidebar)
         QShortcut(QKeySequence("F5"), self, activated=self.start_run)
@@ -191,6 +207,17 @@ class MainWindow(QMainWindow):
         self.views["Results"].show_empty("No run yet", "The breakdown of a run shows here after a run (F5), or "
                                          "open a saved run on the Reports page.")
         self.results_page = ResultsPage()
+        for name in WORKBOOK_PAGES:
+            self.views[name].show_empty("No run yet", "What the engine workbook wrote shows here after a run (F5), "
+                                        "or open a saved run on the Reports page.")
+        exports = lambda: data_dir(self.settings) / "exports"  # noqa: E731
+        self.workbook_pages: dict[str, Any] = {
+            "Report views": ReportViewsPage(),
+            "Limits": PartsPage((("Limits", vd.LIMIT_KEYS),), "Limits"),
+            "Reconciliation": PartsPage(vd.RECONCILIATION_TABS, "Reconciliation"),
+            "COREP": PartsPage(vd.COREP_TABS, "COREP C 34 templates", exportable=True, folder=exports),
+            "Basel vs CRR": PartsPage((("Basel and EU CRR", vd.BASEL_KEYS),), "Basel vs CRR"),
+        }
         self.reports_page = ReportsPage(lambda: data_dir(self.settings) / "exports", self.show_opened)
         self.views["Reports"].set_content(self.reports_page)
         self.views["Calculation"].show_content()
@@ -201,6 +228,11 @@ class MainWindow(QMainWindow):
             self.input_pages[kind] = InputPage(kind, lambda: self.portfolio, self.portfolio_changed, actions,
                                                self._portfolio_state)
             self.views[name].set_content(self.input_pages[kind])
+        self.history_page = HistoryPage({"Record the run shown": self.record_shown_run,
+                                         "Export to a folder": self._ask_export_history,
+                                         "Import from a folder": self._ask_import_history})
+        self.views["History"].set_content(self.history_page)
+        self._refresh_history()
         self.settings_page = SettingsPage(self.settings, self.notes, self.save_settings)
         self.views["Settings"].set_content(self.settings_page)
 
@@ -319,6 +351,8 @@ class MainWindow(QMainWindow):
         """
         self._close_store()
         self.portfolio_note = ""
+        self.history = {kind: [] for kind in hs.KINDS}
+        self.history_note = ""
         if self.demo:
             self.portfolio_file = None
             self.portfolio, self.portfolio_problems = pf.Portfolio.from_folder(DEMO_PORTFOLIO, strict=False)
@@ -339,6 +373,7 @@ class MainWindow(QMainWindow):
         if fresh and any((legacy / name).is_file() for name in pf.FILE_NAMES.values()):
             self.portfolio_note = self._read_legacy_folder(legacy, self.store)
         self.portfolio, self.portfolio_problems = pf.Portfolio.from_store(self.store)
+        self._load_history()
 
     def _read_legacy_folder(self, folder: Path, store: ps.PortfolioStore) -> str:
         """Read the CSV folder of an earlier version into a new portfolio file; what happened, in words."""
@@ -382,6 +417,7 @@ class MainWindow(QMainWindow):
     def _refresh_inputs(self) -> None:
         for page in self.input_pages.values():
             page.refresh()
+        self._refresh_history()    # the recorded runs are those of the portfolio file read
 
     def portfolio_changed(self) -> bool:
         """Save the portfolio after each change, except in demo mode, to the file it was read from.
@@ -451,6 +487,115 @@ class MainWindow(QMainWindow):
         for page in self.input_pages.values():
             page.status.setText(text)
         return ok
+
+    # -- the recorded runs (#1014) -------------------------------------------------------------------------------
+    def _load_history(self) -> None:
+        """The recorded runs the portfolio file keeps; a file that breaks the contract is said, not shown."""
+        if self.store is None:
+            return
+        try:
+            documents = self.store.history()
+        except sqlite3.Error as error:
+            self.history_note = f"The recorded runs could not be read ({error})."
+            return
+        self.history, problems = hs.load(documents, self.store.contract)
+        if problems:
+            self.history_note = "The recorded runs of the portfolio file break the CSV contract: " + "; ".join(
+                p.message for p in problems[:3])
+
+    def _records_shown(self) -> dict[str, list[dict[str, Any]]]:
+        result = getattr(self, "_shown_result", None)
+        if result is None:
+            return {}
+        return {table: list(result.tables.get(table, [])) for table in hs.TABLES.values()}
+
+    def _refresh_history(self) -> None:
+        page = getattr(self, "history_page", None)
+        if page is None:
+            return
+        result = getattr(self, "_shown_result", None)
+        records = self._records_shown()
+        notes = [self.history_note] if self.history_note else []
+        if self.demo:
+            notes.append("Demo mode: the recorded runs live in this window only and are not kept.")
+        line = str(result.summary.get("record", "")) if result is not None else ""
+        if records.get("run_history"):
+            dates = sorted({f"{r.get('reference_date')} {r.get('regime')}" for r in records["run_history"]})
+            notes.append("The run shown can be recorded: " + ", ".join(dates) + ".")
+        elif line.startswith("RESULT=REFUSED"):
+            notes.append("The engine workbook would not record the run shown: "
+                         + line.partition("reason=")[2] + ".")
+        elif result is not None:
+            notes.append("The run shown has no records to keep: the engine did not write them.")
+        page.show_history(self.history, " ".join(notes), bool(records.get("run_history")))
+
+    def _save_history(self, history: dict[str, hs.Rows]) -> str:
+        """Keep the recorded runs in the portfolio file; the reason in words when it refuses them."""
+        if not self.demo:
+            if self.store is None:
+                return f"the portfolio file {self.portfolio_file} is not open"
+            try:
+                self.store.set_history(hs.documents(history, self.store.contract))
+            except (ps.StoreError, sqlite3.Error) as error:
+                return str(getattr(error, "message", error))
+        self.history, self.history_note = history, ""
+        return ""
+
+    def record_shown_run(self, confirm: bool = True) -> bool:
+        """Record the run shown as the workbook's Record run does: its records replace those of the same
+        reference date and regime, after asking when there are any."""
+        records = self._records_shown()
+        if not records.get("run_history"):
+            return False
+        replaced = hs.replaced_keys(self.history, records)
+        if replaced and confirm and QMessageBox.question(
+                self, "Record the run", "Replace the recorded run(s) " + ", ".join(replaced) + "?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        problem = self._save_history(hs.record(self.history, records))
+        self._refresh_history()
+        self._status(f"the run was not recorded: {problem}" if problem else "the run was recorded")
+        return not problem
+
+    def export_history(self, folder: Path) -> bool:
+        """Write the recorded runs as the RunHistory and ResultsHistory files the workbook imports."""
+        try:
+            written = hs.write_folder(self.history, folder, pf.load_contract())
+        except OSError as error:
+            self._status(f"the recorded runs could not be exported ({error.strerror or error})")
+            return False
+        self._status(f"exported {len(written)} file(s) of the recorded runs to {folder}" if written
+                     else "no run is recorded: nothing was exported")
+        return bool(written)
+
+    def import_history(self, folder: Path, confirm: bool = True) -> bool:
+        """Replace the recorded runs with the RunHistory and ResultsHistory files of a folder, as the workbook's
+        import does, when both keep the CSV contract."""
+        found, problems = hs.read_folder(folder, pf.load_contract())
+        if found is None:
+            self.history_note = f"{folder} was not imported: " + "; ".join(p.message for p in problems[:3])
+            self._refresh_history()
+            return False
+        runs = len(found["RunHistory"])
+        if self.history["RunHistory"] and confirm and QMessageBox.question(
+                self, "Import", f"Replace the recorded runs with the {runs} of {folder}?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        problem = self._save_history(found)
+        if problem:
+            self.history_note = f"{folder} was not imported ({problem}); nothing changed."
+        self._refresh_history()
+        return not problem
+
+    def _ask_export_history(self) -> None:
+        folder = choose_folder(self, "Export the recorded runs to a folder", str(data_dir(self.settings) / "exports"))
+        if folder is not None:
+            self.export_history(folder)
+
+    def _ask_import_history(self) -> None:
+        folder = choose_folder(self, "Import the recorded runs of a folder", str(data_dir(self.settings)))
+        if folder is not None:
+            self.import_history(folder)
 
     def check_portfolio(self) -> list[pf.Problem]:
         """Every finding of the portfolio, the rules between records included, shown on the input pages."""
@@ -565,6 +710,12 @@ class MainWindow(QMainWindow):
         request, why = build_request(self.settings, inputs)
         if request is None:
             return None, why
+        if self.history["RunHistory"]:
+            try:
+                files = hs.write_folder(self.history, folder / "history", pf.load_contract())
+            except OSError as error:
+                return None, f"The recorded runs could not be written for the run ({error.strerror or error})."
+            request = dataclasses.replace(request, history=files)
         self.run_portfolio = self.store.path if self.store is not None else None
         self.engine = engine
         self.service = RunService(engine)
@@ -631,6 +782,13 @@ class MainWindow(QMainWindow):
         if self.views["Results"].mode != "content":
             self.views["Results"].set_content(self.results_page)
         self.reports_page.show_run(record, result, source)
+        self._shown_result = result
+        self._refresh_history()
+        units = self.settings.application.amount_units
+        for name, page in self.workbook_pages.items():
+            page.show_run(result, units, tuple(notes))
+            if self.views[name].mode != "content":
+                self.views[name].set_content(page)
 
     def _notes(self, record: RunRecord, source: str) -> list[str]:
         """What a reader of the figures must know first: invented figures, or a run opened from a file."""

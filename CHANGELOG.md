@@ -101,6 +101,10 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Desktop workbook pages** (#1014): Report views, History, Limits, Reconciliation, COREP (CSV export per template) and Basel vs CRR show what the engine workbook wrote, read by the adapter; nothing is recomputed.
+  History records the run shown, exports and imports the CSV v7 files and gives them to the engine at each run (portfolio file schema 2); the limit levels are in Run settings.
+  Offscreen tests only: a run on real Excel is the owner's. Inventory: `docs/desktop/WORKBOOK_COVERAGE.md`.
+
 - **Limits** (#837): a new output sheet, `Limits`, and the Limits view of Reports compare each counterparty's EAD with its internal limit: OK, EARLY WARNING, BREACH, ESCALATION, INCOMPLETE or NO LIMIT, at three levels on Params (80%, 100%, 120%).
   Each run lists them from the most critical and adds a Checks line for every BREACH and ESCALATION (`LIMIT-*`, `PRM-LIMITS`). Static checks only so far: the Excel run is the owner's.
 

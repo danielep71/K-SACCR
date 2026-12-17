@@ -11,10 +11,12 @@ Importing the package needs neither Qt nor Excel: `tokens.py`, `stylesheet.py` a
 | `theme.py` | `apply_theme`: the style sheet and the palette of a token set, applied to the whole application at once |
 | `demo.py` | `DemoEngine`: the same invented result on every run, steps reported, cancel honoured. It needs no workbook; it is not an SA-CCR calculation |
 | `states.py` | `StateView`: a page body that is empty, loading, in error or showing its content; a state is always told in words |
-| `shell.py` | `MainWindow`: sidebar (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Reports, Settings), a page per section, the status bar, Run and Cancel, and the Dashboard read through `ksaccr_app.dashboard` (totals, netting sets, add-on by asset class per regime, netting sets by status, checks and provenance) |
+| `shell.py` | `MainWindow`: sidebar (Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Report views, History, Limits, Reconciliation, COREP, Basel vs CRR, Reports, Settings; #1014), a page per section, the status bar, Run and Cancel, and the Dashboard read through `ksaccr_app.dashboard` (totals, netting sets, add-on by asset class per regime, netting sets by status, checks and provenance) |
 | `widgets.py` | Labels, cards, amounts in the chosen units, and read-only tables of the engine's rows, shared by the pages |
 | `input_pages.py` | The Counterparties, Netting Sets and Trades pages: a filtered, sortable list and New, Edit, Delete through a form the contract describes (fields, order, allowed values, required ones marked); a refused record stays in its form with each finding's code and message; Import, Export and *Check the portfolio* |
 | `results_pages.py` | The Results page (netting sets, the hedging sets, buckets and trades of the one selected, the checks, the record of the run with the parameters it used) and the Reports page (save the run as JSON or HTML, open a saved run) |
+| `workbook_pages.py` | The pages of what the engine workbook wrote (#1014): Report views (a tab per view, and the Netting set view chosen from a list), Limits, Reconciliation, COREP (a CSV export per template) and Basel vs CRR. A part the workbook did not supply is said, not shown empty |
+| `history_page.py` | The History page (#1014): the recorded runs, latest first, the netting-set detail of the selected one, and Record the run shown, Export to a folder, Import from a folder |
 | `settings_pages.py` | The Settings page: Run Settings with its table of closing days, Supervisory Parameters, FX Rates and Application. It edits a `ksaccr_app.app_settings.Settings` in place and calls the window's save after every change |
 | `__main__.py` | `python -m ksaccr_desktop`: the entry point |
 

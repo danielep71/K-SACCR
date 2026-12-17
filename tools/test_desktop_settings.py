@@ -108,6 +108,28 @@ class StoreTest(unittest.TestCase):
         run.year_convention = "ACTUAL"
         self.assertEqual(cfg.request_settings(run)["YearConvention"], "ACTUAL")
 
+    def test_the_limit_levels_go_to_the_engine_under_the_workbook_codes(self) -> None:
+        # #1014: the three levels of the internal limits (#837) are run settings, sent at every run
+        run = cfg.RunSettings()
+        request = cfg.request_settings(run)
+        self.assertEqual((request["LimitEarlyWarning"], request["LimitBreach"], request["LimitEscalation"]),
+                         cfg.LIMIT_DEFAULTS)
+        engine = importlib.import_module("ksaccr_engine.excel_engine")
+        self.assertEqual(set(request) - set(engine.PARAMETER_CODES), set())
+
+    def test_limit_levels_that_do_not_increase_fall_back_with_a_note(self) -> None:
+        for levels, fine in (((0.7, 0.9, 1.5), True), ((0.9, 0.8, 1.2), False), ((0.0, 1.0, 1.2), False),
+                             ((0.8, 1.0, 1.0), False), (("x", 1.0, 1.2), False), ((True, 1.0, 1.2), False)):
+            raw = dict(zip(cfg.LIMIT_NAMES, levels))
+            path = self.dir / "settings.json"
+            path.write_text(json.dumps({"version": cfg.SETTINGS_VERSION, "run": raw}), encoding="utf-8")
+            settings, notes = cfg.load_settings(path)
+            got = tuple(getattr(settings.run, name) for name in cfg.LIMIT_NAMES)
+            self.assertEqual(got, levels if fine else cfg.LIMIT_DEFAULTS, levels)
+            self.assertEqual(len(notes), 0 if fine else 1, levels)
+        self.assertEqual(cfg.limit_problem((0.9, 0.8, 1.2)),
+                         "The limit levels must increase: early warning, then breach, then escalation.")
+
     def test_the_workbook_and_the_inputs_are_checked_in_words(self) -> None:
         self.assertIn("No engine workbook", cfg.check_workbook(""))
         self.assertIn(".xlsm", cfg.check_workbook(str(self.dir / "a.xlsx")))
@@ -389,6 +411,24 @@ class PagesTest(unittest.TestCase):
         self.assertNotEqual(self.settings.run.weekend_mask, 0)
         self.assertEqual(sum(box.isChecked() for box in run_page.days), 1)
         self.assertIn("at least one", run_page.note.text())
+
+    def test_the_limit_levels_are_edited_in_percent_and_must_increase(self) -> None:
+        run_page = self.page.run_page
+        early, breach, escalation = run_page.limits
+        self.assertEqual([spin.value() for spin in run_page.limits], [80.0, 100.0, 120.0])
+        escalation.setValue(150.0)
+        self.assertEqual(self.settings.run.limit_escalation, 1.5)
+        self.assertEqual(self.saved, 1)
+        early.setValue(110.0)  # above the breach level: refused, the last valid levels are kept
+        self.assertEqual(self.settings.run.limit_early_warning, 0.8)
+        self.assertIn("must increase", run_page.note.text())
+        self.assertEqual(self.saved, 1)
+        early.setValue(90.0)
+        self.assertEqual(self.settings.run.limit_early_warning, 0.9)
+        self.assertEqual(run_page.note.text(), "")
+        self.settings.run.limit_breach = 1.25
+        run_page.refresh()
+        self.assertEqual(breach.value(), 125.0)
 
     def test_reset_returns_the_template_values_and_saves(self) -> None:
         self.settings.application.workbook = "C:/x/y.xlsm"

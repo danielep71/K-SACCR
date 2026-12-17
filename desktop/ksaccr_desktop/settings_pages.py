@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDateEdit,
+    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -34,6 +35,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+LIMIT_LABELS = ("early warning", "breach", "escalation")
 DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MACRO_LABELS = {cfg.MACRO_TRUST_CENTER: "Follow Excel's Trust Center (recommended)",
                 cfg.MACRO_SESSION_LOW: "Allow the macros in this Excel session only"}
@@ -133,7 +135,8 @@ def _scrolled(widget: QWidget) -> QScrollArea:
 
 
 class RunSettingsPage(QWidget):
-    """Reporting date, currency, regime, conventions, calendar and weekend: what a user chooses for a run."""
+    """Reporting date, currency, regime, conventions, calendar, weekend and limit levels: what a user chooses for a
+    run."""
 
     def __init__(self, settings: cfg.Settings, on_change: Callable[[], None],
                  currencies: tuple[str, ...] | None = None) -> None:
@@ -166,6 +169,19 @@ class RunSettingsPage(QWidget):
             self.days.append(box)
         weekend.addStretch(1)
         form.addRow(_label("Weekend", "formlabel"), weekend)
+        # The levels of the internal limits (#837): utilisation in percent, as the Limits page shows it (#1014).
+        self.limits: list[QDoubleSpinBox] = []
+        for name, label in zip(cfg.LIMIT_NAMES, LIMIT_LABELS):
+            spin = QDoubleSpinBox()
+            spin.setRange(0.0, 1000.0)
+            spin.setDecimals(1)
+            spin.setSingleStep(5.0)
+            spin.setSuffix(" %")
+            spin.setValue(getattr(run, name) * 100)
+            spin.setAccessibleName(f"Limit level: {label}")
+            spin.valueChanged.connect(lambda _v: self._limits_changed())
+            form.addRow(_label(f"Limit: {label}", "formlabel"), spin)
+            self.limits.append(spin)
         self.note = _label("", "note")
         self.date.dateChanged.connect(lambda _d: self._changed())
         for box in (self.currency, self.regime, self.daycount, self.year, self.calendar):
@@ -291,6 +307,18 @@ class RunSettingsPage(QWidget):
         self.note.setText("")
         self._changed()
 
+    def _limits_changed(self) -> None:
+        levels = tuple(round(spin.value() / 100, 6) for spin in self.limits)
+        problem = cfg.limit_problem(levels)
+        if problem:
+            # The workbook would write no limit status (PRM-LIMITS): the last valid levels are kept until fixed.
+            self.note.setText(problem + " The last valid levels are kept until then.")
+            return
+        self.note.setText("")
+        for name, level in zip(cfg.LIMIT_NAMES, levels):
+            setattr(self.settings.run, name, level)
+        self.on_change()
+
     def _changed(self) -> None:
         run = self.settings.run
         run.as_of = self.date.date().toString("yyyy-MM-dd")
@@ -306,7 +334,8 @@ class RunSettingsPage(QWidget):
     def refresh(self) -> None:
         """Show the settings again, after a reset."""
         run = self.settings.run
-        widgets = (self.date, self.currency, self.regime, self.daycount, self.year, self.calendar, *self.days)
+        widgets = (self.date, self.currency, self.regime, self.daycount, self.year, self.calendar, *self.days,
+                   *self.limits)
         for widget in widgets:
             widget.blockSignals(True)
         self.date.setDate(QDate.fromString(run.as_of, "yyyy-MM-dd"))
@@ -316,6 +345,8 @@ class RunSettingsPage(QWidget):
             box.setCurrentText(value)
         for index, box in enumerate(self.days):
             box.setChecked(bool(run.weekend_mask & (1 << index)))
+        for name, spin in zip(cfg.LIMIT_NAMES, self.limits):
+            spin.setValue(getattr(run, name) * 100)
         for widget in widgets:
             widget.blockSignals(False)
         self.note.setText("")

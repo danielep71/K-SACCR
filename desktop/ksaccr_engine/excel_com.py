@@ -177,6 +177,13 @@ class ComExcelHost:
                 return headers, [r for r in body if any(cell not in (None, "") for cell in r)]
         return [], []
 
+    def read_range(self, sheet: str, address: str) -> list[list[Any]]:
+        try:
+            area = self._book.Worksheets(sheet).Range(address)
+            return _as_rows(area.Value2, area.Rows.Count, area.Columns.Count)
+        except Exception as exc:
+            raise _classify(exc) from exc
+
     def close(self) -> None:
         """Close the workbook without saving, quit Excel and release every COM reference."""
         app, book = self._app, self._book

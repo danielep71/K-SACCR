@@ -37,6 +37,10 @@ DAYCOUNTS = ("ACTUAL",)
 YEAR_CONVENTIONS = ("366", "365", "364", "360", "252", "250", "ACTUAL")
 CALENDARS = ("NONE", "TABLE", "TARGET", "TARGET+TABLE", "WEEKENDS", "WEEKENDS+TABLE")
 WEEKEND_DEFAULT = 96     # Saturday and Sunday: Monday is 1, Sunday 64
+# The levels of the internal limits as the template's Params has them (#837): utilisation, 0.8 is 80%. They are an
+# internal policy, not a regulatory parameter, so they are run settings and never make a run WHAT-IF (#1014).
+LIMIT_DEFAULTS = (0.8, 1.0, 1.2)
+LIMIT_NAMES = ("limit_early_warning", "limit_breach", "limit_escalation")
 CURRENCY_FALLBACK = ("EUR", "USD", "GBP", "CHF", "JPY")
 INPUT_FILES = (("NettingSets", "netting-sets.csv"), ("Trades", "trades.csv"),
                ("Counterparties", "counterparties.csv"))
@@ -68,6 +72,9 @@ class RunSettings:
     year_convention: str = "365"
     calendar: str = "TABLE"
     weekend_mask: int = WEEKEND_DEFAULT
+    limit_early_warning: float = LIMIT_DEFAULTS[0]
+    limit_breach: float = LIMIT_DEFAULTS[1]
+    limit_escalation: float = LIMIT_DEFAULTS[2]
 
 
 @dataclass
@@ -264,6 +271,7 @@ def clean_settings(data: Any, currencies: tuple[str, ...] | None = None) -> tupl
         run.weekend_mask = mask
     else:
         notes.append(f"weekend_mask: {mask!r} is not a number from 1 to 126; {run.weekend_mask} is used.")
+    _clean_limits(run_raw, run, notes)
     result.holidays = clean_holidays(data.get("holidays"), notes)
     result.parameters = clean_parameters(data.get("parameters"), notes)
     result.fx = clean_fx(data.get("fx"), notes, allowed_ccy)
@@ -403,12 +411,37 @@ def find_inputs(folder: str) -> tuple[dict[str, Path], str]:
     return found, ""
 
 
+def limit_problem(levels: tuple[float, ...]) -> str:
+    """Why three limit levels would leave the workbook without limit statuses (PRM-LIMITS), or "" when they are fine."""
+    if any(level <= 0 for level in levels):
+        return "Each limit level must be above zero."
+    if not levels[0] < levels[1] < levels[2]:
+        return "The limit levels must increase: early warning, then breach, then escalation."
+    return ""
+
+
+def _clean_limits(run_raw: dict[str, Any], run: RunSettings, notes: list[str]) -> None:
+    """The three limit levels of a saved file: numbers above zero that increase, or the template's three."""
+    values = [run_raw.get(name, getattr(run, name)) for name in LIMIT_NAMES]
+    if not all(isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+               for value in values):
+        notes.append("limit levels: not numbers; the template's 80%, 100% and 120% are used.")
+        return
+    problem = limit_problem(tuple(float(value) for value in values))
+    if problem:
+        notes.append(f"limit levels: {problem} The template's 80%, 100% and 120% are used.")
+        return
+    for name, value in zip(LIMIT_NAMES, values):
+        setattr(run, name, float(value))
+
+
 def request_settings(run: RunSettings) -> dict[str, Any]:
     """The run settings as the engine contract names them: the workbook's parameter codes."""
     year: Any = "ACTUAL" if run.year_convention == "ACTUAL" else int(run.year_convention)
     return {"AsOfDate": dt.date.fromisoformat(run.as_of), "ReportingCcy": run.reporting_ccy, "Regime": run.regime,
             "DaycountConvention": run.daycount, "YearConvention": year, "Calendar": run.calendar,
-            "WeekendMask": run.weekend_mask}
+            "WeekendMask": run.weekend_mask, "LimitEarlyWarning": run.limit_early_warning,
+            "LimitBreach": run.limit_breach, "LimitEscalation": run.limit_escalation}
 
 
 def request_holidays(settings: Settings) -> list[dt.date] | None:

@@ -77,6 +77,18 @@ class FakeProcesses:
         self.running.pop(pid, None)
 
 
+HISTORY_HEADERS = {
+    "RunHistory": "reference_date;regime;ead;rc;pfe;netting_sets;trade_legs;input_fingerprint;recorded_at",
+    "ResultsHistory": "reference_date;regime;netting_set;counterparty;report_category;intragroup;margined;rc;pfe;"
+                      "ead;addon_ir;addon_fx;addon_cr;addon_eq;addon_co;addon_ot;input_fingerprint"}
+HISTORY_EARLIER = {
+    "RunHistory": "2026-06-30;CRR;40;10;20;1;2;0A1B;2026-07-01 09:00:00",
+    "ResultsHistory": "2026-06-30;CRR;NS1;CP1;BANK;N;N;10;20;40;20;0;0;0;0;0;0A1B"}
+HISTORY_RECORDED = {
+    "RunHistory": "2026-09-30;CRR;42;10;20;1;2;7F00;2026-10-01 09:00:00",
+    "ResultsHistory": "2026-09-30;CRR;NS1;CP1;BANK;N;N;10;20;42;20;0;0;0;0;0;7F00"}
+
+
 class FakeHost:
     """A workbook that answers the silent entry points; ``script`` overrides any answer."""
 
@@ -101,6 +113,8 @@ class FakeHost:
         self.opened: Path | None = None
         self.names = set(excel_engine.REQUIRED_NAMES)
         self.release = threading.Event()
+        # The recorded runs of the engine's copy, as lines of their files: one earlier run of each.
+        self.history: dict[str, list[str]] = {kind: [line] for kind, line in HISTORY_EARLIER.items()}
 
     def start(self, macro_security: str) -> None:
         self.macro_security = macro_security
@@ -134,8 +148,24 @@ class FakeHost:
             "M_Main.RunSACCR_Silent": "RESULT=OK; operation=run; errors=0; warnings=1; total_ead_crr=123.5",
             "M_Main.ExportEvidence_Silent": self._evidence,
             "M_Main.RebaseFxTable_Silent": lambda code: f"RESULT=UNCHANGED; currency={code}",
+            "M_Main.ImportRunHistory_Silent": "RESULT=LOADED; records=1; file=x",
+            "M_Main.ImportResultsHistory_Silent": "RESULT=LOADED; records=1; file=x",
+            "M_Main.RecordRun_Silent": self._record,
+            "M_Main.ExportRunHistory_Silent": lambda path: self._export("RunHistory", path),
+            "M_Main.ExportResultsHistory_Silent": lambda path: self._export("ResultsHistory", path),
         }[name]
         return str(answer(*args)) if callable(answer) else str(answer)
+
+    def _record(self, replace: bool) -> str:
+        for kind, line in HISTORY_RECORDED.items():
+            self.history[kind].append(line)
+        return "RESULT=RECORDED; rows=1; detail=1; replaced=0; date=2026-09-30"
+
+    def _export(self, kind: str, path: str) -> str:
+        if not self.history[kind]:
+            return "RESULT=REFUSED; reason=" + kind + " holds no row"
+        Path(path).write_text("\n".join([HISTORY_HEADERS[kind]] + self.history[kind]) + "\n", encoding="utf-8")
+        return f"RESULT=OK; records={len(self.history[kind])}; file={path}"
 
     def _evidence(self, path: str) -> str:
         Path(path).write_text("evidence\n", encoding="utf-8")
@@ -173,7 +203,14 @@ class FakeHost:
             "TradeCalc": (["TradeID", "NettingSetID", "Status"], [["T1", "NS1", "OK"], ["T2", "NS1", "OK"]]),
             "Checks": (CHECK_HEADERS, [["WARNING", "Trades", "TRD-X", "a warning"]]),
         }
-        return tables[sheet]
+        return tables.get(sheet, ([], []))
+
+    def read_range(self, sheet: str, address: str) -> list[list[Any]]:
+        """A scripted area (``ranges``: (sheet, address) -> rows or an exception), blank cells otherwise."""
+        answer = self.script.get("ranges", {}).get((sheet, address))
+        if isinstance(answer, Exception):
+            raise answer
+        return [list(r) for r in answer] if answer is not None else [[None]]
 
     def close(self) -> None:
         self.closed = True
@@ -375,6 +412,32 @@ class RunTest(EngineTest):
         self.assertIn("Code, Value", caught.exception.message)
         self.assertTrue(host.closed)
 
+    def test_the_recorded_runs_go_in_before_the_run_and_its_own_records_come_out(self) -> None:
+        engine, host = self.engine()
+        files = {}
+        for kind, line in HISTORY_EARLIER.items():
+            files[kind] = self.tmp / f"{kind}.csv"
+            files[kind].write_text(HISTORY_HEADERS[kind] + "\n" + line + "\n", encoding="utf-8")
+        result = engine.run(self.request(history=files), timeout_s=30)
+        names = self.macro_names(host)
+        self.assertLess(names.index("M_Main.CommitStaging_Silent"), names.index("M_Main.ImportRunHistory_Silent"))
+        self.assertLess(names.index("M_Main.ImportResultsHistory_Silent"), names.index("M_Main.RunSACCR_Silent"))
+        self.assertIn(("M_Main.RecordRun_Silent", (True,)), host.calls)
+        self.assertTrue(result.summary["record"].startswith("RESULT=RECORDED"))
+        # Only the run's own records: the earlier run of the files is left out.
+        self.assertEqual([(r["reference_date"], r["ead"]) for r in result.tables["run_history"]], [("2026-09-30", "42")])
+        self.assertEqual([r["netting_set"] for r in result.tables["results_history"]], ["NS1"])
+        self.assertEqual(result.tables["results_history"][0]["report_category"], "BANK")
+
+    def test_a_run_the_workbook_will_not_record_has_no_records(self) -> None:
+        engine, host = self.engine(FakeHost(self.processes, {"M_Main.RecordRun_Silent": "RESULT=REFUSED; reason=x"}))
+        result = engine.run(self.request(), timeout_s=30)
+        self.assertEqual(result.summary["record"], "RESULT=REFUSED; reason=x")
+        self.assertNotIn("run_history", result.tables)
+        with self.assertRaises(EngineError) as caught:
+            engine.run(self.request(history={"Unknown": self.inputs["Trades"]}), timeout_s=30)
+        self.assertEqual(caught.exception.code, contract.INPUT_REJECTED)
+
     def test_happy_path_order_tables_and_cleanup(self) -> None:
         engine, host = self.engine(evidence_dir=self.tmp / "evidence")
         result = engine.run(self.request(settings={"AsOfDate": dt.date(2026, 9, 30), "Regime": "CRR",
@@ -397,7 +460,8 @@ class RunTest(EngineTest):
         self.assertEqual(self.macro_names(host), [
             "M_Main.ResultsStatus", "M_Main.ImportCsv_Silent", "M_Main.ImportCsv_Silent",
             "M_Main.ValidateStaging_Silent", "M_Main.CommitStaging_Silent", "M_Main.RunSACCR_Silent",
-            "M_Main.ExportEvidence_Silent"])
+            "M_Main.ExportEvidence_Silent", "M_Main.ExportRunHistory_Silent", "M_Main.ExportResultsHistory_Silent",
+            "M_Main.RecordRun_Silent", "M_Main.ExportRunHistory_Silent", "M_Main.ExportResultsHistory_Silent"])
         self.assertEqual(host.values["AsOfDate"], 46295.0)    # 2026-09-30 as an Excel date
         self.assertIs(host.values["IRBucketOffset"], True)
         self.assertTrue(result.evidence and result.evidence.is_file())

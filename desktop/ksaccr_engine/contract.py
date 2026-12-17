@@ -16,6 +16,9 @@ CONTRACT_VERSION = 1
 # The input files of the CSV contract (docs/csv/CSV_CONTRACT.md, version 6), by kind; the
 # RunHistory file of the recorded run totals is not an input.
 INPUT_KINDS = ("NettingSets", "Trades", "Counterparties", "BankNettingSets", "BankTrades")
+# The files of the recorded runs (CSV contract version 7, #832 and #1011), given to an engine so that its report
+# views compare the run with the recorded ones (#1014); added within version 1, optional.
+HISTORY_KINDS = ("RunHistory", "ResultsHistory")
 
 # Result statuses.
 STATUS_OK = "OK"
@@ -62,7 +65,8 @@ class RunRequest:
     ``inputs`` maps a kind of INPUT_KINDS to a CSV file. ``settings`` maps a parameter code of the
     workbook's Params sheet (``AsOfDate``, ``ReportingCcy``, ``Regime``, ``Calendar`` ...) to its value;
     ``parameter_overrides`` does the same for supervisory parameters that differ from the regulatory
-    defaults. ``fx_rates`` and ``holidays`` are left as the engine has them when None.
+    defaults. ``fx_rates`` and ``holidays`` are left as the engine has them when None. ``history`` maps a kind of
+    HISTORY_KINDS to a file of the recorded runs; without it the engine holds the runs its workbook holds.
     """
 
     run_id: str
@@ -72,6 +76,7 @@ class RunRequest:
     fx_rates: Sequence[FxRate] | None = None
     holidays: Sequence[dt.date] | None = None
     contract_version: int = CONTRACT_VERSION
+    history: Mapping[str, Path] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -98,6 +103,9 @@ class RunResult:
     ``summary`` holds the fields of the workbook's result line. ``tables`` holds the named tables
     (``netting_sets``, ``totals``, ``hedging_sets``, ``buckets``, ``trades``, ``checks``, and ``parameters``,
     the parameter set the run used), each a list of rows keyed by the column headers of the workbook's sheet.
+    An engine may add the parts of its workbook the window shows (``ksaccr_engine.workbook_views``) and the
+    records of the run as a recorded run would hold them (``run_history`` and ``results_history``, keyed by the
+    fields of the CSV contract's files), with ``summary["record"]`` saying whether the workbook would record it.
     """
 
     run_id: str

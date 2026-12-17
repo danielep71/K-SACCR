@@ -43,21 +43,22 @@ from ksaccr_engine.contract import INPUT_KINDS, RunResult  # noqa: E402
 
 from .run_service import FINAL_STATES, RunRecord  # noqa: E402
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 APPLICATION_ID = 0x4B534352              # "KSCR" in the file header: the file is a K-SACCR portfolio
 FORMAT = "ksaccr-portfolio"
 SUFFIX = ".sqlite"
 SQLITE_HEADER = b"SQLite format 3\x00"
 # The contract's files kept in the database, parents before the files that refer to them, and their tables.
-# RunHistory and ResultsHistory, the workbook's recorded run totals and their netting-set detail, have no table:
-# the database keeps the runs themselves.
+# RunHistory and ResultsHistory, the workbook's recorded run totals and their netting-set detail, have no table of
+# their own: the database keeps each as the text of its CSV file (``history``, schema version 2, #1014).
 TABLES = {"Counterparties": "counterparties", "NettingSets": "netting_sets", "Trades": "trades",
           "BankNettingSets": "bank_netting_sets", "BankTrades": "bank_trades"}
 KINDS = tuple(TABLES)
 POSITION = "position"                    # the record's place in its file, from 1: the order a CSV file keeps
 KEY = "record_key"                       # the record's key folded, as the contract compares keys
 META = "ksaccr_meta"
-RUN_TABLES = ("runs", "run_inputs", "run_parameters")
+RUN_TABLES = ("runs", "run_inputs", "run_parameters", "history")
+HISTORY_KINDS = ("RunHistory", "ResultsHistory")
 PARAMETER_SOURCES = ("setting", "request", "used")
 # The contract's patterns that a GLOB can state; any other pattern makes the schema fail, so that a change of
 # the contract cannot pass unnoticed.
@@ -222,6 +223,11 @@ def run_statements() -> list[str]:
         "    sha256 TEXT NOT NULL CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),\n"
         "    PRIMARY KEY (run_id, kind)\n"
         ")",
+        "CREATE TABLE history (\n"
+        f"    kind TEXT NOT NULL PRIMARY KEY CHECK (kind IN ({', '.join(literal(k) for k in HISTORY_KINDS)})),\n"
+        "    document TEXT NOT NULL CHECK (typeof(document) = 'text'),\n"
+        "    changed TEXT NOT NULL CHECK (changed <> '')\n"
+        ")",
         "CREATE TABLE run_parameters (\n"
         "    run_id TEXT NOT NULL REFERENCES runs (run_id) ON DELETE CASCADE,\n"
         f"    source TEXT NOT NULL CHECK (source IN ({sources})),\n"
@@ -263,7 +269,10 @@ def schema_text(contract: Mapping[str, Any]) -> str:
 Migration = Callable[[sqlite3.Connection, Mapping[str, Any]], None]
 # The step from each schema version to the next, applied in order when an earlier file is opened. Version 0 is
 # a file without tables, which is created whole; version 1 is the first.
-MIGRATIONS: dict[int, Migration] = {}
+MIGRATIONS: dict[int, Migration] = {
+    # Version 2 adds the table of the recorded runs (#1014), which the migration creates with the other run tables.
+    1: lambda connection, contract: None,
+}
 
 
 def _text(value: Any) -> str:
@@ -658,6 +667,30 @@ class PortfolioStore:
             return None
         document: dict[str, Any] = json.loads(zlib.decompress(row[0]).decode("utf-8"))
         return document
+
+    # -- the recorded runs (#1014) -----------------------------------------------------------------------------
+    def history(self) -> dict[str, str]:
+        """The files of the recorded runs by kind (RunHistory, ResultsHistory), as their CSV text; a kind never
+        recorded is missing."""
+        return {kind: document for kind, document in self.connection.execute("SELECT kind, document FROM history")}
+
+    def set_history(self, documents: Mapping[str, str]) -> None:
+        """Replace the files of the recorded runs, every kind given together; an empty text removes a kind."""
+        changed = dt.datetime.now().replace(microsecond=0).isoformat(sep=" ")
+        connection = self.connection
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            for kind, document in documents.items():
+                if kind not in HISTORY_KINDS:
+                    raise StoreError(STORE_RUN, f"{kind} is not a file of the recorded runs")
+                connection.execute("DELETE FROM history WHERE kind = ?", (kind,))
+                if document:
+                    connection.execute("INSERT INTO history (kind, document, changed) VALUES (?, ?, ?)",
+                                       (kind, document, changed))
+            connection.execute("COMMIT")
+        except BaseException:
+            connection.execute("ROLLBACK")
+            raise
 
     def run_parameters(self, run_id: str) -> dict[str, dict[str, str]]:
         """The parameters of a kept run by source: the run settings, the request's parameters and, when the
