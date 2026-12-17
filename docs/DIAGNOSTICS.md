@@ -76,6 +76,10 @@ Code/Field alongside its existing origin, cell-link and message contract.
 | `CP-LIMIT` | active | An internal EAD limit that is not a number, or is negative (#831). |
 | `CP-NAME` | active | A counterparty without a name (#831). |
 | `CP-NO-NETTING-SET` | active | INFO: a counterparty that no netting set names in its Counterparty ID; the reverse of the reference netting-set-counterparty of the CSV contract (#864). |
+| `LIMIT-ESCALATION` | active | WARNING: a counterparty's EAD is above the escalation level of its internal limit (LimitEscalation on Params); the line gives the utilisation and the regime (#837). |
+| `LIMIT-BREACH` | active | WARNING: a counterparty's EAD is above the breach level of its internal limit, up to the escalation level (#837). |
+| `LIMIT-EARLY-WARNING` | active | INFO: a counterparty's EAD has reached the early-warning level of its internal limit, up to the breach level (#837). |
+| `LIMIT-ZERO` | active | INFO: a counterparty has an internal limit of zero and an EAD above zero; it is EARLY WARNING, with no utilisation (#837). |
 | `CSV-ALLOWED` | active | Existing CSV contract diagnostic; meaning unchanged. |
 | `CSV-BLANK-RECORD` | active | Existing CSV contract diagnostic; meaning unchanged. |
 | `CSV-CONTEXT-CURRENCY` | active | Existing CSV contract diagnostic; meaning unchanged. |

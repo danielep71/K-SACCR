@@ -830,6 +830,15 @@ Attribute VB_Name = "CORE_Config"
         Public Const LM_SUM_UNKNOWN As Long = 8     'Summary item: netting sets naming an ID that is not on Counterparties
         Public Const LM_SUMMARY_ITEMS As Long = 8   'Items of the summary
         Public Const LM_STATUS_CELL As String = "C5"    'The status formula, as on Results
+        Public Const LM_INFO_CELL   As String = "C4"    'The line under the title: the regime and the levels
+        Public Const LIMIT_NONE     As Long = 0     'A counterparty's limit: blank, there is none
+        Public Const LIMIT_VALID    As Long = 1     'A number from 0 up
+        Public Const LIMIT_BAD      As Long = 2     'Entered, but not a number from 0 up: CP-LIMIT on Checks
+        Public Const LM_FIG_ROWS    As Long = 0     'LimitsFigures: the rows of Limits, LM_NCOLS wide
+        Public Const LM_FIG_COUNTS  As Long = 1     'The numbers of the summary, LM_SUMMARY_ITEMS
+        Public Const LM_FIG_AMOUNTS As Long = 2     'The amounts of the summary, LM_SUMMARY_ITEMS
+        Public Const LM_FIG_ROWCOUNT As Long = 3    'Rows of LM_FIG_ROWS filled
+        Public Const LM_FIG_SETS    As Long = 4     'Netting sets counted
 
 '------------------------------------------------------------------------------
 ' RECONCILIATION
@@ -998,6 +1007,10 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_CP_LIMIT As String = "CP-LIMIT"    'active
         Public Const DIAG_CP_NAME As String = "CP-NAME"    'active
         Public Const DIAG_CP_NO_NS As String = "CP-NO-NETTING-SET"    'active
+        Public Const DIAG_LIMIT_BREACH As String = "LIMIT-BREACH"    'active
+        Public Const DIAG_LIMIT_EARLY As String = "LIMIT-EARLY-WARNING"    'active
+        Public Const DIAG_LIMIT_ESCALATION As String = "LIMIT-ESCALATION"    'active
+        Public Const DIAG_LIMIT_ZERO As String = "LIMIT-ZERO"    'active
         Public Const DIAG_ECON_ASSET_CLASS As String = "ECON-ASSET-CLASS"    'active
         Public Const DIAG_ECON_ID As String = "ECON-ID"    'active
         Public Const DIAG_ECON_MTM_COUNT As String = "ECON-MTM-COUNT"    'active

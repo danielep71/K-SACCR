@@ -17,21 +17,23 @@ Attribute VB_Name = "CORE_Reports"
 '   counterparties of a run's netting sets ranked by EAD, by the
 '   Counterparty ID NettingSets gives each, with the rows of the
 '   Overview's table Exposure concentration, and each one's EAD and rank in
-'   the previous period on ResultsHistory.
+'   the previous period on ResultsHistory. The Limits sheet (#837): each
+'   counterparty's EAD against its internal limit and the three levels of
+'   Params, with the summary of the statuses: LimitsFigures.
 '
 '   docs/workbook/REPORTS.md defines every figure.
 '
 ' PUBLIC SURFACE
 '   None outside this VBA project. OverviewFigures, CounterpartyTypeFigures,
-'   CounterpartyTypeChange, Top10Figures, Top10Change, HistoryDetailCheck
-'   and HistoryKey are Public for CORE_Engine, the facade M_Main calls,
-'   and for the tests; Option Private Module keeps them off the supported
+'   CounterpartyTypeChange, Top10Figures, Top10Change, LimitsFigures,
+'   HistoryDetailCheck and HistoryKey are Public for CORE_Engine, the
+'   facade M_Main calls, and for the tests; Option Private Module keeps them off the supported
 '   external surface.
 '
 ' DEPENDENCIES
 '   CORE_Config for the RunHistory, ResultsHistory, NettingSets and
-'   Counterparties columns, the report categories and the OV_, CT_ and
-'   T10_ positions of the results; CORE_Util for text, number and date
+'   Counterparties columns, the report categories and the OV_, CT_, T10_
+'   and LM_ positions of the results; CORE_Util for text, number and date
 '   conversion and the keys of a Collection.
 '
 ' STATE OWNERSHIP
@@ -1108,6 +1110,421 @@ Private Function CategoryLabel( _
                 CategoryLabel = "Clearing broker"
             Case Else
                 CategoryLabel = "Not classified"
+        End Select
+
+End Function
+
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                                    LIMITS
+'
+'------------------------------------------------------------------------------
+'
+
+Public Function LimitsFigures( _
+    ByVal LevelsOk As Boolean, _
+    ByVal EarlyLevel As Double, _
+    ByVal BreachLevel As Double, _
+    ByVal EscalationLevel As Double, _
+    ByVal PartyCount As Long, _
+    ByRef Ids() As String, _
+    ByRef Names() As String, _
+    ByRef Categories() As String, _
+    ByRef Intragroups() As String, _
+    ByRef Limits() As Double, _
+    ByRef LimitKinds() As Long, _
+    ByVal SetCount As Long, _
+    ByRef SetKeys() As String, _
+    ByRef SetValid() As Boolean, _
+    ByRef SetEad() As Double) _
+    As Variant
+'
+'==============================================================================
+'                                LimitsFigures
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The figures of the Limits sheet (#837): each counterparty's EAD, limit,
+'   utilisation, headroom and status, ordered from the most critical, and
+'   the summary of the statuses.
+'
+' WHY THIS EXISTS
+'   The limits are an input of the run. Comparing each counterparty's EAD
+'   with its limit and with the three levels of Params is a calculation on
+'   figures the run already has; it reads no sheet, so the tests reach
+'   every threshold without a workbook.
+'
+' INPUTS
+'   LevelsOk: the three levels are numbers above zero that increase.
+'   EarlyLevel, BreachLevel, EscalationLevel: the levels, as a fraction of
+'   the limit.
+'   PartyCount: the counterparties of Counterparties that the run accepted.
+'   Ids, Names, Categories, Intragroups, Limits, LimitKinds: one entry per
+'   counterparty from 1; Ids as entered, matched trimmed and without
+'   regard to case, Categories an upper-case report category code or
+'   blank, Intragroups Y, N or blank, LimitKinds LIMIT_NONE, LIMIT_VALID
+'   or LIMIT_BAD.
+'   SetCount: the netting sets of the regime shown.
+'   SetKeys, SetValid, SetEad: one entry per netting set from 1: its
+'   upper-case Counterparty ID (blank for none, # for an error value),
+'   whether its EAD was calculated, and that EAD.
+'
+' RETURNS
+'   A zero-based array of LM_FIG_SETS + 1 items: LM_FIG_ROWS, a
+'   PartyCount x LM_NCOLS array; LM_FIG_COUNTS and LM_FIG_AMOUNTS, arrays
+'   of LM_SUMMARY_ITEMS from 1; LM_FIG_ROWCOUNT and LM_FIG_SETS.
+'
+' BEHAVIOR
+'   - A counterparty without a usable limit is NO LIMIT; with levels that
+'     are not valid its status is blank
+'   - A limit of zero is EARLY WARNING while the EAD is above zero, with no
+'     utilisation, and OK otherwise
+'   - Otherwise the utilisation is EAD / limit: above the escalation level
+'     ESCALATION, above the breach level BREACH, from the early-warning
+'     level EARLY WARNING, else OK
+'   - Netting sets that are not VALID add no EAD: the counterparty's EAD is
+'     a lower bound, said in its note, and INCOMPLETE replaces OK only
+'   - The rows run from ESCALATION down to NO LIMIT, by decreasing
+'     utilisation, then EAD, then ID
+'   - The last two items of the summary count the netting sets with no
+'     Counterparty ID and those naming an ID that is not accepted
+'
+' ERROR POLICY
+'   None of its own.
+'
+' DEPENDENCIES
+'   CORE_Config for the columns and statuses; CORE_Util for the keys.
+'
+' NOTES
+'   docs/workbook/REPORTS.md and the Limits sheet help define every figure.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Index         As Collection    'Position of each counterparty by upper-case ID
+    Dim Sets()        As Long          'Netting sets of each counterparty
+    Dim Valids()      As Long          'Of which VALID
+    Dim Ead()         As Double        'Their EAD
+    Dim Utilisation() As Double        'Sort key: EAD / limit; huge for a limit of zero, -1 for none
+    Dim Status()      As String        'Status of each counterparty
+    Dim Notes()       As String        'Its note
+    Dim Position      As Long          'Counterparty, from 1
+    Dim SetIndex      As Long          'Netting set, from 1
+    Dim SetKey        As String        'Its counterparty key
+    Dim Rate          As Double        'EAD / limit
+    Dim Missing       As Long          'Netting sets of a counterparty that are not VALID
+    Dim Order         As Variant       'Positions, most critical first
+    Dim Rank          As Long          'Row of the result
+    Dim Item          As Long          'Item of the summary
+    Dim Table()        As Variant       'LM_FIG_ROWS
+    Dim Counts()      As Long          'LM_FIG_COUNTS
+    Dim Amounts()     As Double        'LM_FIG_AMOUNTS
+    Dim Result(0 To 4) As Variant      'The result
+
+    'The counterparties by their IDs and the sums of their netting sets
+        Set Index = New Collection
+        If PartyCount > 0 Then
+            ReDim Sets(1 To PartyCount)
+            ReDim Valids(1 To PartyCount)
+            ReDim Ead(1 To PartyCount)
+            ReDim Utilisation(1 To PartyCount)
+            ReDim Status(1 To PartyCount)
+            ReDim Notes(1 To PartyCount)
+            For Position = 1 To PartyCount
+                KeyAdd Index, UTxt(Ids(Position)), Position
+            Next Position
+        End If
+        ReDim Counts(1 To LM_SUMMARY_ITEMS)
+        ReDim Amounts(1 To LM_SUMMARY_ITEMS)
+        For SetIndex = 1 To SetCount
+            SetKey = SetKeys(SetIndex)
+            Position = 0
+            If Len(SetKey) > 0 And SetKey <> "#" Then Position = KeyIndex(Index, SetKey)
+            If Position > 0 Then
+                Sets(Position) = Sets(Position) + 1
+                If SetValid(SetIndex) Then
+                    Valids(Position) = Valids(Position) + 1
+                    Ead(Position) = Ead(Position) + SetEad(SetIndex)
+                End If
+            Else
+                Item = LM_SUM_UNKNOWN
+                If Len(SetKey) = 0 Or SetKey = "#" Then Item = LM_SUM_NO_ID
+                Counts(Item) = Counts(Item) + 1
+                If SetValid(SetIndex) Then Amounts(Item) = Amounts(Item) + SetEad(SetIndex)
+            End If
+        Next SetIndex
+
+    'The status, utilisation and note of each counterparty
+        For Position = 1 To PartyCount
+            Utilisation(Position) = -1#
+            Missing = Sets(Position) - Valids(Position)
+            If LimitKinds(Position) <> LIMIT_VALID Then
+                Status(Position) = LS_NO_LIMIT
+                If LimitKinds(Position) = LIMIT_BAD Then
+                    Notes(Position) = "The limit is not a number from 0 up: see CP-LIMIT on Checks."
+                End If
+            ElseIf Not LevelsOk Then
+                Notes(Position) = "The limit levels on Params are not valid: see PRM-LIMITS on Checks."
+            ElseIf Limits(Position) = 0# Then
+                If Ead(Position) > 0# Then
+                    Status(Position) = LS_EARLY
+                    Utilisation(Position) = 1E+300
+                    Notes(Position) = "The limit is zero and the EAD is above zero."
+                Else
+                    Status(Position) = LS_OK
+                    Utilisation(Position) = 0#
+                End If
+            Else
+                Rate = Ead(Position) / Limits(Position)
+                Utilisation(Position) = Rate
+                If Rate > EscalationLevel Then
+                    Status(Position) = LS_ESCALATION
+                ElseIf Rate > BreachLevel Then
+                    Status(Position) = LS_BREACH
+                ElseIf Rate >= EarlyLevel Then
+                    Status(Position) = LS_EARLY
+                Else
+                    Status(Position) = LS_OK
+                End If
+            End If
+            If Sets(Position) = 0 And Len(Notes(Position)) = 0 Then
+                Notes(Position) = "No netting set names this counterparty."
+            End If
+            If Missing > 0 Then
+                If Status(Position) = LS_OK Then Status(Position) = LS_INCOMPLETE
+                If Len(Notes(Position)) > 0 Then Notes(Position) = Notes(Position) & " "
+                Notes(Position) = Notes(Position) & "The EAD is a lower bound: " & Missing & " of " & _
+                                  Sets(Position) & " netting set" & IIf(Sets(Position) = 1, vbNullString, "s") & _
+                                  " not VALID."
+            End If
+        Next Position
+
+    'The rows, most critical first
+        Order = LimitOrder(PartyCount, Ids, Status, Utilisation, Ead)
+        If PartyCount > 0 Then ReDim Table(1 To PartyCount, 1 To LM_NCOLS)
+        For Rank = 1 To PartyCount
+            Position = Order(Rank)
+            Table(Rank, LM_ID) = Ids(Position)
+            Table(Rank, LM_NAME) = Names(Position)
+            If Len(Categories(Position)) > 0 Then Table(Rank, LM_CATEGORY) = CategoryLabel(Categories(Position))
+            Table(Rank, LM_INTRAGROUP) = Intragroups(Position)
+            Table(Rank, LM_SETS) = Sets(Position)
+            Table(Rank, LM_VALID) = Valids(Position)
+            Table(Rank, LM_EAD) = Ead(Position)
+            If LimitKinds(Position) = LIMIT_VALID Then
+                Table(Rank, LM_LIMIT) = Limits(Position)
+                Table(Rank, LM_HEADROOM) = Limits(Position) - Ead(Position)
+                If Limits(Position) > 0# Then Table(Rank, LM_UTILISATION) = Utilisation(Position)
+            End If
+            Table(Rank, LM_STATUS) = Status(Position)
+            Table(Rank, LM_NOTE) = Notes(Position)
+            Item = StatusItem(Status(Position))
+            If Item > 0 Then
+                Counts(Item) = Counts(Item) + 1
+                Amounts(Item) = Amounts(Item) + Ead(Position)
+            End If
+        Next Rank
+
+    'The result
+        If PartyCount > 0 Then Result(LM_FIG_ROWS) = Table
+        Result(LM_FIG_COUNTS) = Counts
+        Result(LM_FIG_AMOUNTS) = Amounts
+        Result(LM_FIG_ROWCOUNT) = PartyCount
+        Result(LM_FIG_SETS) = SetCount
+        LimitsFigures = Result
+
+End Function
+
+
+Private Function StatusItem( _
+    ByVal Status As String) _
+    As Long
+'
+'------------------------------------------------------------------------------
+'                         FIND THE ITEM OF A STATUS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The item of the Limits summary that counts a status (#837); 0 for a
+'   blank status, which the summary does not count.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+'
+        Select Case Status
+            Case LS_OK
+                StatusItem = LM_SUM_OK
+            Case LS_EARLY
+                StatusItem = LM_SUM_EARLY
+            Case LS_BREACH
+                StatusItem = LM_SUM_BREACH
+            Case LS_ESCALATION
+                StatusItem = LM_SUM_ESCAL
+            Case LS_NO_LIMIT
+                StatusItem = LM_SUM_NO_LIMIT
+            Case LS_INCOMPLETE
+                StatusItem = LM_SUM_INCOMPLETE
+            Case Else
+                StatusItem = 0
+        End Select
+
+End Function
+
+
+Private Function LimitOrder( _
+    ByVal PartyCount As Long, _
+    ByRef Ids() As String, _
+    ByRef Status() As String, _
+    ByRef Utilisation() As Double, _
+    ByRef Ead() As Double) _
+    As Variant
+'
+'------------------------------------------------------------------------------
+'                    ORDER THE COUNTERPARTIES BY SEVERITY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The positions 1 to PartyCount of the Limits rows ordered by severity
+'   of their status, then decreasing utilisation, EAD and increasing ID
+'   (#837), by a stable merge sort. The result is 1-based.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+'
+    Dim Source()      As Long       'The order being merged
+    Dim Target()      As Long       'The order built
+    Dim Width         As Long       'Length of the runs merged
+    Dim Start         As Long       'First position of a pair of runs
+    Dim Middle        As Long       'End of the first run
+    Dim Finish        As Long       'End of the second run
+    Dim LeftPos          As Long       'Next of the first run
+    Dim RightPos         As Long       'Next of the second run
+    Dim Place         As Long       'Next place of Target
+    Dim Position      As Long       'Counterparty
+
+    'Nothing to order
+        If PartyCount = 0 Then
+            LimitOrder = Array()
+            Exit Function
+        End If
+
+    'Start from the order of the rows and merge runs of doubling width
+        ReDim Source(1 To PartyCount)
+        ReDim Target(1 To PartyCount)
+        For Position = 1 To PartyCount
+            Source(Position) = Position
+        Next Position
+        Width = 1
+        Do While Width < PartyCount
+            Place = 1
+            Start = 1
+            Do While Start <= PartyCount
+                Middle = Start + Width - 1
+                If Middle > PartyCount Then Middle = PartyCount
+                Finish = Start + 2 * Width - 1
+                If Finish > PartyCount Then Finish = PartyCount
+                LeftPos = Start
+                RightPos = Middle + 1
+                Do While LeftPos <= Middle Or RightPos <= Finish
+                    If RightPos > Finish Then
+                        Target(Place) = Source(LeftPos)
+                        LeftPos = LeftPos + 1
+                    ElseIf LeftPos > Middle Then
+                        Target(Place) = Source(RightPos)
+                        RightPos = RightPos + 1
+                    ElseIf LimitBefore(Source(RightPos), Source(LeftPos), Ids, Status, Utilisation, Ead) Then
+                        Target(Place) = Source(RightPos)
+                        RightPos = RightPos + 1
+                    Else
+                        Target(Place) = Source(LeftPos)
+                        LeftPos = LeftPos + 1
+                    End If
+                    Place = Place + 1
+                Loop
+                Start = Start + 2 * Width
+            Loop
+            For Position = 1 To PartyCount
+                Source(Position) = Target(Position)
+            Next Position
+            Width = 2 * Width
+        Loop
+        LimitOrder = Source
+
+End Function
+
+
+Private Function LimitBefore( _
+    ByVal First As Long, _
+    ByVal Second As Long, _
+    ByRef Ids() As String, _
+    ByRef Status() As String, _
+    ByRef Utilisation() As Double, _
+    ByRef Ead() As Double) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                      COMPARE TWO LIMITS ROWS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Whether counterparty First comes strictly before Second on Limits
+'   (#837): the more severe status, then the higher utilisation, the
+'   higher EAD, the lower ID.
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+'
+    Dim FirstRank     As Long       'Severity of First, 1 the most severe
+    Dim SecondRank    As Long       'Severity of Second
+
+    'The severity of the status
+        FirstRank = StatusSeverity(Status(First))
+        SecondRank = StatusSeverity(Status(Second))
+        If FirstRank <> SecondRank Then
+            LimitBefore = (FirstRank < SecondRank)
+        ElseIf Utilisation(First) <> Utilisation(Second) Then
+            LimitBefore = (Utilisation(First) > Utilisation(Second))
+        ElseIf Ead(First) <> Ead(Second) Then
+            LimitBefore = (Ead(First) > Ead(Second))
+        Else
+            LimitBefore = (StrComp(UTxt(Ids(First)), UTxt(Ids(Second)), vbBinaryCompare) < 0)
+        End If
+
+End Function
+
+
+Private Function StatusSeverity( _
+    ByVal Status As String) _
+    As Long
+'
+'------------------------------------------------------------------------------
+'                       RANK A STATUS BY SEVERITY
+'------------------------------------------------------------------------------
+' PURPOSE
+'   1 for ESCALATION down to 6 for NO LIMIT, 7 for a blank status (#837).
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+'
+        Select Case Status
+            Case LS_ESCALATION
+                StatusSeverity = 1
+            Case LS_BREACH
+                StatusSeverity = 2
+            Case LS_EARLY
+                StatusSeverity = 3
+            Case LS_INCOMPLETE
+                StatusSeverity = 4
+            Case LS_OK
+                StatusSeverity = 5
+            Case LS_NO_LIMIT
+                StatusSeverity = 6
+            Case Else
+                StatusSeverity = 7
         End Select
 
 End Function
