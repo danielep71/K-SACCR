@@ -212,6 +212,7 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Outputs | `ksGoDashboard` | Dashboard | `shDashboard` |
 | Outputs | `ksGoReports` | Reports | `shReports` |
 | Outputs | `ksGoResults` | Results | `shResults` |
+| Outputs | `ksGoLimits` | Limits | `shLimits` |
 | Outputs | `ksGoHedgingSets` | HedgingSets | `shHedgingSets` |
 | Outputs | `ksGoBuckets` | Buckets | `shBuckets` |
 | Outputs | `ksGoTradeCalc` | TradeCalc | `shTradeCalc` |

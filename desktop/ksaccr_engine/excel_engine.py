@@ -55,7 +55,7 @@ PARAMETER_CODES = (
     "SDFloorBD", "MPORFloorBilateral", "MPORFloorCleared", "MPORFloorLarge", "BasisFactor",
     "VolatilityFactor", "IRCorrBucket12", "IRCorrBucket23", "IRCorrBucket13", "IRBucketOffset", "Regime",
     "LambdaThresholdIR", "LambdaThresholdCO", "DaycountConvention", "YearConvention", "Calendar",
-    "WeekendMask")
+    "WeekendMask", "LimitEarlyWarning", "LimitBreach", "LimitEscalation")
 
 # The silent entry points the adapter calls (M_Main), and the names that locate the workbook's tables.
 MACRO_PROBE = "M_Main.ResultsStatus"

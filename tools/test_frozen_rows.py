@@ -23,6 +23,7 @@ GROUPS = {
                          120.75),  # row 4 holds the bar's top block: four inputs since #831; the COREP sheets (#666)
     "tables": (("Results", "HedgingSets", "Buckets", "TradeCalc", "Checks", "RunHistory", "ResultsHistory",
                 "TestCatalogue", "Basel_vs_CRR"), 173.85),  # RunHistory and ResultsHistory: the recorded runs (#832, #1011)
+    "summary table": (("Limits",), 206.1),  # the summary of rows 6 to 8 and the header of row 9 (#837)
     "staging sheets": (("Import_NettingSets", "Import_Trades"), 235.35),
     "bank sheets": (("BankNettingSets", "BankTrades"), 205.5),  # loaded from a CSV file; Counterparties moved (#863)
     "reconciliation sheets": (("Reconciliation", "TradeReconciliation"), 269.85),
@@ -78,6 +79,14 @@ class FrozenRowTests(unittest.TestCase):
                 self.assertEqual(self.frozen(name), row)
                 self.assertAlmostEqual(sum(heights[:-1]), HEADER_TOP, places=2)
                 self.assertEqual(heights[-1], HEADER_HEIGHT)
+
+    def test_limits_has_its_summary_above_a_table_header_of_row_9(self) -> None:
+        # #837: the summary of the statuses sits between the status line and the header, so its table starts later
+        # than the others; the title band and the status lines are the same, the header is 30 points high.
+        heights = self.heights("Limits", 9)
+        self.assertEqual(self.frozen("Limits"), 9)
+        self.assertEqual(heights[:5], TITLE_BAND + [15.0, 15.0])
+        self.assertEqual(heights[5:], [30.0, 18.0, 18.0, 30.0])
 
 
 if __name__ == "__main__":

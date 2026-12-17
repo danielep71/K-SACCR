@@ -1674,6 +1674,129 @@ Private Sub ClearDashboard()
 End Sub
 
 
+Private Sub WriteLimits()
+'
+'==============================================================================
+'                                 WriteLimits
+'------------------------------------------------------------------------------
+' PURPOSE
+'   After a completed run, write the Limits sheet (#837): the summary of the
+'   statuses, the counterparties from the most critical, and the line under
+'   the title that names the regime and the three levels.
+'
+' BEHAVIOR
+'   - The rows and the summary are those the engine computed in the run
+'     (CORE_Engine.LimitRows, LimitSummary): nothing is read from a sheet
+'   - The line under the title is OV_NO_RESULTS without a run
+'
+' ERROR POLICY
+'   A workbook without the Limits sheet, built from an older template, is
+'   left alone. A missing name is ERR_OUTPUT_LAYOUT. Any error empties the
+'   sheet, best effort, and is raised again, so that it never shows part of
+'   a run.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet       As Worksheet    'Limits
+    Dim FirstRow    As Long         'First data row
+    Dim RowCount    As Long         'Counterparties to write
+    Dim Rows        As Variant      'Their rows
+    Dim Counts      As Variant      'The numbers of the summary
+    Dim Amounts     As Variant      'Their EAD
+    Dim Item        As Long         'Item of the summary
+    Dim CountCells  As Variant      'The numbers, 1 x LM_SUMMARY_ITEMS
+    Dim AmountCells As Variant      'The amounts, 1 x LM_SUMMARY_ITEMS
+    Dim ErrNumber   As Long         'Error captured before the cleanup
+    Dim ErrSource   As String       'Its source
+    Dim ErrText     As String       'Its description
+
+'------------------------------------------------------------------------------
+' WRITE
+'------------------------------------------------------------------------------
+        If Not SheetExists(SH_LIMITS) Then Exit Sub
+        On Error GoTo Failed
+        Set Sheet = GetSheet(SH_LIMITS)
+        FirstRow = OutputFirstRow(SH_LIMITS)
+    'The summary, one cell per status
+        Counts = CORE_Engine.LimitSummary(False)
+        Amounts = CORE_Engine.LimitSummary(True)
+        ReDim CountCells(1 To 1, 1 To LM_SUMMARY_ITEMS)
+        ReDim AmountCells(1 To 1, 1 To LM_SUMMARY_ITEMS)
+        For Item = 1 To LM_SUMMARY_ITEMS
+            CountCells(1, Item) = Counts(Item)
+            AmountCells(1, Item) = Amounts(Item)
+        Next Item
+        Sheet.Range(NM_LM_COUNTS).Value2 = CountCells
+        Sheet.Range(NM_LM_AMOUNTS).Value2 = AmountCells
+    'The counterparties, from the most critical
+        RowCount = CORE_Engine.LimitRowCount
+        If RowCount > 0 Then
+            Rows = CORE_Engine.LimitRows()
+            TableRange(Sheet, FirstRow, 1, FirstRow + RowCount - 1, LM_NCOLS).Value2 = Rows
+        End If
+    'The line under the title
+        Sheet.Range(LM_INFO_CELL).Value2 = CORE_Engine.LimitInfoText()
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' CLEAR AND RAISE AGAIN
+'------------------------------------------------------------------------------
+Failed:
+        ErrNumber = Err.Number
+        ErrSource = Err.Source
+        ErrText = Err.Description
+        ClearLimits
+        Err.Raise ErrNumber, ErrSource, "Limits not written: " & ErrText
+
+End Sub
+
+
+Private Sub ClearLimits()
+'
+'==============================================================================
+'                                 ClearLimits
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Empty the Limits sheet (#837): the summary, the counterparties and the
+'   line under the title, which says that there are no results. Every
+'   operation starts with this, as with ClearDashboard, so that no figure
+'   outlives its run.
+'
+' ERROR POLICY
+'   Best effort, and never raises: a workbook without the sheet or a name
+'   is left as it is.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet   As Worksheet    'Limits
+
+'------------------------------------------------------------------------------
+' CLEAR
+'------------------------------------------------------------------------------
+        On Error Resume Next
+        If Not SheetExists(SH_LIMITS) Then Exit Sub
+        Set Sheet = GetSheet(SH_LIMITS)
+        Sheet.Range(NM_LM_COUNTS).ClearContents
+        Sheet.Range(NM_LM_AMOUNTS).ClearContents
+        ClearOutputBlock Sheet, OutputFirstRow(SH_LIMITS), LM_NCOLS
+        Sheet.Range(LM_INFO_CELL).Value2 = OV_NO_RESULTS
+        Err.Clear
+
+End Sub
+
+
 Private Sub WriteReportOverview()
 '
 '==============================================================================
@@ -1758,6 +1881,7 @@ Private Sub WriteReportOverview()
         DetailCount = RunDetailRows(Detail, ReferenceDate)
         WriteReportCounterpartyType Sheet, Regime, ReferenceDate, Detail, DetailCount
         WriteReportTop10 Sheet, Regime, ReferenceDate, Detail, DetailCount
+        WriteReportLimits Sheet
     'The change and the trend against RunHistory, and the change by counterparty type
         RefreshReportOverview
         Exit Sub
@@ -1768,6 +1892,62 @@ Failed:
         ErrText = Err.Description
         ClearReportOverview
         Err.Raise ErrNumber, ErrSource, "Reports not written: " & ErrText
+
+End Sub
+
+
+Private Sub WriteReportLimits( _
+    ByVal Sheet As Worksheet)
+'
+'==============================================================================
+'                              WriteReportLimits
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the Limits view of the Reports sheet (#837) after a run that
+'   completed: the summary of the statuses, the most critical
+'   counterparties with a limit, and the line under the title. The figures
+'   are those the engine computed for the Limits sheet (CORE_Engine.
+'   LimitReport, LimitSummary): the two read one run.
+'
+' ERROR POLICY
+'   Raises to the caller, WriteReportOverview, which empties the views.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Report        As Variant    'The ranking, the rows shown, the counterparties with a limit
+    Dim Counts        As Variant    'The numbers of the summary
+    Dim Amounts       As Variant    'Their EAD
+    Dim Summary       As Variant    'LM_SUMMARY_ITEMS x 2
+    Dim Item          As Long       'Item of the summary
+    Dim Coverage      As String     'The counterparties shown
+        Report = CORE_Engine.LimitReport()
+        Counts = CORE_Engine.LimitSummary(False)
+        Amounts = CORE_Engine.LimitSummary(True)
+        If IsEmpty(Counts) Then Exit Sub
+        ReDim Summary(1 To LMR_SUMMARY_ROWS, 1 To 2)
+        For Item = 1 To LMR_SUMMARY_ROWS
+            Summary(Item, 1) = Counts(Item)
+            Summary(Item, 2) = Amounts(Item)
+        Next Item
+        Sheet.Range(NM_LMR_SUMMARY).Value2 = Summary
+        Sheet.Range(NM_LMR_RANKING).Value2 = Report(0)
+        If CLng(Report(2)) = 0 Then
+            Coverage = "No counterparty has a limit with a status."
+        ElseIf CLng(Report(2)) <= LMR_ROWS Then
+            Coverage = "All " & CStr(Report(2)) & " counterpart" & IIf(CLng(Report(2)) = 1, "y", "ies") & _
+                       " with a limit " & IIf(CLng(Report(2)) = 1, "is", "are") & " shown."
+        Else
+            Coverage = "The " & CStr(LMR_ROWS) & " most critical of " & CStr(Report(2)) & _
+                       " counterparties with a limit are shown."
+        End If
+        If CLng(Counts(LM_SUM_NO_ID)) + CLng(Counts(LM_SUM_UNKNOWN)) > 0 Then
+            Coverage = Coverage & " Not counted: " & CStr(Counts(LM_SUM_NO_ID)) & " netting set" & _
+                       IIf(CLng(Counts(LM_SUM_NO_ID)) = 1, vbNullString, "s") & " without a counterparty ID and " & _
+                       CStr(Counts(LM_SUM_UNKNOWN)) & " naming an ID that is not on Counterparties."
+        End If
+        Sheet.Range(NM_LMR_INFO).Value2 = CORE_Engine.LimitInfoText() & " " & Coverage
 
 End Sub
 
@@ -1865,7 +2045,8 @@ Private Sub ClearReportOverview()
 '   change, the note, the history and the trend; the line under the title
 '   says that there are no results. So do the Counterparty type view
 '   (#835) and the Top 10 view (#836), which show the run of the Overview,
-'   and the Overview's table Exposure concentration. Every operation
+'   and the Overview's table Exposure concentration, and the Limits view
+'   (#837). Every operation
 '   starts with this, as with ClearDashboard, so that no figure outlives
 '   its run.
 '
@@ -1901,6 +2082,9 @@ Private Sub ClearReportOverview()
         Sheet.Range(NM_T10_SUMMARY).ClearContents
         Sheet.Range(NM_T10_NOTE).MergeArea.ClearContents
         Sheet.Range(NM_T10_COVERAGE).MergeArea.ClearContents
+        Sheet.Range(NM_LMR_INFO).Value2 = OV_NO_RESULTS
+        Sheet.Range(NM_LMR_RANKING).ClearContents
+        Sheet.Range(NM_LMR_SUMMARY).ClearContents
         Err.Clear
 
 End Sub
@@ -11657,6 +11841,18 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & "- The summary of the run, with its day count, calendar and the " & _
                     "source of the FX rates, is in C4."
                 Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shLimits"
+                Text = "The EAD of each counterparty of Counterparties against its internal limit, " & _
+                    "in the regime of the Overview: its netting sets and how many are VALID, the EAD of " & _
+                    "the VALID ones, the limit, the utilisation (EAD / limit) and the headroom " & _
+                    "(limit - EAD), most critical first."
+                Text = Text & vbLf & vbLf & "- Status: OK, EARLY WARNING from the early-warning level, " & _
+                    "BREACH above the breach level, ESCALATION above the escalation level (the three " & _
+                    "levels are on Params), NO LIMIT, or INCOMPLETE when netting sets are not VALID."
+                Text = Text & vbLf & "- The summary above the table counts the counterparties per " & _
+                    "status and the netting sets that name no counterparty or an unknown one."
+                Text = Text & vbLf & vbLf & "Nothing is typed here. Run SA-CCR rebuilds the sheet; " & _
+                    "Clear outputs empties it."
             Case "shHedgingSets"
                 Text = "The effective notionals and add-ons of the hedging sets of each netting set: " & _
                     "the step between TradeCalc and Results."
@@ -21270,9 +21466,10 @@ Private Function ExecuteOperation( _
 '
 ' DEPENDENCIES
 '   ReportFailure, ReportOutcome, ProtectWorkbook, ForgetRunOutputs,
-'   ClearDashboard, ClearReportOverview, ClearCorep, ClearReconciliation,
-'   InputsRecalculated, CORE_Engine.Calculate, ReconcileAfterRun,
-'   WriteDashboard, WriteReportOverview, WriteCorep,
+'   ClearDashboard, ClearLimits, ClearReportOverview, ClearCorep,
+'   ClearReconciliation, InputsRecalculated, CORE_Engine.Calculate,
+'   ReconcileAfterRun, WriteDashboard, WriteLimits, WriteReportOverview,
+'   WriteCorep,
 '   RememberRunOutputs, ClearAllOutputs, ReapplyOutputFilters,
 '   RefreshResultsStatus, RestoreSettings, ProgressShow, ProgressSink
 '
@@ -21341,6 +21538,7 @@ Private Function ExecuteOperation( _
         ForgetRunOutputs
         ClearDashboard
         ClearReportOverview
+        ClearLimits
         ClearCorep
         Select Case Operation
             Case OP_RUN
@@ -21396,6 +21594,7 @@ Private Function ExecuteOperation( _
                     ProgressShow ENGINE_STEPS + 1, STEPS, "writing the Dashboard and the COREP sheets"
                     WriteDashboard
                     WriteReportOverview
+                    WriteLimits
                     WriteCorep
                     RememberRunOutputs
                 Else
@@ -21486,10 +21685,14 @@ Private Sub RefreshResultsStatus()
         If SheetExists(SH_DASHBOARD) Then
             GetSheet(SH_DASHBOARD).Calculate
         End If
+        If SheetExists(SH_LIMITS) Then
+            GetSheet(SH_LIMITS).Range(LM_STATUS_CELL).Calculate
+        End If
         If SheetExists(SH_REPORTS) Then
             GetSheet(SH_REPORTS).Range(OV_STATUS_CELL).Calculate
             GetSheet(SH_REPORTS).Range(CT_STATUS_CELL).Calculate
             GetSheet(SH_REPORTS).Range(T10_STATUS_CELL).Calculate
+            GetSheet(SH_REPORTS).Range(LMR_STATUS_CELL).Calculate
         End If
         If CorepSheetsPresent() Then
             SheetPairs = CORE_Engine.CorepSheetNames()

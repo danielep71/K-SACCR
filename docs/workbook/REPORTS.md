@@ -9,8 +9,8 @@ selectors a view gives itself (the netting set of #838).
 This page is the contract of the sheet's layout and navigation, and of the
 views filled so far. Each view's figures come with its own issue: Overview
 #834 ([below](#-overview)), Counterparty type #835
-([below](#-counterparty-type)), Top 10 #836 ([below](#-top-10)), Limits #837,
-Netting set #838;
+([below](#-counterparty-type)), Top 10 #836 ([below](#-top-10)), Limits #837
+([below](#-limits)), Netting set #838;
 until then the view shows a placeholder. [`REPORT.md`](REPORT.md) is a different thing: the formatted run
 report of Export report (#259).
 
@@ -80,7 +80,7 @@ follows, on the 16:9 area of its block:
 | Overview | #834 | Title *Counterparty credit risk overview*. Three cards (Total EAD, Replacement cost, Potential future exposure); a bar chart *EAD by counterparty type* and a table *Exposure concentration* (largest counterparty, top 3, 5 and 10, with EAD and share); a closing line in a grey band |
 | Counterparty type | #835 | Title *Exposure by counterparty type*. A table of RC, PFE, EAD and share per counterparty type, with an *of which: intragroup* row and a total row; a bar chart *Share of EAD*; a closing line in italics |
 | Top 10 | #836 | Title *Top 10 counterparties by EAD*. Three cards (Top 10 EAD, Portfolio share, Other counterparties); a table of rank, counterparty, type, EAD with a data bar, share and cumulative share |
-| Limits | #837 | Title *Internal limit utilisation*. Three cards (Counterparties with limits, Limit breaches, Highest utilisation); a table of EAD, limit, utilisation as a bar coloured by threshold (red over the limit, amber at early warning, teal below) and headroom; an alert band for each breach |
+| Limits | #837 | Title *Internal limit utilisation*. Three cards (Escalation, Breach, Early warning: counterparties per status); a six-line summary by status; a table of the ten most critical counterparties with EAD, limit, utilisation, headroom and status. See *Limits* below |
 | Netting set | #838 | Title *Netting set details*. Selectors for the counterparty and the netting set, and its margin status; three cards (RC, PFE, EAD); a table *Add-on by asset class* with amount and share; a table *Exposure calculation* (multiplier, PFE, alpha, EAD with their products); a band with the difference from the engine's output |
 
 Common to all: card and table headers navy with white bold text, alternate
@@ -261,6 +261,60 @@ never changes them. The figures are computed by `CORE_Reports.Top10Figures` and
 `Top10Change`, reached through `CORE_Engine.ReportTop10` and
 `ReportTop10Change`, which read no sheet.
 
+## 🚦 Limits
+
+The Limits view (#837) shows the counterparties that are closest to, or over,
+their internal EAD limit, and the sheet **Limits** (after Results) lists all of
+them. Both read one run: the engine compares the EAD of each counterparty of
+`Counterparties` with its limit once, after the calculation, and keeps the
+rows (`CORE_Reports.LimitsFigures`, through `CORE_Engine.LimitRows`,
+`LimitSummary` and `LimitReport`).
+
+**The levels** are three yellow inputs on Params, as a fraction of the limit:
+`LimitEarlyWarning` 80%, `LimitBreach` 100% and `LimitEscalation` 120%. They
+must be numbers above zero and increase; otherwise `PRM-LIMITS` says so, no
+status is written and the run goes on. They are not regulatory parameters:
+*Restore regulatory parameters* leaves them.
+
+**The status** of a counterparty, from its EAD in the default regime (or the
+other regime when the default has no netting set) over its limit:
+
+| Status | When |
+| --- | --- |
+| `ESCALATION` | utilisation above the escalation level |
+| `BREACH` | above the breach level, up to the escalation level |
+| `EARLY WARNING` | from the early-warning level, up to the breach level; also a limit of zero with an EAD above zero (no utilisation) |
+| `INCOMPLETE` | below the early-warning level, with netting sets that are not VALID: the EAD is a lower bound |
+| `OK` | below the early-warning level, every netting set VALID (a limit of zero with an EAD of zero is OK) |
+| `NO LIMIT` | the limit is blank, or not a number from 0 up (`CP-LIMIT`) |
+
+A level is crossed when the utilisation is above it, except the early-warning
+level, which is crossed at it. INCOMPLETE replaces OK only: a counterparty at
+a higher status keeps it, and its note says the EAD is a lower bound.
+
+**The sheet** has a summary (the number of counterparties and their EAD per
+status, and the netting sets with no counterparty ID or an ID that is not on
+`Counterparties`) and a table from the most critical status, then the
+highest utilisation, EAD and ID, with the netting sets, the VALID ones, the
+EAD, the limit, the utilisation, the headroom, the status and a note.
+
+**The view** has three cards (Escalation, Breach, Early warning: the
+counterparties in each), the summary of the six statuses, and the ten most critical
+counterparties with a limit and a status: rank, name, ID, category, EAD,
+limit, utilisation, headroom and status, the utilisation and the status
+coloured by the status. The line under the title names the regime and the
+levels, says how many counterparties are shown and how many netting sets
+the counterparties do not cover. Reports_LimitsInfo,
+Reports_LimitsSummary and Reports_LimitsRanking are its names.
+
+**On Checks**, a WARNING for each ESCALATION (`LIMIT-ESCALATION`) and each
+BREACH (`LIMIT-BREACH`), an INFO for each EARLY WARNING
+(`LIMIT-EARLY-WARNING`) and for a limit of zero with an EAD above zero
+(`LIMIT-ZERO`), on the counterparty's row of `Counterparties`.
+
+Every operation empties the sheet and the view, and an edited input shows
+them **OUT OF DATE**, as the other views.
+
 ## ✅ Checks
 
 - `tools/test_reports_sheet.py` holds the template to `CORE_Config`: the
@@ -289,6 +343,10 @@ never changes them. The figures are computed by `CORE_Reports.Top10Figures` and
   template, the cards linked to the summary, the chart and the data bar on the
   ranking, the axis of *Share of EAD* at 100%, the status formula, and the calls
   of `M_Main` that empty, write and refresh it with the Overview.
+- `tools/test_report_limits.py` holds the Limits view of the template to
+  `CORE_Config` (#837): its names inside the block, the labels, no figure in the
+  template, the cards linked to the summary, the colours of the status, the
+  status formula, and the calls of `M_Main` that empty, write and refresh it.
 - `TEST_ReportViews` (#834) checks the Overview after a run against
   `Results`, the Dashboard and `RunHistory` with no row, one row and several,
   after Record run and an import, Clear outputs, a failed run and an edited

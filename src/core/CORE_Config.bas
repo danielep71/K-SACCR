@@ -72,6 +72,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const SH_RUN_HISTORY As String = "RunHistory"             'Totals of the recorded runs (#832)
         Public Const SH_REPORTS     As String = "Reports"                'Five report views of the last run (#833)
         Public Const SH_RESULTS_HISTORY As String = "ResultsHistory"    'Netting-set detail of the recorded runs (#1011)
+        Public Const SH_LIMITS      As String = "Limits"                'Each counterparty's EAD against its internal limit (#837)
 
 '------------------------------------------------------------------------------
 ' PROTECTION
@@ -87,7 +88,7 @@ Attribute VB_Name = "CORE_Config"
     'compares these lists with the matrix and the template.
         Public Const PROTECT_SORTING        As String = "|NettingSets|Counterparties|Trades|BankNettingSets|BankTrades|"    'Sorting allowed
         Public Const PROTECT_FILTERING      As String = _
-            "|Trades|Basel_vs_CRR|Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory|"    'Filtering of the sheet's AutoFilter allowed (#754)
+            "|Trades|Basel_vs_CRR|Results|Limits|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory|"    'Filtering of the sheet's AutoFilter allowed (#754)
         Public Const PROTECT_INSERTING_ROWS As String = _
             "|NettingSets|Counterparties|Trades|Import_NettingSets|Import_Trades|BankNettingSets|BankTrades|"    'Inserting rows allowed
         Public Const PROTECT_OUTLINING      As String = "|README|"                                          'Row groups open and close
@@ -95,7 +96,7 @@ Attribute VB_Name = "CORE_Config"
     'The output sheets whose header row carries the filter buttons (#754): an operation keeps them
     'and applies again the filter the user set. The template's filter runs to the last row of the
     'sheet, so that a run of any size, 500,000 legs included, is inside it.
-        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory"
+        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|Limits|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory"
 
 '------------------------------------------------------------------------------
 ' COMMON LAYOUT
@@ -166,6 +167,9 @@ Attribute VB_Name = "CORE_Config"
         Public Const PRM_DAYCOUNT     As String = "YearConvention"         'Days of the conventional year, the denominator (#721)
         Public Const PRM_CALENDAR     As String = "Calendar"               'NONE, TABLE, TARGET, WEEKENDS, +TABLE (#721, #884)
         Public Const PRM_WEEKEND      As String = "WeekendMask"            'Days of the weekend, Monday 1 to Sunday 64 (#892)
+        Public Const PRM_LIM_EARLY    As String = "LimitEarlyWarning"      'Utilisation from which a counterparty is EARLY WARNING (#837)
+        Public Const PRM_LIM_BREACH   As String = "LimitBreach"            'Utilisation above which a counterparty is in BREACH (#837)
+        Public Const PRM_LIM_ESCAL    As String = "LimitEscalation"        'Utilisation above which a counterparty is in ESCALATION (#837)
         Public Const NM_HOLIDAY_TABLE As String = "Holiday_Table"          'Closing days of the calendar, from its header (#721)
 
 '------------------------------------------------------------------------------
@@ -213,7 +217,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const REPORT_WIDTHS_OVERVIEW         As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Overview (#834)
         Public Const REPORT_WIDTHS_COUNTERPARTYTYPE As String = "20|13|13|13|9|13|13|9|7|7|7|8"         'Counterparty type (#835)
         Public Const REPORT_WIDTHS_TOP10            As String = "6|24|12|13|16|9|11|13|9|12|4|3"         'Top 10 (#836)
-        Public Const REPORT_WIDTHS_LIMITS           As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Limits (#837)
+        Public Const REPORT_WIDTHS_LIMITS           As String = "6|24|12|13|14|14|12|14|15|4|3|3"        'Limits (#837)
         Public Const REPORT_WIDTHS_NETTINGSET       As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Netting set (#838)
     'The tab colours: the active view's tab is teal with white text, the
     'others light grey with navy text (owner's reference, 2026-12-14).
@@ -786,6 +790,64 @@ Attribute VB_Name = "CORE_Config"
         Public Const HD_WARN_ROWS   As Long = 40000    'Row count that triggers the warning
 
 '------------------------------------------------------------------------------
+' LIMITS
+'------------------------------------------------------------------------------
+    'The Limits sheet holds, for each counterparty of Counterparties, its EAD
+    'in the regime of the Overview against its internal limit (#837): written
+    'by every run that completes, never typed. Its table is located through
+    'the workbook name of its first header cell. A summary above it counts the
+    'counterparties per status (NM_LM_COUNTS, the numbers) and adds their EAD
+    '(NM_LM_AMOUNTS); the two last items are netting sets, not counterparties.
+        Public Const NM_LM_HEADER   As String = "Limits_Header"     'Header cell "Counterparty ID"
+        Public Const NM_LM_COUNTS   As String = "Limits_Counts"     'LM_SUMMARY_ITEMS numbers: counterparties per status, then netting sets
+        Public Const NM_LM_AMOUNTS  As String = "Limits_Amounts"    'LM_SUMMARY_ITEMS amounts: their EAD
+        Public Const LM_ID          As Long = 1     'Counterparty ID
+        Public Const LM_NAME        As Long = 2     'Counterparty name
+        Public Const LM_CATEGORY    As Long = 3     'Report category; blank when not classified
+        Public Const LM_INTRAGROUP  As Long = 4     'Intragroup flag, Y, N or blank
+        Public Const LM_SETS        As Long = 5     'Netting sets of the counterparty, in the regime shown
+        Public Const LM_VALID       As Long = 6     'Of which VALID
+        Public Const LM_EAD         As Long = 7     'EAD of its VALID netting sets
+        Public Const LM_LIMIT       As Long = 8     'Internal EAD limit; blank for none
+        Public Const LM_UTILISATION As Long = 9     'EAD / limit; blank without a limit or with a limit of zero
+        Public Const LM_HEADROOM    As Long = 10    'Limit - EAD; blank without a limit
+        Public Const LM_STATUS      As Long = 11    'One of the LS_ statuses; blank when the levels are invalid
+        Public Const LM_NOTE        As Long = 12    'Why the status reads as it does, when it needs saying
+        Public Const LM_NCOLS       As Long = 12    'Columns of the sheet
+        Public Const LS_OK          As String = "OK"               'Below the early-warning level
+        Public Const LS_EARLY       As String = "EARLY WARNING"    'From the early-warning level, up to the breach level
+        Public Const LS_BREACH      As String = "BREACH"           'Above the breach level, up to the escalation level
+        Public Const LS_ESCALATION  As String = "ESCALATION"       'Above the escalation level
+        Public Const LS_NO_LIMIT    As String = "NO LIMIT"         'The counterparty has no limit
+        Public Const LS_INCOMPLETE  As String = "INCOMPLETE"       'Below the early-warning level, with netting sets not VALID
+        Public Const LM_SUM_OK      As Long = 1     'Summary item: OK
+        Public Const LM_SUM_EARLY   As Long = 2     'Summary item: EARLY WARNING
+        Public Const LM_SUM_BREACH  As Long = 3     'Summary item: BREACH
+        Public Const LM_SUM_ESCAL   As Long = 4     'Summary item: ESCALATION
+        Public Const LM_SUM_NO_LIMIT As Long = 5    'Summary item: NO LIMIT
+        Public Const LM_SUM_INCOMPLETE As Long = 6  'Summary item: INCOMPLETE
+        Public Const LM_SUM_NO_ID   As Long = 7     'Summary item: netting sets with no counterparty ID
+        Public Const LM_SUM_UNKNOWN As Long = 8     'Summary item: netting sets naming an ID that is not on Counterparties
+        Public Const LM_SUMMARY_ITEMS As Long = 8   'Items of the summary
+        Public Const LM_STATUS_CELL As String = "C5"    'The status formula, as on Results
+        Public Const LM_INFO_CELL   As String = "C4"    'The line under the title: the regime and the levels
+        Public Const NM_LMR_INFO    As String = "Reports_LimitsInfo"       'The line under the title of the view
+        Public Const NM_LMR_RANKING As String = "Reports_LimitsRanking"    'LMR_ROWS x LMR_COLUMNS
+        Public Const NM_LMR_SUMMARY As String = "Reports_LimitsSummary"    'LM_SUMMARY_ITEMS x numbers, EAD
+        Public Const LMR_STATUS_CELL As String = "AN8"                     'The status formula, as on the Top 10 view
+        Public Const LMR_ROWS       As Long = 10    'Counterparties shown, the most critical with a limit
+        Public Const LMR_SUMMARY_ROWS As Long = 6   'Rows of the summary: the six statuses
+        Public Const LMR_COLUMNS    As Long = 9     'Rank, name, ID, category, EAD, limit, utilisation, headroom, status
+        Public Const LIMIT_NONE     As Long = 0     'A counterparty's limit: blank, there is none
+        Public Const LIMIT_VALID    As Long = 1     'A number from 0 up
+        Public Const LIMIT_BAD      As Long = 2     'Entered, but not a number from 0 up: CP-LIMIT on Checks
+        Public Const LM_FIG_ROWS    As Long = 0     'LimitsFigures: the rows of Limits, LM_NCOLS wide
+        Public Const LM_FIG_COUNTS  As Long = 1     'The numbers of the summary, LM_SUMMARY_ITEMS
+        Public Const LM_FIG_AMOUNTS As Long = 2     'The amounts of the summary, LM_SUMMARY_ITEMS
+        Public Const LM_FIG_ROWCOUNT As Long = 3    'Rows of LM_FIG_ROWS filled
+        Public Const LM_FIG_SETS    As Long = 4     'Netting sets counted
+
+'------------------------------------------------------------------------------
 ' RECONCILIATION
 '------------------------------------------------------------------------------
     'The Reconciliation sheet has one row per netting set and measure, in
@@ -952,6 +1014,10 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_CP_LIMIT As String = "CP-LIMIT"    'active
         Public Const DIAG_CP_NAME As String = "CP-NAME"    'active
         Public Const DIAG_CP_NO_NS As String = "CP-NO-NETTING-SET"    'active
+        Public Const DIAG_LIMIT_BREACH As String = "LIMIT-BREACH"    'active
+        Public Const DIAG_LIMIT_EARLY As String = "LIMIT-EARLY-WARNING"    'active
+        Public Const DIAG_LIMIT_ESCALATION As String = "LIMIT-ESCALATION"    'active
+        Public Const DIAG_LIMIT_ZERO As String = "LIMIT-ZERO"    'active
         Public Const DIAG_ECON_ASSET_CLASS As String = "ECON-ASSET-CLASS"    'active
         Public Const DIAG_ECON_ID As String = "ECON-ID"    'active
         Public Const DIAG_ECON_MTM_COUNT As String = "ECON-MTM-COUNT"    'active
@@ -1022,6 +1088,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_PRM_DUP_SAME As String = "PRM-DUP-SAME"    'active
         Public Const DIAG_PRM_HOLIDAY As String = "PRM-HOLIDAY"    'active
         Public Const DIAG_PRM_IR_CORRELATION As String = "PRM-IR-CORRELATION"    'active
+        Public Const DIAG_PRM_LIMITS As String = "PRM-LIMITS"    'active
         Public Const DIAG_PRM_WEEKEND As String = "PRM-WEEKEND"    'active
         Public Const DIAG_PRM_NAME As String = "PRM-NAME"    'active
         Public Const DIAG_PRM_NUMBER As String = "PRM-NUMBER"    'active
