@@ -73,6 +73,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const SH_REPORTS     As String = "Reports"                'Five report views of the last run (#833)
         Public Const SH_RESULTS_HISTORY As String = "ResultsHistory"    'Netting-set detail of the recorded runs (#1011)
         Public Const SH_LIMITS      As String = "Limits"                'Each counterparty's EAD against its internal limit (#837)
+        Public Const SH_LISTS       As String = "Lists"                 'Hidden: the drop-down lists and the helper of the Netting set view (#838)
 
 '------------------------------------------------------------------------------
 ' PROTECTION
@@ -838,6 +839,35 @@ Attribute VB_Name = "CORE_Config"
         Public Const LMR_ROWS       As Long = 10    'Counterparties shown, the most critical with a limit
         Public Const LMR_SUMMARY_ROWS As Long = 6   'Rows of the summary: the six statuses
         Public Const LMR_COLUMNS    As Long = 9     'Rank, name, ID, category, EAD, limit, utilisation, headroom, status
+    'The Netting set view of the Reports sheet (#838): the cells a run
+    'writes (the line under the title and the regime and reference date of
+    'the Overview's figures) and the two cells a user fills (the
+    'counterparty and the netting set). Every other figure is a formula that
+    'reads the netting set's row of Results (NV_STATUS_CELL excepted), by
+    'way of the hidden helper on Lists. docs/workbook/REPORTS.md defines
+    'every cell.
+        Public Const NM_NV_INFO         As String = "Reports_NettingSetInfo"            'The line under the title
+        Public Const NM_NV_RUN          As String = "Reports_NettingSetRun"             'Regime and reference date of the run
+        Public Const NM_NV_COUNTERPARTY As String = "Reports_NettingSetCounterparty"    'The counterparty chosen (unlocked)
+        Public Const NM_NV_ID           As String = "Reports_NettingSetId"              'The netting set chosen (unlocked)
+        Public Const NM_NV_MARGIN       As String = "Reports_NettingSetMargin"          'Margined or unmargined, and the MPOR
+        Public Const NM_NV_MESSAGE      As String = "Reports_NettingSetMessage"         'What the view shows, or why it shows nothing
+        Public Const NM_NV_ADDON        As String = "Reports_NettingSetAddOn"           'NV_CLASSES x add-on, share
+        Public Const NM_NV_CAP          As String = "Reports_NettingSetCap"             'NV_CAP_ROWS x amount
+        Public Const NM_NV_PREVIOUS     As String = "Reports_NettingSetPrevious"        'NV_PERIODS x date, EAD, RC, PFE
+        Public Const NM_NV_PREVIOUS_NOTE As String = "Reports_NettingSetPreviousNote"   'Source, or no earlier period
+        Public Const NM_NV_CALCULATION  As String = "Reports_NettingSetCalculation"     'NV_STEPS x amount, engine, difference
+        Public Const NM_NV_BAND         As String = "Reports_NettingSetBand"            'The difference from the engine's output
+        Public Const NM_NV_COUNTERPARTIES As String = "Lists_NSCounterparties"          'The drop-down of the counterparty
+        Public Const NM_NV_NETTINGSETS  As String = "Lists_NSNettingSets"               'The drop-down of the netting set
+        Public Const NV_STATUS_CELL     As String = "AZ8"                               'The status formula, as on the Limits view
+        Public Const NV_CLASSES         As Long = 6         'Asset classes of the add-on table: IR, FX, CR, EQ, CO, OT
+        Public Const NV_CAP_ROWS        As Long = 6         'Rows of the margin and cap table
+        Public Const NV_PERIODS         As Long = 5         'Earlier periods listed, the latest first
+        Public Const NV_STEPS           As Long = 6         'Steps of the exposure calculation: RC, add-on, multiplier, PFE, alpha, EAD
+        Public Const NV_RESULTS_ROWS    As Long = 10010     'Rows of Results the helper on Lists covers, from the first row
+        Public Const NV_HISTORY_ROWS    As Long = 50000     'Rows of ResultsHistory the view reads
+        Public Const NV_NO_COUNTERPARTY As String = "(no counterparty)"    'The counterparty of a netting set that has none
         Public Const LIMIT_NONE     As Long = 0     'A counterparty's limit: blank, there is none
         Public Const LIMIT_VALID    As Long = 1     'A number from 0 up
         Public Const LIMIT_BAD      As Long = 2     'Entered, but not a number from 0 up: CP-LIMIT on Checks
