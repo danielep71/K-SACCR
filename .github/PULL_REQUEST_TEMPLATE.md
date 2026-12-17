@@ -30,8 +30,8 @@ Closes #
 
 ## Documentation
 
-- [ ] Affected documentation is updated.
-- [ ] `CHANGELOG.md` has an entry under `[Unreleased]`, or the change is not user-facing.
+- [ ] Affected reference documentation is updated. The user manual is not: it is written once per release.
+- [ ] `CHANGELOG.md` has an entry of at most three lines under `[Unreleased]`, or the change is not user-facing.
 
 ## Risks and what remains unverified
 
@@ -40,12 +40,11 @@ checks skipped and why. -->
 
 ## Review checklist
 
-- [ ] The PR targets the active release branch and links its issue, which has an assignee, exactly one priority label (`P1` only for a confirmed calculation bug) and a milestone.
+- [ ] The PR targets the active release branch and links its issue (the issue triage checks the issue's assignee, priority and milestone).
 - [ ] Scope is focused; the diff contains no unrelated formatting, local artifacts or generated output.
 - [ ] Calculation, public API and compatibility impact are stated; a calculation change cites its source.
 - [ ] VBA changes were compiled and tested in Excel on the head SHA, or on an earlier head when later updates changed nothing in `src/`, `tests/modules/` or the template (CONTRIBUTING step 7); otherwise they are stated as not yet verified, and the PR is not merged until they are.
 - [ ] Expected values that count as validation are `published` or `independent`, never produced by running this code.
-- [ ] Changed or added suites update `.github/excel-evidence-policy.json` and the README counts together.
+- [ ] Changed or added suites update `.github/excel-evidence-policy.json`, and `python tools/sync_readme_counts.py` has written the README counts.
 - [ ] Excel state changed by a procedure is restored on success and failure.
 - [ ] No credentials, real portfolio or client data, or vulnerability detail.
-- [ ] **Repository integrity** is green and every review conversation, including the automated code review, is resolved.
