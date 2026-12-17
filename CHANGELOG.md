@@ -35,6 +35,10 @@ tracker, or substitute for release evidence.
   compatibility impact, and migration need.
 - Link the owning issue or pull request when it contains useful engineering
   detail.
+- Keep an entry to three lines at most: what changed for the user, the
+  compatibility impact if there is one, and the issue. The detail stays in the
+  issue and the pull request. Entries written before this rule are not
+  rewritten.
 - Record only validation actually performed. Static checks are never Excel
   evidence; state what was and was not run in Excel.
 - Until a version is released, edit the existing entry of a feature instead of
@@ -430,6 +434,9 @@ Use only the categories needed by a release.
 
 ### Maintenance
 
+- **Less work per pull request** (#1022): `tools/sync_readme_counts.py` writes the test counts of the
+  README from the evidence policy, `tools/check.py` fails when they differ, and the contributing rules
+  limit an entry to three lines and leave the user manual to the release.
 - The Excel quick check on the self-hosted runner leaves no Excel running, with a window
   or hidden (#999). A last step, **Close every Excel on the runner**
   (`tools/Close-SACCR-Excel.ps1`), runs whenever the job took the Excel runner lock,

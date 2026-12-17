@@ -153,7 +153,9 @@ moved out of the milestone by decision, never left behind silently.
 
 Move the `[Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD`, add the link
 reference for the new version, keep an empty `[Unreleased]` section, and create
-or update `VERSION` to `X.Y.Z` in the same PR.
+or update `VERSION` to `X.Y.Z` in the same PR. In the same PR, write the
+user manual of the version, `docs/user-manual/vX.Y.Z/`, from the changelog
+entries and the issues they link: feature pull requests do not touch it.
 `tools/check_source.py` enforces the heading format, real calendar dates, link
 references, newest-first order and the `VERSION` match. Merge this through a
 task PR into the release branch.
@@ -434,7 +436,7 @@ it does not replace it.
 | ---: | --- | :---: |
 | 1 | Owner requested the release | ☐ |
 | 1a | Maintenance audit done and its report recorded; every finding fixed, moved out of the release or accepted | ☐ |
-| 2 | Changelog and `VERSION` finalized | ☐ |
+| 2 | Changelog, `VERSION` and the user manual of the version finalized | ☐ |
 | 3 | Social preview checked | ☐ |
 | 4 | Release branch merged into `main` with a merge commit, and level with `main` again | ☐ |
 | 5 | Candidate frozen: the merge commit's SHA, diff reviewed | ☐ |
