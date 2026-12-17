@@ -1847,11 +1847,15 @@ Private Function ListText( _
 '==============================================================================
 ' PURPOSE
 '   The entries of a drop-down list of the Netting set view (#838), joined
-'   by "|": the cells of its dynamic name that are not empty.
+'   by "|": the cells of its dynamic name that are not empty. The name is
+'   evaluated, as the drop-down does: RefersToRange refuses a name whose
+'   formula is not a plain range.
 '==============================================================================
 '
+    Dim Entries    As Variant    'The range the name gives
     Dim Cell       As Range      'A cell of the list
-        For Each Cell In ThisWorkbook.Names(ListName).RefersToRange.Cells
+        Set Entries = GetSheet(SH_LISTS).Evaluate(ListName)
+        For Each Cell In Entries.Cells
             If Len(SafeStr(Cell.Value2)) > 0 Then ListText = ListText & IIf(Len(ListText) > 0, "|", vbNullString) & SafeStr(Cell.Value2)
         Next Cell
 
