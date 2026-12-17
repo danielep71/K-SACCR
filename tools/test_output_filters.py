@@ -12,7 +12,7 @@ from test_template_buttons import sheet_parts
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 # sheet: the header row, and the first and last column, of its table
-OUTPUT_SHEETS = {"Results": (6, "C", "AE"), "HedgingSets": (5, "C", "P"), "Buckets": (5, "C", "M"),
+OUTPUT_SHEETS = {"Results": (6, "C", "AE"), "Limits": (9, "C", "N"), "HedgingSets": (5, "C", "P"), "Buckets": (5, "C", "M"),
                  "TradeCalc": (5, "C", "AA"), "Checks": (5, "C", "J"),
                  "RunHistory": (5, "C", "M"), "ResultsHistory": (5, "C", "U")}
 LAST_ROW = 1048576  # the last row of a sheet: a run of any size is inside the filter

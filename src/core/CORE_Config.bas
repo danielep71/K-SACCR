@@ -72,6 +72,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const SH_RUN_HISTORY As String = "RunHistory"             'Totals of the recorded runs (#832)
         Public Const SH_REPORTS     As String = "Reports"                'Five report views of the last run (#833)
         Public Const SH_RESULTS_HISTORY As String = "ResultsHistory"    'Netting-set detail of the recorded runs (#1011)
+        Public Const SH_LIMITS      As String = "Limits"                'Each counterparty's EAD against its internal limit (#837)
 
 '------------------------------------------------------------------------------
 ' PROTECTION
@@ -87,7 +88,7 @@ Attribute VB_Name = "CORE_Config"
     'compares these lists with the matrix and the template.
         Public Const PROTECT_SORTING        As String = "|NettingSets|Counterparties|Trades|BankNettingSets|BankTrades|"    'Sorting allowed
         Public Const PROTECT_FILTERING      As String = _
-            "|Trades|Basel_vs_CRR|Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory|"    'Filtering of the sheet's AutoFilter allowed (#754)
+            "|Trades|Basel_vs_CRR|Results|Limits|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory|"    'Filtering of the sheet's AutoFilter allowed (#754)
         Public Const PROTECT_INSERTING_ROWS As String = _
             "|NettingSets|Counterparties|Trades|Import_NettingSets|Import_Trades|BankNettingSets|BankTrades|"    'Inserting rows allowed
         Public Const PROTECT_OUTLINING      As String = "|README|"                                          'Row groups open and close
@@ -95,7 +96,7 @@ Attribute VB_Name = "CORE_Config"
     'The output sheets whose header row carries the filter buttons (#754): an operation keeps them
     'and applies again the filter the user set. The template's filter runs to the last row of the
     'sheet, so that a run of any size, 500,000 legs included, is inside it.
-        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory"
+        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|Limits|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory"
 
 '------------------------------------------------------------------------------
 ' COMMON LAYOUT
@@ -787,6 +788,48 @@ Attribute VB_Name = "CORE_Config"
     'Rows from which Record run and the import warn that the sheet is long.
     'The hard limit is the 50,000 records of the contract.
         Public Const HD_WARN_ROWS   As Long = 40000    'Row count that triggers the warning
+
+'------------------------------------------------------------------------------
+' LIMITS
+'------------------------------------------------------------------------------
+    'The Limits sheet holds, for each counterparty of Counterparties, its EAD
+    'in the regime of the Overview against its internal limit (#837): written
+    'by every run that completes, never typed. Its table is located through
+    'the workbook name of its first header cell. A summary above it counts the
+    'counterparties per status (NM_LM_COUNTS, the numbers) and adds their EAD
+    '(NM_LM_AMOUNTS); the two last items are netting sets, not counterparties.
+        Public Const NM_LM_HEADER   As String = "Limits_Header"     'Header cell "Counterparty ID"
+        Public Const NM_LM_COUNTS   As String = "Limits_Counts"     'LM_SUMMARY_ITEMS numbers: counterparties per status, then netting sets
+        Public Const NM_LM_AMOUNTS  As String = "Limits_Amounts"    'LM_SUMMARY_ITEMS amounts: their EAD
+        Public Const LM_ID          As Long = 1     'Counterparty ID
+        Public Const LM_NAME        As Long = 2     'Counterparty name
+        Public Const LM_CATEGORY    As Long = 3     'Report category; blank when not classified
+        Public Const LM_INTRAGROUP  As Long = 4     'Intragroup flag, Y, N or blank
+        Public Const LM_SETS        As Long = 5     'Netting sets of the counterparty, in the regime shown
+        Public Const LM_VALID       As Long = 6     'Of which VALID
+        Public Const LM_EAD         As Long = 7     'EAD of its VALID netting sets
+        Public Const LM_LIMIT       As Long = 8     'Internal EAD limit; blank for none
+        Public Const LM_UTILISATION As Long = 9     'EAD / limit; blank without a limit or with a limit of zero
+        Public Const LM_HEADROOM    As Long = 10    'Limit - EAD; blank without a limit
+        Public Const LM_STATUS      As Long = 11    'One of the LS_ statuses; blank when the levels are invalid
+        Public Const LM_NOTE        As Long = 12    'Why the status reads as it does, when it needs saying
+        Public Const LM_NCOLS       As Long = 12    'Columns of the sheet
+        Public Const LS_OK          As String = "OK"               'Below the early-warning level
+        Public Const LS_EARLY       As String = "EARLY WARNING"    'From the early-warning level, up to the breach level
+        Public Const LS_BREACH      As String = "BREACH"           'Above the breach level, up to the escalation level
+        Public Const LS_ESCALATION  As String = "ESCALATION"       'Above the escalation level
+        Public Const LS_NO_LIMIT    As String = "NO LIMIT"         'The counterparty has no limit
+        Public Const LS_INCOMPLETE  As String = "INCOMPLETE"       'Below the early-warning level, with netting sets not VALID
+        Public Const LM_SUM_OK      As Long = 1     'Summary item: OK
+        Public Const LM_SUM_EARLY   As Long = 2     'Summary item: EARLY WARNING
+        Public Const LM_SUM_BREACH  As Long = 3     'Summary item: BREACH
+        Public Const LM_SUM_ESCAL   As Long = 4     'Summary item: ESCALATION
+        Public Const LM_SUM_NO_LIMIT As Long = 5    'Summary item: NO LIMIT
+        Public Const LM_SUM_INCOMPLETE As Long = 6  'Summary item: INCOMPLETE
+        Public Const LM_SUM_NO_ID   As Long = 7     'Summary item: netting sets with no counterparty ID
+        Public Const LM_SUM_UNKNOWN As Long = 8     'Summary item: netting sets naming an ID that is not on Counterparties
+        Public Const LM_SUMMARY_ITEMS As Long = 8   'Items of the summary
+        Public Const LM_STATUS_CELL As String = "C5"    'The status formula, as on Results
 
 '------------------------------------------------------------------------------
 ' RECONCILIATION

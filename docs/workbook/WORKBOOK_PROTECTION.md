@@ -71,6 +71,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `Dashboard` | Output | — | — (written by every run, #675) |
 | `Reports` | Output | — | — (five views of the last run, one shown at a time by the bar of row 4, #833) |
 | `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks` | Output | — | Filtering (#754) |
+| `Limits` | Output | — | Filtering; written only by a run, from the limits of `Counterparties` and the EAD of its netting sets (#837) |
 | `RunHistory` | Output | — | Filtering; written only by Record run and the import of a RunHistory file (#832) |
 | `ResultsHistory` | Output | — | Filtering; written only by Record run and the import of a ResultsHistory file (#1011) |
 | `BankNettingSets` | Bank figures | `BankNS_Scale`, `BankNS_AbsTol`, `BankNS_RelTol` (amount scale and tolerances) and columns `C:P` below `BankNettingSets_Header` | Sorting, inserting rows |
@@ -122,8 +123,8 @@ its cells. Filtering works through the AutoFilter the template gives a sheet
   resized or formatted, on a protected sheet. To remove an input row, clear
   its cells; to change the layout, unprotect the sheet for maintenance.
 - Filtering works only on `Trades`, `Basel_vs_CRR` and the seven output sheets
-  (`Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory`,
-  `ResultsHistory`), through the
+  (`Results`, `Limits`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`,
+  `RunHistory`, `ResultsHistory`), through the
   AutoFilter the template gives them, over the rows it covers: on an output
   sheet from the header row to the last row of the sheet, so that a run of any size is inside it. A run, a validation and
   Clear outputs keep the buttons and apply again a filter the user set (#754).

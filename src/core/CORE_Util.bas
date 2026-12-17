@@ -845,6 +845,8 @@ Public Function TableHeaderName( _
                 TableHeaderName = NM_RH_HEADER
             Case SH_RESULTS_HISTORY
                 TableHeaderName = NM_HD_HEADER
+            Case SH_LIMITS
+                TableHeaderName = NM_LM_HEADER
             Case Else
                 TableHeaderName = vbNullString
         End Select

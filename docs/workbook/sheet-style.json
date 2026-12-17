@@ -62,6 +62,9 @@
     "Results": [
       "Results_Header"
     ],
+    "Limits": [
+      "Limits_Header"
+    ],
     "HedgingSets": [
       "HedgingSets_Header"
     ],

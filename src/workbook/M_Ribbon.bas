@@ -767,6 +767,8 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shReports"
             Case "ksGoResults"
                 RibbonSheet = "shResults"
+            Case "ksGoLimits"
+                RibbonSheet = "shLimits"
             Case "ksGoHedgingSets"
                 RibbonSheet = "shHedgingSets"
             Case "ksGoBuckets"

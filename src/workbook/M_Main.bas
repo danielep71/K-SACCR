@@ -11657,6 +11657,18 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & "- The summary of the run, with its day count, calendar and the " & _
                     "source of the FX rates, is in C4."
                 Text = Text & vbLf & vbLf & "Run SA-CCR rebuilds the sheet; Clear outputs empties it."
+            Case "shLimits"
+                Text = "The EAD of each counterparty of Counterparties against its internal limit, " & _
+                    "in the regime of the Overview: its netting sets and how many are VALID, the EAD of " & _
+                    "the VALID ones, the limit, the utilisation (EAD / limit) and the headroom " & _
+                    "(limit - EAD), most critical first."
+                Text = Text & vbLf & vbLf & "- Status: OK, EARLY WARNING from the early-warning level, " & _
+                    "BREACH above the breach level, ESCALATION above the escalation level (the three " & _
+                    "levels are on Params), NO LIMIT, or INCOMPLETE when netting sets are not VALID."
+                Text = Text & vbLf & "- The summary above the table counts the counterparties per " & _
+                    "status and the netting sets that name no counterparty or an unknown one."
+                Text = Text & vbLf & vbLf & "Nothing is typed here. Run SA-CCR rebuilds the sheet; " & _
+                    "Clear outputs empties it."
             Case "shHedgingSets"
                 Text = "The effective notionals and add-ons of the hedging sets of each netting set: " & _
                     "the step between TradeCalc and Results."

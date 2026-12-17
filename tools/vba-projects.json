@@ -29,6 +29,7 @@
     "src/workbook/shHedgingSets.cls",
     "src/workbook/shHome.cls",
     "src/workbook/shImportNettingSets.cls",
+    "src/workbook/shLimits.cls",
     "src/workbook/shLists.cls",
     "src/workbook/shImportTrades.cls",
     "src/workbook/shNettingSets.cls",
