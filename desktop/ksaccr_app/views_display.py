@@ -33,14 +33,16 @@ def _number(value: Any) -> float | None:
     return float(value)
 
 
-def cell(part: views.Part, header: str, value: Any, units: str = "Units") -> str:
-    """One cell as text: a number by the part's format of its column, anything else as the workbook wrote it."""
+def cell(part: views.Part, header: str, value: Any, units: str = "Units",
+         row: Mapping[str, Any] | None = None) -> str:
+    """One cell as text: a number by the part's format of its column (or of its row, in a table by row), anything
+    else as the workbook wrote it."""
     if views.blank(value):
         return ""
     number = _number(value)
     if number is None:
         return str(value)
-    kind = part.format_of(header)
+    kind = part.format_in(row or {}, header)
     if kind == views.FORMAT_AMOUNT:
         return f"{number / UNIT_DIVISORS.get(units, 1.0):,.2f}"
     if kind == views.FORMAT_PERCENT:
@@ -54,7 +56,7 @@ def cell(part: views.Part, header: str, value: Any, units: str = "Units") -> str
 
 def text_rows(part: views.Part, rows: Sequence[Mapping[str, Any]], units: str = "Units") -> list[dict[str, str]]:
     """The rows of a part as text, in the order and with the headers the workbook gave."""
-    return [{header: cell(part, header, value, units) for header, value in row.items()} for row in rows]
+    return [{header: cell(part, header, value, units, row) for header, value in row.items()} for row in rows]
 
 
 def part_rows(result: RunResult | None, key: str) -> list[dict[str, Any]] | None:

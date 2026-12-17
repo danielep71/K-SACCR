@@ -12,7 +12,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 from dataclasses import dataclass
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 # How a part is read.
 KIND_TABLE = "table"      # a fixed area whose first row holds the headers
@@ -42,12 +42,21 @@ class Part:
     headers: tuple[str | None, ...] = ()    # ``rows``: the header of each column, None to leave it out
     formats: tuple[tuple[str, str], ...] = ()
     dated: str = ""                         # the format of a column whose header is a date (read_grid)
+    row_amounts: tuple[str, ...] = ()       # a table by row: the rows, by their first cell, whose figures are amounts
 
     def format_of(self, header: str) -> str:
         found = dict(self.formats).get(header, "")
         if not found and self.dated and _ISO_DATE.fullmatch(header):
             return self.dated
         return found
+
+    def format_in(self, row: Mapping[str, Any], header: str) -> str:
+        """The format of a cell: its column's, else, in a table by row, amount in a row of ``row_amounts``."""
+        found = self.format_of(header)
+        if found or not self.row_amounts or not row:
+            return found
+        label = next(iter(row))
+        return FORMAT_AMOUNT if header != label and text(row[label]) in self.row_amounts else ""
 
 
 _AMOUNTS = ("EAD", "RC", "PFE", "Previous EAD", "Change", "Limit", "Headroom", "Current", "Previous")
@@ -98,10 +107,19 @@ REPORT_VIEWS: tuple[tuple[str, tuple[Part, ...]], ...] = (
 
 LIMITS: tuple[Part, ...] = (
     Part("limits_info", "Run", "Limits", "C4", KIND_LINES),
-    Part("limits_summary", "Summary", "Limits", "C6:L8", formats=_formats()),
+    # One column per status, a row of counts (Number) and a row of EAD
+    Part("limits_summary", "Summary", "Limits", "C6:L8", row_amounts=("EAD",)),
     Part("limits", "Counterparties against their limit", "Limits", kind=KIND_FOUND, first_header="Counterparty ID",
          formats=_formats(counts=("Netting sets", "VALID"))),
 )
+
+# ReconSummary: one row per measure; its counts are counts, and its sums and differences amounts in the rows of a
+# measure that is an amount (not Multiplier, M, durations, deltas or maturity factors).
+_RECON_COUNTS = tuple((h, FORMAT_COUNT) for h in ("Rows shown", "Match", "Difference", "Other results",
+                                                   "Row of the largest"))
+_RECON_AMOUNTS = ("EAD", "RC", "PFE", "AddOn aggregate", "AddOn IR", "AddOn FX", "AddOn CR", "AddOn EQ", "AddOn CO",
+                  "AddOn OT", "Notional", "MtM", "Adjusted notional d", "Effective notional unmargined",
+                  "Effective notional margined", "Stand-alone add-on")
 
 RECONCILIATION: tuple[Part, ...] = (
     Part("bank_netting_sets_settings", "Bank netting sets: scale and tolerances", "BankNettingSets", "C4:D6",
@@ -115,8 +133,10 @@ RECONCILIATION: tuple[Part, ...] = (
     Part("trade_reconciliation_info", "Trade legs", "TradeReconciliation", "C4", KIND_LINES),
     Part("trade_reconciliation_tiles", "Trade legs: counts", "TradeReconciliation", "Q1:Z5", KIND_PAIRS),
     Part("trade_reconciliation", "Trade legs", "TradeReconciliation", kind=KIND_FOUND, first_header="TradeID"),
-    Part("recon_summary_netting_sets", "Summary: netting sets", "ReconSummary", "C7:L18"),
-    Part("recon_summary_trades", "Summary: trade legs", "ReconSummary", "C21:L32"),
+    Part("recon_summary_netting_sets", "Summary: netting sets", "ReconSummary", "C7:L18", formats=_RECON_COUNTS,
+         row_amounts=_RECON_AMOUNTS),
+    Part("recon_summary_trades", "Summary: trade legs", "ReconSummary", "C21:L32", formats=_RECON_COUNTS,
+         row_amounts=_RECON_AMOUNTS),
     Part("recon_summary_note", "Notes", "ReconSummary", "C34:C35", KIND_LINES),
 )
 

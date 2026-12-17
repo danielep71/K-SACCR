@@ -172,6 +172,22 @@ class DisplayTest(unittest.TestCase):
             self.assertEqual(vd.text_rows(part, rows, "Millions")[0],
                              {"EAD": "2.00", "2026-06-30": "1.00", "Change": "1.00"}, key)
 
+    def test_a_table_by_row_scales_only_its_rows_of_amounts(self) -> None:
+        # Codex on #1031: the Limits summary has a row of counts and a row of EAD under one column per status;
+        # ReconSummary likewise has a row per measure, of which Multiplier and M are not amounts
+        part = views.PARTS_BY_KEY["limits_summary"]
+        rows = views.read_grid(part, [["Summary", None, "OK", "BREACH"], ["Number", None, 3.0, 1.0],
+                                      ["EAD", None, 2_000_000.0, 500_000.0]])
+        self.assertEqual(vd.text_rows(part, rows, "Millions"),
+                         [{"Summary": "Number", "OK": "3", "BREACH": "1"},
+                          {"Summary": "EAD", "OK": "2.00", "BREACH": "0.50"}])
+        part = views.PARTS_BY_KEY["recon_summary_netting_sets"]
+        header = ["Measure", "Rows shown", "Sum of bank figures compared", "Row of the largest"]
+        rows = views.read_grid(part, [header, ["EAD", 4.0, 3_000_000.0, 12.0], ["Multiplier", 4.0, 3.9, 12.0]])
+        self.assertEqual([r["Sum of bank figures compared"] for r in vd.text_rows(part, rows, "Thousands")],
+                         ["3,000.00", "3.90"])
+        self.assertEqual([r["Rows shown"] for r in vd.text_rows(part, rows, "Thousands")], ["4", "4"])
+
     def test_the_pages_name_only_parts_the_adapter_reads(self) -> None:
         keys = [key for _, tabs in vd.REPORT_TABS for key in tabs] + list(vd.LIMIT_KEYS) + list(vd.BASEL_KEYS)
         keys += [key for _, tabs in vd.RECONCILIATION_TABS + vd.COREP_TABS for key in tabs]
