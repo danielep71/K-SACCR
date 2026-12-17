@@ -105,6 +105,9 @@ Use only the categories needed by a release.
   History records the run shown, exports and imports the CSV v7 files and gives them to the engine at each run (portfolio file schema 2); the limit levels are in Run settings.
   Offscreen tests only: a run on real Excel is the owner's. Inventory: `docs/desktop/WORKBOOK_COVERAGE.md`.
 
+- **Netting set view** (#838): the Netting set view of Reports shows the SA-CCR breakdown of a netting set you choose, by counterparty and netting set (two drop-downs, the only cells you type on the sheet): RC, add-on of each asset class, multiplier, PFE, alpha, EAD, the unmargined cap of a margined set, and the last five periods of ResultsHistory.
+  Every figure is a formula on the netting set's row of Results, with the difference from the engine's output; a selection leaves the results current. Static checks only so far: the Excel run is the owner's.
+
 - **Limits** (#837): a new output sheet, `Limits`, and the Limits view of Reports compare each counterparty's EAD with its internal limit: OK, EARLY WARNING, BREACH, ESCALATION, INCOMPLETE or NO LIMIT, at three levels on Params (80%, 100%, 120%).
   Each run lists them from the most critical and adds a Checks line for every BREACH and ESCALATION (`LIMIT-*`, `PRM-LIMITS`). Static checks only so far: the Excel run is the owner's.
 

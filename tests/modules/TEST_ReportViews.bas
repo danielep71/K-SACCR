@@ -31,7 +31,13 @@ Attribute VB_Name = "TEST_ReportViews"
 '   limit that is not usable, netting sets that are not VALID, the order
 '   of the rows, the summary, netting sets with no ID or an unknown one,
 '   levels that are not valid, the lines on Checks, the table and cards of
-'   the Reports view, and both emptied by Clear outputs.
+'   the Reports view, and both emptied by Clear outputs. The Netting set
+'   view (#838): the figures of an unmargined set and of a margined set
+'   with and without the cap against Results, the counterparty filter and
+'   the drop-down lists, an unknown selection, the previous periods of a
+'   set with and without rows on ResultsHistory, a selection written on
+'   the protected sheet that leaves the results current, and the view
+'   emptied by Clear outputs with the selection kept.
 '
 ' PUBLIC SURFACE
 '   RunReportViewTests is the entry point. Option Private Module keeps it out
@@ -57,7 +63,7 @@ Attribute VB_Name = "TEST_ReportViews"
 '   Run TEST_ReportViews.RunReportViewTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-17
 '
 ' AUTHOR
 '   Daniele Penza
@@ -73,12 +79,17 @@ Attribute VB_Name = "TEST_ReportViews"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
-        Private Const CASES       As Long = 19                'Cases in a complete run
-        Private Const CHECKS      As Long = 102               'Checks in a complete run
+        Private Const CASES       As Long = 20                'Cases in a complete run
+        Private Const CHECKS      As Long = 117               'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
         Private Const CPTY_ROWS   As Long = 200               'Counterparties rows saved and restored (#835)
+        Private Const NV_RS_MPOR          As Long = 6         'Results: MPOR of the netting set, business days (#838)
+        Private Const NV_RS_COLLATERAL    As Long = 8         'Results: collateral C (#838)
+        Private Const NV_RS_ALPHA         As Long = 19        'Results: alpha (#838)
+        Private Const NV_RS_EAD_MARGINED  As Long = 20        'Results: EAD on the margined basis (#838)
+        Private Const NV_RS_CAP_AMOUNT    As Long = 21        'Results: EAD on the unmargined basis, the cap (#838)
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -97,7 +108,7 @@ Public Sub RunReportViewTests()
 '   Run every case and report through TEST_CaseRunner.
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-17
 '==============================================================================
 '
     Dim ErrNumber   As Long      'Error of an unexpected failure
@@ -126,6 +137,7 @@ Public Sub RunReportViewTests()
         CaseTop10Engine
         CaseLimitsFigures
         CaseLimitsRun
+        CaseNettingSetView
 
         ClearHistory
         M_Main.gTestFault = ""
@@ -1487,6 +1499,363 @@ Private Sub CaseLimitsRun()
         RestoreCounterparties
 
 End Sub
+
+
+Private Sub CaseNettingSetView()
+'
+'==============================================================================
+'                             CaseNettingSetView
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Netting set view of the Reports sheet (#838): the figures of an
+'   unmargined set, of a margined set whose cap applies and of one whose
+'   cap does not, each equal to the Results row; the counterparty filter
+'   and the lists of the drop-downs; a selection that is unknown, of
+'   another regime or of another counterparty; the previous periods of a
+'   set with and without ResultsHistory rows; a selection written on the
+'   protected sheet, which leaves the results current; and the view empty
+'   after Clear outputs with the selection kept. 15 checks.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Reports
+    Dim Cpty       As String     'The counterparty of the typed sets
+    Dim Row2       As Variant    'Results row of NS2
+    Dim Row3       As Variant    'Results row of NS3
+    Dim Detail     As String     'The first difference
+    Dim Previous   As Variant    'The previous periods table
+
+        TEST_CaseRunner.BeginCase "netting-set-view", "CRR", VALUATION, "EUR"
+        SaveCounterparties
+        BuildTypedSets
+        ClearHistory
+        Cpty = "Test case " & "netting-set-view.crr"
+    'NS2 margined with a threshold far above its exposure, so that the cap applies; NS3 margined without one
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_MARGINED, "Y"
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_FREQ, 1
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_TH, 100000000#
+        TEST_CaseRunner.SetInputCell SH_NS, 2, NS_MTA, 0#
+        TEST_CaseRunner.SetInputCell SH_NS, 3, NS_MARGINED, "Y"
+        TEST_CaseRunner.SetInputCell SH_NS, 3, NS_FREQ, 1
+        TEST_CaseRunner.SetInputCell SH_NS, 3, NS_TH, 0#
+        TEST_CaseRunner.SetInputCell SH_NS, 3, NS_MTA, 0#
+    'NS4 under another counterparty name
+        TEST_CaseRunner.SetInputCell SH_NS, 4, NS_CPTY, "Other fund"
+    'NS8 under an ID that starts with TOTAL but is not reserved, which the engine accepts
+        TEST_CaseRunner.SetInputCell SH_NS, 8, NS_ID, "TOTAL DESK"
+        TEST_CaseRunner.SetInputCell SH_TRADES, 8, TR_NS, "TOTAL DESK"
+        Set Sheet = GetSheet(SH_REPORTS)
+        ChooseInView Sheet, vbNullString, vbNullString
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK", Result, CLASS_TAG
+        CalculateNettingView Sheet
+
+    'Nothing chosen: the number of netting sets of the CRR run, and no figure
+        TEST_CaseRunner.ExpectTrue "nothing-chosen", _
+            SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2) = "Select a netting set (8 in the CRR run)." And _
+            ViewIsBlank(Sheet), SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'An unmargined set: every figure of the Results row, no margin and no cap
+        ChooseInView Sheet, vbNullString, "NS1"
+        Detail = ViewMismatch(Sheet, ResultRowOf("NS1", RG_CRR))
+        TEST_CaseRunner.ExpectTrue "unmargined", Len(Detail) = 0 And _
+            SafeStr(Sheet.Range(NM_NV_MARGIN).Value2) = "Unmargined" And _
+            SafeStr(Sheet.Range(NM_NV_CAP).Cells(3, 1).Value2) = "n/a" And _
+            SafeStr(Sheet.Range(NM_NV_CAP).Cells(6, 1).Value2) = "n/a" And _
+            Left$(SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), Len(Cpty) + 13) = "Counterparty " & Cpty, _
+            Detail & "; " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'A netting set whose ID starts with TOTAL is listed and shown; only the reserved IDs are not
+        ChooseInView Sheet, vbNullString, "TOTAL DESK"
+        Detail = ViewMismatch(Sheet, ResultRowOf("TOTAL DESK", RG_CRR))
+        TEST_CaseRunner.ExpectTrue "total-prefix", Len(Detail) = 0 And _
+            Left$(SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), Len(Cpty) + 13) = "Counterparty " & Cpty And _
+            Left$(SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), 9) <> "Netting s", _
+            Detail & "; " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'A margined set whose cap applies: EAD is the cap, the margin status gives the MPOR
+        ChooseInView Sheet, vbNullString, "NS2"
+        Row2 = ResultRowOf("NS2", RG_CRR)
+        Detail = ViewMismatch(Sheet, Row2)
+        TEST_CaseRunner.ExpectTrue "margined-cap", Len(Detail) = 0 And _
+            SafeStr(Row2(1, RS_CAP)) = "Y" And _
+            SafeStr(Sheet.Range(NM_NV_CAP).Cells(6, 1).Value2) = "Yes" And _
+            Near(ToDbl(Row2(1, RS_EAD), -1#), ToDbl(Row2(1, NV_RS_CAP_AMOUNT), -2#)) And _
+            SafeStr(Sheet.Range(NM_NV_MARGIN).Value2) = "Margined, MPOR " & SafeStr(Row2(1, NV_RS_MPOR)) & " business days", _
+            Detail & "; cap " & SafeStr(Row2(1, RS_CAP)) & "; " & SafeStr(Sheet.Range(NM_NV_MARGIN).Value2), CLASS_TAG
+
+    'A margined set whose cap does not apply: EAD is the margined basis
+        ChooseInView Sheet, vbNullString, "NS3"
+        Row3 = ResultRowOf("NS3", RG_CRR)
+        Detail = ViewMismatch(Sheet, Row3)
+        TEST_CaseRunner.ExpectTrue "margined-no-cap", Len(Detail) = 0 And _
+            SafeStr(Row3(1, RS_CAP)) = "N" And _
+            SafeStr(Sheet.Range(NM_NV_CAP).Cells(6, 1).Value2) = "No" And _
+            Near(ToDbl(Row3(1, RS_EAD), -1#), ToDbl(Row3(1, NV_RS_EAD_MARGINED), -2#)), _
+            Detail & "; cap " & SafeStr(Row3(1, RS_CAP)), CLASS_TAG
+
+    'The counterparty filter: the drop-down lists, then the netting sets of the counterparty
+        ChooseInView Sheet, "Other fund", vbNullString
+        TEST_CaseRunner.ExpectTrue "filter", _
+            ListText(NM_NV_COUNTERPARTIES) = "Other fund|" & Cpty And _
+            ListText(NM_NV_NETTINGSETS) = "NS4" And _
+            SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2) = "Select a netting set of Other fund (1).", _
+            ListText(NM_NV_COUNTERPARTIES) & "; " & ListText(NM_NV_NETTINGSETS) & "; " & _
+            SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'A netting set of another counterparty is refused, the one of the counterparty is shown
+        ChooseInView Sheet, "Other fund", "NS1"
+        Detail = SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2)
+        ChooseInView Sheet, "Other fund", "NS4"
+        TEST_CaseRunner.ExpectTrue "filter-mismatch", _
+            Detail = "Netting set NS1 is not a netting set of Other fund in the CRR run." And _
+            Len(ViewMismatch(Sheet, ResultRowOf("NS4", RG_CRR))) = 0 And _
+            SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2) = "Counterparty Other fund   |   CRR   |   VALID", _
+            Detail & "; " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'Unknown selections: an ID that is not in the run, one of the BCBS regime, a counterparty with no netting set
+        ChooseInView Sheet, vbNullString, "NOPE"
+        Detail = SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2) & "|" & IIf(ViewIsBlank(Sheet), "blank", "figures")
+        ChooseInView Sheet, vbNullString, "NS9"
+        Detail = Detail & "|" & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2) & "|" & IIf(ViewIsBlank(Sheet), "blank", "figures")
+        ChooseInView Sheet, "Nobody", vbNullString
+        Detail = Detail & "|" & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2)
+        TEST_CaseRunner.ExpectTrue "unknown", Detail = _
+            "Netting set NOPE is not a netting set of the CRR run.|blank|" & _
+            "Netting set NS9 is not a netting set of the CRR run.|blank|" & _
+            "Counterparty Nobody has no netting set in the CRR run.", Detail, CLASS_TAG
+
+    'ResultsHistory: two CRR periods of NS1 before the run, one BCBS and one after it, which are not listed
+        AddDetailRow 1, CDbl(DateSerial(2026, 6, 30)), RG_CRR, "NS1", CP_CATEGORY_BANK, "Y", 100#, 200#, 300#
+        AddDetailRow 2, CDbl(DateSerial(2026, 3, 31)), RG_CRR, "NS1", CP_CATEGORY_BANK, "Y", 40#, 60#, 100#
+        AddDetailRow 3, CDbl(DateSerial(2026, 8, 31)), RG_BCBS, "NS1", CP_CATEGORY_BANK, "Y", 5#, 5#, 10#
+        AddDetailRow 4, CDbl(DateSerial(2026, 12, 31)), RG_CRR, "NS1", CP_CATEGORY_BANK, "Y", 7#, 7#, 14#
+        ChooseInView Sheet, vbNullString, "NS1"
+        Previous = Sheet.Range(NM_NV_PREVIOUS).Value2
+        TEST_CaseRunner.ExpectTrue "history", _
+            ToDbl(Previous(1, 1), -1#) = CDbl(DateSerial(2026, 6, 30)) And Near(ToDbl(Previous(1, 2), -1#), 300#) And _
+            Near(ToDbl(Previous(1, 3), -1#), 100#) And Near(ToDbl(Previous(1, 4), -1#), 200#) And _
+            ToDbl(Previous(2, 1), -1#) = CDbl(DateSerial(2026, 3, 31)) And Near(ToDbl(Previous(2, 2), -1#), 100#) And _
+            Len(SafeStr(Previous(3, 1))) = 0 And Len(SafeStr(Previous(5, 4))) = 0 And _
+            SafeStr(Sheet.Range(NM_NV_PREVIOUS_NOTE).Value2) = "Source: ResultsHistory, CRR.", _
+            SafeStr(Previous(1, 1)) & "; " & SafeStr(Previous(2, 1)) & "; " & SafeStr(Previous(3, 1)), CLASS_TAG
+
+    'A set with no row on ResultsHistory shows no period and says so
+        ChooseInView Sheet, vbNullString, "NS2"
+        Previous = Sheet.Range(NM_NV_PREVIOUS).Value2
+        TEST_CaseRunner.ExpectTrue "no-history", Len(SafeStr(Previous(1, 1))) = 0 And _
+            Len(SafeStr(Previous(1, 2))) = 0 And _
+            SafeStr(Sheet.Range(NM_NV_PREVIOUS_NOTE).Value2) = "No earlier CRR period of it is recorded.", _
+            SafeStr(Sheet.Range(NM_NV_PREVIOUS_NOTE).Value2), CLASS_TAG
+        ClearHistory
+
+    'The sheet is protected, with the two selection cells unlocked and a cell of the view locked (a macro can write
+    'a locked cell, so the lock is read, not tried)
+        TEST_CaseRunner.ExpectTrue "protected", Sheet.ProtectContents And _
+            Sheet.Range(NM_NV_MESSAGE).Locked And Sheet.Range(NM_NV_CALCULATION).Locked And _
+            Not Sheet.Range(NM_NV_COUNTERPARTY).Locked And Not Sheet.Range(NM_NV_ID).Locked, _
+            "protected " & CStr(Sheet.ProtectContents) & ", message locked " & CStr(Sheet.Range(NM_NV_MESSAGE).Locked), CLASS_TAG
+
+    'A selection does not change the inputs: the status stays current, as that of the Overview
+        Sheet.Range(NV_STATUS_CELL).Calculate
+        Sheet.Range(OV_STATUS_CELL).Calculate
+        TEST_CaseRunner.ExpectTrue "status-current", _
+            Left$(SafeStr(Sheet.Range(NV_STATUS_CELL).Value), 16) = "Inputs unchanged" And _
+            Left$(SafeStr(Sheet.Range(OV_STATUS_CELL).Value), 16) = "Inputs unchanged", _
+            SafeStr(Sheet.Range(NV_STATUS_CELL).Value), CLASS_TAG
+
+    'Clear outputs empties the view and keeps the selection
+        ChooseInView Sheet, "Other fund", "NS4"
+        Result = M_Main.ClearOutputs_Silent()
+        CalculateNettingView Sheet
+        TEST_CaseRunner.ExpectTrue "clear", ViewIsBlank(Sheet) And _
+            SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2) = OV_NO_RESULTS And _
+            SafeStr(Sheet.Range(NM_NV_INFO).Value2) = OV_NO_RESULTS And _
+            SafeStr(Sheet.Range(NM_NV_COUNTERPARTY).Value2) = "Other fund" And _
+            SafeStr(Sheet.Range(NM_NV_ID).Value2) = "NS4", Result & "; " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'A new run shows the kept selection again
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "rerun", Left$(Result, 9) = "RESULT=OK" And _
+            Len(ViewMismatch(Sheet, ResultRowOf("NS4", RG_CRR))) = 0 And _
+            SafeStr(Sheet.Range(NM_NV_ID).Value2) = "NS4", Result & "; " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+        ChooseInView Sheet, vbNullString, vbNullString
+        ClearHistory
+        RestoreCounterparties
+
+End Sub
+
+
+Private Sub ChooseInView( _
+    ByVal Sheet As Worksheet, _
+    ByVal Cpty As String, _
+    ByVal SetId As String)
+'
+'==============================================================================
+' PURPOSE
+'   Write the two selection cells of the Netting set view, the only cells a
+'   user fills on the protected Reports sheet (#838), empty for a blank
+'   text, and recalculate the view as automatic calculation would.
+'==============================================================================
+'
+        WriteSelection Sheet.Range(NM_NV_COUNTERPARTY), Cpty
+        WriteSelection Sheet.Range(NM_NV_ID), SetId
+        CalculateNettingView Sheet
+
+End Sub
+
+
+Private Sub WriteSelection( _
+    ByVal Target As Range, _
+    ByVal Text As String)
+'
+'==============================================================================
+' PURPOSE
+'   Write a selection cell, or empty it for a blank text (#838); the cell is
+'   the first of a merged area, which is emptied whole.
+'==============================================================================
+'
+        If Len(Text) = 0 Then
+            Target.MergeArea.ClearContents
+        Else
+            Target.Value2 = Text
+        End If
+
+End Sub
+
+
+Private Sub CalculateNettingView( _
+    ByVal Sheet As Worksheet)
+'
+'==============================================================================
+' PURPOSE
+'   Recalculate the helper on Lists and the Netting set view, as the run
+'   does in manual calculation (#838).
+'==============================================================================
+'
+        GetSheet(SH_LISTS).Calculate
+        Sheet.Range(REPORT_BLOCK_PREFIX & "NettingSet").Calculate
+
+End Sub
+
+
+Private Function ViewIsBlank( _
+    ByVal Sheet As Worksheet) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   True when no figure of the Netting set view is shown: the add-on, margin
+'   and cap, previous periods and calculation tables hold only "" (#838).
+'==============================================================================
+'
+    Dim Tables     As Variant    'The tables
+    Dim TableName  As Variant    'A table's name
+    Dim Cell       As Range      'A cell of it
+        Tables = Array(NM_NV_ADDON, NM_NV_CAP, NM_NV_PREVIOUS, NM_NV_CALCULATION, NM_NV_MARGIN)
+        For Each TableName In Tables
+            For Each Cell In Sheet.Range(CStr(TableName)).Cells
+                If Len(SafeStr(Cell.Value2)) > 0 Then Exit Function
+            Next Cell
+        Next TableName
+        ViewIsBlank = True
+
+End Function
+
+
+Private Function ViewMismatch( _
+    ByVal Sheet As Worksheet, _
+    ByVal ResultRow As Variant) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The first figure of the Netting set view that differs from the Results
+'   row of the selected netting set, or an empty text (#838): the add-on
+'   of each asset class and its share, the figures of the margin and cap
+'   table, and the six steps of the calculation with the engine's output
+'   and a difference of nothing.
+'==============================================================================
+'
+    Dim Addon      As Variant    'The add-on table
+    Dim Cap        As Variant    'The margin and cap table
+    Dim Steps      As Variant    'The calculation table
+    Dim Engine     As Variant    'The columns of Results of the six steps
+    Dim Index      As Long       'Row of a table
+    Dim Amount     As Double     'A figure of Results
+        If IsEmpty(ResultRow) Then
+            ViewMismatch = "no Results row"
+            Exit Function
+        End If
+        Addon = Sheet.Range(NM_NV_ADDON).Value2
+        For Index = 1 To NV_CLASSES
+            Amount = ToDbl(ResultRow(1, RS_ADDON_IR + Index - 1), 0#)
+            If Not Near(ToDbl(Addon(Index, 1), -1#), Amount) Then
+                ViewMismatch = "add-on " & Index & ": " & SafeStr(Addon(Index, 1)) & " against " & CStr(Amount)
+                Exit Function
+            End If
+            If ToDbl(ResultRow(1, RS_ADDON), 0#) <> 0# Then
+                If Not Near(ToDbl(Addon(Index, 2), -1#), Amount / ToDbl(ResultRow(1, RS_ADDON), 0#)) Then
+                    ViewMismatch = "share " & Index & ": " & SafeStr(Addon(Index, 2))
+                    Exit Function
+                End If
+            End If
+        Next Index
+        Cap = Sheet.Range(NM_NV_CAP).Value2
+        If Not Near(ToDbl(Cap(1, 1), -1E+300), ToDbl(ResultRow(1, RS_V), 0#)) Or _
+           Not Near(ToDbl(Cap(2, 1), -1E+300), ToDbl(ResultRow(1, NV_RS_COLLATERAL), 0#)) Then
+            ViewMismatch = "V or C: " & SafeStr(Cap(1, 1)) & ", " & SafeStr(Cap(2, 1))
+            Exit Function
+        End If
+        If SafeStr(ResultRow(1, RS_MARGINED)) = "Y" Then
+            If Not Near(ToDbl(Cap(3, 1), -1#), ToDbl(ResultRow(1, NV_RS_MPOR), 0#)) Or _
+               Not Near(ToDbl(Cap(4, 1), -1#), ToDbl(ResultRow(1, NV_RS_EAD_MARGINED), 0#)) Or _
+               Not Near(ToDbl(Cap(5, 1), -1#), ToDbl(ResultRow(1, NV_RS_CAP_AMOUNT), 0#)) Then
+                ViewMismatch = "margin and cap: " & SafeStr(Cap(3, 1)) & ", " & SafeStr(Cap(4, 1)) & ", " & SafeStr(Cap(5, 1))
+                Exit Function
+            End If
+        End If
+        Engine = Array(RS_RC, RS_ADDON, RS_MULT, RS_PFE, NV_RS_ALPHA, RS_EAD)
+        Steps = Sheet.Range(NM_NV_CALCULATION).Value2
+        For Index = 1 To NV_STEPS
+            Amount = ToDbl(ResultRow(1, Engine(Index - 1)), 0#)
+            If Not Near(ToDbl(Steps(Index, 2), -1#), Amount) Or Not Near(ToDbl(Steps(Index, 1), -1#), Amount) Or _
+               Abs(ToDbl(Steps(Index, 3), 1#)) >= 0.005 Then
+                ViewMismatch = "step " & Index & ": " & SafeStr(Steps(Index, 1)) & ", " & SafeStr(Steps(Index, 2)) & _
+                               ", " & SafeStr(Steps(Index, 3)) & " against " & CStr(Amount)
+                Exit Function
+            End If
+        Next Index
+        If Left$(SafeStr(Sheet.Range(NM_NV_BAND).Value2), 41) <> "The figures above reproduce the engine's " Then
+            ViewMismatch = "band: " & SafeStr(Sheet.Range(NM_NV_BAND).Value2)
+        End If
+
+End Function
+
+
+Private Function ListText( _
+    ByVal ListName As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The entries of a drop-down list of the Netting set view (#838), joined
+'   by "|": the cells of its dynamic name that are not empty. The name is
+'   evaluated, as the drop-down does: RefersToRange refuses a name whose
+'   formula is not a plain range.
+'==============================================================================
+'
+    Dim Entries    As Variant    'The range the name gives
+    Dim Cell       As Range      'A cell of the list
+        Set Entries = GetSheet(SH_LISTS).Evaluate(ListName)
+        For Each Cell In Entries.Cells
+            If Len(SafeStr(Cell.Value2)) > 0 Then ListText = ListText & IIf(Len(ListText) > 0, "|", vbNullString) & SafeStr(Cell.Value2)
+        Next Cell
+
+End Function
 
 
 Private Sub AddLimitSet( _

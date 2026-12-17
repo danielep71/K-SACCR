@@ -1882,6 +1882,8 @@ Private Sub WriteReportOverview()
         WriteReportCounterpartyType Sheet, Regime, ReferenceDate, Detail, DetailCount
         WriteReportTop10 Sheet, Regime, ReferenceDate, Detail, DetailCount
         WriteReportLimits Sheet
+    'The Netting set view (#838): the regime and date its formulas read
+        WriteReportNettingSet Sheet, Regime, ReferenceDate
     'The change and the trend against RunHistory, and the change by counterparty type
         RefreshReportOverview
         Exit Sub
@@ -1948,6 +1950,68 @@ Private Sub WriteReportLimits( _
                        CStr(Counts(LM_SUM_UNKNOWN)) & " naming an ID that is not on Counterparties."
         End If
         Sheet.Range(NM_LMR_INFO).Value2 = CORE_Engine.LimitInfoText() & " " & Coverage
+
+End Sub
+
+
+Private Sub WriteReportNettingSet( _
+    ByVal Sheet As Worksheet, _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double)
+'
+'==============================================================================
+'                            WriteReportNettingSet
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Write the Netting set view of the Reports sheet (#838) after a run that
+'   completed: the line under the title, and the regime and reference date
+'   of the Overview's figures, which the formulas of the view read. Every
+'   other figure is a formula; the view follows the two cells a user fills.
+'
+' BEHAVIOR
+'   - The two selection cells are left as they are: a selection is not an
+'     output, and it stays across runs
+'   - Lists and the view are recalculated, so that the figures follow the
+'     run even in manual calculation
+'
+' ERROR POLICY
+'   Raises to the caller, WriteReportOverview, which empties the views.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        Sheet.Range(NM_NV_INFO).Value2 = Sheet.Range(NM_OV_INFO).Value2
+        Sheet.Range(NM_NV_RUN).Cells(1, 1).Value2 = Regime
+        Sheet.Range(NM_NV_RUN).Cells(1, 2).Value2 = ReferenceDate
+        RecalculateNettingSetView Sheet
+
+End Sub
+
+
+Private Sub RecalculateNettingSetView( _
+    ByVal Sheet As Worksheet)
+'
+'==============================================================================
+'                         RecalculateNettingSetView
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Recalculate the helper of the Netting set view on Lists and the view,
+'   after its run cells changed (#838), so that it shows the run, or
+'   nothing, in manual calculation as in automatic.
+'
+' ERROR POLICY
+'   Best effort: what cannot be recalculated here is refreshed by the next
+'   recalculation.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        On Error Resume Next
+        If SheetExists(SH_LISTS) Then GetSheet(SH_LISTS).Calculate
+        Sheet.Range(REPORT_BLOCK_PREFIX & "NettingSet").Calculate
+        Err.Clear
 
 End Sub
 
@@ -2046,16 +2110,16 @@ Private Sub ClearReportOverview()
 '   says that there are no results. So do the Counterparty type view
 '   (#835) and the Top 10 view (#836), which show the run of the Overview,
 '   and the Overview's table Exposure concentration, and the Limits view
-'   (#837). Every operation
-'   starts with this, as with ClearDashboard, so that no figure outlives
-'   its run.
+'   (#837), and the Netting set view (#838), whose selection stays. Every
+'   operation starts with this, as with ClearDashboard, so that no figure
+'   outlives its run.
 '
 ' ERROR POLICY
 '   Best effort, and never raises: a workbook without the sheet or a name
 '   is left as it is.
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-17
 '==============================================================================
 '
     Dim Sheet   As Worksheet    'Reports
@@ -2085,6 +2149,9 @@ Private Sub ClearReportOverview()
         Sheet.Range(NM_LMR_INFO).Value2 = OV_NO_RESULTS
         Sheet.Range(NM_LMR_RANKING).ClearContents
         Sheet.Range(NM_LMR_SUMMARY).ClearContents
+        Sheet.Range(NM_NV_INFO).Value2 = OV_NO_RESULTS
+        Sheet.Range(NM_NV_RUN).ClearContents
+        RecalculateNettingSetView Sheet
         Err.Clear
 
 End Sub
@@ -21662,14 +21729,15 @@ Private Sub RefreshResultsStatus()
 '   and unit formulas read the blocks the operation wrote or emptied (#675).
 '   So is the status formula of each COREP C 34 sheet (#666) and of the
 '   Overview, the Counterparty type view and the Top 10 view of the Reports
-'   sheet (#834, #835, #836).
+'   sheet (#834, #835, #836), the Limits view (#837) and the Netting set
+'   view (#838).
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
 '   the next recalculation, and the outcome of the operation is unchanged.
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-17
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'COREP sheet, workbook name
@@ -21693,6 +21761,7 @@ Private Sub RefreshResultsStatus()
             GetSheet(SH_REPORTS).Range(CT_STATUS_CELL).Calculate
             GetSheet(SH_REPORTS).Range(T10_STATUS_CELL).Calculate
             GetSheet(SH_REPORTS).Range(LMR_STATUS_CELL).Calculate
+            GetSheet(SH_REPORTS).Range(NV_STATUS_CELL).Calculate
         End If
         If CorepSheetsPresent() Then
             SheetPairs = CORE_Engine.CorepSheetNames()
