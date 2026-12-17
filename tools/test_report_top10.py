@@ -75,6 +75,22 @@ class ReportTop10Tests(overview.ReportsTemplateCase):
         sheet = self.package.read(buttons.sheet_parts(self.package)[reports.SHEET]).decode("utf-8")
         self.assertIn(f'<mergeCell ref="{header}"/>', sheet)  # Concentration on one line, over two columns
 
+    def test_the_name_id_and_category_columns_are_text(self) -> None:
+        # An ID such as 00123 stays text when the ranking is written, and matches the previous period (#1021)
+        main = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+        styles = ElementTree.fromstring(self.package.read("xl/styles.xml")).find(f"{main}cellXfs")
+        assert styles is not None
+        formats = [item.attrib.get("numFmtId", "0") for item in styles]
+        sheet = self.package.read(buttons.sheet_parts(self.package)[reports.SHEET]).decode("utf-8")
+        left, upper, _, lower = self.area("NM_T10_RANKING")
+        for column in range(left + 1, left + 4):
+            for row in range(upper, lower + 1):
+                address = self.address(column, row).replace("$", "")
+                found = re.search(rf'<c r="{address}" s="(\d+)"', sheet)
+                with self.subTest(cell=address):
+                    assert found is not None, address
+                    self.assertEqual(formats[int(found.group(1))], "49")
+
     def test_the_labels_its_rows_and_holds_no_figure_in_the_template(self) -> None:
         left, upper, right, _ = self.area("NM_T10_RANKING")
         self.assertEqual([self.text(self.address(column, upper - 1)) for column in range(left, right + 1)], HEADERS)
