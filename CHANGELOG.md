@@ -467,6 +467,9 @@ Use only the categories needed by a release.
   each have a run of their own and no longer cancel one another, so every push
   keeps its **Repository integrity** result. `tools/check_workflows.py` checks
   the concurrency group.
+- **Keep milestones issue-only** is recorded as the schedule-only variant of the K-TEMPLATE standard
+  (#1033): an HTTP error fails with an annotation naming its kind, and a watch job, also run daily by
+  `labels-drift.yml`, fails when the scheduled scan is missing, late or unsuccessful.
 - **Keep milestones issue-only** no longer has a `pull_request_target`
   trigger. GitHub refuses that event on public repositories by default, so
   every pull request event ended in `startup_failure` from 2026-12-03 (#967);
