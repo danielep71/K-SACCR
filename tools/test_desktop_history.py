@@ -188,6 +188,19 @@ class DisplayTest(unittest.TestCase):
                          ["3,000.00", "3.90"])
         self.assertEqual([r["Rows shown"] for r in vd.text_rows(part, rows, "Thousands")], ["4", "4"])
 
+    def test_scaled_amounts_are_labelled_with_their_units(self) -> None:
+        # Codex on #1035: amounts shown in thousands or millions are said to be so, as the workbook's lines are not
+        overview = views.PARTS_BY_KEY["report_overview_figures"]
+        self.assertEqual(vd.part_title(overview), overview.title)
+        self.assertEqual(vd.part_title(overview, "Millions"), f"{overview.title} (millions)")
+        self.assertEqual(vd.part_title(views.PARTS_BY_KEY["limits_summary"], "Thousands"), "Summary (thousands)")
+        plain = [p for p in views.PARTS_BY_KEY.values() if not vd.has_amounts(p)]
+        self.assertTrue(plain)
+        self.assertEqual(vd.part_title(plain[0], "Millions"), plain[0].title)
+        self.assertEqual(vd.units_note("Units"), "")
+        self.assertIn("in millions", vd.units_note("Millions"))
+        self.assertIn("1,000,000", vd.units_note("Millions"))
+
     def test_the_pages_name_only_parts_the_adapter_reads(self) -> None:
         keys = [key for _, tabs in vd.REPORT_TABS for key in tabs] + list(vd.LIMIT_KEYS) + list(vd.BASEL_KEYS)
         keys += [key for _, tabs in vd.RECONCILIATION_TABS + vd.COREP_TABS for key in tabs]
@@ -257,6 +270,11 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(view.choice.currentText(), "NS-DEMO-1")
         limits = window.workbook_pages["Limits"].widget(0).findChildren(QT[0].QTableView)
         self.assertEqual(limits[0].model().index(0, 5).data(), "ESCALATION")
+        # Codex on #1035: amounts in millions are said to be so, above the workbook's own line of its units
+        reports.views.show_run(reports.views.result, "Millions")
+        labels = [w.text() for w in reports.views.widget(0).findChildren(QT[0].QLabel)]
+        self.assertIn(vd.units_note("Millions"), labels)
+        self.assertTrue(any(text.endswith("(millions)") for text in labels))
 
     def test_a_corep_template_is_exported_as_the_workbook_wrote_it(self) -> None:
         window, folder = self.live_window(WorkbookEngine())

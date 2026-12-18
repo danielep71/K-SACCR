@@ -424,9 +424,12 @@ Public Function CounterpartyTypeChange( _
 '   - A period whose RunHistory row counts netting sets that ResultsHistory
 '     does not hold, as one recorded before #1011 or imported without its
 '     detail, gives no change
+'   - So does a period whose netting sets on ResultsHistory differ from its
+'     RunHistory row in number or in EAD, as when an imported RunHistory
+'     file replaced the totals and left the detail of other figures
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-18
 '==============================================================================
 '
     Dim Previous      As Long       'Row of Totals of the previous period; 0 for none
@@ -451,6 +454,7 @@ Public Function CounterpartyTypeChange( _
 
     'Its netting sets on ResultsHistory
         Before = CounterpartyTypeFigures(Regime, PreviousDate, Detail, DetailCount)
+        BeforeRows = Before(CT_FIGURES)
         If CLng(Before(CT_SETS)) = 0 And ToDbl(Totals(Previous, RH_SETS), 0#) > 0# Then
             Result(CT_NOTE) = "The " & Regime & " run of " & IsoDate(PreviousDate) & _
                               " on RunHistory has no netting sets on ResultsHistory: no change is shown."
@@ -458,8 +462,14 @@ Public Function CounterpartyTypeChange( _
             Exit Function
         End If
 
+    'Netting sets that do not add up to the totals of the period, as after an import that replaced them
+        If Not DetailAgrees(CLng(Before(CT_SETS)), ToDbl(BeforeRows(CT_ROW_TOTAL, 3), 0#), Totals, Previous) Then
+            Result(CT_NOTE) = DisagreeNote(Regime, PreviousDate) & "no change is shown."
+            CounterpartyTypeChange = Result
+            Exit Function
+        End If
+
     'The change of each row
-        BeforeRows = Before(CT_FIGURES)
         ReDim Changes(1 To CT_ROWS, 1 To 3)
         For Place = 1 To CT_ROWS
             Earlier = BeforeRows(Place, 3)
@@ -507,6 +517,54 @@ Private Function CategoryRow( _
             Case Else
                 CategoryRow = CT_ROW_UNCLASSIFIED
         End Select
+
+End Function
+
+
+Private Function DetailAgrees( _
+    ByVal SetCount As Long, _
+    ByVal Ead As Double, _
+    ByVal Totals As Variant, _
+    ByVal Previous As Long) _
+    As Boolean
+'
+'==============================================================================
+'                                DetailAgrees
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when the netting sets of a period on ResultsHistory are those its
+'   RunHistory row totals: as many as it counts, and an EAD that agrees
+'   with its EAD as AmountsAgree compares them (#1035).
+'
+' UPDATED
+'   2026-12-18
+'==============================================================================
+'
+        DetailAgrees = (SetCount = CLng(ToDbl(Totals(Previous, RH_SETS), 0#))) And _
+                       AmountsAgree(Ead, ToDbl(Totals(Previous, RH_EAD), 0#))
+
+End Function
+
+
+Private Function DisagreeNote( _
+    ByVal Regime As String, _
+    ByVal PreviousDate As Double) _
+    As String
+'
+'==============================================================================
+'                                DisagreeNote
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The start of the line that says the netting sets of a period on
+'   ResultsHistory do not add up to its RunHistory row; the caller ends
+'   it with what is not shown.
+'
+' UPDATED
+'   2026-12-18
+'==============================================================================
+'
+        DisagreeNote = "The netting sets of the " & Regime & " run of " & IsoDate(PreviousDate) & _
+                       " on ResultsHistory do not add up to its totals on RunHistory: "
 
 End Function
 
@@ -793,9 +851,12 @@ Public Function Top10Change( _
 '   - A period whose RunHistory row counts netting sets that ResultsHistory
 '     does not hold, as one recorded before #1011 or imported without its
 '     detail, gives no previous figures
+'   - So does a period whose netting sets on ResultsHistory differ from its
+'     RunHistory row in number or in EAD, as when an imported RunHistory
+'     file replaced the totals and left the detail of other figures
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-18
 '==============================================================================
 '
     Dim Previous      As Long       'Row of Totals of the previous period; 0 for none
@@ -835,6 +896,13 @@ Public Function Top10Change( _
             Result(T10_NOTE) = "The " & Regime & " run of " & IsoDate(PreviousDate) & _
                                " on RunHistory has no netting sets on ResultsHistory: " & _
                                "no previous EAD and rank are shown."
+            Top10Change = Result
+            Exit Function
+        End If
+
+    'Netting sets that do not add up to the totals of the period, as after an import that replaced them
+        If Not DetailAgrees(SetCount, Total, Totals, Previous) Then
+            Result(T10_NOTE) = DisagreeNote(Regime, PreviousDate) & "no previous EAD and rank are shown."
             Top10Change = Result
             Exit Function
         End If

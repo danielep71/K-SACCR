@@ -370,6 +370,9 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **Report changes refuse a previous period whose detail disagrees** (#1035): Counterparty type and Top 10 compare
+  only when the ResultsHistory netting sets add up to the RunHistory totals; the desktop labels amounts shown in
+  thousands or millions.
 - **The Reports view tests leave no row on ResultsHistory** (#1017). The
   case `overview-refresh` of `TEST_ReportViews` runs Record run, which since
   #1011 writes `RunHistory` and `ResultsHistory` together, but the suite

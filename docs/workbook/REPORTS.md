@@ -181,7 +181,11 @@ is zero. Without an earlier period the note says *No earlier CRR run is recorded
 on RunHistory: no change is shown.*; when `ResultsHistory` holds none of its
 netting sets, as for a period recorded before #1011 or a RunHistory file
 imported alone, it says *The CRR run of 2026-06-30 on RunHistory has no netting
-sets on ResultsHistory: no change is shown.* In both cases the header says
+sets on ResultsHistory: no change is shown.*; when its netting sets there differ
+from its `RunHistory` row in number or in EAD, as after a RunHistory file that
+replaced the totals and left the detail of other figures (#1035), it says *The
+netting sets of the CRR run of 2026-06-30 on ResultsHistory do not add up to its
+totals on RunHistory: no change is shown.* In each case the header says
 *Previous EAD* and the change is empty.
 
 **Closing line.** *Every netting set is classified by the category of its
@@ -244,7 +248,10 @@ ResultsHistory, each netting set under the counterparty NettingSets gives it
 today.*; without an earlier period *No earlier CRR run is recorded on
 RunHistory: no previous EAD and rank are shown.*, and when `ResultsHistory`
 holds none of its netting sets *The CRR run of 2026-06-30 on RunHistory has no
-netting sets on ResultsHistory: no previous EAD and rank are shown.*
+netting sets on ResultsHistory: no previous EAD and rank are shown.*; when they
+differ from its `RunHistory` row in number or in EAD (#1035), *The netting sets
+of the CRR run of 2026-06-30 on ResultsHistory do not add up to its totals on
+RunHistory: no previous EAD and rank are shown.*
 
 **Closing line.** *The run has 12 counterparties on Counterparties: the ten
 largest are ranked, 2 are in Other counterparties.*, or *all are ranked.* with

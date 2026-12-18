@@ -36,7 +36,7 @@ def part_widget(part: views.Part, rows: list[dict[str, Any]] | None, units: str)
     layout = QVBoxLayout(box)
     layout.setContentsMargins(0, 0, 0, 8)
     if part.kind != views.KIND_LINES:
-        layout.addWidget(label(part.title, "formlabel"))
+        layout.addWidget(label(vd.part_title(part, units), "formlabel"))
     if rows is None:
         layout.addWidget(label(f"The engine workbook did not supply {part.title.lower()} ({part.sheet}).", "note",
                                wrap=True))
@@ -87,6 +87,8 @@ class PartsPage(QTabWidget):
         layout = QVBoxLayout(body)
         for note in notes:
             layout.addWidget(label(note, "warn", wrap=True))
+        if any(vd.has_amounts(views.PARTS_BY_KEY[key]) for key in keys) and vd.units_note(self.units):
+            layout.addWidget(label(vd.units_note(self.units), "note", wrap=True))
         for key in keys:
             part = views.PARTS_BY_KEY[key]
             layout.addWidget(part_widget(part, vd.part_rows(self.result, key), self.units), 1)

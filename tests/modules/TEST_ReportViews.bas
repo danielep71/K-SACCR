@@ -80,7 +80,7 @@ Attribute VB_Name = "TEST_ReportViews"
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
         Private Const CASES       As Long = 20                'Cases in a complete run
-        Private Const CHECKS      As Long = 117               'Checks in a complete run
+        Private Const CHECKS      As Long = 119               'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
@@ -815,10 +815,12 @@ Private Sub CaseTypeEngine()
 '   date or regime are left out, a category the contract does not allow
 '   is not classified, a bank without the flag is counted, and a total
 '   EAD of zero gives no share; ReportCounterpartyTypeChange gives no
-'   change without an earlier period. 2 checks.
+'   change without an earlier period, nor when the netting sets of the
+'   earlier period on ResultsHistory differ from its RunHistory row in
+'   number or in EAD (#1035). 3 checks.
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-18
 '==============================================================================
 '
     Dim Detail     As Variant    'Rows as ResultsHistory holds them
@@ -826,6 +828,9 @@ Private Sub CaseTypeEngine()
     Dim Figures    As Variant    'Its figures
     Dim Change     As Variant    'The change without a history
     Dim RunDate    As Double     'Reference date of the run
+    Dim Totals     As Variant    'A RunHistory row of the earlier period
+    Dim Earlier    As Variant    'Its netting sets on ResultsHistory
+    Dim Outcome    As String     'What each comparison gave
 
         TEST_CaseRunner.BeginCase "counterparty-type-engine", "CRR", VALUATION, "EUR"
         RunDate = CDbl(DateSerial(2026, 9, 30))
@@ -850,8 +855,46 @@ Private Sub CaseTypeEngine()
         TEST_CaseRunner.ExpectTrue "no-earlier", IsEmpty(Change(CT_PREVIOUS_DATE)) And IsEmpty(Change(CT_CHANGES)) And _
             Change(CT_NOTE) = "No earlier CRR run is recorded on RunHistory: no change is shown.", _
             SafeStr(Change(CT_NOTE)), CLASS_TAG
+    'An earlier period of one netting set and EAD 10: other detail gives no change, the same detail does
+        ReDim Totals(1 To 1, 1 To RH_SHEET_COLS)
+        SetHistoryRow Totals, 1, RunDate - 92#, RG_CRR, 10#, 4#, 6#, RH_IMPORTED_SOURCE
+        ReDim Earlier(1 To 2, 1 To HD_SHEET_COLS)
+        SetDetailRow Earlier, 1, RunDate - 92#, RG_CRR, "A", "NBFI", "", 3#, 4#, 7#
+        SetDetailRow Earlier, 2, RunDate - 92#, RG_CRR, "B", "NBFI", "", 1#, 2#, 3#
+        Outcome = TypeChangeNote(RunDate, Totals, Earlier, 1) & " | " & TypeChangeNote(RunDate, Totals, Earlier, 2)
+        Earlier(1, HD_EAD) = 10#
+        Change = CORE_Engine.ReportCounterpartyTypeChange(RG_CRR, RunDate, Array(0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#), _
+                                                          Totals, 1, Earlier, 1)
+        TEST_CaseRunner.ExpectTrue "detail-disagrees", _
+            Outcome = "The netting sets of the CRR run of 2026-06-30 on ResultsHistory do not add up to its totals " & _
+            "on RunHistory: no change is shown. | The netting sets of the CRR run of 2026-06-30 on ResultsHistory " & _
+            "do not add up to its totals on RunHistory: no change is shown." And _
+            ToDbl(Change(CT_PREVIOUS_DATE), -1#) = RunDate - 92#, _
+            Outcome & " | agreeing: " & SafeStr(Change(CT_PREVIOUS_DATE)) & " " & SafeStr(Change(CT_NOTE)), CLASS_TAG
 
 End Sub
+
+
+Private Function TypeChangeNote( _
+    ByVal RunDate As Double, _
+    ByVal Totals As Variant, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The note of ReportCounterpartyTypeChange against one RunHistory row,
+'   with a mark when it shows a change all the same.
+'==============================================================================
+'
+    Dim Change   As Variant    'The result
+        Change = CORE_Engine.ReportCounterpartyTypeChange(RG_CRR, RunDate, Array(0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#), _
+                                                          Totals, 1, Detail, DetailCount)
+        TypeChangeNote = SafeStr(Change(CT_NOTE))
+        If Not IsEmpty(Change(CT_CHANGES)) Then TypeChangeNote = TypeChangeNote & " [changes shown]"
+
+End Function
 
 
 Private Sub CaseTop10()
@@ -1170,10 +1213,12 @@ Private Sub CaseTop10Engine()
 '   identifier, a netting set that is not on NettingSets or has no ID is
 '   not ranked, and a total EAD of zero gives no share;
 '   ReportTop10Change gives no previous figures without an earlier
-'   period. 3 checks.
+'   period, nor when the netting sets of the earlier period on
+'   ResultsHistory differ from its RunHistory row in number or in EAD
+'   (#1035). 4 checks.
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-18
 '==============================================================================
 '
     Dim Detail     As Variant    'Rows as ResultsHistory holds them
@@ -1184,6 +1229,9 @@ Private Sub CaseTop10Engine()
     Dim Summary    As Variant    'Its summary
     Dim Change     As Variant    'The previous period without a history
     Dim RunDate    As Double     'Reference date of the run
+    Dim Totals     As Variant    'A RunHistory row of the earlier period
+    Dim Earlier    As Variant    'Its netting sets on ResultsHistory
+    Dim Outcome    As String     'What each comparison gave
 
         TEST_CaseRunner.BeginCase "top10-engine", "CRR", VALUATION, "EUR"
         RunDate = CDbl(DateSerial(2026, 9, 30))
@@ -1235,8 +1283,51 @@ Private Sub CaseTop10Engine()
         TEST_CaseRunner.ExpectTrue "no-earlier", IsEmpty(Change(T10_PREVIOUS_DATE)) And IsEmpty(Change(T10_CHANGES)) And _
             Change(T10_NOTE) = "No earlier CRR run is recorded on RunHistory: no previous EAD and rank are shown.", _
             SafeStr(Change(T10_NOTE)), CLASS_TAG
+    'An earlier period of one netting set and EAD 10: other detail gives no previous figures, the same detail does
+        ReDim Totals(1 To 1, 1 To RH_SHEET_COLS)
+        SetHistoryRow Totals, 1, RunDate - 92#, RG_CRR, 10#, 4#, 6#, RH_IMPORTED_SOURCE
+        ReDim Earlier(1 To 2, 1 To HD_SHEET_COLS)
+        SetDetailRow Earlier, 1, RunDate - 92#, RG_CRR, "B", "", "", 3#, 4#, 7#
+        SetDetailRow Earlier, 2, RunDate - 92#, RG_CRR, "A", "", "", 1#, 2#, 3#
+        Outcome = Top10ChangeNote(RunDate, Totals, Earlier, 1, Sets, Parties) & " | " & _
+                  Top10ChangeNote(RunDate, Totals, Earlier, 2, Sets, Parties)
+        Earlier(1, HD_EAD) = 10#
+        Change = CORE_Engine.ReportTop10Change(RG_CRR, RunDate, Array("CP-1", "", "", "", "", "", "", "", "", ""), _
+                                               Array(0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#), Totals, 1, Earlier, 1, _
+                                               Sets, Parties)
+        TEST_CaseRunner.ExpectTrue "detail-disagrees", _
+            Outcome = "The netting sets of the CRR run of 2026-06-30 on ResultsHistory do not add up to its totals " & _
+            "on RunHistory: no previous EAD and rank are shown. | The netting sets of the CRR run of 2026-06-30 on " & _
+            "ResultsHistory do not add up to its totals on RunHistory: no previous EAD and rank are shown." And _
+            ToDbl(Change(T10_PREVIOUS_DATE), -1#) = RunDate - 92#, _
+            Outcome & " | agreeing: " & SafeStr(Change(T10_PREVIOUS_DATE)) & " " & SafeStr(Change(T10_NOTE)), CLASS_TAG
 
 End Sub
+
+
+Private Function Top10ChangeNote( _
+    ByVal RunDate As Double, _
+    ByVal Totals As Variant, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The note of ReportTop10Change against one RunHistory row, with a mark
+'   when it shows previous figures all the same.
+'==============================================================================
+'
+    Dim Change   As Variant    'The result
+        Change = CORE_Engine.ReportTop10Change(RG_CRR, RunDate, Array("CP-1", "", "", "", "", "", "", "", "", ""), _
+                                               Array(0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#, 0#), Totals, 1, Detail, _
+                                               DetailCount, Sets, Parties)
+        Top10ChangeNote = SafeStr(Change(T10_NOTE))
+        If Not IsEmpty(Change(T10_CHANGES)) Then Top10ChangeNote = Top10ChangeNote & " [changes shown]"
+
+End Function
 
 
 Private Sub CaseLimitsFigures()
