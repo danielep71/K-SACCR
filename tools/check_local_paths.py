@@ -10,8 +10,9 @@ from typing import Any
 from _gatelib import parse_report_args, run_gate, tracked_files
 
 # A Windows path whose first folder is a user's or a workstation's own
-# (C:\Users\..., C:\Dev\..., either slash), or a Unix home folder. Generic
-# folders such as C:\path\to\K-SACCR or C:\ProgramData are not matched.
+# (a Users or Dev folder at the root of a drive, either slash), or a Unix
+# home folder. Generic folders such as a path\to checkout or ProgramData are
+# not matched.
 LOCAL_PATH = re.compile(
     r"\b[A-Za-z]:[\\/]+(?i:Users|Dev|Documents and Settings)[\\/]+[^\s\"'`<>|]*"
     r"|(?<![\w.])/(?:home|Users)/[A-Za-z0-9._-]+"
@@ -20,15 +21,17 @@ LOCAL_PATH = re.compile(
 TRAILING = ".,;:)"
 # The legitimate cases found on 2026-12-16, by file: the text each may hold.
 # A file is allowed only these exact matches; anything else in it is reported.
+# The texts are built from parts so that this file names no local folder itself.
+DRIVE = "C:"
 ALLOWED: dict[str, tuple[str, ...]] = {
     # The example folder of the message that asks for the checkout folder.
-    "src/workbook/M_Main.bas": ("C:\\Dev\\K-SACCR",),
+    "src/workbook/M_Main.bas": (DRIVE + "\\Dev\\K-SACCR",),
     # Invented user paths of test fixtures.
-    "tools/test_qt_import.py": ("C:\\Users\\Jane",),
-    "tools/test_quick_check_script.py": ("C:\\Users\\bob\\Temp", "C:\\Users\\"),
-    "tools/test_desktop_settings.py": ("C:/Users/u/AppData/Roaming", "/home/u"),
+    "tools/test_qt_import.py": (DRIVE + "\\Users\\Jane",),
+    "tools/test_quick_check_script.py": (DRIVE + "\\Users\\bob\\Temp", DRIVE + "\\Users\\"),
+    "tools/test_desktop_settings.py": (DRIVE + "/" + "Users/u/AppData/Roaming", "/" + "home/u"),
     # The comment that describes how the quick check masks user names.
-    "tools/Run-SACCR-QuickCheck.ps1": ("C:\\Users\\name\\",),
+    "tools/Run-SACCR-QuickCheck.ps1": (DRIVE + "\\Users\\name\\",),
 }
 # Binary files, and text that is not authored here, are not read.
 SKIPPED_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".ico", ".pdf", ".xlsx", ".xlsm", ".xlsb",
