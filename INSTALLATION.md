@@ -117,9 +117,14 @@ set was `VALID` at each size.
   and the run information). They do not include what **Run SA-CCR** does
   around it, such as the reconciliation against bank figures, nor the
   evidence export. Their time on large portfolios has not been measured.
-- The template's Trades dropdowns, input validation and formatting cover
-  rows 5 to 5,000. Rows below are read and calculated the same way, but are
-  entered without dropdowns or validation messages.
+- The template's dropdowns, input validation and highlight of a repeated ID
+  cover rows 5 to 100,004 on `Trades` and 5 to 10,004 on `NettingSets` (the
+  limits of their CSV files), and rows 5 to 204 on `Counterparties`. The input
+  formats are set on whole columns; the dates of `Trades` (End date and
+  Maturity date) are formatted as dates to row 5,005, and a **Commit import**
+  gives every row it writes the format of the first data row. Rows below these
+  ranges are read and calculated the same way, but are entered without
+  dropdowns or validation messages.
 - A used range that reaches far below the data slows every run: the engine
   scans to its last row. Delete stray rows far below the last trade (deleting
   the cells, not only their contents) and save the workbook.

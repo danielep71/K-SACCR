@@ -147,3 +147,7 @@ illustrative unless an external implementation registered as a source
 reproduces them (#100). The values and tolerances of
 T15 to T28 are the catalogue's, except T15, which holds the R package's figure
 (#100), and T16, revised in #39 (#130) to the cap with C = NICA only.
+The workbook's TestCatalogue sheet shows the same classes, and T15 as the
+package's figure in USD thousands with a relative tolerance of 1E-9;
+`tools/test_test_catalogue_sheet.py` compares the sheet with the expected
+files (#1015).

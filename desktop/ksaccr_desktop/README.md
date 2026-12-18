@@ -37,10 +37,11 @@ when either is missing the page says why in words.
 
 Once, from the repository root, with Python 3.10 or later: a Python environment `.venv` in the checkout,
 with PySide6 in it. It is the same environment as the [desktop preview](../preview/README.md#setup); a
-checkout that already has it skips this step.
+checkout that already has it skips this step. `C:\path\to\K-SACCR` stands for
+the folder of your checkout.
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+cd C:\path\to\K-SACCR
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install PySide6
 ```
@@ -60,7 +61,7 @@ From a terminal:
 From the `desktop` folder (`cd` first: a path typed alone is not a command in PowerShell):
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR\desktop
+cd C:\path\to\K-SACCR\desktop
 ..\.venv\Scripts\python.exe -m ksaccr_desktop --demo
 ```
 
