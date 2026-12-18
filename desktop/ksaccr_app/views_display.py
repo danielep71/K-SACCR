@@ -59,6 +59,25 @@ def text_rows(part: views.Part, rows: Sequence[Mapping[str, Any]], units: str = 
     return [{header: cell(part, header, value, units, row) for header, value in row.items()} for row in rows]
 
 
+def has_amounts(part: views.Part) -> bool:
+    """Whether a part has amounts, which are shown in the units the user chose."""
+    return bool(part.row_amounts) or part.dated == views.FORMAT_AMOUNT or \
+        any(kind == views.FORMAT_AMOUNT for _, kind in part.formats)
+
+
+def part_title(part: views.Part, units: str = "Units") -> str:
+    """The title of a part, with the units of its amounts when they are not shown in units."""
+    return part.title if units == "Units" or not has_amounts(part) else f"{part.title} ({units.lower()})"
+
+
+def units_note(units: str) -> str:
+    """The note of a page whose amounts are scaled: the workbook's own lines give its units, not the page's."""
+    if units == "Units":
+        return ""
+    return (f"Amounts are shown in {units.lower()}: the workbook's figures divided by "
+            f"{UNIT_DIVISORS.get(units, 1.0):,.0f}. The lines the workbook wrote give its own units.")
+
+
 def part_rows(result: RunResult | None, key: str) -> list[dict[str, Any]] | None:
     """A part of a run's result; None when the engine did not supply it (an older workbook, the demo engine)."""
     if result is None:
