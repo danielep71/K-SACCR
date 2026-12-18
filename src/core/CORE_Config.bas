@@ -70,6 +70,10 @@ Attribute VB_Name = "CORE_Config"
         Public Const SH_IMPORT_NS   As String = "Import_NettingSets"     'Staged NettingSets CSV records (#208)
         Public Const SH_IMPORT_TR   As String = "Import_Trades"          'Staged Trades CSV records (#208)
         Public Const SH_RUN_HISTORY As String = "RunHistory"             'Totals of the recorded runs (#832)
+        Public Const SH_REPORTS     As String = "Reports"                'Five report views of the last run (#833)
+        Public Const SH_RESULTS_HISTORY As String = "ResultsHistory"    'Netting-set detail of the recorded runs (#1011)
+        Public Const SH_LIMITS      As String = "Limits"                'Each counterparty's EAD against its internal limit (#837)
+        Public Const SH_LISTS       As String = "Lists"                 'Hidden: the drop-down lists and the helper of the Netting set view (#838)
 
 '------------------------------------------------------------------------------
 ' PROTECTION
@@ -85,7 +89,7 @@ Attribute VB_Name = "CORE_Config"
     'compares these lists with the matrix and the template.
         Public Const PROTECT_SORTING        As String = "|NettingSets|Counterparties|Trades|BankNettingSets|BankTrades|"    'Sorting allowed
         Public Const PROTECT_FILTERING      As String = _
-            "|Trades|Basel_vs_CRR|Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|"                   'Filtering of the sheet's AutoFilter allowed (#754)
+            "|Trades|Basel_vs_CRR|Results|Limits|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory|"    'Filtering of the sheet's AutoFilter allowed (#754)
         Public Const PROTECT_INSERTING_ROWS As String = _
             "|NettingSets|Counterparties|Trades|Import_NettingSets|Import_Trades|BankNettingSets|BankTrades|"    'Inserting rows allowed
         Public Const PROTECT_OUTLINING      As String = "|README|"                                          'Row groups open and close
@@ -93,7 +97,7 @@ Attribute VB_Name = "CORE_Config"
     'The output sheets whose header row carries the filter buttons (#754): an operation keeps them
     'and applies again the filter the user set. The template's filter runs to the last row of the
     'sheet, so that a run of any size, 500,000 legs included, is inside it.
-        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|HedgingSets|Buckets|TradeCalc|Checks|RunHistory"
+        Public Const OUTPUT_FILTER_SHEETS   As String = "Results|Limits|HedgingSets|Buckets|TradeCalc|Checks|RunHistory|ResultsHistory"
 
 '------------------------------------------------------------------------------
 ' COMMON LAYOUT
@@ -164,6 +168,9 @@ Attribute VB_Name = "CORE_Config"
         Public Const PRM_DAYCOUNT     As String = "YearConvention"         'Days of the conventional year, the denominator (#721)
         Public Const PRM_CALENDAR     As String = "Calendar"               'NONE, TABLE, TARGET, WEEKENDS, +TABLE (#721, #884)
         Public Const PRM_WEEKEND      As String = "WeekendMask"            'Days of the weekend, Monday 1 to Sunday 64 (#892)
+        Public Const PRM_LIM_EARLY    As String = "LimitEarlyWarning"      'Utilisation from which a counterparty is EARLY WARNING (#837)
+        Public Const PRM_LIM_BREACH   As String = "LimitBreach"            'Utilisation above which a counterparty is in BREACH (#837)
+        Public Const PRM_LIM_ESCAL    As String = "LimitEscalation"        'Utilisation above which a counterparty is in ESCALATION (#837)
         Public Const NM_HOLIDAY_TABLE As String = "Holiday_Table"          'Closing days of the calendar, from its header (#721)
 
 '------------------------------------------------------------------------------
@@ -192,6 +199,126 @@ Attribute VB_Name = "CORE_Config"
     'it is hidden.
         Public Const NAV_TOGGLE_HIDE As String = "NavBarHide"   'Pointing left
         Public Const NAV_TOGGLE_SHOW As String = "NavBarShow"   'Pointing right
+
+'------------------------------------------------------------------------------
+' REPORT VIEWS
+'------------------------------------------------------------------------------
+    'The views of the Reports sheet (#833), in the order of its bar. Each
+    'view has a block of columns, the workbook name REPORT_BLOCK_PREFIX &
+    'view over its area, a bar tab named REPORT_TAB_PREFIX & view in the
+    'group REPORT_BAR, and its charts and shapes named REPORT_SHAPE_PREFIX &
+    'view & "_". M_Main.ApplyReportView shows one block at a time.
+        Public Const REPORT_VIEWS        As String = "Overview|CounterpartyType|Top10|Limits|NettingSet"    'Bar order
+        Public Const REPORT_BLOCK_PREFIX As String = "Reports_"     'Workbook name of a block's area
+        Public Const REPORT_BAR          As String = "rptBar"       'Shape group of the bar
+        Public Const REPORT_TAB_PREFIX   As String = "rptBar_"      'Tab of a view in the bar
+        Public Const REPORT_SHAPE_PREFIX As String = "rpt"          'Charts and shapes of a block: rpt<View>_
+    'The column widths of each block, left to right, which a view restores
+    'when it is shown; each view's issue sets its own (#834 to #838).
+        Public Const REPORT_WIDTHS_OVERVIEW         As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Overview (#834)
+        Public Const REPORT_WIDTHS_COUNTERPARTYTYPE As String = "20|13|13|13|9|13|13|9|7|7|7|8"         'Counterparty type (#835)
+        Public Const REPORT_WIDTHS_TOP10            As String = "6|24|12|13|16|9|11|13|9|12|4|3"         'Top 10 (#836)
+        Public Const REPORT_WIDTHS_LIMITS           As String = "6|24|12|13|14|14|12|14|15|4|3|3"        'Limits (#837)
+        Public Const REPORT_WIDTHS_NETTINGSET       As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Netting set (#838)
+    'The tab colours: the active view's tab is teal with white text, the
+    'others light grey with navy text (owner's reference, 2026-12-14).
+        Public Const REPORT_TAB_ACTIVE_FILL   As Long = &H8F9D2A    'RGB(42, 157, 143), teal
+        Public Const REPORT_TAB_ACTIVE_TEXT   As Long = &HFFFFFF    'White
+        Public Const REPORT_TAB_FILL          As Long = &HE8E2DD    'RGB(221, 226, 232), light grey
+        Public Const REPORT_TAB_TEXT          As Long = &H64381F    'RGB(31, 56, 100), navy
+    'The Overview (#834): the cells a run writes, each a workbook name on
+    'the sheet, the chart of the trend, the rows of its history table, and
+    'the hidden name that keeps the regime and reference date of the run
+    'the figures are of, so that RunHistory changes refresh the change and
+    'the trend without reading Results again. docs/workbook/REPORTS.md
+    'defines every figure.
+        Public Const NM_OV_INFO        As String = "Reports_OverviewInfo"       'The line under the title
+        Public Const NM_OV_DATES       As String = "Reports_OverviewDates"      'Headers: current and previous date
+        Public Const NM_OV_FIGURES     As String = "Reports_OverviewFigures"    'EAD, RC, PFE x current, previous, change, %
+        Public Const NM_OV_NOTE        As String = "Reports_OverviewNote"       'What the change compares
+        Public Const NM_OV_HISTORY     As String = "Reports_OverviewHistory"    'Date, EAD, RC, PFE, source
+        Public Const NM_OV_RUN         As String = "Reports_OverviewRun"        'Hidden: regime|reference date of the figures
+        Public Const OV_CHART          As String = "rptOverview_Trend"          'The chart of the trend
+        Public Const OV_STATUS_CELL    As String = "D8"                         'The status formula, as on the Dashboard
+        Public Const OV_NO_RESULTS     As String = "No results yet: press Run SA-CCR."
+    'The positions of the result of CORE_Engine.ReportOverview.
+        Public Const OV_PREVIOUS_DATE  As Long = 0          'Reference date of the previous period; Empty for none
+        Public Const OV_FIGURES        As Long = 1          'EAD, RC, PFE x current, previous, change, change %
+        Public Const OV_POINTS         As Long = 2          'The history: date, EAD, RC, PFE, source
+        Public Const OV_POINT_COUNT    As Long = 3          'Rows of the history filled, from the first
+        Public Const OV_NOTE           As Long = 4          'The line under the change table
+        Public Const OV_EARLIER        As Long = 5          'Earlier recorded periods of the regime
+        Public Const OV_THIS_RUN       As String = "THIS RUN"    'Source of the run's own point
+    'The Counterparty type view (#835): the cells a run writes, each a
+    'workbook name on the sheet, and its chart. It shows the regime and
+    'reference date of the Overview (NM_OV_RUN); the rows of its table are
+    'the CT_ROW_ positions, and the Overview's chart EAD by counterparty
+    'type reads the same table. docs/workbook/REPORTS.md defines every
+    'figure.
+        Public Const NM_CT_INFO        As String = "Reports_CounterpartyTypeInfo"        'The line under the title
+        Public Const NM_CT_PREVIOUS    As String = "Reports_CounterpartyTypePrevious"    'Header: previous date
+        Public Const NM_CT_FIGURES     As String = "Reports_CounterpartyTypeFigures"     'CT_ROWS x RC, PFE, EAD, share, previous EAD, change, change %
+        Public Const NM_CT_NOTE        As String = "Reports_CounterpartyTypeNote"        'What the change compares
+        Public Const NM_CT_COVERAGE    As String = "Reports_CounterpartyTypeCoverage"    'The netting sets not classified
+        Public Const CT_CHART          As String = "rptCounterpartyType_Share"           'The chart Share of EAD
+        Public Const OV_TYPE_CHART     As String = "rptOverview_CounterpartyType"        'The Overview's chart EAD by counterparty type
+        Public Const CT_STATUS_CELL    As String = "P8"                                  'The status formula, as on the Dashboard
+        Public Const CT_PREVIOUS_LABEL As String = "Previous EAD"                        'Header without a previous period
+    'The rows of the table, top to bottom.
+        Public Const CT_ROW_BANK         As Long = 1        'Banks (BANK)
+        Public Const CT_ROW_INTRAGROUP   As Long = 2        'Of which intragroup: part of the banks row
+        Public Const CT_ROW_NBFI         As Long = 3        'NBFI
+        Public Const CT_ROW_CORPORATE    As Long = 4        'CORPORATE
+        Public Const CT_ROW_CCP          As Long = 5        'CCP
+        Public Const CT_ROW_BROKER       As Long = 6        'CLEARING_BROKER
+        Public Const CT_ROW_UNCLASSIFIED As Long = 7        'No counterparty, an unknown one, or no category
+        Public Const CT_ROW_TOTAL        As Long = 8        'Every netting set: the banks row and those below it
+        Public Const CT_ROWS             As Long = 8        'Rows of the table
+    'The positions of the results of CORE_Engine.ReportCounterpartyType and
+    'CORE_Engine.ReportCounterpartyTypeChange.
+        Public Const CT_FIGURES        As Long = 0          'CT_ROWS x RC, PFE, EAD, share of the total EAD
+        Public Const CT_COVERAGE       As Long = 1          'The closing line: the netting sets not classified
+        Public Const CT_SETS           As Long = 2          'The netting sets counted
+        Public Const CT_PREVIOUS_DATE  As Long = 0          'Reference date of the previous period; Empty for none
+        Public Const CT_CHANGES        As Long = 1          'CT_ROWS x previous EAD, change, change %; Empty without one
+        Public Const CT_NOTE           As Long = 2          'The line under the table
+    'The Top 10 view (#836): the cells a run writes, each a workbook name on
+    'the sheet, and its chart. It ranks the counterparties of the netting
+    'sets of the Overview's regime and reference date (NM_OV_RUN) by EAD,
+    'and fills the Overview's table Exposure concentration from the same
+    'ranking. docs/workbook/REPORTS.md defines every figure.
+        Public Const NM_T10_INFO         As String = "Reports_Top10Info"               'The line under the title
+        Public Const NM_T10_RANKING      As String = "Reports_Top10Ranking"            'T10_ROWS x T10_COLUMNS
+        Public Const NM_T10_PREVIOUS     As String = "Reports_Top10Previous"           'Header: previous date
+        Public Const NM_T10_CHANGES      As String = "Reports_Top10Changes"            'T10_ROWS x previous EAD, previous rank, change
+        Public Const NM_T10_SUMMARY      As String = "Reports_Top10Summary"            'T10_SUMMARY_ROWS x EAD, share
+        Public Const NM_T10_NOTE         As String = "Reports_Top10Note"               'What the previous figures compare
+        Public Const NM_T10_COVERAGE     As String = "Reports_Top10Coverage"           'The counterparties and the netting sets not ranked
+        Public Const NM_OV_CONCENTRATION As String = "Reports_OverviewConcentration"   'T10_LEVELS x counterparties, EAD, share
+        Public Const T10_CHART           As String = "rptTop10_Share"                  'The chart of the share and the cumulative share
+        Public Const T10_STATUS_CELL     As String = "AB8"                             'The status formula, as on the Dashboard
+        Public Const T10_PREVIOUS_LABEL  As String = "Previous EAD"                    'Header without a previous period
+        Public Const T10_LEVELS          As String = "1|3|5|10"                        'The rows of the table Exposure concentration
+        Public Const T10_ROWS            As Long = 10       'Counterparties ranked
+        Public Const T10_COLUMNS         As Long = 7        'Rank, name, ID, category, EAD, share, cumulative share
+    'The rows of the summary under the ranking, top to bottom.
+        Public Const T10_SUM_TOP         As Long = 1        'The counterparties ranked
+        Public Const T10_SUM_OTHERS      As Long = 2        'The counterparties after the tenth
+        Public Const T10_SUM_UNRANKED    As Long = 3        'Netting sets without a counterparty on Counterparties
+        Public Const T10_SUM_TOTAL       As Long = 4        'Every netting set: the three rows above
+        Public Const T10_SUMMARY_ROWS    As Long = 4        'Rows of the summary
+    'The positions of the results of CORE_Engine.ReportTop10 and
+    'CORE_Engine.ReportTop10Change.
+        Public Const T10_RANKING         As Long = 0        'T10_ROWS x T10_COLUMNS; the rows after T10_RANKED Empty
+        Public Const T10_SUMMARY         As Long = 1        'T10_SUMMARY_ROWS x EAD, share of the total EAD
+        Public Const T10_CONCENTRATION   As Long = 2        'A row per T10_LEVELS x counterparties, EAD, share
+        Public Const T10_COVERAGE        As Long = 3        'The closing line
+        Public Const T10_RANKED          As Long = 4        'Rows of T10_RANKING filled
+        Public Const T10_PARTIES         As Long = 5        'Counterparties of the run
+        Public Const T10_SETS            As Long = 6        'Netting sets counted
+        Public Const T10_PREVIOUS_DATE   As Long = 0        'Reference date of the previous period; Empty for none
+        Public Const T10_CHANGES         As Long = 1        'T10_ROWS x previous EAD, previous rank, change; Empty without one
+        Public Const T10_NOTE            As Long = 2        'The line under the table
 
 '------------------------------------------------------------------------------
 ' INPUT ROWS
@@ -456,6 +583,10 @@ Attribute VB_Name = "CORE_Config"
         Public Const CSV_RH_FILE As String = "K-SACCR_RunHistory_v1.csv"
         Public Const CSV_RH_HEADER As String = "reference_date;regime;ead;rc;pfe;netting_sets;trade_legs;" & _
             "input_fingerprint;recorded_at"
+        Public Const CSV_HD_FILE As String = "K-SACCR_ResultsHistory_v1.csv"
+        Public Const CSV_HD_HEADER As String = "reference_date;regime;netting_set;counterparty;report_category;" & _
+            "intragroup;margined;rc;pfe;ead;addon_ir;addon_fx;addon_cr;addon_eq;addon_co;addon_ot;" & _
+            "input_fingerprint"
 
 '------------------------------------------------------------------------------
 ' CSV STAGING
@@ -629,6 +760,124 @@ Attribute VB_Name = "CORE_Config"
         Public Const RH_IMPORTED_SOURCE As String = "IMPORTED"    'Source of a row of an imported file
 
 '------------------------------------------------------------------------------
+' RESULTS HISTORY
+'------------------------------------------------------------------------------
+    'The ResultsHistory sheet holds the netting-set detail of the recorded
+    'runs (#1011): one row per reference date, regime and VALID netting set,
+    'written by Record run in the same operation as RunHistory, or by the
+    'import of a ResultsHistory file, never typed. Its table is located
+    'through the workbook name of its first header cell. The file carries
+    'columns 1 to HD_NCOLS; the sheet adds the source of the row and the file
+    'it was imported from. The add-on columns follow the order of AC_.
+        Public Const NM_HD_HEADER   As String = "ResultsHistory_Header"    'Header cell "Reference date"
+        Public Const HD_DATE        As Long = 1     'Reference date: Params AsOfDate of the run
+        Public Const HD_REGIME      As Long = 2     'BCBS or CRR
+        Public Const HD_SET         As Long = 3     'Netting set ID
+        Public Const HD_CPTY        As Long = 4     'Counterparty name, as on Counterparties when recorded
+        Public Const HD_CATEGORY    As Long = 5     'Report category of the counterparty; blank when not classified
+        Public Const HD_INTRAGROUP  As Long = 6     'Intragroup flag of the counterparty
+        Public Const HD_MARGINED    As Long = 7     'Margined flag of the netting set
+        Public Const HD_RC          As Long = 8     'RC of the netting set
+        Public Const HD_PFE         As Long = 9     'PFE of the netting set
+        Public Const HD_EAD         As Long = 10    'EAD of the netting set
+        Public Const HD_ADDON_IR    As Long = 11    'First add-on column (interest rate); six follow in AC_ order
+        Public Const HD_FINGERPRINT As Long = 17    'Input fingerprint of the run
+        Public Const HD_NCOLS       As Long = 17    'Columns of the file
+        Public Const HD_SOURCE      As Long = 18    'RECORDED or IMPORTED
+        Public Const HD_SOURCE_FILE As Long = 19    'Name of the imported file; blank for a recorded row
+        Public Const HD_SHEET_COLS  As Long = 19    'Columns of the sheet
+    'Rows from which Record run and the import warn that the sheet is long.
+    'The hard limit is the 50,000 records of the contract.
+        Public Const HD_WARN_ROWS   As Long = 40000    'Row count that triggers the warning
+
+'------------------------------------------------------------------------------
+' LIMITS
+'------------------------------------------------------------------------------
+    'The Limits sheet holds, for each counterparty of Counterparties, its EAD
+    'in the regime of the Overview against its internal limit (#837): written
+    'by every run that completes, never typed. Its table is located through
+    'the workbook name of its first header cell. A summary above it counts the
+    'counterparties per status (NM_LM_COUNTS, the numbers) and adds their EAD
+    '(NM_LM_AMOUNTS); the two last items are netting sets, not counterparties.
+        Public Const NM_LM_HEADER   As String = "Limits_Header"     'Header cell "Counterparty ID"
+        Public Const NM_LM_COUNTS   As String = "Limits_Counts"     'LM_SUMMARY_ITEMS numbers: counterparties per status, then netting sets
+        Public Const NM_LM_AMOUNTS  As String = "Limits_Amounts"    'LM_SUMMARY_ITEMS amounts: their EAD
+        Public Const LM_ID          As Long = 1     'Counterparty ID
+        Public Const LM_NAME        As Long = 2     'Counterparty name
+        Public Const LM_CATEGORY    As Long = 3     'Report category; blank when not classified
+        Public Const LM_INTRAGROUP  As Long = 4     'Intragroup flag, Y, N or blank
+        Public Const LM_SETS        As Long = 5     'Netting sets of the counterparty, in the regime shown
+        Public Const LM_VALID       As Long = 6     'Of which VALID
+        Public Const LM_EAD         As Long = 7     'EAD of its VALID netting sets
+        Public Const LM_LIMIT       As Long = 8     'Internal EAD limit; blank for none
+        Public Const LM_UTILISATION As Long = 9     'EAD / limit; blank without a limit or with a limit of zero
+        Public Const LM_HEADROOM    As Long = 10    'Limit - EAD; blank without a limit
+        Public Const LM_STATUS      As Long = 11    'One of the LS_ statuses; blank when the levels are invalid
+        Public Const LM_NOTE        As Long = 12    'Why the status reads as it does, when it needs saying
+        Public Const LM_NCOLS       As Long = 12    'Columns of the sheet
+        Public Const LS_OK          As String = "OK"               'Below the early-warning level
+        Public Const LS_EARLY       As String = "EARLY WARNING"    'From the early-warning level, up to the breach level
+        Public Const LS_BREACH      As String = "BREACH"           'Above the breach level, up to the escalation level
+        Public Const LS_ESCALATION  As String = "ESCALATION"       'Above the escalation level
+        Public Const LS_NO_LIMIT    As String = "NO LIMIT"         'The counterparty has no limit
+        Public Const LS_INCOMPLETE  As String = "INCOMPLETE"       'Below the early-warning level, with netting sets not VALID
+        Public Const LM_SUM_OK      As Long = 1     'Summary item: OK
+        Public Const LM_SUM_EARLY   As Long = 2     'Summary item: EARLY WARNING
+        Public Const LM_SUM_BREACH  As Long = 3     'Summary item: BREACH
+        Public Const LM_SUM_ESCAL   As Long = 4     'Summary item: ESCALATION
+        Public Const LM_SUM_NO_LIMIT As Long = 5    'Summary item: NO LIMIT
+        Public Const LM_SUM_INCOMPLETE As Long = 6  'Summary item: INCOMPLETE
+        Public Const LM_SUM_NO_ID   As Long = 7     'Summary item: netting sets with no counterparty ID
+        Public Const LM_SUM_UNKNOWN As Long = 8     'Summary item: netting sets naming an ID that is not on Counterparties
+        Public Const LM_SUMMARY_ITEMS As Long = 8   'Items of the summary
+        Public Const LM_STATUS_CELL As String = "C5"    'The status formula, as on Results
+        Public Const LM_INFO_CELL   As String = "C4"    'The line under the title: the regime and the levels
+        Public Const NM_LMR_INFO    As String = "Reports_LimitsInfo"       'The line under the title of the view
+        Public Const NM_LMR_RANKING As String = "Reports_LimitsRanking"    'LMR_ROWS x LMR_COLUMNS
+        Public Const NM_LMR_SUMMARY As String = "Reports_LimitsSummary"    'LM_SUMMARY_ITEMS x numbers, EAD
+        Public Const LMR_STATUS_CELL As String = "AN8"                     'The status formula, as on the Top 10 view
+        Public Const LMR_ROWS       As Long = 10    'Counterparties shown, the most critical with a limit
+        Public Const LMR_SUMMARY_ROWS As Long = 6   'Rows of the summary: the six statuses
+        Public Const LMR_COLUMNS    As Long = 9     'Rank, name, ID, category, EAD, limit, utilisation, headroom, status
+    'The Netting set view of the Reports sheet (#838): the cells a run
+    'writes (the line under the title and the regime and reference date of
+    'the Overview's figures) and the two cells a user fills (the
+    'counterparty and the netting set). Every other figure is a formula that
+    'reads the netting set's row of Results (NV_STATUS_CELL excepted), by
+    'way of the hidden helper on Lists. docs/workbook/REPORTS.md defines
+    'every cell.
+        Public Const NM_NV_INFO         As String = "Reports_NettingSetInfo"            'The line under the title
+        Public Const NM_NV_RUN          As String = "Reports_NettingSetRun"             'Regime and reference date of the run
+        Public Const NM_NV_COUNTERPARTY As String = "Reports_NettingSetCounterparty"    'The counterparty chosen (unlocked)
+        Public Const NM_NV_ID           As String = "Reports_NettingSetId"              'The netting set chosen (unlocked)
+        Public Const NM_NV_MARGIN       As String = "Reports_NettingSetMargin"          'Margined or unmargined, and the MPOR
+        Public Const NM_NV_MESSAGE      As String = "Reports_NettingSetMessage"         'What the view shows, or why it shows nothing
+        Public Const NM_NV_ADDON        As String = "Reports_NettingSetAddOn"           'NV_CLASSES x add-on, share
+        Public Const NM_NV_CAP          As String = "Reports_NettingSetCap"             'NV_CAP_ROWS x amount
+        Public Const NM_NV_PREVIOUS     As String = "Reports_NettingSetPrevious"        'NV_PERIODS x date, EAD, RC, PFE
+        Public Const NM_NV_PREVIOUS_NOTE As String = "Reports_NettingSetPreviousNote"   'Source, or no earlier period
+        Public Const NM_NV_CALCULATION  As String = "Reports_NettingSetCalculation"     'NV_STEPS x amount, engine, difference
+        Public Const NM_NV_BAND         As String = "Reports_NettingSetBand"            'The difference from the engine's output
+        Public Const NM_NV_COUNTERPARTIES As String = "Lists_NSCounterparties"          'The drop-down of the counterparty
+        Public Const NM_NV_NETTINGSETS  As String = "Lists_NSNettingSets"               'The drop-down of the netting set
+        Public Const NV_STATUS_CELL     As String = "AZ8"                               'The status formula, as on the Limits view
+        Public Const NV_CLASSES         As Long = 6         'Asset classes of the add-on table: IR, FX, CR, EQ, CO, OT
+        Public Const NV_CAP_ROWS        As Long = 6         'Rows of the margin and cap table
+        Public Const NV_PERIODS         As Long = 5         'Earlier periods listed, the latest first
+        Public Const NV_STEPS           As Long = 6         'Steps of the exposure calculation: RC, add-on, multiplier, PFE, alpha, EAD
+        Public Const NV_RESULTS_ROWS    As Long = 10010     'Rows of Results the helper on Lists covers, from the first row
+        Public Const NV_HISTORY_ROWS    As Long = 50000     'Rows of ResultsHistory the view reads
+        Public Const NV_NO_COUNTERPARTY As String = "(no counterparty)"    'The counterparty of a netting set that has none
+        Public Const LIMIT_NONE     As Long = 0     'A counterparty's limit: blank, there is none
+        Public Const LIMIT_VALID    As Long = 1     'A number from 0 up
+        Public Const LIMIT_BAD      As Long = 2     'Entered, but not a number from 0 up: CP-LIMIT on Checks
+        Public Const LM_FIG_ROWS    As Long = 0     'LimitsFigures: the rows of Limits, LM_NCOLS wide
+        Public Const LM_FIG_COUNTS  As Long = 1     'The numbers of the summary, LM_SUMMARY_ITEMS
+        Public Const LM_FIG_AMOUNTS As Long = 2     'The amounts of the summary, LM_SUMMARY_ITEMS
+        Public Const LM_FIG_ROWCOUNT As Long = 3    'Rows of LM_FIG_ROWS filled
+        Public Const LM_FIG_SETS    As Long = 4     'Netting sets counted
+
+'------------------------------------------------------------------------------
 ' RECONCILIATION
 '------------------------------------------------------------------------------
     'The Reconciliation sheet has one row per netting set and measure, in
@@ -795,6 +1044,10 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_CP_LIMIT As String = "CP-LIMIT"    'active
         Public Const DIAG_CP_NAME As String = "CP-NAME"    'active
         Public Const DIAG_CP_NO_NS As String = "CP-NO-NETTING-SET"    'active
+        Public Const DIAG_LIMIT_BREACH As String = "LIMIT-BREACH"    'active
+        Public Const DIAG_LIMIT_EARLY As String = "LIMIT-EARLY-WARNING"    'active
+        Public Const DIAG_LIMIT_ESCALATION As String = "LIMIT-ESCALATION"    'active
+        Public Const DIAG_LIMIT_ZERO As String = "LIMIT-ZERO"    'active
         Public Const DIAG_ECON_ASSET_CLASS As String = "ECON-ASSET-CLASS"    'active
         Public Const DIAG_ECON_ID As String = "ECON-ID"    'active
         Public Const DIAG_ECON_MTM_COUNT As String = "ECON-MTM-COUNT"    'active
@@ -865,6 +1118,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const DIAG_PRM_DUP_SAME As String = "PRM-DUP-SAME"    'active
         Public Const DIAG_PRM_HOLIDAY As String = "PRM-HOLIDAY"    'active
         Public Const DIAG_PRM_IR_CORRELATION As String = "PRM-IR-CORRELATION"    'active
+        Public Const DIAG_PRM_LIMITS As String = "PRM-LIMITS"    'active
         Public Const DIAG_PRM_WEEKEND As String = "PRM-WEEKEND"    'active
         Public Const DIAG_PRM_NAME As String = "PRM-NAME"    'active
         Public Const DIAG_PRM_NUMBER As String = "PRM-NUMBER"    'active

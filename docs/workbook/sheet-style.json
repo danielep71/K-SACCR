@@ -55,8 +55,15 @@
       192,
       200
     ],
+    "Reports": [
+      17,
+      24
+    ],
     "Results": [
       "Results_Header"
+    ],
+    "Limits": [
+      "Limits_Header"
     ],
     "HedgingSets": [
       "HedgingSets_Header"
@@ -72,6 +79,9 @@
     ],
     "RunHistory": [
       "RunHistory_Header"
+    ],
+    "ResultsHistory": [
+      "ResultsHistory_Header"
     ],
     "Counterparties": [
       "Counterparties_Header"

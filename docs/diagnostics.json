@@ -126,6 +126,11 @@
       "description": "The IR bucket correlations  ,",
       "status": "active"
     },
+    "PRM-LIMITS": {
+      "constant": "DIAG_PRM_LIMITS",
+      "description": "The three limit levels (LimitEarlyWarning, LimitBreach, LimitEscalation) must be numbers above zero and increase; otherwise no limit status is written.",
+      "status": "active"
+    },
     "PRM-READ": {
       "constant": "DIAG_PRM_READ",
       "description": "Params cannot be read; the message gives the reason.",
@@ -964,6 +969,26 @@
     "PRM-WEEKEND": {
       "constant": "DIAG_PRM_WEEKEND",
       "description": "Weekend mask must be a whole number from 1 to 126 (Monday 1 to Sunday 64; 96 = Saturday and Sunday) or day names such as SAT,SUN; a blank cell or 0 counts as 96.",
+      "status": "active"
+    },
+    "LIMIT-ESCALATION": {
+      "constant": "DIAG_LIMIT_ESCALATION",
+      "description": "WARNING: a counterparty's EAD is above the escalation level of its internal limit (LimitEscalation on Params); the line gives the utilisation and the regime (#837).",
+      "status": "active"
+    },
+    "LIMIT-BREACH": {
+      "constant": "DIAG_LIMIT_BREACH",
+      "description": "WARNING: a counterparty's EAD is above the breach level of its internal limit, up to the escalation level (#837).",
+      "status": "active"
+    },
+    "LIMIT-EARLY-WARNING": {
+      "constant": "DIAG_LIMIT_EARLY",
+      "description": "INFO: a counterparty's EAD has reached the early-warning level of its internal limit, up to the breach level (#837).",
+      "status": "active"
+    },
+    "LIMIT-ZERO": {
+      "constant": "DIAG_LIMIT_ZERO",
+      "description": "INFO: a counterparty has an internal limit of zero and an EAD above zero; it is EARLY WARNING, with no utilisation (#837).",
       "status": "active"
     }
   }

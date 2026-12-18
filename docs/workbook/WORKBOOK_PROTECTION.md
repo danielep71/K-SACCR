@@ -62,15 +62,18 @@ The matrix names cells by their workbook names wherever the template has one, so
 | --- | --- | --- | --- |
 | `Home` | Instructions | — | — |
 | `README` | Instructions | — | Opening and closing row groups |
-| `Params` | Configuration and reference regulatory parameters | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask` (the weekend mask, #892), `FX_Source` (the source of the rates Download prices writes), the 200 rows below the header of `FX_Table` (the FX table and the rows below it for added currencies), the 100 rows below the header of `Holiday_Table` (the table of closing days of the calendar) | — |
+| `Params` | Configuration and reference regulatory parameters | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask` (the weekend mask, #892), `LimitEarlyWarning`, `LimitBreach` and `LimitEscalation` (the three limit levels, #837), `FX_Source` (the source of the rates Download prices writes), the 200 rows below the header of `FX_Table` (the FX table and the rows below it for added currencies), the 100 rows below the header of `Holiday_Table` (the table of closing days of the calendar) | — |
 | `Counterparties` | Input | Columns `C:L` below `Counterparties_Header` | Sorting, inserting rows |
 | `NettingSets` | Input | Columns `C:U` below `NettingSets_Header` | Sorting, inserting rows |
 | `Trades` | Input | Columns `C:AD` below `Trades_Header` | Sorting, filtering, inserting rows |
 | `Import_NettingSets` | Staging | Columns `D:V` below `ImportNettingSets_Header` | Inserting rows |
 | `Import_Trades` | Staging | Columns `D:AE` below `ImportTrades_Header` | Inserting rows |
 | `Dashboard` | Output | — | — (written by every run, #675) |
+| `Reports` | Output | `BA9:BC9` and `BE9:BG9`, the counterparty and the netting set chosen in the Netting set view (#838) | — (five views of the last run, one shown at a time by the bar of row 4, #833) |
 | `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks` | Output | — | Filtering (#754) |
+| `Limits` | Output | — | Filtering; written only by a run, from the limits of `Counterparties` and the EAD of its netting sets (#837) |
 | `RunHistory` | Output | — | Filtering; written only by Record run and the import of a RunHistory file (#832) |
+| `ResultsHistory` | Output | — | Filtering; written only by Record run and the import of a ResultsHistory file (#1011) |
 | `BankNettingSets` | Bank figures | `BankNS_Scale`, `BankNS_AbsTol`, `BankNS_RelTol` (amount scale and tolerances) and columns `C:P` below `BankNettingSets_Header` | Sorting, inserting rows |
 | `Reconciliation` | Working | — | Never protected: sort, filter, add columns and notes |
 | `BankTrades` | Bank figures | `BankTR_Scale`, `BankTR_AbsTol`, `BankTR_RelTol` and columns `C:O` below `BankTrades_Header` | Sorting, inserting rows |
@@ -80,7 +83,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 | `TestCatalogue` | Test | `L7:L34` | — |
 | `FormulaTest` | Test | `E4`, `H4`, `E7:E28`, `F7:F28`, `G9:G28`, `H13:J21`, `K15`, `G33:H81`, `K33:L81` | — |
 | `Basel_vs_CRR` | Reference | — | Filtering |
-| `Lists` | Reference | — | — (hidden: the country codes of the Country drop-down of `Counterparties`, #863, and the currencies of the reporting-currency drop-down of `Params`, #875) |
+| `Lists` | Reference | — | — (hidden: the country codes of the Country drop-down of `Counterparties`, #863, the currencies of the reporting-currency drop-down of `Params`, #875, and the lists of the two drop-downs of the Netting set view of `Reports`, #838) |
 
 Selecting and copying any cell is always allowed. Deleting rows or columns,
 formatting cells and inserting columns are not: to remove an input row, clear
@@ -119,8 +122,9 @@ its cells. Filtering works through the AutoFilter the template gives a sheet
 - Rows and columns cannot be deleted, and columns cannot be inserted,
   resized or formatted, on a protected sheet. To remove an input row, clear
   its cells; to change the layout, unprotect the sheet for maintenance.
-- Filtering works only on `Trades`, `Basel_vs_CRR` and the six output sheets
-  (`Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory`), through the
+- Filtering works only on `Trades`, `Basel_vs_CRR` and the seven output sheets
+  (`Results`, `Limits`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`,
+  `RunHistory`, `ResultsHistory`), through the
   AutoFilter the template gives them, over the rows it covers: on an output
   sheet from the header row to the last row of the sheet, so that a run of any size is inside it. A run, a validation and
   Clear outputs keep the buttons and apply again a filter the user set (#754).

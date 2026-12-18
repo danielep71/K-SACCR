@@ -5,7 +5,7 @@
 
 | Location | Contents |
 | --- | --- |
-| `modules/` | The harness `TEST_Harness.bas`, the shared suite lifecycle `TEST_Kit.bas`, the shared case runner `TEST_CaseRunner.bas`, the generated `TEST_Cases.bas`, the `TEST_Formulas`, `TEST_MainState`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants` and `TEST_Reconcile` suites, the generated `TEST_CsvReader` suite, the `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report` and `TEST_Buttons` suites, `TEST_Suite.bas`, whose `Test_RunAll` runs them all, and the benchmark `TEST_Benchmark.bas` |
+| `modules/` | The harness `TEST_Harness.bas`, the shared suite lifecycle `TEST_Kit.bas`, the shared case runner `TEST_CaseRunner.bas`, the generated `TEST_Cases.bas`, the `TEST_Formulas`, `TEST_MainState`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants` and `TEST_Reconcile` suites, the generated `TEST_CsvReader` suite, the `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_ReportViews` and `TEST_Buttons` suites, `TEST_Suite.bas`, whose `Test_RunAll` runs them all, and the benchmark `TEST_Benchmark.bas` |
 | `fixtures/` | Synthetic inputs: trades, netting sets, collateral terms ([`TEST_CASES.md`](../docs/methodology/TEST_CASES.md)); `ecb/` holds a sample answer of the ECB data portal, with illustrative rates, which `TEST_MainState` reads for Download prices (#745) |
 | `expected/` | Expected values per regime, each with its reference class and source ([`TEST_CASES.md`](../docs/methodology/TEST_CASES.md)) |
 | `csv/` | Synthetic CSV input files of the [CSV contract](../docs/csv/CSV_CONTRACT.md): `valid/` files that must be accepted, `invalid/` files that must be rejected, `expected.json` with the findings of each, `cases.json`, inline cases with their findings, `portfolio.json`, Trades files with the netting sets their legs may refer to and the findings between their records, `staged.json`, rows as a staging sheet holds them with their findings, and `context.json`, Trades records with the Params context they are checked against and their findings (#209); `tools/generate_csv_vba.py` turns all of them into `TEST_CsvReader` |
@@ -19,9 +19,10 @@ summary. In the order it runs them, the entry points of the single suites are
 `TEST_InputValidation.RunInputValidationTests`,
 `TEST_Aggregation.RunAggregationTests`, `TEST_Invariants.RunInvariantTests`,
 `TEST_Reconcile.RunReconcileTests`, `TEST_CsvReader.RunCsvReaderTests`,
-`TEST_Import.RunImportTests`, `TEST_FormulaRandom.RunFormulaRandomTests`, `TEST_Dashboard.RunDashboardTests`, `TEST_Corep.RunCorepTests`, `TEST_Report.RunReportTests` and `TEST_Buttons.RunButtonTests`;
+`TEST_Import.RunImportTests`, `TEST_FormulaRandom.RunFormulaRandomTests`, `TEST_Dashboard.RunDashboardTests`, `TEST_Corep.RunCorepTests`, `TEST_Report.RunReportTests`,
+`TEST_ReportViews.RunReportViewTests` and `TEST_Buttons.RunButtonTests`;
 `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`,
-`TEST_Dashboard`, `TEST_Corep`, `TEST_Report` and `TEST_Benchmark` need
+`TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_ReportViews` and `TEST_Benchmark` need
 `TEST_CaseRunner`. How to run them and what a passing log looks like is in
 [`INSTALLATION.md`](../INSTALLATION.md#running-the-harness).
 
@@ -146,3 +147,7 @@ illustrative unless an external implementation registered as a source
 reproduces them (#100). The values and tolerances of
 T15 to T28 are the catalogue's, except T15, which holds the R package's figure
 (#100), and T16, revised in #39 (#130) to the cap with C = NICA only.
+The workbook's TestCatalogue sheet shows the same classes, and T15 as the
+package's figure in USD thousands with a relative tolerance of 1E-9;
+`tools/test_test_catalogue_sheet.py` compares the sheet with the expected
+files (#1015).

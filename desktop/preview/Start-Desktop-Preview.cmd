@@ -51,11 +51,9 @@ goto :failed
 
 :nopyside
 echo.
-echo The desktop preview needs PySide6, which the checkout's Python environment does not have.
-echo.
-echo In a terminal, once:
-echo   cd /d "%CHECKOUT%"
-echo   .venv\Scripts\python.exe -m pip install PySide6
+echo The desktop preview cannot use PySide6 in the checkout's Python environment.
+echo The lines above say which Python was used, what went wrong and the next step: a PySide6
+echo that is missing is installed, one that is damaged is removed and installed again.
 goto :failed
 
 :nodata

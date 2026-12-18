@@ -5,10 +5,17 @@
 # pull-requests: write in its job alone. Adapted under the MIT License; see
 # docs/licenses/THIRD_PARTY_NOTICES.md.
 #
-# There is no pull_request_target trigger: GitHub refuses that event on public
-# repositories by default (#967), and the policy that allows it is not
-# relaxed. A milestone set on a pull request by mistake stays until the next
-# daily run, or until a manual run from the default branch.
+# This is the schedule-only variant of the K-TEMPLATE standard (#1033): it has
+# no pull request trigger at all. There is no pull_request_target trigger:
+# GitHub refuses that event on public repositories by default (#967), and the
+# policy that allows it is not relaxed. A milestone set on a pull request by
+# mistake stays until the next daily run, or until a manual run from the
+# default branch. docs/GOVERNANCE.md ("Keep milestones issue-only") records
+# why, and every difference from the standard.
+#
+# Every HTTP error fails the job with an annotation that names its kind. The
+# watch job fails when the scheduled scan is missing, late or unsuccessful;
+# labels-drift.yml runs the same check every day.
 
 name: Keep milestones issue-only
 
@@ -50,6 +57,7 @@ jobs:
           import json
           import os
           from pathlib import Path
+          from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
           TITLE = "## Keep milestones issue-only"
@@ -91,7 +99,6 @@ jobs:
                       if item.get("milestone") is not None:
                           clear(int(item["number"]))
                   if len(items) < 100:
-                      print("PR milestone reconciliation complete")
                       return removed
               raise ValueError("PR pagination exceeded 100 pages")
 
@@ -107,14 +114,46 @@ jobs:
                       lines.append(f"| #{number} | {cell} |")
               return "\n".join(lines) + "\n"
 
+          def body_of(error):
+              """The response body of an HTTP error, on one line and bounded."""
+              try:
+                  text = error.read().decode("utf-8", "replace")
+              except Exception:
+                  text = ""
+              text = " ".join((text or str(error.reason or "")).split())
+              return text[:300]
+
+          def refusal(error, body):
+              """The kind of an unexpected HTTP error, for the annotation."""
+              body = body.lower()
+              limited = error.headers is not None and error.headers.get("X-RateLimit-Remaining") == "0"
+              if error.code == 429 or "rate limit" in body or limited:
+                  return "rate limit"
+              if error.code in (401, 403):
+                  return "authorization failure"
+              return "request failure"
+
           def run(request, repository, event, publish):
-              """Reconcile, then publish the job summary."""
+              """Reconcile, then publish the job summary.
+
+              No refusal is expected: the job runs only on the schedule and on
+              the default branch, with its own write token, so every HTTP error
+              fails it.
+              """
               if "pull_request" in event:
                   scope = f"pull request #{int(event['number'])}"
               else:
                   scope = "every pull request"
-              removed = reconcile(request, repository, event)
+              try:
+                  removed = reconcile(request, repository, event)
+              except HTTPError as error:
+                  # The body can be read once: read it here.
+                  body = body_of(error)
+                  print(f"::error title=Milestone change failed ({refusal(error, body)})::"
+                        f"HTTP {error.code} for {error.url}: {body}")
+                  raise
               publish(summary(removed, scope))
+              print(f"Removed {len(removed)} pull request milestone(s); scope: {scope}")
 
           def main():
               repository = os.environ["GITHUB_REPOSITORY"]
@@ -137,6 +176,98 @@ jobs:
                       handle.write(text)
 
               run(request, repository, event, publish)
+
+          if __name__ == "__main__":
+              main()
+          PY
+
+  watch:
+    name: Check the scheduled scan
+    # The scan is the only repair, and a stopped schedule leaves no run to
+    # fail. A manual run and a change to this file on the default branch
+    # therefore look at the scheduled runs; labels-drift.yml does it daily.
+    if: >-
+      github.event_name != 'schedule' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Check the scheduled runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The workflow whose scheduled runs are checked, named here because
+          # labels-drift.yml runs the same check.
+          WATCHED_WORKFLOW: pr-milestones.yml
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from datetime import datetime, timedelta, timezone
+          from urllib.request import Request, urlopen
+
+          TITLE = "## Scheduled scan of the milestone workflow"
+          # GitHub can start a scheduled run many hours late, so two runs can be
+          # 40 hours apart; three days tolerate that and one dropped run.
+          MAX_AGE = timedelta(hours=72)
+
+          def moment(text):
+              return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+          def check(request, repository, workflow, now):
+              """Return (problems, facts) about the scheduled runs of a workflow."""
+              base = f"/repos/{repository}/actions/workflows/{workflow}"
+              info = request("GET", base)
+              state = info.get("state")
+              if state != "active":
+                  return [f"The workflow is {state}, so its schedule does not run. "
+                          "Enable it in the Actions tab."], []
+              page = request("GET", f"{base}/runs?event=schedule&per_page=20")
+              runs = sorted(page.get("workflow_runs", []), key=lambda run: run["created_at"], reverse=True)
+              hours = int(MAX_AGE.total_seconds() // 3600)
+              if not runs:
+                  age = now - moment(info["created_at"])
+                  if age < MAX_AGE:
+                      return [], [f"No scheduled run yet; the workflow is {int(age.total_seconds() // 3600)} hours old."]
+                  return [f"No scheduled run exists, and the workflow is more than {hours} hours old."], []
+              newest = runs[0]
+              problems = []
+              facts = [f"Latest scheduled run: {newest['created_at']} ({newest['html_url']})."]
+              if now - moment(newest["created_at"]) > MAX_AGE:
+                  problems.append(f"The latest scheduled run started {newest['created_at']}, "
+                                  f"more than {hours} hours ago: {newest['html_url']}")
+              finished = next((run for run in runs if run.get("status") == "completed"), None)
+              if finished is not None and finished.get("conclusion") != "success":
+                  problems.append(f"The latest finished scheduled run ended {finished.get('conclusion')}: "
+                                  f"{finished['html_url']}")
+              return problems, facts
+
+          def main():
+              repository = os.environ["GITHUB_REPOSITORY"]
+              workflow = os.environ["WATCHED_WORKFLOW"]
+
+              def request(method, path):
+                  headers = {
+                      "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  }
+                  req = Request(os.environ["GITHUB_API_URL"] + path, headers=headers, method=method)
+                  with urlopen(req, timeout=30) as response:
+                      return json.load(response)
+
+              problems, facts = check(request, repository, workflow, datetime.now(timezone.utc))
+              lines = [TITLE, ""] + [f"- {line}" for line in problems + facts]
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+                  handle.write("\n".join(lines) + "\n")
+              for problem in problems:
+                  print(f"::error title=Scheduled scan is not healthy::{problem}")
+              for fact in facts:
+                  print(fact)
+              if problems:
+                  sys.exit(1)
 
           if __name__ == "__main__":
               main()

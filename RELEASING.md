@@ -153,7 +153,9 @@ moved out of the milestone by decision, never left behind silently.
 
 Move the `[Unreleased]` entries into `## [X.Y.Z] - YYYY-MM-DD`, add the link
 reference for the new version, keep an empty `[Unreleased]` section, and create
-or update `VERSION` to `X.Y.Z` in the same PR.
+or update `VERSION` to `X.Y.Z` in the same PR. In the same PR, write the
+user manual of the version, `docs/user-manual/vX.Y.Z/`, from the changelog
+entries and the issues they link: feature pull requests do not touch it.
 `tools/check_source.py` enforces the heading format, real calendar dates, link
 references, newest-first order and the `VERSION` match. Merge this through a
 task PR into the release branch.
@@ -388,13 +390,32 @@ owner-authorized integration into `main`, from which Pages deploys `/docs`.
 The website counts as updated only when that deployment has succeeded and the
 public page names the new release and starts its downloads.
 
+<a id="wiki"></a>
+
+Then bring the [Wiki](https://github.com/danielep71/K-SACCR/wiki) to the
+published version. It is edited directly in its own repository, outside this
+repository's checks ([`docs/GOVERNANCE.md`](docs/GOVERNANCE.md)), so nothing
+fails when it lags behind; this step is what keeps it current:
+
+1. Every page that states the current version, or quotes a message "as the
+   code at `vX.Y.Z` writes it", names the new release.
+2. The pages of what the release added or changed agree with its versioned
+   documents and its changelog entry; where they differ, the versioned
+   documents govern and the wiki is corrected.
+3. Screenshots of a changed screen or sheet are replaced.
+4. Links to files and images of this repository point to `main` only, and no
+   page carries private names or data.
+
+Record the wiki commit with the release evidence. The wiki counts as updated
+when no page states an older version as the current one.
+
 ## 🧾 Evidence record
 
 Retain at least: candidate SHA, previous tag, static-check result, Excel
 version and bitness, the compile result and the validated evidence bundle for
 every suite, the production and development round trips, the check of the
 published workbook, artifact names, sizes and SHA-256 hashes, the signing run,
-the integration PR,
+the integration PR, the wiki commit,
 validation timestamps and any deviations. A release note summarizes evidence;
 it does not replace it.
 
@@ -415,7 +436,7 @@ it does not replace it.
 | ---: | --- | :---: |
 | 1 | Owner requested the release | ☐ |
 | 1a | Maintenance audit done and its report recorded; every finding fixed, moved out of the release or accepted | ☐ |
-| 2 | Changelog and `VERSION` finalized | ☐ |
+| 2 | Changelog, `VERSION` and the user manual of the version finalized | ☐ |
 | 3 | Social preview checked | ☐ |
 | 4 | Release branch merged into `main` with a merge commit, and level with `main` again | ☐ |
 | 5 | Candidate frozen: the merge commit's SHA, diff reviewed | ☐ |
@@ -426,3 +447,4 @@ it does not replace it.
 | 9 | Annotated tag targets the candidate | ☐ |
 | 10 | GitHub Release published, its assets signed by the signing workflow and verified, and its workbook used as a user would | ☐ |
 | 11 | Website change integrated into `main`, Pages deployed, and the public page names and downloads the published release | ☐ |
+| 12 | [Wiki](#wiki) brought to the published version, its commit recorded | ☐ |

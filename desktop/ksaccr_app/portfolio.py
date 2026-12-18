@@ -1,12 +1,16 @@
 """The portfolio the input screens edit: counterparties, netting sets and trades as the CSV contract defines them (#697).
 
-The portfolio is a folder of the contract's CSV files, the files a run reads. Every check is the contract's own,
+The portfolio is kept in its SQLite file (``portfolio_store``, #865) and moves in and out as the contract's CSV
+files, the files a run reads; it also carries the bank's own figures (BankNettingSets and BankTrades), which no
+screen edits but an import brings, an export writes and a run reads. Every check is the contract's own,
 made by its reference implementation (``tools/csv_contract.py`` on ``docs/csv/contract.json``), the same that pins
 the workbook's reader: the fields, the rules between the fields of a record, the keys, and the rules between
 records. Nothing here calculates an exposure, and no rule is written here a second time.
 
 A file is imported as a whole or not at all. A record that breaks the contract is not stored. A netting set or a
-counterparty that another record refers to is not deleted or renamed. The whole portfolio is checked on demand, and
+counterparty that another record refers to is not deleted or renamed, and a reference that the database enforces
+(``"database": "enforced"`` in the contract) must name a record that is there: a trade its netting set, a netting
+set its counterparty, when it names one. The whole portfolio is checked on demand, and
 its economic-trade rules, which only hold once every leg is in, are told there rather than at each record.
 """
 from __future__ import annotations
@@ -23,11 +27,16 @@ if str(ROOT / "tools") not in sys.path:
 
 import csv_contract  # noqa: E402  The contract's reference implementation, next to the application
 
-KINDS = ("Counterparties", "NettingSets", "Trades")
-FILE_NAMES = {"NettingSets": "netting-sets.csv", "Trades": "trades.csv", "Counterparties": "counterparties.csv"}
-TITLES = {"Counterparties": "Counterparties", "NettingSets": "Netting sets", "Trades": "Trades"}
+KINDS = ("Counterparties", "NettingSets", "Trades")          # the files the input pages edit
+BANK_KINDS = ("BankNettingSets", "BankTrades")                 # the bank's own figures, imported and exported whole
+STORED_KINDS = KINDS + BANK_KINDS
+FILE_NAMES = {"NettingSets": "netting-sets.csv", "Trades": "trades.csv", "Counterparties": "counterparties.csv",
+              "BankNettingSets": "bank-netting-sets.csv", "BankTrades": "bank-trades.csv"}
+TITLES = {"Counterparties": "Counterparties", "NettingSets": "Netting sets", "Trades": "Trades",
+          "BankNettingSets": "Bank netting sets", "BankTrades": "Bank trades"}
 ERROR, WARNING = "ERROR", "WARNING"
-# A netting set naming a counterparty that is not on Counterparties: the engine's own warning, its EAD unaffected.
+# A netting set naming a counterparty that is not on Counterparties: a warning of the engine, its EAD unaffected;
+# an error here, where the database enforces the reference (#865).
 NS_COUNTERPARTY_UNKNOWN = "NS-COUNTERPARTY-UNKNOWN"
 
 
@@ -109,11 +118,11 @@ def _write_bytes(path: Path, data: bytes) -> None:
 
 
 class Portfolio:
-    """The records of the three input files, as text keyed by the contract's column names."""
+    """The records of the input files and of the bank's figures, as text keyed by the contract's column names."""
 
     def __init__(self, contract: Mapping[str, Any] | None = None) -> None:
         self.contract: Mapping[str, Any] = contract if contract is not None else load_contract()
-        self.rows: dict[str, list[dict[str, str]]] = {kind: [] for kind in KINDS}
+        self.rows: dict[str, list[dict[str, str]]] = {kind: [] for kind in STORED_KINDS}
 
     # -- reading and writing ------------------------------------------------------------------------
     @classmethod
@@ -128,7 +137,7 @@ class Portfolio:
         """
         portfolio = cls(contract)
         problems: list[Problem] = []
-        for kind in KINDS:
+        for kind in STORED_KINDS:
             path = Path(folder) / FILE_NAMES[kind]
             if not path.is_file():
                 continue
@@ -150,19 +159,31 @@ class Portfolio:
             return None, problems
         return portfolio, problems
 
-    def write_folder(self, folder: Path) -> dict[str, Path]:
-        """Write the three files of the contract; returns them by kind, as a run request names its inputs.
+    @classmethod
+    def from_store(cls, store: Any) -> tuple[Portfolio, list[Problem]]:
+        """The portfolio of an open ``PortfolioStore`` and the findings of the rules between its records."""
+        portfolio = cls(store.contract)
+        portfolio.rows.update(store.load())
+        return portfolio, portfolio.relations()
+
+    def save_to(self, store: Any) -> None:
+        """Write the changes to an open ``PortfolioStore``; ``StoreError`` when the database refuses them."""
+        store.save(self.rows)
+
+    def write_folder(self, folder: Path, kinds: Sequence[str] = STORED_KINDS) -> dict[str, Path]:
+        """Write the files of the contract, the three input files and both files of the bank's figures, even
+        empty, so that a folder written here never keeps an older file beside them; returns them by kind.
 
         All or none: every file is rendered first, and when writing one fails, the files already written are
         put back as they were (or removed, when there was none), so that the folder never mixes the old
         portfolio with the new. The error is then raised again.
         """
-        paths = {kind: Path(folder) / FILE_NAMES[kind] for kind in KINDS}
-        texts = {kind: csv_text(kind, self.rows[kind], self.contract) for kind in KINDS}
+        paths = {kind: Path(folder) / FILE_NAMES[kind] for kind in kinds}
+        texts = {kind: csv_text(kind, self.rows[kind], self.contract) for kind in kinds}
         before = {kind: path.read_bytes() if path.is_file() else None for kind, path in paths.items()}
         done: list[str] = []
         try:
-            for kind in KINDS:
+            for kind in kinds:
                 _write(paths[kind], texts[kind])
                 done.append(kind)
         except BaseException:
@@ -177,6 +198,12 @@ class Portfolio:
                     pass    # the first error is the one to report
             raise
         return dict(paths)
+
+    def write_inputs(self, folder: Path) -> dict[str, Path]:
+        """The files a run reads, written to ``folder``: the three input files, and the bank's figures when
+        there are some, so that a run without them leaves the engine's reconciliation empty."""
+        kinds = list(KINDS) + [kind for kind in BANK_KINDS if self.rows[kind]]
+        return self.write_folder(folder, kinds)
 
     # -- records ------------------------------------------------------------------------------------
     def key_of(self, kind: str, row: Mapping[str, str]) -> str:
@@ -209,12 +236,21 @@ class Portfolio:
                                     f"netting set {record['netting_set_id']!r} is not on Netting sets: add it first"))
         if kind == "NettingSets" and record.get("counterparty_id") and \
                 self.find("Counterparties", record["counterparty_id"]) is None:
-            problems.append(Problem(NS_COUNTERPARTY_UNKNOWN, kind, position, key, "counterparty_id",
-                                    f"counterparty {record['counterparty_id']!r} is not on Counterparties; "
-                                    "the EAD is unaffected", WARNING))
+            problems.append(self._unknown_counterparty(position, key, record["counterparty_id"]))
         if replacing is not None:
             problems += self._rename_problems(kind, replacing, key, position)
         return problems
+
+    def _unknown_counterparty(self, position: int, key: str, value: str) -> Problem:
+        """A netting set naming a counterparty that is not there: an error where the database enforces the
+        reference, as the contract says it does (#865); otherwise the engine's warning."""
+        enforced = any(reference.get("database") == "enforced" and reference["column"] == "counterparty_id"
+                       for reference in self.contract["files"]["NettingSets"].get("foreign_keys", []))
+        if enforced:
+            return Problem(NS_COUNTERPARTY_UNKNOWN, "NettingSets", position, key, "counterparty_id",
+                           f"counterparty {value!r} is not on Counterparties: add it first, or leave the ID blank")
+        return Problem(NS_COUNTERPARTY_UNKNOWN, "NettingSets", position, key, "counterparty_id",
+                       f"counterparty {value!r} is not on Counterparties; the EAD is unaffected", WARNING)
 
     def _portfolio_code(self, rule: str) -> str:
         for item in self.contract["portfolio_rules"]:
@@ -271,7 +307,7 @@ class Portfolio:
     # -- the whole portfolio ------------------------------------------------------------------------
     def relations(self) -> list[Problem]:
         """The rules between records: each trade's netting set and the legs of economic trades (the contract's
-        portfolio rules), and each netting set's counterparty (a warning, as the engine gives it)."""
+        portfolio rules), and each netting set's counterparty (an error where the database enforces it)."""
         trades = [(0, row) for row in self.rows["Trades"]]
         known = [self.key_of("NettingSets", row) for row in self.rows["NettingSets"]]
         problems = [Problem(f.code, "Trades", f.record, trades[f.record - 1][1]["trade_id"] if f.record else "",
@@ -279,15 +315,13 @@ class Portfolio:
                     for f in csv_contract.check_portfolio(trades, known, dict(self.contract))]
         for position, row in enumerate(self.rows["NettingSets"], start=1):
             if row.get("counterparty_id") and self.find("Counterparties", row["counterparty_id"]) is None:
-                problems.append(Problem(NS_COUNTERPARTY_UNKNOWN, "NettingSets", position, row["netting_set_id"],
-                                        "counterparty_id", f"counterparty {row['counterparty_id']!r} is not on "
-                                        "Counterparties; the EAD is unaffected", WARNING))
+                problems.append(self._unknown_counterparty(position, row["netting_set_id"], row["counterparty_id"]))
         return problems
 
     def check(self) -> list[Problem]:
         """Every finding of the portfolio: each file's records and keys, then the rules between records."""
         problems: list[Problem] = []
-        for kind in KINDS:
+        for kind in STORED_KINDS:
             staged = [(0, row) for row in self.rows[kind]]
             for f in csv_contract.check_staged(kind, staged, dict(self.contract)):
                 key = self.key_of(kind, staged[f.record - 1][1]) if 0 < f.record <= len(staged) else ""
@@ -295,4 +329,5 @@ class Portfolio:
         return problems + self.relations()
 
     def counts(self) -> dict[str, int]:
-        return {kind: len(self.rows[kind]) for kind in KINDS}
+        """The records of each input file, and of each file of the bank's figures that has some."""
+        return {kind: len(self.rows[kind]) for kind in STORED_KINDS if kind in KINDS or self.rows[kind]}

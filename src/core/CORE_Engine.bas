@@ -63,7 +63,11 @@ Attribute VB_Name = "CORE_Engine"
 '   LoadRunContext, the RunContext it fills, NormalizePair and the rules
 '   shared with the staging validation (FactorKey and the *Text
 '   functions, #209), which M_Main and CORE_CsvReader use, and the facades
-'   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames) and to
+'   to CORE_Dashboard (DashboardBlocks, DashboardBlockNames), to
+'   CORE_Reports (ReportOverview, #834; ResultsHistoryCheck and
+'   ResultsHistoryKey, #1011; ReportCounterpartyType and
+'   ReportCounterpartyTypeChange, #835; ReportTop10 and
+'   ReportTop10Change, #836) and to
 '   CORE_Corep (CorepValues, CorepTargets, CorepCompleteness,
 '   CorepSheetNames, #666), which M_Main uses. The test seam
 '   gEngineFault is Public for the tests. Option Private Module keeps them
@@ -107,7 +111,7 @@ Attribute VB_Name = "CORE_Engine"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-16
 '
 ' AUTHOR
 '   Daniele Penza
@@ -377,7 +381,18 @@ Attribute VB_Name = "CORE_Engine"
         Private mCpCodes()    As Boolean         'The counterparty has an LEI or a national code
         Private mCpFirm()     As String          'Investment firm: "Y", "N", or "" when blank or not a flag (#873)
         Private mCpRows()     As Long            'Row of each accepted counterparty on its sheet (#864)
+        Private mCpId()       As String          'Counterparty ID as entered, trimmed (#837)
+        Private mCpName()     As String          'Counterparty name as entered (#837)
+        Private mCpCat()      As String          'Report category, upper case; "" when blank or not a code
+        Private mCpIntra()    As String          'Intragroup: "Y", "N", or "" when blank or not a flag
+        Private mCpLimit()    As Double          'Internal EAD limit, when mCpLimitKind is LIMIT_VALID
+        Private mCpLimitKind() As Long           'LIMIT_NONE blank, LIMIT_VALID a number from 0, LIMIT_BAD not usable
         Private mCpCount      As Long            'Accepted counterparties
+        Private mLimRows      As Variant         'Rows of Limits of the last run, LM_NCOLS wide (#837); Empty for none
+        Private mLimRowCount  As Long            'Rows of mLimRows
+        Private mLimCounts()  As Long            'Counterparties, then netting sets, per summary item of Limits
+        Private mLimAmounts() As Double          'Their EAD
+        Private mLimRegime    As String          'Regime whose netting sets Limits shows; "" before a run
 
 '------------------------------------------------------------------------------
 ' TEST SEAM
@@ -428,6 +443,10 @@ Attribute VB_Name = "CORE_Engine"
         Private pRegime       As String     'Default regime
         Private pLamThrIR     As Double     'CRR lambda threshold, IR options
         Private pLamThrCO     As Double     'CRR lambda threshold, commodity options
+        Private pLimEarly     As Double     'Limit utilisation from which a counterparty is EARLY WARNING (#837)
+        Private pLimBreach    As Double     'Limit utilisation above which a counterparty is in BREACH (#837)
+        Private pLimEscal     As Double     'Limit utilisation above which a counterparty is in ESCALATION (#837)
+        Private pLimitsOk     As Boolean    'The three limit levels are numbers above zero and increase (#837)
 
 
 '
@@ -562,6 +581,7 @@ Public Function Calculate( _
         ComputeNettingSets WriteOutputs
         CheckCorepInputs
         SummarizeReferences
+        CheckLimits
     'The bucket and hedging-set tables
         If WriteOutputs Then
             ReportProgress 0.85, "writing Buckets and HedgingSets"
@@ -1082,6 +1102,11 @@ Private Sub ResetState()
         mEconRead = 0
         mEconUsed = 0
         mCpCount = 0
+        pLimitsOk = False
+        mLimRows = Empty
+        mLimRowCount = 0
+        mLimRegime = vbNullString
+        Erase mLimCounts, mLimAmounts
 
 '------------------------------------------------------------------------------
 ' RESET INDEXES AND ARRAYS
@@ -1098,6 +1123,12 @@ Private Sub ResetState()
         ReDim mCpCodes(1 To 16)
         ReDim mCpFirm(1 To 16)
         ReDim mCpRows(1 To 16)
+        ReDim mCpId(1 To 16)
+        ReDim mCpName(1 To 16)
+        ReDim mCpCat(1 To 16)
+        ReDim mCpIntra(1 To 16)
+        ReDim mCpLimit(1 To 16)
+        ReDim mCpLimitKind(1 To 16)
         ReDim mNS(1 To 16)
         ReDim mSF(1 To 32)
         ReDim mFXRate(1 To 32)
@@ -1328,16 +1359,20 @@ Public Function ParameterCodes() As Variant
 '   (ParamsText) and the evidence report of M_Main (#45). WeekendMask is
 '   one of them (#892, Codex on #894): a broken name stops the run with
 '   PRM-NAME instead of being read as the default 96, and a changed mask
-'   changes the input fingerprint.
+'   changes the input fingerprint. The three limit levels (#837) are
+'   parameter codes too, so that a changed level changes the fingerprint,
+'   but they are not regulatory parameters: RegulatoryParameterCodes does
+'   not list them and Restore regulatory parameters leaves them as typed.
 ' RETURNS
 '   An array of the supported parameter codes.
 ' UPDATED
-'   2026-12-01
+'   2026-12-17
 '==============================================================================
         ParameterCodes = Array(PRM_ASOF, PRM_REPCCY, PRM_ALPHA, PRM_FLOOR, PRM_DAYNUM, PRM_BDYEAR, _
                       PRM_MINMAT, PRM_SDFLOOR, PRM_MPOR_BIL, PRM_MPOR_CLR, PRM_MPOR_LARGE, _
                       PRM_BASIS, PRM_VOLF, PRM_RHO12, PRM_RHO23, PRM_RHO13, PRM_IRFULL, _
-                      PRM_REGIME, PRM_LAMIR, PRM_LAMCO, PRM_DAYCOUNT, PRM_CALENDAR, PRM_WEEKEND)
+                      PRM_REGIME, PRM_LAMIR, PRM_LAMCO, PRM_DAYCOUNT, PRM_CALENDAR, PRM_WEEKEND, _
+                      PRM_LIM_EARLY, PRM_LIM_BREACH, PRM_LIM_ESCAL)
 End Function
 
 
@@ -1683,6 +1718,115 @@ Private Sub ParamInRange( _
 End Sub
 
 
+Private Sub LoadLimitLevels()
+'
+'------------------------------------------------------------------------------
+'                          READ THE THREE LIMIT LEVELS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Reads LimitEarlyWarning, LimitBreach and LimitEscalation from Params
+'   into pLimEarly, pLimBreach and pLimEscal, and sets pLimitsOk when the
+'   three are numbers above zero that increase (#837)
+'
+' WHY THIS EXISTS
+'   The levels are an internal policy applied to the counterparty limits,
+'   not a parameter of SA-CCR: a wrong level must not stop a run or change
+'   an EAD, so it is an ERROR line on Checks that withholds the limit
+'   statuses (CheckLimits) and never sets mParamError
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - A blank level takes its default (80%, 100%, 120%) with a PRM-DEFAULT
+'     warning, as a blank numeric parameter does
+'   - A level that is not a number, not above zero, or an error value, and
+'     levels that do not increase strictly (early warning below breach
+'     below escalation), give one PRM-LIMITS ERROR line each and leave
+'     pLimitsOk False
+'
+' ERROR POLICY
+'   None of its own: it logs and returns
+'
+' DEPENDENCIES
+'   GetParam, IsNum, IsBlankCell, DescribeValue, LogMsg
+'
+' NOTES
+'   The three levels are part of the input fingerprint through
+'   ParameterCodes, so that a changed level shows the results as out of
+'   date
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME       As String = "CORE_Engine.LoadLimitLevels"
+
+    Dim Codes(0 To 2)     As String    'The three codes, in increasing order of level
+    Dim Defaults(0 To 2)  As Double    'Their defaults
+    Dim Levels(0 To 2)    As Double    'The levels read
+    Dim RawValue          As Variant   'A level as typed
+    Dim LevelIndex        As Long      'Level, 0 to 2
+    Dim Usable            As Boolean   'Every level is a number above zero
+
+'------------------------------------------------------------------------------
+' READ
+'------------------------------------------------------------------------------
+    'Each level in turn: a number above zero, or its default when blank
+        Codes(0) = PRM_LIM_EARLY
+        Codes(1) = PRM_LIM_BREACH
+        Codes(2) = PRM_LIM_ESCAL
+        Defaults(0) = 0.8
+        Defaults(1) = 1#
+        Defaults(2) = 1.2
+        Usable = True
+        For LevelIndex = 0 To 2
+            RawValue = GetParam(Codes(LevelIndex))
+            Levels(LevelIndex) = Defaults(LevelIndex)
+            If IsNum(RawValue) Then
+                If CDbl(RawValue) > 0# Then
+                    Levels(LevelIndex) = CDbl(RawValue)
+                Else
+                    Usable = False
+                    LogMsg DIAG_PRM_LIMITS, Codes(LevelIndex), SEV_ERROR, SH_PARAMS, Codes(LevelIndex), _
+                           Codes(LevelIndex) & " must be a number above zero (found " & DescribeValue(RawValue) & _
+                           ") - the limit statuses are not written."
+                End If
+            ElseIf IsBlankCell(RawValue) And Not IsError(RawValue) Then
+                LogMsg DIAG_PRM_DEFAULT, Codes(LevelIndex), SEV_WARN, SH_PARAMS, Codes(LevelIndex), _
+                       "Parameter missing - default " & CStr(Defaults(LevelIndex)) & " used."
+            Else
+                Usable = False
+                LogMsg DIAG_PRM_LIMITS, Codes(LevelIndex), SEV_ERROR, SH_PARAMS, Codes(LevelIndex), _
+                       Codes(LevelIndex) & " must be a number above zero (found " & DescribeValue(RawValue) & _
+                       ") - the limit statuses are not written."
+            End If
+        Next LevelIndex
+
+'------------------------------------------------------------------------------
+' CHECK THE ORDER
+'------------------------------------------------------------------------------
+    'The levels must increase strictly, or no status can be told apart
+        pLimEarly = Levels(0)
+        pLimBreach = Levels(1)
+        pLimEscal = Levels(2)
+        If Usable And (pLimEarly >= pLimBreach Or pLimBreach >= pLimEscal) Then
+            Usable = False
+            LogMsg DIAG_PRM_LIMITS, PRM_LIM_EARLY, SEV_ERROR, SH_PARAMS, PRM_LIM_EARLY, _
+                   "The limit levels must increase: LimitEarlyWarning " & CStr(pLimEarly) & ", LimitBreach " & _
+                   CStr(pLimBreach) & ", LimitEscalation " & CStr(pLimEscal) & " - the limit statuses are not written."
+        End If
+        pLimitsOk = Usable
+
+End Sub
+
+
 Private Function NumParam( _
     ByVal Code As String, _
     ByVal DefaultValue As Double) _
@@ -1987,6 +2131,8 @@ Private Sub ReadConvention()
         Else
             pWeekendMask = CLng(Resolved)
         End If
+
+        LoadLimitLevels
 
         If mParamError Then
             Exit Sub
@@ -4813,9 +4959,22 @@ Private Sub CheckCounterparties()
                     ReDim Preserve mCpCodes(1 To 2 * UBound(mCpCodes))
                     ReDim Preserve mCpFirm(1 To 2 * UBound(mCpFirm))
                     ReDim Preserve mCpRows(1 To 2 * UBound(mCpRows))
+                    ReDim Preserve mCpId(1 To 2 * UBound(mCpId))
+                    ReDim Preserve mCpName(1 To 2 * UBound(mCpName))
+                    ReDim Preserve mCpCat(1 To 2 * UBound(mCpCat))
+                    ReDim Preserve mCpIntra(1 To 2 * UBound(mCpIntra))
+                    ReDim Preserve mCpLimit(1 To 2 * UBound(mCpLimit))
+                    ReDim Preserve mCpLimitKind(1 To 2 * UBound(mCpLimitKind))
                 End If
                 mCpKeys(mCpCount) = CptyKey
                 mCpRows(mCpCount) = RowNumber
+                mCpId(mCpCount) = CptyId
+                mCpName(mCpCount) = vbNullString
+                mCpCat(mCpCount) = vbNullString
+                mCpIntra(mCpCount) = vbNullString
+                mCpLimit(mCpCount) = 0#
+                mCpLimitKind(mCpCount) = LIMIT_NONE
+                If Not IsError(Block(i, CP_NAME)) Then mCpName(mCpCount) = Trim$(SafeStr(Block(i, CP_NAME)))
                 mCpCodes(mCpCount) = Len(Trim$(SafeStr(Block(i, CP_LEI)))) > 0 Or _
                                      Len(Trim$(SafeStr(Block(i, CP_NATIONAL)))) > 0
                 KeyAdd mCpIndex, CptyKey, mCpCount
@@ -4839,6 +4998,9 @@ Private Sub CheckCounterparties()
                     CategoryInvalid = (InStr(1, "|" & CP_CATEGORY_CODES & "|", "|" & CodeText & "|", _
                                              vbBinaryCompare) = 0)
                 End If
+                If Not CategoryInvalid And Not IsError(Block(i, CP_CATEGORY)) Then
+                    mCpCat(mCpCount) = UTxt(Block(i, CP_CATEGORY))
+                End If
                 If CategoryInvalid Then
                     LogMsg DIAG_CP_CATEGORY, "Report category", SEV_ERROR, SH_CPTY, CptyKey, _
                            "Report category must be one of " & Replace(CP_CATEGORY_CODES, "|", ", ") & _
@@ -4857,6 +5019,8 @@ Private Sub CheckCounterparties()
                     LogMsg DIAG_CP_INTRAGROUP, "Intragroup", SEV_ERROR, SH_CPTY, CptyKey, _
                            "Intragroup must be Y or N, or blank (found " & _
                            DescribeValue(Block(i, CP_INTRAGROUP)) & ").", RowNumber
+                ElseIf Not IsBlankCell(Block(i, CP_INTRAGROUP)) Then
+                    mCpIntra(mCpCount) = IIf(FlagValue, "Y", "N")
                 End If
 
     'The investment-firm flag, blank for not provided; kept for the
@@ -4872,6 +5036,7 @@ Private Sub CheckCounterparties()
 
     'The internal EAD limit: blank for no limit, 0 for a limit of zero
                 If IsError(Block(i, CP_LIMIT)) Or Not IsBlankCell(Block(i, CP_LIMIT)) Then
+                    mCpLimitKind(mCpCount) = LIMIT_BAD
                     If IsError(Block(i, CP_LIMIT)) Or Not IsNum(Block(i, CP_LIMIT)) Then
                         LogMsg DIAG_CP_LIMIT, "Internal EAD limit", SEV_ERROR, SH_CPTY, CptyKey, _
                                "Internal EAD limit must be a number (found " & _
@@ -4881,6 +5046,9 @@ Private Sub CheckCounterparties()
                                "Internal EAD limit must not be negative (found " & _
                                DescribeValue(Block(i, CP_LIMIT)) & _
                                ") - leave it blank for no limit.", RowNumber
+                    Else
+                        mCpLimit(mCpCount) = CDbl(Block(i, CP_LIMIT))
+                        mCpLimitKind(mCpCount) = LIMIT_VALID
                     End If
                 End If
 
@@ -5123,6 +5291,143 @@ Private Sub CheckCorepInputs()
                    UnrankedSets & " VALID CRR netting set(s) without a counterparty on " & SH_CPTY & _
                    ", EAD " & Format$(UnrankedEAD, "#,##0") & ", are not ranked in COREP C 34.06. " & _
                    "The EAD is unaffected."
+        End If
+
+End Sub
+
+
+Private Sub CheckLimits()
+'
+'------------------------------------------------------------------------------
+'                     COMPARE THE EAD WITH THE LIMITS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Compares the EAD of each counterparty with its internal limit and the
+'   three levels of Params, keeps the rows of the Limits sheet for M_Main
+'   and writes a line on Checks for each counterparty that is not OK (#837)
+'
+' WHY THIS EXISTS
+'   The limits are an input of the run: the user reads the result on
+'   Limits and on Reports, and Checks keeps the same findings with the
+'   run, as every other rule of the engine does
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Uses the netting sets of the default regime, or of the other one
+'     when the default has none (the regime Limits shows is kept)
+'   - Hands the counterparties and netting sets to CORE_Reports.
+'     LimitsFigures and keeps its rows and summary (LimitRows,
+'     LimitSummary)
+'   - One WARNING line for each ESCALATION and each BREACH (LIMIT-
+'     ESCALATION, LIMIT-BREACH), one INFO line for each EARLY WARNING
+'     (LIMIT-EARLY-WARNING) and one for a limit of zero with an EAD above
+'     zero (LIMIT-ZERO), on the counterparty's row of Counterparties
+'   - Levels that are not valid give no status and no line: PRM-LIMITS
+'     already said so
+'
+' ERROR POLICY
+'   None of its own: it reads the engine's state only
+'
+' DEPENDENCIES
+'   CORE_Reports.LimitsFigures; mCp* (CheckCounterparties) and mNS
+'
+' UPDATED
+'   2026-12-17
+'------------------------------------------------------------------------------
+'
+    Dim RegimePosition As Long           'Regime shown: 1 CRR, 2 BCBS
+    Dim RegimeCode     As String         'Its code
+    Dim SetKeys()      As String         'Counterparty key of each netting set of the regime
+    Dim SetValid()     As Boolean        'Its EAD was calculated
+    Dim SetEad()       As Double         'That EAD
+    Dim SetCount       As Long           'Netting sets of the regime
+    Dim Figures        As Variant        'CORE_Reports.LimitsFigures
+    Dim Table          As Variant        'Its rows
+    Dim RowIndex       As Long           'Row of Table
+    Dim Position       As Long           'Counterparty, position in mCpKeys
+    Dim StatusText     As String         'Status of a row
+    Dim UtilisationText As String        'Its utilisation, as a percentage
+    Dim k              As Long           'Netting set
+
+'------------------------------------------------------------------------------
+' CHOOSE THE REGIME AND GATHER THE NETTING SETS
+'------------------------------------------------------------------------------
+    'The default regime, or the other one when the default has no netting set
+        RegimePosition = RegimeIndex(pRegime)
+        If mRegSets(RegimePosition) = 0 And mRegSets(3 - RegimePosition) > 0 Then
+            RegimePosition = 3 - RegimePosition
+        End If
+        RegimeCode = Choose(RegimePosition, RG_CRR, RG_BCBS)
+        mLimRegime = RegimeCode
+    'The netting sets of that regime, with their counterparty and EAD
+        ReDim SetKeys(1 To mNSCount + 1)
+        ReDim SetValid(1 To mNSCount + 1)
+        ReDim SetEad(1 To mNSCount + 1)
+        For k = 1 To mNSCount
+            If mNS(k).Regime = RegimeCode Then
+                SetCount = SetCount + 1
+                SetKeys(SetCount) = mNS(k).CptyKey
+                SetValid(SetCount) = mNS(k).EadValid
+                SetEad(SetCount) = mNS(k).EadValue
+            End If
+        Next k
+
+'------------------------------------------------------------------------------
+' COMPUTE THE FIGURES
+'------------------------------------------------------------------------------
+    'The rows and the summary
+        Figures = CORE_Reports.LimitsFigures(pLimitsOk, pLimEarly, pLimBreach, pLimEscal, mCpCount, _
+                                             mCpId, mCpName, mCpCat, mCpIntra, mCpLimit, mCpLimitKind, _
+                                             SetCount, SetKeys, SetValid, SetEad)
+        mLimRowCount = Figures(LM_FIG_ROWCOUNT)
+        mLimCounts = Figures(LM_FIG_COUNTS)
+        mLimAmounts = Figures(LM_FIG_AMOUNTS)
+        If mLimRowCount > 0 Then mLimRows = Figures(LM_FIG_ROWS)
+
+'------------------------------------------------------------------------------
+' WRITE THE LINES OF CHECKS
+'------------------------------------------------------------------------------
+    'One line for each counterparty that is not OK, most critical first
+        If mLimRowCount > 0 And pLimitsOk Then
+            Table = mLimRows
+            For RowIndex = 1 To mLimRowCount
+                StatusText = SafeStr(Table(RowIndex, LM_STATUS))
+                If StatusText <> LS_ESCALATION And StatusText <> LS_BREACH And StatusText <> LS_EARLY Then
+                    GoTo NextRow
+                End If
+                Position = KeyIndex(mCpIndex, UTxt(Table(RowIndex, LM_ID)))
+                UtilisationText = vbNullString
+                If Not IsEmpty(Table(RowIndex, LM_UTILISATION)) Then
+                    UtilisationText = Format$(100# * CDbl(Table(RowIndex, LM_UTILISATION)), "0.0") & "% of the limit"
+                End If
+                Select Case StatusText
+                    Case LS_ESCALATION
+                        LogMsg DIAG_LIMIT_ESCALATION, "Internal EAD limit", SEV_WARN, SH_CPTY, mCpKeys(Position), _
+                               "ESCALATION: EAD " & Format$(CDbl(Table(RowIndex, LM_EAD)), "#,##0") & " is " & _
+                               UtilisationText & " (" & RegimeCode & ").", mCpRows(Position)
+                    Case LS_BREACH
+                        LogMsg DIAG_LIMIT_BREACH, "Internal EAD limit", SEV_WARN, SH_CPTY, mCpKeys(Position), _
+                               "BREACH: EAD " & Format$(CDbl(Table(RowIndex, LM_EAD)), "#,##0") & " is " & _
+                               UtilisationText & " (" & RegimeCode & ").", mCpRows(Position)
+                    Case Else
+                        If Len(UtilisationText) > 0 Then
+                            LogMsg DIAG_LIMIT_EARLY, "Internal EAD limit", SEV_INFO, SH_CPTY, mCpKeys(Position), _
+                                   "EARLY WARNING: EAD " & Format$(CDbl(Table(RowIndex, LM_EAD)), "#,##0") & _
+                                   " is " & UtilisationText & " (" & RegimeCode & ").", mCpRows(Position)
+                        Else
+                            LogMsg DIAG_LIMIT_ZERO, "Internal EAD limit", SEV_INFO, SH_CPTY, mCpKeys(Position), _
+                                   "The limit is zero and the EAD is " & _
+                                   Format$(CDbl(Table(RowIndex, LM_EAD)), "#,##0") & " (" & RegimeCode & ").", _
+                                   mCpRows(Position)
+                        End If
+                End Select
+NextRow:
+            Next RowIndex
         End If
 
 End Sub
@@ -9210,6 +9515,328 @@ Public Function DashboardBlockNames() As Variant
 '==============================================================================
 '
         DashboardBlockNames = CORE_Dashboard.BlockNames()
+
+End Function
+
+
+Public Function ReportOverview( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Current As Variant, _
+    ByVal History As Variant, _
+    ByVal HistoryCount As Long, _
+    ByVal MaxPoints As Long) _
+    As Variant
+'
+'==============================================================================
+'                                ReportOverview
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#834): the figures of the Overview
+'   of the Reports sheet, from the run's totals and the rows of
+'   RunHistory M_Main read. See CORE_Reports.OverviewFigures.
+'
+' UPDATED
+'   2026-12-15
+'==============================================================================
+'
+        ReportOverview = CORE_Reports.OverviewFigures(Regime, ReferenceDate, Current, History, _
+                                                      HistoryCount, MaxPoints)
+
+End Function
+
+
+Public Function ReportCounterpartyType( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long) _
+    As Variant
+'
+'==============================================================================
+'                            ReportCounterpartyType
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#835): the RC, PFE, EAD and share
+'   of each counterparty type of a run, from its netting-set rows M_Main
+'   read. See CORE_Reports.CounterpartyTypeFigures.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportCounterpartyType = CORE_Reports.CounterpartyTypeFigures(Regime, ReferenceDate, Detail, DetailCount)
+
+End Function
+
+
+Public Function ReportCounterpartyTypeChange( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Current As Variant, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long) _
+    As Variant
+'
+'==============================================================================
+'                         ReportCounterpartyTypeChange
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#835): the change of the EAD of
+'   each counterparty type against the previous period on ResultsHistory.
+'   See CORE_Reports.CounterpartyTypeChange.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportCounterpartyTypeChange = CORE_Reports.CounterpartyTypeChange(Regime, ReferenceDate, Current, _
+                                                                           Totals, TotalCount, Detail, DetailCount)
+
+End Function
+
+
+Public Property Get LimitRowCount() As Long
+'
+'==============================================================================
+'                               LimitRowCount
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The counterparties on the Limits sheet after the last run (#837); 0
+'   before a run or when no counterparty was accepted.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        LimitRowCount = mLimRowCount
+
+End Property
+
+
+Public Property Get LimitRegime() As String
+'
+'==============================================================================
+'                                LimitRegime
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The regime whose netting sets the Limits sheet shows (#837); empty
+'   before a run.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        LimitRegime = mLimRegime
+
+End Property
+
+
+Public Function LimitInfoText() As String
+'
+'==============================================================================
+'                               LimitInfoText
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The line under the title of Limits after a run (#837): the regime whose
+'   netting sets it shows and the three levels, or why no status is shown.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        If Len(mLimRegime) = 0 Then
+            LimitInfoText = OV_NO_RESULTS
+        ElseIf Not pLimitsOk Then
+            LimitInfoText = mLimRegime & " netting sets. The limit levels on Params are not valid, so no " & _
+                            "status is shown: see PRM-LIMITS on Checks."
+        Else
+            LimitInfoText = mLimRegime & " netting sets. EARLY WARNING from " & CStr(Round(100# * pLimEarly, 1)) & _
+                            "% of the limit, BREACH above " & CStr(Round(100# * pLimBreach, 1)) & _
+                            "%, ESCALATION above " & CStr(Round(100# * pLimEscal, 1)) & "%."
+        End If
+
+End Function
+
+
+Public Function LimitReport() As Variant
+'
+'==============================================================================
+'                                LimitReport
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The table of the Limits view of the Reports sheet (#837) for the last
+'   run: the most critical counterparties with a limit, how many are shown
+'   and how many have a limit. See CORE_Reports.LimitsReportRows.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        LimitReport = CORE_Reports.LimitsReportRows(mLimRows, mLimRowCount)
+
+End Function
+
+
+Public Function LimitRows() As Variant
+'
+'==============================================================================
+'                                 LimitRows
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The rows of the Limits sheet of the last run (#837): LimitRowCount rows
+'   of LM_NCOLS columns, most critical first, or Empty without a row. A
+'   copy: the caller may keep or change it.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+        If mLimRowCount > 0 Then LimitRows = mLimRows
+
+End Function
+
+
+Public Function LimitSummary( _
+    ByVal Amounts As Boolean) _
+    As Variant
+'
+'==============================================================================
+'                                LimitSummary
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The summary of the Limits sheet of the last run (#837): LM_SUMMARY_ITEMS
+'   numbers, or their EAD when Amounts is True, from 1; Empty before a run.
+'
+' UPDATED
+'   2026-12-17
+'==============================================================================
+'
+    Dim Counts()       As Long       'The numbers
+    Dim Sums()         As Double     'The amounts
+    Dim Item           As Long       'Item of the summary
+
+        If Len(mLimRegime) = 0 Then Exit Function
+        If Amounts Then
+            ReDim Sums(1 To LM_SUMMARY_ITEMS)
+            For Item = 1 To LM_SUMMARY_ITEMS
+                Sums(Item) = mLimAmounts(Item)
+            Next Item
+            LimitSummary = Sums
+        Else
+            ReDim Counts(1 To LM_SUMMARY_ITEMS)
+            For Item = 1 To LM_SUMMARY_ITEMS
+                Counts(Item) = mLimCounts(Item)
+            Next Item
+            LimitSummary = Counts
+        End If
+
+End Function
+
+
+Public Function ReportTop10( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant) _
+    As Variant
+'
+'==============================================================================
+'                                 ReportTop10
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#836): the counterparties of a run
+'   ranked by EAD, the summary under the ten largest and the rows of the
+'   Overview's table Exposure concentration, from the netting-set rows,
+'   NettingSets and Counterparties M_Main read. See
+'   CORE_Reports.Top10Figures.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportTop10 = CORE_Reports.Top10Figures(Regime, ReferenceDate, Detail, DetailCount, Sets, Parties)
+
+End Function
+
+
+Public Function ReportTop10Change( _
+    ByVal Regime As String, _
+    ByVal ReferenceDate As Double, _
+    ByVal CurrentIds As Variant, _
+    ByVal CurrentEad As Variant, _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal Sets As Variant, _
+    ByVal Parties As Variant) _
+    As Variant
+'
+'==============================================================================
+'                              ReportTop10Change
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to CORE_Reports (#836): the EAD and rank of each
+'   counterparty of the Top 10 in the previous period on ResultsHistory.
+'   See CORE_Reports.Top10Change.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ReportTop10Change = CORE_Reports.Top10Change(Regime, ReferenceDate, CurrentIds, CurrentEad, Totals, _
+                                                     TotalCount, Detail, DetailCount, Sets, Parties)
+
+End Function
+
+
+Public Function ResultsHistoryCheck( _
+    ByVal Totals As Variant, _
+    ByVal TotalCount As Long, _
+    ByVal Detail As Variant, _
+    ByVal DetailCount As Long, _
+    ByVal EveryTotal As Boolean) _
+    As String
+'
+'==============================================================================
+'                             ResultsHistoryCheck
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The facade's entry to the check of ResultsHistory against RunHistory
+'   (#1011): "" when the netting-set rows add up to the totals, else why
+'   not. See CORE_Reports.HistoryDetailCheck.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ResultsHistoryCheck = CORE_Reports.HistoryDetailCheck(Totals, TotalCount, Detail, DetailCount, EveryTotal)
+
+End Function
+
+
+Public Function ResultsHistoryKey( _
+    ByVal ReferenceDate As Variant, _
+    ByVal Regime As Variant) _
+    As String
+'
+'==============================================================================
+'                              ResultsHistoryKey
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The key of a row of RunHistory or ResultsHistory (#1011). See
+'   CORE_Reports.HistoryKey.
+'
+' UPDATED
+'   2026-12-16
+'==============================================================================
+'
+        ResultsHistoryKey = CORE_Reports.HistoryKey(ReferenceDate, Regime)
 
 End Function
 

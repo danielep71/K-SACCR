@@ -36,8 +36,17 @@ label, milestone, dependency section) and the issue triage check are described i
    gates are described in [`tools/README.md`](tools/README.md). CI also runs
    Ruff, mypy and actionlint; when you change `tools/`, run Ruff and mypy
    locally as [GitHub Actions](tools/README.md#github-actions) describes.
-5. Update the affected documentation and add a user-facing entry under
-   `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
+5. Update the affected reference documentation and add a user-facing entry
+   under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md), of at most three
+   lines: what changed for the user, the compatibility impact if there is one,
+   and the issue; the detail stays in the issue and the pull request. When a
+   suite changes, edit its counts in
+   [`.github/excel-evidence-policy.json`](.github/excel-evidence-policy.json)
+   and run `python tools/sync_readme_counts.py`, which writes them in the
+   README (badges, Testing row, suite table, sample summary); never edit a
+   count of the README by hand. The user manual is not part of a feature pull
+   request: it is written once per release, in the release-preparation pull
+   request, from the changelog ([RELEASING.md](RELEASING.md)).
 6. Open a pull request **against the active release branch** using
    [the PR template](.github/PULL_REQUEST_TEMPLATE.md), which holds the review
    checklist.

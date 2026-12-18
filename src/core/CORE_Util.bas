@@ -38,7 +38,7 @@ Attribute VB_Name = "CORE_Util"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-11-09
+'   2026-12-16
 '
 ' AUTHOR
 '   Daniele Penza
@@ -785,7 +785,8 @@ Public Function TableHeaderName( _
 '   Return the workbook name of the first header cell of a sheet's table:
 '   NM_NS_HEADER, NM_TR_HEADER and NM_CP_HEADER for the inputs (#831),
 '   NM_RS_HEADER and the others for the output tables, NM_RH_HEADER for
-'   the RunHistory sheet (#832).
+'   the RunHistory sheet (#832) and NM_HD_HEADER for ResultsHistory
+'   (#1011).
 '
 ' WHY THIS EXISTS
 '   Tables are located through workbook names, so that a moved table is
@@ -811,7 +812,7 @@ Public Function TableHeaderName( _
 '   None
 '
 ' UPDATED
-'   2026-12-11
+'   2026-12-16
 '==============================================================================
 '
 
@@ -842,6 +843,10 @@ Public Function TableHeaderName( _
                 TableHeaderName = NM_TRECON_HEADER
             Case SH_RUN_HISTORY
                 TableHeaderName = NM_RH_HEADER
+            Case SH_RESULTS_HISTORY
+                TableHeaderName = NM_HD_HEADER
+            Case SH_LIMITS
+                TableHeaderName = NM_LM_HEADER
             Case Else
                 TableHeaderName = vbNullString
         End Select

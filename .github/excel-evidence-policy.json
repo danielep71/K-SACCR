@@ -26,8 +26,8 @@
     },
     {
       "entry_point": "TEST_MainState.RunMainStateTests",
-      "cases": 50,
-      "checks": {"32-bit": 758, "64-bit": 758}
+      "cases": 51,
+      "checks": {"32-bit": 814, "64-bit": 814}
     },
     {
       "entry_point": "TEST_Cases.RunCaseTests",
@@ -51,13 +51,13 @@
     },
     {
       "entry_point": "TEST_Reconcile.RunReconcileTests",
-      "cases": 26,
-      "checks": {"32-bit": 294, "64-bit": 294}
+      "cases": 29,
+      "checks": {"32-bit": 335, "64-bit": 335}
     },
     {
       "entry_point": "TEST_CsvReader.RunCsvReaderTests",
-      "cases": 168,
-      "checks": {"32-bit": 466, "64-bit": 466}
+      "cases": 174,
+      "checks": {"32-bit": 486, "64-bit": 486}
     },
     {
       "entry_point": "TEST_Import.RunImportTests",
@@ -76,8 +76,8 @@
     },
     {
       "entry_point": "TEST_Corep.RunCorepTests",
-      "cases": 9,
-      "checks": {"32-bit": 27, "64-bit": 27}
+      "cases": 10,
+      "checks": {"32-bit": 30, "64-bit": 30}
     },
     {
       "entry_point": "TEST_Report.RunReportTests",
@@ -85,9 +85,14 @@
       "checks": {"32-bit": 56, "64-bit": 56}
     },
     {
+      "entry_point": "TEST_ReportViews.RunReportViewTests",
+      "cases": 20,
+      "checks": {"32-bit": 119, "64-bit": 119}
+    },
+    {
       "entry_point": "TEST_Buttons.RunButtonTests",
-      "cases": 10,
-      "checks": {"32-bit": 29, "64-bit": 29}
+      "cases": 11,
+      "checks": {"32-bit": 32, "64-bit": 32}
     }
   ],
   "negative_runs": [

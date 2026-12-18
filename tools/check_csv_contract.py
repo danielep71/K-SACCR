@@ -17,6 +17,7 @@ from typing import Any
 
 from _gatelib import parse_report_args, run_gate
 from csv_contract import (
+    DATABASE_RULES,
     DELIMITER,
     SEVERITIES,
     check_portfolio,
@@ -43,19 +44,23 @@ PORTFOLIO = "tests/csv/portfolio.json"
 STAGED = "tests/csv/staged.json"
 DIAGNOSTICS = "docs/diagnostics.json"  # The registry every code a reference declares must be in (#864)
 ENGINE_HEADERS = {"NettingSets": "NS_HEADERS", "Trades": "TR_HEADERS", "Counterparties": "CP_HEADERS",
-                  "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS"}
+                  "BankNettingSets": "BN_HEADERS", "BankTrades": "BT_HEADERS", "RunHistory": "RH_HEADERS",
+                  "ResultsHistory": "HD_HEADERS"}
 ENGINE_WIDTH = {"NettingSets": "NS_NCOLS", "Trades": "TR_NCOLS", "Counterparties": "CP_NCOLS",
-                "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS", "RunHistory": "RH_NCOLS"}
+                "BankNettingSets": "BN_NCOLS", "BankTrades": "BT_NCOLS", "RunHistory": "RH_NCOLS",
+                "ResultsHistory": "HD_NCOLS"}
 EXPORT_CONSTANTS = {"NettingSets": ("CSV_NS_FILE", "CSV_NS_HEADER"), "Trades": ("CSV_TR_FILE", "CSV_TR_HEADER"),
                     "Counterparties": ("CSV_CP_FILE", "CSV_CP_HEADER"),
                     "BankNettingSets": ("CSV_BN_FILE", "CSV_BN_HEADER"), "BankTrades": ("CSV_BT_FILE", "CSV_BT_HEADER"),
-                    "RunHistory": ("CSV_RH_FILE", "CSV_RH_HEADER")}
+                    "RunHistory": ("CSV_RH_FILE", "CSV_RH_HEADER"),
+                    "ResultsHistory": ("CSV_HD_FILE", "CSV_HD_HEADER")}
 KEY_COLUMN = {"NettingSets": "NettingSetID", "Trades": "TradeID", "Counterparties": "CounterpartyID",
-              "BankNettingSets": "NettingSetID", "BankTrades": "TradeID", "RunHistory": "Reference date"}
+              "BankNettingSets": "NettingSetID", "BankTrades": "TradeID", "RunHistory": "Reference date",
+              "ResultsHistory": "Reference date"}
 # Columns of a sheet after the file's own: RunHistory says where each row came from (#832).
-SHEET_ONLY = {"RunHistory": ["Source", "Source file"]}
+SHEET_ONLY = {"RunHistory": ["Source", "Source file"], "ResultsHistory": ["Source", "Source file"]}
 # Sheets nobody types on, so their code columns have no drop-down (#832).
-NO_LISTS = {"RunHistory"}
+NO_LISTS = {"RunHistory", "ResultsHistory"}
 # Staging sheet and its header anchor per file (#208); the header row starts with the CSV line column.
 STAGING = {"NettingSets": ("Import_NettingSets", "ImportNettingSets_Header"),
            "Trades": ("Import_Trades", "ImportTrades_Header")}
@@ -234,7 +239,8 @@ def check_shape(contract: dict[str, Any]) -> list[str]:
 def check_references(root: Path, contract: dict[str, Any]) -> list[str]:
     """Each reference between files (#864): an id of its own, a column of its file, a file referred to whose
     key is one column, a known severity for each finding, codes that are active in the diagnostics registry,
-    and an import rule, when it names one, that is a portfolio rule on the same column."""
+    and an import rule, when it names one, that is a portfolio rule on the same column, and whether the
+    desktop application's database enforces it (#865)."""
     findings: list[str] = []
     registry = json.loads((root / DIAGNOSTICS).read_text(encoding="utf-8"))["codes"]
     rules = {rule["id"]: rule for rule in contract["portfolio_rules"]}
@@ -257,6 +263,9 @@ def check_references(root: Path, contract: dict[str, Any]) -> list[str]:
             code = reference[f"{finding}_code"]
             if registry.get(code, {}).get("status") != "active":
                 findings.append(f"{label}: {finding} code {code} is not active in {DIAGNOSTICS}")
+        if reference.get("database") not in DATABASE_RULES:
+            findings.append(f"{label}: database {reference.get('database')!r} is not one of "
+                            f"{', '.join(DATABASE_RULES)}")
         rule = reference.get("file_rule")
         if rule is not None and (rule not in rules or rules[rule]["columns"] != [reference["column"]]):
             findings.append(f"{label}: import rule {rule!r} is not a portfolio rule on {reference['column']!r}")

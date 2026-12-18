@@ -4,11 +4,17 @@ Qt-free and Excel-free. The file is versioned JSON (``"version": 1``) in the use
 outside the repository. The template's value applies to anything not saved; an unknown or invalid entry is
 ignored with a short note and never raises. The choices (currencies, regimes, year conventions, calendars) come
 from the template extract ``desktop/preview/demo_params.json``, which a test keeps equal to the workbook template.
+
+Three tables were added within version 1, each optional, so that a file written before them still loads: the
+closing days (``holidays``), the supervisory parameters that differ from the regulatory values (``parameters``,
+which make a run WHAT-IF), and the FX rates (``fx``). A table that was never edited is ``None`` and the engine
+workbook keeps its own; the supervisory parameters are the template's regulatory values unless overridden.
 """
 from __future__ import annotations
 
 import datetime as dt
 import json
+import math
 import os
 import re
 import sys
@@ -24,17 +30,26 @@ TEMPLATE = Path(__file__).resolve().parents[1] / "preview" / "demo_params.json"
 MACRO_TRUST_CENTER = "TRUST_CENTER"
 MACRO_SESSION_LOW = "SESSION_LOW"
 MACRO_MODES = (MACRO_TRUST_CENTER, MACRO_SESSION_LOW)
-THEMES = ("Light",)
+THEMES = ("Light", "Dark")    # the token sets of ksaccr_desktop.tokens (#944); Light first
 AMOUNT_UNITS = ("Units", "Thousands", "Millions")
 REGIMES = ("CRR", "BCBS")
 DAYCOUNTS = ("ACTUAL",)
 YEAR_CONVENTIONS = ("366", "365", "364", "360", "252", "250", "ACTUAL")
 CALENDARS = ("NONE", "TABLE", "TARGET", "TARGET+TABLE", "WEEKENDS", "WEEKENDS+TABLE")
 WEEKEND_DEFAULT = 96     # Saturday and Sunday: Monday is 1, Sunday 64
+# The levels of the internal limits as the template's Params has them (#837): utilisation, 0.8 is 80%. They are an
+# internal policy, not a regulatory parameter, so they are run settings and never make a run WHAT-IF (#1014).
+LIMIT_DEFAULTS = (0.8, 1.0, 1.2)
+LIMIT_NAMES = ("limit_early_warning", "limit_breach", "limit_escalation")
 CURRENCY_FALLBACK = ("EUR", "USD", "GBP", "CHF", "JPY")
 INPUT_FILES = (("NettingSets", "netting-sets.csv"), ("Trades", "trades.csv"),
                ("Counterparties", "counterparties.csv"))
 REQUIRED_INPUTS = ("NettingSets", "Trades")
+HOLIDAY_LIMIT = 100      # the rows of the workbook's Holiday_Table (ksaccr_engine.excel_engine.HOLIDAY_ROWS)
+WHAT_IF, REGULATORY = "WHAT-IF", "REGULATORY"
+# Parameters that the engine treats as conventions, not compared with the regulatory set
+# (CORE_Engine.ClassifyRun): a different value is sent to the engine but does not make a run WHAT-IF.
+CONVENTIONS = ("IRBucketOffset",)
 
 
 @dataclass
@@ -42,7 +57,8 @@ class ApplicationSettings:
     workbook: str = ""                      # the engine workbook (.xlsm); empty until the user chooses one
     macro_security: str = MACRO_TRUST_CENTER
     data_folder: str = ""                   # runs and evidence; empty means the default folder
-    input_folder: str = ""                  # the portfolio folder (#697); empty means data folder/portfolio
+    portfolio_file: str = ""                # the portfolio's SQLite file (#865); empty means data folder/portfolio.sqlite
+    input_folder: str = ""                  # the CSV folder of the portfolio before #865, read once into the file
     theme: str = THEMES[0]
     amount_units: str = AMOUNT_UNITS[0]
 
@@ -56,12 +72,33 @@ class RunSettings:
     year_convention: str = "365"
     calendar: str = "TABLE"
     weekend_mask: int = WEEKEND_DEFAULT
+    limit_early_warning: float = LIMIT_DEFAULTS[0]
+    limit_breach: float = LIMIT_DEFAULTS[1]
+    limit_escalation: float = LIMIT_DEFAULTS[2]
+
+
+@dataclass
+class ClosingDay:
+    date: str                               # yyyy-mm-dd
+    description: str = ""
+
+
+@dataclass
+class FxSettings:
+    """The FX table the user edited: units of each currency per one unit of ``base``, the reporting currency they
+    were quoted against. A run on another reporting currency rebases them (``request_fx``)."""
+
+    base: str = "EUR"
+    rates: dict[str, float] = field(default_factory=dict)
 
 
 @dataclass
 class Settings:
     application: ApplicationSettings = field(default_factory=ApplicationSettings)
     run: RunSettings = field(default_factory=RunSettings)
+    holidays: list[ClosingDay] | None = None    # None: the engine workbook's own table of closing days
+    parameters: dict[str, Any] = field(default_factory=dict)   # supervisory values off the regulatory set
+    fx: FxSettings | None = None                # None: the engine workbook's own FX table
 
 
 def settings_dir(environ: dict[str, str] | None = None, platform: str | None = None) -> Path:
@@ -98,6 +135,74 @@ def currency_choices(params: dict[str, Any] | None = None) -> tuple[str, ...]:
     data = template_params() if params is None else params
     codes = [str(row["code"]) for row in data.get("fx_table", []) if isinstance(row, dict) and row.get("code")]
     return tuple(codes) if codes else CURRENCY_FALLBACK
+
+
+def template_parameters(params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """The supervisory parameters of the template (code, description, value, reference), its regulatory set."""
+    data = template_params() if params is None else params
+    return [row for row in data.get("parameters", []) if isinstance(row, dict) and row.get("code")]
+
+
+def template_factors(params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """The supervisory-factor table of the template, one row per key."""
+    data = template_params() if params is None else params
+    return [row for row in data.get("sf_table", []) if isinstance(row, dict) and row.get("key")]
+
+
+def template_fx(params: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """The FX table of the template: code, description and units per one unit of its reporting currency."""
+    data = template_params() if params is None else params
+    return [row for row in data.get("fx_table", []) if isinstance(row, dict) and row.get("code")]
+
+
+def template_holidays(params: dict[str, Any] | None = None) -> list[ClosingDay]:
+    """The closing days of the template's table, sorted."""
+    data = template_params() if params is None else params
+    days = [ClosingDay(str(row.get("date")), str(row.get("description") or "")) for row in data.get("holidays", [])
+            if isinstance(row, dict) and is_iso_date(row.get("date"))]
+    return sorted(days, key=lambda day: day.date)
+
+
+def parameter_value(text: Any, regulatory: Any) -> Any:
+    """A supervisory parameter typed or saved, in the type of its regulatory value: TRUE or FALSE for a flag, a
+    whole number where the regulatory value is one and the text is, else a number. Raises ValueError, with the
+    reason in words, for anything else."""
+    if isinstance(regulatory, bool):
+        word = str(text).strip().upper() if not isinstance(text, bool) else ("TRUE" if text else "FALSE")
+        if word in ("TRUE", "FALSE"):
+            return word == "TRUE"
+        raise ValueError("must be TRUE or FALSE")
+    if isinstance(text, bool):
+        raise ValueError("must be a number")
+    try:
+        number = float(str(text).strip().replace(",", "."))
+    except ValueError:
+        raise ValueError("must be a number") from None
+    if not math.isfinite(number):
+        raise ValueError("must be a finite number")
+    if isinstance(regulatory, int) and number.is_integer():
+        return int(number)
+    return number
+
+
+def same_value(value: Any, regulatory: Any) -> bool:
+    """A parameter value equal to its regulatory value, within a relative 1e-12 for numbers."""
+    if isinstance(regulatory, bool) or isinstance(value, bool):
+        return value is regulatory
+    try:
+        return math.isclose(float(value), float(regulatory), rel_tol=1e-12, abs_tol=1e-15)
+    except (TypeError, ValueError):
+        return False
+
+
+def deviations(settings: Settings) -> dict[str, Any]:
+    """The overrides that make a run WHAT-IF: every one but the conventions, as the workbook compares them."""
+    return {code: value for code, value in settings.parameters.items() if code not in CONVENTIONS}
+
+
+def parameter_state(settings: Settings) -> str:
+    """WHAT-IF when a supervisory parameter differs from the regulatory set, as the workbook calls the run."""
+    return WHAT_IF if deviations(settings) else REGULATORY
 
 
 def is_iso_date(text: Any) -> bool:
@@ -137,7 +242,7 @@ def clean_settings(data: Any, currencies: tuple[str, ...] | None = None) -> tupl
         notes.append("run: not an object; the defaults are used.")
         run_raw = {}
     app, run = result.application, result.run
-    for name in ("workbook", "data_folder", "input_folder"):
+    for name in ("workbook", "data_folder", "portfolio_file", "input_folder"):
         value = app_raw.get(name, "")
         if isinstance(value, str) and "\x00" not in value:
             setattr(app, name, value.strip())
@@ -166,7 +271,86 @@ def clean_settings(data: Any, currencies: tuple[str, ...] | None = None) -> tupl
         run.weekend_mask = mask
     else:
         notes.append(f"weekend_mask: {mask!r} is not a number from 1 to 126; {run.weekend_mask} is used.")
+    _clean_limits(run_raw, run, notes)
+    result.holidays = clean_holidays(data.get("holidays"), notes)
+    result.parameters = clean_parameters(data.get("parameters"), notes)
+    result.fx = clean_fx(data.get("fx"), notes, allowed_ccy)
     return result, notes
+
+
+def clean_holidays(raw: Any, notes: list[str]) -> list[ClosingDay] | None:
+    """The saved closing days, sorted and without repeats; None when none were saved."""
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        notes.append("holidays: not a list; the workbook's own table is used.")
+        return None
+    days: dict[str, ClosingDay] = {}
+    for row in raw:
+        date = row.get("date") if isinstance(row, dict) else None
+        if not is_iso_date(date):
+            notes.append(f"holidays: {date!r} is not a date yyyy-mm-dd; it is left out.")
+            continue
+        description = row.get("description", "")
+        day = str(date)
+        days.setdefault(day, ClosingDay(day, description.strip() if isinstance(description, str) else ""))
+    ordered = sorted(days.values(), key=lambda day: day.date)
+    if len(ordered) > HOLIDAY_LIMIT:
+        notes.append(f"holidays: {len(ordered)} days, more than the {HOLIDAY_LIMIT} the workbook holds; "
+                     f"the first {HOLIDAY_LIMIT} are kept.")
+        ordered = ordered[:HOLIDAY_LIMIT]
+    return ordered
+
+
+def clean_parameters(raw: Any, notes: list[str], params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The saved supervisory values that differ from the template's regulatory ones, by code."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        notes.append("parameters: not an object; the regulatory values are used.")
+        return {}
+    regulatory = {row["code"]: row.get("value") for row in template_parameters(params)}
+    result: dict[str, Any] = {}
+    for code, text in raw.items():
+        if code not in regulatory:
+            notes.append(f"parameters: {code!r} is not a supervisory parameter of the template; it is ignored.")
+            continue
+        try:
+            value = parameter_value(text, regulatory[code])
+        except ValueError as error:
+            notes.append(f"parameters: {code} {text!r} {error}; the regulatory value is used.")
+            continue
+        if not same_value(value, regulatory[code]):
+            result[code] = value
+    return result
+
+
+def clean_fx(raw: Any, notes: list[str], currencies: tuple[str, ...], params: dict[str, Any] | None = None
+             ) -> FxSettings | None:
+    """The saved FX table: the template's currencies only, each rate greater than zero, the base at 1."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict) or not isinstance(raw.get("rates"), dict):
+        notes.append("fx: not an object with rates; the workbook's own FX table is used.")
+        return None
+    base = raw.get("base")
+    if base not in currencies:
+        notes.append(f"fx: the base currency {base!r} is not a reporting currency; the workbook's own FX table "
+                     "is used.")
+        return None
+    known = {row["code"] for row in template_fx(params)} or set(currencies)
+    rates: dict[str, float] = {}
+    for code, value in raw["rates"].items():
+        if code not in known:
+            notes.append(f"fx: {code!r} is not a currency of the FX table; it is ignored.")
+            continue
+        rate = value if isinstance(value, (int, float)) and not isinstance(value, bool) else float("nan")
+        if not (math.isfinite(rate) and rate > 0):
+            notes.append(f"fx: the rate of {code} {value!r} is not a number greater than zero; it is ignored.")
+            continue
+        rates[code] = float(rate)
+    rates[base] = 1.0
+    return FxSettings(base, rates)
 
 
 def load_settings(path: Path, currencies: tuple[str, ...] | None = None) -> tuple[Settings, list[str]]:
@@ -192,7 +376,10 @@ def save_settings(path: Path, settings: Settings) -> None:
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     document = {"version": SETTINGS_VERSION, "application": asdict(settings.application),
-                "run": asdict(settings.run)}
+                "run": asdict(settings.run),
+                "holidays": None if settings.holidays is None else [asdict(day) for day in settings.holidays],
+                "parameters": dict(settings.parameters),
+                "fx": None if settings.fx is None else asdict(settings.fx)}
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     os.replace(temporary, path)
@@ -224,9 +411,65 @@ def find_inputs(folder: str) -> tuple[dict[str, Path], str]:
     return found, ""
 
 
+def limit_problem(levels: tuple[float, ...]) -> str:
+    """Why three limit levels would leave the workbook without limit statuses (PRM-LIMITS), or "" when they are fine."""
+    if any(level <= 0 for level in levels):
+        return "Each limit level must be above zero."
+    if not levels[0] < levels[1] < levels[2]:
+        return "The limit levels must increase: early warning, then breach, then escalation."
+    return ""
+
+
+def _clean_limits(run_raw: dict[str, Any], run: RunSettings, notes: list[str]) -> None:
+    """The three limit levels of a saved file: numbers above zero that increase, or the template's three."""
+    values = [run_raw.get(name, getattr(run, name)) for name in LIMIT_NAMES]
+    if not all(isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+               for value in values):
+        notes.append("limit levels: not numbers; the template's 80%, 100% and 120% are used.")
+        return
+    problem = limit_problem(tuple(float(value) for value in values))
+    if problem:
+        notes.append(f"limit levels: {problem} The template's 80%, 100% and 120% are used.")
+        return
+    for name, value in zip(LIMIT_NAMES, values):
+        setattr(run, name, float(value))
+
+
 def request_settings(run: RunSettings) -> dict[str, Any]:
     """The run settings as the engine contract names them: the workbook's parameter codes."""
     year: Any = "ACTUAL" if run.year_convention == "ACTUAL" else int(run.year_convention)
     return {"AsOfDate": dt.date.fromisoformat(run.as_of), "ReportingCcy": run.reporting_ccy, "Regime": run.regime,
             "DaycountConvention": run.daycount, "YearConvention": year, "Calendar": run.calendar,
-            "WeekendMask": run.weekend_mask}
+            "WeekendMask": run.weekend_mask, "LimitEarlyWarning": run.limit_early_warning,
+            "LimitBreach": run.limit_breach, "LimitEscalation": run.limit_escalation}
+
+
+def request_holidays(settings: Settings) -> list[dt.date] | None:
+    """The closing days for the engine, or None to keep the engine workbook's own table."""
+    if settings.holidays is None:
+        return None
+    return [dt.date.fromisoformat(day.date) for day in settings.holidays]
+
+
+def request_overrides(settings: Settings, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Every supervisory parameter the page shows, by the workbook's codes: the regulatory value, or the user's.
+
+    The whole set is sent, not only the user's changes, so that the run uses what the page shows even when the
+    engine workbook's Params sheet holds other values; Restore regulatory values therefore restores them there too.
+    """
+    values = {str(row["code"]): row.get("value") for row in template_parameters(params)}
+    values.update(settings.parameters)
+    return values
+
+
+def request_fx(settings: Settings) -> list[tuple[str, float]] | None:
+    """The FX rates for the engine, per one unit of the run's reporting currency, or None to keep the engine
+    workbook's own table. Rates quoted against another currency are rebased: units of X per one unit of the new
+    currency are the units of X per base over the units of the new currency per base."""
+    if settings.fx is None:
+        return None
+    currency = settings.run.reporting_ccy
+    divisor = settings.fx.rates.get(currency)
+    if not divisor:
+        return None
+    return [(code, 1.0 if code == currency else rate / divisor) for code, rate in sorted(settings.fx.rates.items())]

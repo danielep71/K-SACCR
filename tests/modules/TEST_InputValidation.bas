@@ -2144,7 +2144,7 @@ Private Sub AddParamRow( _
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Add a second Params row for a parameter in the blank row directly below
-'   the parameter list (WeekendMask is the last), where a user would
+'   the parameter list (LimitEscalation is the last), where a user would
 '   add one. A separate case covers a parameter row below the FX table.
 '
 ' ERROR POLICY
@@ -2164,7 +2164,7 @@ Private Sub AddParamRow( _
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-        NewRow = ParamsRow(PRM_WEEKEND) + 1     'The row below the last parameter
+        NewRow = ParamsRow(PRM_LIM_ESCAL) + 1   'The row below the last parameter
         If Not IsBlankCell(TableCell(GetSheet(SH_PARAMS), NewRow, ParamsCodeCol()).Value) Or _
            Not IsBlankCell(TableCell(GetSheet(SH_PARAMS), NewRow, ParamsValueCol()).Value) Then
             Err.Raise ERR_TEST_SETUP, "TEST_InputValidation.AddParamRow", "Params row " & NewRow & " is not blank."

@@ -1,0 +1,7 @@
+reference_date;regime;netting_set;counterparty;report_category;intragroup;margined;rc;pfe;ead;addon_ir;addon_fx;addon_cr;addon_eq;addon_co;addon_ot;input_fingerprint
+2026-09-30;CRR;NS-001;A;BANK;N;Y;1;1;1;1;0;0;0;0;0;0A1B2C3D
+2026-09-30;CRR;ns-001;A;BANK;N;Y;1;1;1;1;0;0;0;0;0;0A1B2C3D
+2026-09-30;EU;NS-002;A;FUND;X;Y;1;1;1;1;0;0;0;0;0;0A1B2C3D
+2026-10-31;BCBS;NS-003;A;;;;-1;1;1;1;0;0;0;0;abc;0A1B2C3D
+2026-10-31;CRR;;=A;CCP;N;N;1;1;1;1;0;0;0;0;0;
+1949-12-31;CRR;NS|4;A;CCP;N;N;1;1;1;1;0;0;0;0;0;=HASH

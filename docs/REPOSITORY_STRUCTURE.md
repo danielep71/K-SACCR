@@ -54,7 +54,7 @@ docs/               contracts, architecture, governance, evidence record
   workbook/         Ribbon contract and protection matrix of the workbook template
   methodology/      regulatory basis, support matrix, traceability, test-case format
     sources/        regulatory source documents
-  user-manual/      user manual source, one folder per version (v1.0.0/, v1.0.1/, v1.0.2/, v1.1.0/, v1.2.0/, v1.3.0/, v1.3.5/)
+  user-manual/      user manual source, one folder per version (v1.0.0/, v1.0.1/, v1.0.2/, v1.1.0/, v1.2.0/, v1.3.0/, v1.3.5/, v1.3.6/)
 src/                production VBA source: the only input to the workbook
   core/             calculation engine (internal)
   modules/          public worksheet functions
@@ -180,8 +180,8 @@ its original structure until it is refactored:
 | Naming rules in `VBA_HOUSE_STYLE.md` | `M_Main` keeps the prototype's `M_` prefix, and `M_Ribbon` follows it; they have no role prefix of their own until they move out of the standard modules |
 | Dependency direction | `CORE_Engine` calls `SACCR_*` worksheet functions in `src/modules` |
 | Facade holds no formulas | `SACCR_Formulas` implements the SA-CCR formulas itself |
-| `src/workbook` calls only the facade | `M_Main` calls `CORE_Engine`, `CORE_Reconcile`, `CORE_CsvReader`, `CORE_CsvSchema`, `CORE_Export`, `CORE_ImportSpec`, `CORE_Config` and `CORE_Util` directly; `M_Ribbon` also calls `CORE_Config` and `CORE_Util`. `CORE_Dashboard` is reached through the facade (`CORE_Engine.DashboardBlocks`, #675), and so is `CORE_Corep` (`CORE_Engine.CorepValues`, #666) |
-| No module state in `src/core` | `CORE_Engine` keeps run state in module variables; `CORE_Dashboard` keeps the rows of one call of `DashboardBlocks` and releases them before it returns (#675), and `CORE_Corep` those of one call of `CorepValues` (#666) |
+| `src/workbook` calls only the facade | `M_Main` calls `CORE_Engine`, `CORE_Reconcile`, `CORE_CsvReader`, `CORE_CsvSchema`, `CORE_Export`, `CORE_ImportSpec`, `CORE_Config` and `CORE_Util` directly; `M_Ribbon` also calls `CORE_Config` and `CORE_Util`. `CORE_Dashboard` is reached through the facade (`CORE_Engine.DashboardBlocks`, #675), so are `CORE_Corep` (`CORE_Engine.CorepValues`, #666) and `CORE_Reports` (`CORE_Engine.ReportOverview`, #834; `CORE_Engine.ReportCounterpartyType` and `ReportCounterpartyTypeChange`, #835; `CORE_Engine.ReportTop10` and `ReportTop10Change`, #836) |
+| No module state in `src/core` | `CORE_Engine` keeps run state in module variables; `CORE_Dashboard` keeps the rows of one call of `DashboardBlocks` and releases them before it returns (#675), and `CORE_Corep` those of one call of `CorepValues` (#666); `CORE_Reports` keeps none (#834) |
 
 `tools/check_vba_dependencies.py` enforces static module/member/type references
 against these layers. Its exact source/target exceptions are recorded in
@@ -234,6 +234,7 @@ enforced by `tools/check_source.py`; the others by review.
 - [`user-manual/v1.2.0/README.md`](user-manual/v1.2.0/README.md)
 - [`user-manual/v1.3.0/README.md`](user-manual/v1.3.0/README.md)
 - [`user-manual/v1.3.5/README.md`](user-manual/v1.3.5/README.md)
+- [`user-manual/v1.3.6/README.md`](user-manual/v1.3.6/README.md)
 - [`../tools/README.md`](../tools/README.md)
 - [`../examples/pseudo-real/README.md`](../examples/pseudo-real/README.md)
 - [`../desktop/preview/README.md`](../desktop/preview/README.md)

@@ -115,6 +115,25 @@
         ["CSV-SYNTAX", 2, 1, ""]
       ]
     },
+    "invalid/results-history-fields.csv": {
+      "kind": "ResultsHistory",
+      "records": 0,
+      "findings": [
+        ["CSV-DUPLICATE-KEY", 3, 2, "reference_date"],
+        ["CSV-ALLOWED", 4, 3, "intragroup"],
+        ["CSV-ALLOWED", 4, 3, "regime"],
+        ["CSV-ALLOWED", 4, 3, "report_category"],
+        ["CSV-TYPE", 5, 4, "addon_ot"],
+        ["CSV-REQUIRED", 5, 4, "margined"],
+        ["CSV-RANGE", 5, 4, "rc"],
+        ["CSV-FORMULA", 6, 5, "counterparty"],
+        ["CSV-REQUIRED", 6, 5, "input_fingerprint"],
+        ["CSV-REQUIRED", 6, 5, "netting_set"],
+        ["CSV-FORMULA", 7, 6, "input_fingerprint"],
+        ["CSV-TYPE", 7, 6, "netting_set"],
+        ["CSV-RANGE", 7, 6, "reference_date"]
+      ]
+    },
     "invalid/run-history-fields.csv": {
       "kind": "RunHistory",
       "records": 0,
@@ -194,6 +213,11 @@
     "valid/netting-sets.csv": {
       "kind": "NettingSets",
       "records": 8,
+      "findings": []
+    },
+    "valid/results-history.csv": {
+      "kind": "ResultsHistory",
+      "records": 4,
       "findings": []
     },
     "valid/run-history.csv": {

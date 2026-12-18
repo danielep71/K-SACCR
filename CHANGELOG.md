@@ -35,6 +35,10 @@ tracker, or substitute for release evidence.
   compatibility impact, and migration need.
 - Link the owning issue or pull request when it contains useful engineering
   detail.
+- Keep an entry to three lines at most: what changed for the user, the
+  compatibility impact if there is one, and the issue. The detail stays in the
+  issue and the pull request. Entries written before this rule are not
+  rewritten.
 - Record only validation actually performed. Static checks are never Excel
   evidence; state what was and was not run in Excel.
 - Until a version is released, edit the existing entry of a feature instead of
@@ -97,6 +101,132 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Desktop workbook pages** (#1014): Report views, History, Limits, Reconciliation, COREP (CSV export per template) and Basel vs CRR show what the engine workbook wrote, read by the adapter; nothing is recomputed.
+  History records the run shown, exports and imports the CSV v7 files and gives them to the engine at each run (portfolio file schema 2); the limit levels are in Run settings.
+  Offscreen tests only: a run on real Excel is the owner's. Inventory: `docs/desktop/WORKBOOK_COVERAGE.md`.
+
+- **Netting set view** (#838): the Netting set view of Reports shows the SA-CCR breakdown of a netting set you choose, by counterparty and netting set (two drop-downs, the only cells you type on the sheet): RC, add-on of each asset class, multiplier, PFE, alpha, EAD, the unmargined cap of a margined set, and the last five periods of ResultsHistory.
+  Every figure is a formula on the netting set's row of Results, with the difference from the engine's output; a selection leaves the results current. Static checks only so far: the Excel run is the owner's.
+
+- **Limits** (#837): a new output sheet, `Limits`, and the Limits view of Reports compare each counterparty's EAD with its internal limit: OK, EARLY WARNING, BREACH, ESCALATION, INCOMPLETE or NO LIMIT, at three levels on Params (80%, 100%, 120%).
+  Each run lists them from the most critical and adds a Checks line for every BREACH and ESCALATION (`LIMIT-*`, `PRM-LIMITS`). Static checks only so far: the Excel run is the owner's.
+
+- **Results history** (#1011): a new protected output sheet,
+  `ResultsHistory`, after `RunHistory`, keeps the netting sets of the runs
+  you record, for charts and comparisons by netting set, counterparty and
+  report category. **Record run** now writes one row per reporting date,
+  regime and VALID netting set of `Results` (counterparty, its report
+  category and intragroup flag on `Counterparties` at the time of the
+  record, margined, RC, PFE, EAD, the six add-ons and the input fingerprint)
+  together with the RunHistory rows, under the same rules: it refuses
+  results that are not current, asks before replacing the rows of the same
+  date and regime on both sheets, and changes both or neither. The netting
+  sets must add up to the RunHistory totals (EAD, RC, PFE and the count of
+  netting sets), or the record is refused. **Export ResultsHistory file**,
+  **Import ResultsHistory file** (Run history menu) and the
+  **ResultsHistory** template (Templates menu) carry the sheet in a CSV file
+  of its own (ResultsHistory version 1, at most 50,000 records); an import is
+  refused when a date and regime of the file has no RunHistory row or does
+  not add up to it. Above 40,000 rows (`HD_WARN_ROWS` in `CORE_Config`)
+  Record run and an import warn. The CSV contract goes to version 7; the
+  other files are unchanged. `CORE_Engine.ResultsHistoryCheck` makes the
+  check available to the reports. `RecordRun_Silent` now reports
+  `detail=N`, and `ExportResultsHistory_Silent` and
+  `ImportResultsHistory_Silent` serve automation and tests;
+  `TEST_Reconcile` covers a first record, a replacement, a refusal, a
+  mismatch, the export and import, and an import without RunHistory rows
+  (29 cases, 335 checks), and `TEST_CsvReader` the two new fixtures (174
+  cases, 486 checks); `TEST_MainState` checks the filter and protection of
+  the new sheet too (51 cases, 814 checks). The Excel quick check passed on
+  the runner; the owner's Windows run is still to come.
+- **Reports: Top 10** (#836): after a run, the Top 10 view of the `Reports`
+  sheet ranks the counterparties of the Overview's run by EAD: each netting
+  set counts under the counterparty its `Counterparty ID` names on
+  `Counterparties`, ties are ranked by ID, and the ten largest are shown
+  with name, ID, category, EAD with a data bar, share and cumulative share,
+  under three cards (Top 10 EAD, Portfolio share, Other counterparties) and
+  a chart of the share and cumulative share. A summary adds the other
+  counterparties and the netting sets not ranked (no counterparty ID or an
+  unknown ID, never grouped by name) to the Overview's total, and a closing
+  line counts them. Against the latest earlier run of the same regime on
+  `RunHistory`, each counterparty shows its previous EAD, rank and change
+  from that run's netting sets on `ResultsHistory`, each put under the
+  counterparty `NettingSets` gives it today, as `ResultsHistory` records
+  the counterparty as text; without that run or its netting sets a note
+  says so. The Overview gains the table *Exposure concentration* (largest
+  counterparty, top 3, 5 and 10, with count, EAD and share) under its
+  history, so the Overview and the Top 10 go on to row 41, and the chart
+  *Share of EAD* of the Counterparty type view runs from 0% to 100%. Record
+  run and the imports refresh the previous figures without a new run; every
+  operation empties the view and an edited input shows it **OUT OF DATE**.
+  The figures come from `CORE_Reports`, through `CORE_Engine.ReportTop10`
+  and `CORE_Engine.ReportTop10Change`. `TEST_ReportViews` checks the view,
+  the previous period and the core functions (17 cases, 85 checks), and
+  `tools/test_report_top10.py` holds the template to the names, labels,
+  cards, chart, data bar and status formula. The user manual describes the
+  view.
+- **Reports: Counterparty type** (#835): after a run, the Counterparty type
+  view of the `Reports` sheet shows the run of the Overview (its regime and
+  reference date) by the report category of each netting set's counterparty
+  on `Counterparties`: banks, of which intragroup, NBFI, corporates, CCPs,
+  clearing brokers, not classified and a total equal to the Overview's
+  cards, with RC, PFE, EAD and share of EAD, and a bar chart *Share of
+  EAD*. A line under the table counts the netting sets that are not
+  classified (no counterparty ID, an unknown ID or no category) and the
+  banks without an intragroup flag. Against the latest earlier run of the
+  same regime recorded on `RunHistory`, it shows each category's previous
+  EAD and its change from the netting sets of that run on `ResultsHistory`,
+  each in the category recorded then; without that run, or without its
+  netting sets, a note says so and no change is shown. The Overview gains
+  the chart *EAD by counterparty type* under its trend. Record run and the
+  imports of RunHistory and ResultsHistory refresh the change without a new
+  run; every operation empties the view first and an edited input shows it
+  **OUT OF DATE**. The figures come from `CORE_Reports`, through
+  `CORE_Engine.ReportCounterpartyType` and
+  `CORE_Engine.ReportCounterpartyTypeChange`. `TEST_ReportViews` checks the
+  view, the change and the core functions (13 cases, 60 checks), and
+  `tools/test_report_counterparty_type.py` holds the template to the names,
+  labels, charts and status formula. Static checks only so far: the Excel
+  run is the owner's.
+- **Reports: Overview** (#834): after a run, the Overview view of the
+  `Reports` sheet shows three cards (Total EAD, Replacement cost, Potential
+  future exposure) with the EAD, RC and PFE of the `TOTAL` row of `Results`
+  of the default regime of Params (the first `TOTAL` row when that regime has
+  no netting set), the same figures as the Dashboard, under a line with the
+  reference date, the regime and the currency. Against the latest earlier
+  period of the same regime recorded on `RunHistory` (#832) it shows the
+  change as an amount and a percentage, and a line chart and table of EAD,
+  RC and PFE by reference date: up to nine earlier periods and the run.
+  Without an earlier period it says so and shows no change and no trend;
+  without current results it shows no figure, as the Dashboard. Record run
+  and an import of a RunHistory file refresh the change and the trend
+  without a new run; every operation empties the view first, and an edited
+  input shows it **OUT OF DATE**. The figures are computed by a new core
+  module, `CORE_Reports`, reached through `CORE_Engine.ReportOverview`. The
+  table *Exposure concentration* of the owner's reference comes with #836;
+  the chart *EAD by counterparty type* came with #835. A new suite,
+  `TEST_ReportViews` (10 cases, 43 checks), checks the view; `Test_RunAll`
+  now runs fifteen suites after the harness, and `tools/test_report_overview.py`
+  holds the template to the names, cards, chart and status formula. Static
+  checks only so far: the Excel run is the owner's.
+- **Reports sheet** (#833): a new protected output sheet, `Reports`, after
+  the `Dashboard`, holds the reports of the last run one view at a time:
+  **Overview**, **Counterparty type**, **Top 10**, **Limits** and **Netting
+  set**. A bar of five tabs under the title chooses the view; the active tab
+  is teal, the others grey. Each view has its own block of columns, and one
+  routine shows that block and hides the other four, restores its widths,
+  shows only its charts and shapes and selects its top, so the report always
+  sits in the same place under the bar; a second click on the active tab
+  changes nothing. Each view shows a placeholder until its issue fills it
+  (#834–#838); the layout and the pattern of the views, from the owner's
+  references, are in `docs/workbook/REPORTS.md`. The Go to menu, the
+  navigation bar, Home, the README sheet and Sheet help list the sheet.
+  `TEST_MainState` checks every view and a repeated click (51 cases, 809
+  checks) and `TEST_Buttons` clicks two tabs (11 cases, 32 checks), the
+  counts the evidence policy now expects; the sheet review of the quick
+  check pictures each view; `tools/test_reports_sheet.py` holds the
+  template to the routine's constants. Static checks only so far: the Excel
+  run is the owner's.
 - **Run history** (#832): a new protected output sheet, `RunHistory`, after
   `Checks`, keeps the totals of the runs you choose to keep, so that two
   periods can be compared. **Record run** (K-SACCR tab, new **History** group)
@@ -152,6 +282,17 @@ Use only the categories needed by a release.
   and `NettingSets_IDs`, which follow the rows of their sheet. A value outside
   the list is kept with a warning, and an import is never blocked: the run
   judges the value.
+- **Desktop application, Light and Dark themes** (#944, preview of v2.0.0):
+  Settings, Application, **Theme** offers **Light**, the current style, and
+  **Dark**, a black window with light text, very dark grey cards, tables and
+  fields with visible edges, and light blues in place of the navy. The theme
+  applies at once to every page and dialog and is saved for the next start;
+  `Follow Windows`, or any other saved value, opens in Light with a note.
+  `--theme Dark` starts in Dark. Light looks exactly as before. Every text and
+  background pair of both themes reaches 4.5:1, and a test finds no colour
+  written outside the tokens (`tools/test_desktop_shell.py`,
+  `tools/test_desktop_settings.py`). The preview in `desktop/preview`, a
+  mock-up, is unchanged.
 - **Desktop application, traceable results** (#698, preview of v2.0.0): the
   Excel/VBA adapter reads back the parameter list of the Params sheet as the
   run left it, from `Params_Code` down to the first row without a code, as the
@@ -162,6 +303,52 @@ Use only the categories needed by a release.
   number of netting sets by status, values the engine supplied and the
   dashboard already read but did not show. No figure is calculated by the
   application.
+- **Desktop application, the remaining Settings pages** (#950, preview of
+  v2.0.0): **Run Settings** gains the **Table of closing days**, added with a
+  calendar, kept sorted and without repeats, at most the 100 the workbook
+  holds, with Remove, Remove all and Reset to template, and a warning when
+  the chosen Bank holidays ignore the table. **Supervisory Parameters** shows
+  the 16 regulatory parameters and the 26 supervisory factors with their
+  references, read-only until **Edit**; a parameter off its regulatory value
+  makes the run **WHAT-IF**, named in a banner, until **Restore regulatory
+  values**, except the convention IRBucketOffset, which the engine does not
+  compare either: its change is noted and the run stays REGULATORY. The supervisory factors are shown, not edited, since the engine
+  contract carries parameters only. **FX Rates** shows the units of each
+  currency per 1 unit of the reporting currency, requoted when the currency
+  changes, with a rate editable per currency and **Reset to template**. The
+  three tables are saved in the user's settings, version 1 still: a file
+  written before them loads as it did. A run sends every supervisory
+  parameter as the page shows it, so that a workbook whose Params holds other
+  values still runs with them, and the edited closing days and rates, rebased
+  on the run's reporting currency, to the Excel/VBA engine; a table of closing
+  days or rates never edited leaves the engine workbook's own in place. The pages write no colour of
+  their own and are dark with light content in the Dark theme. Every column
+  of the tables can be dragged wider or narrower: it starts at the width of
+  its contents and keeps the user's width when the table is refreshed
+  (`tools/test_desktop_settings.py`). Static checks and offscreen tests only:
+  the run on a real Excel is the owner's.
+
+- **Desktop portfolios in SQLite** (#865): the desktop application keeps each
+  portfolio in one SQLite file, `portfolio.sqlite` in the data folder by
+  default or the **Portfolio file** chosen on Calculation, with the runs made
+  on it. The tables are generated from the CSV contract
+  (`docs/desktop/portfolio-schema.sql`, gate `tools/portfolio_schema.py`, run
+  by `tools/check.py`); values are kept as the contract's text, so the
+  pseudo-real examples go through the database and come back byte for byte.
+  The foreign keys the contract now marks `"database": "enforced"` are the
+  database's own, so a trade on a missing netting set, and in the application
+  also a netting set naming a counterparty that is not on Counterparties, is
+  refused: add the counterparty first, or leave the ID blank. The workbook is
+  unchanged and keeps its warning `NS-COUNTERPARTY-UNKNOWN`. Each change on an
+  input page is saved in one transaction; a run keeps its identifier, inputs
+  with their SHA-256, run settings, the parameters sent and used, and the run
+  document. The file records its schema version; a file of an earlier version
+  or contract is copied next to itself, then migrated, and a later one is
+  refused unchanged. **Back up** on Calculation copies the open file. A
+  portfolio folder of an earlier version is read into a new file once. See
+  `docs/desktop/PORTFOLIO_DATABASE.md`; `tools/test_portfolio_store.py`
+  (25 tests) and the desktop tests. Offscreen tests only: the run on a real
+  Excel is the owner's.
 
 ### Changed
 
@@ -181,8 +368,69 @@ Use only the categories needed by a release.
   no sheet holds a Help button and runs Sheet help on every sheet (10 cases,
   29 checks).
 
+### Fixed
+
+- **Report changes refuse a previous period whose detail disagrees** (#1035): Counterparty type and Top 10 compare
+  only when the ResultsHistory netting sets add up to the RunHistory totals; the desktop labels amounts shown in
+  thousands or millions.
+- **The Reports view tests leave no row on ResultsHistory** (#1017). The
+  case `overview-refresh` of `TEST_ReportViews` runs Record run, which since
+  #1011 writes `RunHistory` and `ResultsHistory` together, but the suite
+  emptied `RunHistory` only, so one test row (counterparty *Test case
+  overview-refresh.crr*) stayed on `ResultsHistory` after `Test_RunAll` and
+  in the pictures of the quick check. The suite now empties both sheets
+  before the first case and after the last, as `TEST_Reconcile` does, and a
+  new check, `history-cleared`, shows that Record run wrote
+  `ResultsHistory` and that neither sheet keeps a row (10 cases, 43
+  checks). Test code only: no macro, template or calculation changes.
+- **The desktop start tells why PySide6 cannot be imported** (#1012). A failed
+  Qt import used to print "PySide6 is not installed" whatever the cause, which
+  sent the user to install a package that was there: after an upgrade that did
+  not finish, the `PySide6` folder had lost its `__init__.py`. The start of
+  `python -m ksaccr_desktop` and the preview's `--check` now print the Python
+  in use and its version, the exception as it was raised, what was found of
+  PySide6 (not found, a folder without `__init__.py`, or installed and
+  failing) and the next step: install it, or remove every Qt package of that
+  Python and install it again. The exit code stays 2. The diagnosis is
+  `desktop/ksaccr_app/qt_import.py`, tested without PySide6 by
+  `tools/test_qt_import.py`; `Start-Desktop-Preview.cmd` no longer tells the
+  user to install a PySide6 that may be installed. `desktop/Start-Desktop.cmd`
+  is a double-click start of the application: it finds the checkout from its
+  own folder, runs the new `--check` and opens the window without a console.
+- **COREP C 34.03 meets the EBA 4.2 validation rules** (#922; decisions 19 and
+  20 of `docs/corep/C34.md`). The CMV of every row is also netted per category
+  sub-set, the number of risk categories of the leg's transaction, so a row of
+  trades in one category, or in two, three or more, no longer shows more CMV
+  than its total row (rules v09815_m and v09816_m to v09824_m, column 0050).
+  The largest-currency and largest-pair rows count a transaction, and its
+  notional, in the currency or pair of its largest leg only, so a
+  cross-currency swap no longer counts in two currency rows (v09817_m and
+  v09819_m, columns 0030 and 0040); their CMV and add-on stay those of their
+  hedging sets. Some C 34.03 cells change on portfolios with trades in several
+  risk categories or cross-currency swaps; no input, EAD, RC, PFE, C 34.02.a
+  or C 34.06 cell changes. `tools/corep.py` evaluates every active rule on the
+  test portfolios, and `TEST_Corep` on the sheet after a run of the
+  demonstration portfolio (10 cases, 30 checks). Static checks only so far:
+  the Excel run is the owner's.
+
 ### Documentation
 
+- **Documentation aligned with the code** (#1015): commands name a generic checkout, `C:\path\to\K-SACCR`, and `check_local_paths` in `tools/check.py` refuses a workstation or home folder; README and INSTALLATION give the rows each input sheet's validation covers.
+  TestCatalogue marks T15, T19, T21, T24, T25 and T28 `Independent` as `tests/` does, with T15 at the R package's figure; a test compares the sheet with `tests/expected`.
+- The user manual for 1.3.6, `docs/user-manual/v1.3.6/`, started from the 1.3.5 manual, which stays as
+  released. New chapters describe the Reports sheet with its bar of five views and the Overview (#833, #834),
+  the four other views as planned (#835 to #838), and the RunHistory and ResultsHistory sheets with Record
+  run, its refusals, the sum check and the export and import of their files (#832, #1011); a new section
+  describes the references between the input sheets, the `REF-SUMMARY` and `CP-NO-NETTING-SET` lines and the
+  drop-downs (#864). The manual covers Sheet help in place of the Help buttons (#988), the K-SACCR tab in
+  eleven groups, COREP C 34.03 under the EBA validation rules without its known gaps (#922), the CSV contract
+  version 7 and K-SACCR Desktop as a preview of v2.0.0 (#944, #698, #950, #865). The other screenshots are those of
+  the 1.3.5 manual; Reports, RunHistory and ResultsHistory have pictures from the Excel quick check. The README, the
+  repository structure and the CSV contract link to it.
+- The desktop application's README (`desktop/ksaccr_desktop/README.md`) has a Setup section:
+  it creates the checkout's `.venv` and installs PySide6 into it, the environment its start
+  command uses, as the desktop preview does. Its Start section says to `cd` into `desktop`
+  first and what the "not recognized" error means.
 - The website's download buttons, checksum link, status line, certification note (fourteen suites), release
   link and user manual link point to release 1.3.5, now published.
 - The VBA house style asks for a descriptive loop counter (`TradeIndex`,
@@ -192,9 +440,29 @@ Use only the categories needed by a release.
 - The GitHub settings table records that auto-merge is off by owner decision,
   a deliberate difference from the template, and that the CodeQL default setup
   is now off.
+- The release guide has a wiki step (#1006): once a release is published, the
+  wiki is brought to it (the version it states, the pages of what changed, the
+  screenshots, links to `main` only) and its commit is recorded with the
+  release evidence; the maintainer checklist has a row for it and the
+  governance names it. The wiki, which still stated 1.2.0 on most pages, was
+  brought to 1.3.5.
 
 ### Maintenance
 
+- **Less work per pull request** (#1022): `tools/sync_readme_counts.py` writes the test counts of the
+  README from the evidence policy, `tools/check.py` fails when they differ, and the contributing rules
+  limit an entry to three lines and leave the user manual to the release.
+- The Excel quick check on the self-hosted runner leaves no Excel running, with a window
+  or hidden (#999). A last step, **Close every Excel on the runner**
+  (`tools/Close-SACCR-Excel.ps1`), runs whenever the job took the Excel runner lock,
+  also after a failure, right before the lock is released; a job that could not take the
+  lock ends nothing, as the Excel running is then another job's. It ends every `EXCEL`
+  process on the machine, also one opened by hand, as the owner chose; an opened
+  workbook's unsaved work is lost. The run log and the job summary list each process
+  ended, with its ID, its start time and whether it had a window, never the window's
+  title. The step fails, and names the process, when an Excel is still running after it.
+  `tools/check_workflows.py` requires the step, and `tools/test_close_excel.py` runs the
+  script against stand-in processes (skipped without `pwsh`).
 - Set `release/1.3.6` as the active development branch and the target for
   Dependabot, after release 1.3.5; `release/1.3.5` is retained and takes no new work.
 - A new commit on a pull request cancels only the static-checks run of the
@@ -202,6 +470,9 @@ Use only the categories needed by a release.
   each have a run of their own and no longer cancel one another, so every push
   keeps its **Repository integrity** result. `tools/check_workflows.py` checks
   the concurrency group.
+- **Keep milestones issue-only** is recorded as the schedule-only variant of the K-TEMPLATE standard
+  (#1033): an HTTP error fails with an annotation naming its kind, and a watch job, also run daily by
+  `labels-drift.yml`, fails when the scheduled scan is missing, late or unsuccessful.
 - **Keep milestones issue-only** no longer has a `pull_request_target`
   trigger. GitHub refuses that event on public repositories by default, so
   every pull request event ended in `startup_failure` from 2026-12-03 (#967);
@@ -281,6 +552,11 @@ Use only the categories needed by a release.
   - `DemoEngine`: a deterministic demonstration engine with invented figures, so that the application runs
     without a workbook or Excel; the Calculation page starts, follows and cancels a run on it and the Dashboard
     shows its result;
+  - `--screenshots FOLDER --scale 1.5` saves the eight pages as on a high-DPI screen (scale 1 to 4, named
+    `01-dashboard@1.5x.png`), so the look on the Windows candidate is recorded with one command per scale
+    (`desktop/ksaccr_desktop/README.md`); the scale replaces the one the display is set to in Windows, so
+    `--scale 1.5` gives the same pictures on a screen at 100 % or 150 %, and each file is named after the scale
+    the window actually had;
   - `tools/test_desktop_shell.py` (23 tests; the 10 window tests need PySide6 and run on Qt's offscreen platform);
   - not in this change: the Counterparties, Trades, Netting Sets, Results, Reports screens (#697,
     #698), the dark theme (#944) and the Windows screenshots of the candidate.

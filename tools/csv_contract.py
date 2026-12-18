@@ -536,6 +536,8 @@ def check_portfolio(trades: list[tuple[int, dict[str, str]]], netting_sets: list
 
 
 SEVERITIES = ("ERROR", "WARNING", "INFO")  # The severities of a reference's findings, as Checks writes them
+# Whether the desktop application's portfolio database refuses an orphan with a foreign key (#865)
+DATABASE_RULES = ("enforced", "not enforced")
 
 
 def foreign_keys(contract: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
@@ -799,8 +801,8 @@ def field_table(kind: str, contract: dict[str, Any]) -> str:
 
 def reference_table(contract: dict[str, Any]) -> str:
     """The Markdown table of the references between the files, as CSV_CONTRACT.md shows it (#864)."""
-    lines = ["| Reference | Column | Refers to | Orphan | Not referred to | Import rule | Description |",
-             "| --- | --- | --- | --- | --- | --- | --- |"]
+    lines = ["| Reference | Column | Refers to | Orphan | Not referred to | Import rule | Database | Description |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for kind, reference in foreign_keys(contract):
         target = contract["files"][reference["references"]]
         rule = reference.get("file_rule")
@@ -808,7 +810,7 @@ def reference_table(contract: dict[str, Any]) -> str:
                  f"{reference['references']}.`{target['key']}`",
                  f"{reference['orphan_severity']} `{reference['orphan_code']}`",
                  f"{reference['unreferenced_severity']} `{reference['unreferenced_code']}`",
-                 f"`{rule}`" if rule else "", reference["description"]]
+                 f"`{rule}`" if rule else "", reference["database"], reference["description"]]
         lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines) + "\n"
 
@@ -846,7 +848,7 @@ def template_findings(root: Path, contract: dict[str, Any]) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--kind", choices=("Trades", "NettingSets", "Counterparties", "BankNettingSets", "BankTrades", "RunHistory"), help="Kind of the file to validate")
+    parser.add_argument("--kind", choices=("Trades", "NettingSets", "Counterparties", "BankNettingSets", "BankTrades", "RunHistory", "ResultsHistory"), help="Kind of the file to validate")
     parser.add_argument("file", nargs="?", type=Path, help="CSV file to validate")
     parser.add_argument("--write-templates", action="store_true", help="Write the blank templates and the field tables of CSV_CONTRACT.md")
     args = parser.parse_args()

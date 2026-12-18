@@ -51,8 +51,8 @@ EXPECTED = {
     "BankTrades": tuple((a, b.replace("{import}", "ImportBankTradesCsv").replace(
         "{export}", "ExportBankTradesCsvTemplate").replace("{clear}", "ClearBankTrades"), c, d)
         for a, b, c, d in (BANK_IMPORT, BANK_TEMPLATE, BANK_CLEAR)),
-} | {name: () for name in ("Home", "NettingSets", "Trades", "Dashboard", "RunHistory", "ReconSummary", "C_34.02.a(0001)",
-                               "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0001)",
+} | {name: () for name in ("Home", "NettingSets", "Trades", "Dashboard", "Reports", "Limits", "RunHistory", "ResultsHistory",
+                               "ReconSummary", "C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0001)",
                                "C_34.03(0002)", "C_34.06", "C_34.10", "TestCatalogue", "Basel_vs_CRR", "README")}
 # The shapes start no further than this right of the left edge of column C, and clear of the title (Params
 # is the exception: its Download prices button sits beside the FX table).

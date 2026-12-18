@@ -57,6 +57,14 @@ MILESTONE_EVENTS: dict[str, Any] = {
 LABEL_SYNC_GUARD = "github.event_name != 'pull_request' && " + DEFAULT_BRANCH_GUARD
 # No pull_request_target: GitHub refuses it on public repositories by default (#967).
 MILESTONE_GUARD = "github.event_name == 'schedule' || " + DEFAULT_BRANCH_GUARD
+# The schedule-only variant of the K-TEMPLATE standard (#1033): its scheduled scan is watched by a job of
+# the workflow and by a daily job of labels-drift.yml, both with the same inline script and a read token.
+MILESTONE_JOBS = ["reconcile", "watch"]
+MILESTONE_WATCH_GUARD = "github.event_name != 'schedule' && " + DEFAULT_BRANCH_GUARD
+MILESTONE_SCAN_FILE = "labels-drift.yml"
+MILESTONE_SCAN_JOB = "milestone-scan"
+MILESTONE_SCAN_GUARD = "github.event_name != 'pull_request'"
+MILESTONE_VARIANT = "schedule-only variant of the K-TEMPLATE standard"
 # The one job that may run on a self-hosted runner, and what keeps it safe (#713): the owner's machine
 # runs the code of the branch, so only a branch of this repository, or a run started by hand, may start it.
 SELF_HOSTED_FILE = "excel-quick.yml"
@@ -66,6 +74,10 @@ SELF_HOSTED_GUARD = ("github.event_name == 'workflow_dispatch' || "
                      "github.event.pull_request.head.repo.full_name == github.repository")
 SELF_HOSTED_PERMISSIONS = {"contents": "read", "pull-requests": "write"}
 SELF_HOSTED_MAX_MINUTES = 220
+CLOSE_EXCEL = "tools\\Close-SACCR-Excel.ps1"
+RELEASE_LOCK = "ExcelRunnerLock.ps1\" -Release"
+ACQUIRE_LOCK = "ExcelRunnerLock.ps1\" -Acquire"
+CLOSE_EXCEL_IF = "always() && steps.lock.outcome == 'success'"
 # Code scanning (advanced setup): the languages, the suite and the two analysis jobs.
 CODEQL_FILE = "codeql.yml"
 CODEQL_LANGUAGES = ["actions", "javascript-typescript", "python"]
@@ -202,39 +214,74 @@ def check_label_sync(workflows: Docs) -> list[str]:
     return []
 
 
-def milestone_script(workflow: Mapping[str, Any]) -> str:
-    """The inline Python of the milestone workflow, between <<'PY' and PY."""
-    run = str(steps(jobs(workflow)["reconcile"])[0].get("run", ""))
+def inline_script(workflow: Mapping[str, Any], job_id: str = "reconcile") -> str:
+    """The inline Python of a job's first step, between <<'PY' and PY."""
+    run = str(steps(jobs(workflow)[job_id])[0].get("run", ""))
     match = re.search(r"<<'PY'\n(.*)\nPY\s*$", run, re.S)
     if not match:
-        raise ValueError("pr-milestones.yml: no inline Python block")
+        raise ValueError(f"{job_id}: no inline Python block")
     return match.group(1)
 
 
-def check_milestones(workflows: Docs) -> list[str]:
-    """The milestone workflow keeps its events, permissions and single inline step."""
+def milestone_script(workflow: Mapping[str, Any]) -> str:
+    """The inline Python of the milestone workflow's reconcile job."""
+    return inline_script(workflow, "reconcile")
+
+
+def check_inline_job(label: str, job: Any, permissions: dict[str, str], guard: str,
+                     env: dict[str, str]) -> list[str]:
+    """A job of one inline run step, with exact permissions, condition and step variables."""
+    if not isinstance(job, dict):
+        return [f"{label}: job is missing"]
+    findings = []
+    if job.get("permissions") != permissions:
+        shown = ", ".join(f"{scope}: {level}" for scope, level in permissions.items())
+        findings.append(f"{label}: permissions must be {shown} only")
+    if " ".join(str(job.get("if", "")).split()) != guard:
+        findings.append(f"{label}: condition changed")
+    job_steps = steps(job)
+    if len(job_steps) != 1 or "uses" in job_steps[0] or "run" not in job_steps[0]:
+        return findings + [f"{label}: not exactly one inline run step"]
+    if "${{" in str(job_steps[0]["run"]):
+        findings.append(f"{label}: the inline script contains '${{{{'")
+    step_env = job_steps[0].get("env") or {}
+    for key, value in env.items():
+        if step_env.get(key) != value:
+            findings.append(f"{label}: step variable {key} is not {value}")
+    return findings
+
+
+def check_milestones(workflows: Docs, governance: str) -> list[str]:
+    """The milestone workflow keeps its events, permissions and inline steps; its scan is watched."""
     workflow = workflows.get(MILESTONE_FILE)
     if not isinstance(workflow, dict):
         return [f"{MILESTONE_FILE} is missing"]
     findings = []
+    # Adding a pull request trigger leaves the documented variant (docs/GOVERNANCE.md).
     if events(workflow) != MILESTONE_EVENTS:
         findings.append(f"{MILESTONE_FILE}: events changed")
     if workflow.get("permissions") != {}:
         findings.append(f"{MILESTONE_FILE}: top-level permissions are not {{}}")
     if workflow.get("concurrency") != MILESTONE_CONCURRENCY:
         findings.append(f"{MILESTONE_FILE}: concurrency must be one group that never cancels a scan")
-    if list(jobs(workflow)) != ["reconcile"]:
-        return findings + [f"{MILESTONE_FILE}: jobs are not exactly ['reconcile']"]
-    job = jobs(workflow)["reconcile"]
-    if job.get("permissions") != {"issues": "read", "pull-requests": "write"}:
-        findings.append(f"{MILESTONE_FILE}/reconcile: permissions must be issues: read and pull-requests: write only")
-    if " ".join(str(job.get("if", "")).split()) != MILESTONE_GUARD:
-        findings.append(f"{MILESTONE_FILE}/reconcile: condition changed")
-    job_steps = steps(job)
-    if len(job_steps) != 1 or "uses" in job_steps[0] or "run" not in job_steps[0]:
-        findings.append(f"{MILESTONE_FILE}/reconcile: not exactly one inline run step")
-    elif "${{" in str(job_steps[0]["run"]):
-        findings.append(f"{MILESTONE_FILE}/reconcile: the inline script contains '${{{{'")
+    if list(jobs(workflow)) != MILESTONE_JOBS:
+        return findings + [f"{MILESTONE_FILE}: jobs are not exactly {MILESTONE_JOBS}"]
+    findings += check_inline_job(f"{MILESTONE_FILE}/reconcile", jobs(workflow)["reconcile"],
+                                 {"issues": "read", "pull-requests": "write"}, MILESTONE_GUARD, {})
+    watched = {"WATCHED_WORKFLOW": MILESTONE_FILE}
+    findings += check_inline_job(f"{MILESTONE_FILE}/watch", jobs(workflow)["watch"],
+                                 {"actions": "read"}, MILESTONE_WATCH_GUARD, watched)
+    scan = jobs(workflows.get(MILESTONE_SCAN_FILE) or {}).get(MILESTONE_SCAN_JOB)
+    label = f"{MILESTONE_SCAN_FILE}/{MILESTONE_SCAN_JOB}"
+    findings += check_inline_job(label, scan, {"actions": "read"}, MILESTONE_SCAN_GUARD, watched)
+    if isinstance(scan, dict) and steps(scan) and steps(jobs(workflow)["watch"]):
+        try:
+            if inline_script(workflow, "watch") != inline_script(workflows[MILESTONE_SCAN_FILE], MILESTONE_SCAN_JOB):
+                findings.append(f"{label}: the script differs from {MILESTONE_FILE}/watch")
+        except ValueError as error:
+            findings.append(f"{MILESTONE_FILE}: {error}")
+    if MILESTONE_VARIANT not in " ".join(governance.split()):
+        findings.append(f"docs/GOVERNANCE.md does not record the {MILESTONE_VARIANT}")
     return findings
 
 
@@ -354,6 +401,27 @@ def check_self_hosted_job(job: Mapping[str, Any]) -> list[str]:
         if "run" in step and "-ExecutionPolicy Bypass" not in str(step.get("shell", "")):
             findings.append(f"{where}: a run step needs a shell with -ExecutionPolicy Bypass, as a Windows desktop's "
                             "default policy blocks the runner's step script")
+    return findings + check_close_excel(job)
+
+
+def check_close_excel(job: Mapping[str, Any]) -> list[str]:
+    """The step that ends every Excel left on the runner (#999) runs whenever this job took the lock, also after
+    a failure, and right before the lock is released: never when the lock is another job's."""
+    where = f"{SELF_HOSTED_FILE}/{SELF_HOSTED_JOB}"
+    runs = [str(step.get("run", "")) for step in steps(job)]
+    close = [index for index, run in enumerate(runs) if CLOSE_EXCEL in run]
+    release = [index for index, run in enumerate(runs) if RELEASE_LOCK in run]
+    acquire = [index for index, run in enumerate(runs) if ACQUIRE_LOCK in run]
+    if len(close) != 1:
+        return [f"{where}: needs exactly one step that runs {CLOSE_EXCEL}"]
+    findings = []
+    if len(acquire) != 1 or steps(job)[acquire[0]].get("id") != "lock":
+        findings.append(f"{where}: the step that takes the lock needs the id 'lock'")
+    if " ".join(str(steps(job)[close[0]].get("if", "")).split()) != CLOSE_EXCEL_IF:
+        findings.append(f"{where}: the step that closes every Excel must run if: {CLOSE_EXCEL_IF}, "
+                        "after a failure too, and never when another job holds the lock")
+    if len(release) != 1 or release[0] != close[0] + 1:
+        findings.append(f"{where}: the step that closes every Excel is not right before the lock is released")
     return findings
 
 
@@ -472,7 +540,7 @@ def all_findings(root: Path = ROOT) -> list[str]:
         lambda: check_write_permissions(workflows),
         lambda: check_integrity_job(workflows, governance),
         lambda: check_label_sync(workflows),
-        lambda: check_milestones(workflows),
+        lambda: check_milestones(workflows, governance),
         lambda: check_self_hosted(workflows),
         lambda: check_codeql(workflows),
         lambda: check_settings_drift(workflows),

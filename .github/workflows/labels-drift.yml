@@ -5,6 +5,10 @@ run-name: Label drift — ${{ github.ref_name }} @ ${{ github.sha }}
 # manual detection read the live label catalogue with read-only permissions.
 # This workflow has no repository mutation path; reconciliation remains in
 # labels-sync.yml on trusted events.
+#
+# The milestone-scan job checks, on the same schedule, that the daily scan of
+# pr-milestones.yml still runs and succeeds (#1033). Its script is the one of
+# the watch job there; tools/check_workflows.py keeps the two identical.
 
 on:
   pull_request:
@@ -118,3 +122,92 @@ jobs:
             fi
           done
           exit "$failed"
+
+  milestone-scan:
+    name: Check the milestone scan
+    # A stopped schedule of pr-milestones.yml leaves no run of it to fail, so
+    # this daily run fails instead.
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Check the scheduled runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # The workflow whose scheduled runs are checked, named here because
+          # labels-drift.yml runs the same check.
+          WATCHED_WORKFLOW: pr-milestones.yml
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          from datetime import datetime, timedelta, timezone
+          from urllib.request import Request, urlopen
+
+          TITLE = "## Scheduled scan of the milestone workflow"
+          # GitHub can start a scheduled run many hours late, so two runs can be
+          # 40 hours apart; three days tolerate that and one dropped run.
+          MAX_AGE = timedelta(hours=72)
+
+          def moment(text):
+              return datetime.fromisoformat(text.replace("Z", "+00:00"))
+
+          def check(request, repository, workflow, now):
+              """Return (problems, facts) about the scheduled runs of a workflow."""
+              base = f"/repos/{repository}/actions/workflows/{workflow}"
+              info = request("GET", base)
+              state = info.get("state")
+              if state != "active":
+                  return [f"The workflow is {state}, so its schedule does not run. "
+                          "Enable it in the Actions tab."], []
+              page = request("GET", f"{base}/runs?event=schedule&per_page=20")
+              runs = sorted(page.get("workflow_runs", []), key=lambda run: run["created_at"], reverse=True)
+              hours = int(MAX_AGE.total_seconds() // 3600)
+              if not runs:
+                  age = now - moment(info["created_at"])
+                  if age < MAX_AGE:
+                      return [], [f"No scheduled run yet; the workflow is {int(age.total_seconds() // 3600)} hours old."]
+                  return [f"No scheduled run exists, and the workflow is more than {hours} hours old."], []
+              newest = runs[0]
+              problems = []
+              facts = [f"Latest scheduled run: {newest['created_at']} ({newest['html_url']})."]
+              if now - moment(newest["created_at"]) > MAX_AGE:
+                  problems.append(f"The latest scheduled run started {newest['created_at']}, "
+                                  f"more than {hours} hours ago: {newest['html_url']}")
+              finished = next((run for run in runs if run.get("status") == "completed"), None)
+              if finished is not None and finished.get("conclusion") != "success":
+                  problems.append(f"The latest finished scheduled run ended {finished.get('conclusion')}: "
+                                  f"{finished['html_url']}")
+              return problems, facts
+
+          def main():
+              repository = os.environ["GITHUB_REPOSITORY"]
+              workflow = os.environ["WATCHED_WORKFLOW"]
+
+              def request(method, path):
+                  headers = {
+                      "Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  }
+                  req = Request(os.environ["GITHUB_API_URL"] + path, headers=headers, method=method)
+                  with urlopen(req, timeout=30) as response:
+                      return json.load(response)
+
+              problems, facts = check(request, repository, workflow, datetime.now(timezone.utc))
+              lines = [TITLE, ""] + [f"- {line}" for line in problems + facts]
+              with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+                  handle.write("\n".join(lines) + "\n")
+              for problem in problems:
+                  print(f"::error title=Scheduled scan is not healthy::{problem}")
+              for fact in facts:
+                  print(fact)
+              if problems:
+                  sys.exit(1)
+
+          if __name__ == "__main__":
+              main()
+          PY

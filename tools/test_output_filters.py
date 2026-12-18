@@ -1,4 +1,4 @@
-"""Tests of the filter buttons of the six output sheets of the workbook template (#754, #832)."""
+"""Tests of the filter buttons of the output sheets of the workbook template (#754, #832, #1011)."""
 
 from __future__ import annotations
 
@@ -12,9 +12,9 @@ from test_template_buttons import sheet_parts
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 # sheet: the header row, and the first and last column, of its table
-OUTPUT_SHEETS = {"Results": (6, "C", "AE"), "HedgingSets": (5, "C", "P"), "Buckets": (5, "C", "M"),
+OUTPUT_SHEETS = {"Results": (6, "C", "AE"), "Limits": (9, "C", "N"), "HedgingSets": (5, "C", "P"), "Buckets": (5, "C", "M"),
                  "TradeCalc": (5, "C", "AA"), "Checks": (5, "C", "J"),
-                 "RunHistory": (5, "C", "M")}
+                 "RunHistory": (5, "C", "M"), "ResultsHistory": (5, "C", "U")}
 LAST_ROW = 1048576  # the last row of a sheet: a run of any size is inside the filter
 
 
@@ -75,6 +75,21 @@ class OutputFilterTests(unittest.TestCase):
         staging = main[main.index("Private Sub WriteStagingChecks("):]
         staging = staging[: staging.index("\nEnd Sub")]
         self.assertTrue(staging.rstrip().endswith("ReapplyOutputFilters"))  # the staging validation writes Checks too
+
+    def test_every_output_sheet_locates_its_table_through_a_workbook_name(self) -> None:
+        # OutputFirstRow reads the header row through CORE_Util.TableHeaderName: a sheet that
+        # has no case there raises at run time (#1011), which no other static check sees.
+        config = (ROOT / "src" / "core" / "CORE_Config.bas").read_text(encoding="cp1252")
+        util = (ROOT / "src" / "core" / "CORE_Util.bas").read_text(encoding="cp1252")
+        mapping = re.search(r"Public Function TableHeaderName\(.*?End Function", util, re.S)
+        assert mapping is not None
+        sheets = dict(re.findall(r'Public Const (SH_\w+)\s+As String = "([^"]+)"', config))
+        names = dict(re.findall(r'Public Const (NM_\w+_HEADER)\s+As String = "([^"]+)"', config))
+        cases = dict(re.findall(r"Case (SH_\w+)\s+TableHeaderName = (NM_\w+)", mapping.group(0)))
+        mapped = {sheets[sheet]: names[name] for sheet, name in cases.items()}
+        for sheet in OUTPUT_SHEETS:
+            self.assertIn(sheet, mapped, sheet)
+            self.assertIn(f'<definedName name="{mapped[sheet]}">', self.workbook, sheet)
 
 
 if __name__ == "__main__":

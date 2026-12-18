@@ -25,9 +25,11 @@
     "src/workbook/shChecks.cls",
     "src/workbook/shCounterparties.cls",
     "src/workbook/shDashboard.cls",
+    "src/workbook/shReports.cls",
     "src/workbook/shHedgingSets.cls",
     "src/workbook/shHome.cls",
     "src/workbook/shImportNettingSets.cls",
+    "src/workbook/shLimits.cls",
     "src/workbook/shLists.cls",
     "src/workbook/shImportTrades.cls",
     "src/workbook/shNettingSets.cls",
@@ -36,6 +38,7 @@
     "src/workbook/shReconSummary.cls",
     "src/workbook/shReconciliation.cls",
     "src/workbook/shResults.cls",
+    "src/workbook/shResultsHistory.cls",
     "src/workbook/shRunHistory.cls",
     "src/workbook/shTestCatalogue.cls",
     "src/workbook/shTests.cls",
@@ -58,6 +61,7 @@
         "src/core/CORE_Export.bas",
         "src/core/CORE_ImportSpec.bas",
         "src/core/CORE_Reconcile.bas",
+        "src/core/CORE_Reports.bas",
         "src/core/CORE_Util.bas",
         "src/modules/SACCR_Formulas.bas",
         "src/workbook/M_FormulaTest.bas",
@@ -79,6 +83,7 @@
         "src/core/CORE_Export.bas",
         "src/core/CORE_ImportSpec.bas",
         "src/core/CORE_Reconcile.bas",
+        "src/core/CORE_Reports.bas",
         "src/core/CORE_Util.bas",
         "src/modules/SACCR_Formulas.bas",
         "src/workbook/M_FormulaTest.bas",
@@ -102,6 +107,7 @@
         "tests/modules/TEST_MainState.bas",
         "tests/modules/TEST_Reconcile.bas",
         "tests/modules/TEST_Report.bas",
+        "tests/modules/TEST_ReportViews.bas",
         "tests/modules/TEST_Suite.bas"
       ]
     }

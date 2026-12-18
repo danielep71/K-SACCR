@@ -51,10 +51,11 @@ tables scroll sideways instead of squeezing their columns.
 
 ## Setup
 
-Once, from the repository root, with Python 3.10 or later:
+Once, from the repository root, with Python 3.10 or later (`C:\path\to\K-SACCR` stands for the folder of
+your checkout):
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+cd C:\path\to\K-SACCR
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install PySide6
 ```
@@ -65,7 +66,7 @@ Double-click `Start-Desktop-Preview.cmd` in this folder in File Explorer, or
 run it in a terminal:
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+cd C:\path\to\K-SACCR
 .\desktop\preview\Start-Desktop-Preview.cmd
 ```
 
@@ -84,8 +85,10 @@ window size for them; the settings they change go to a fresh
 `preview_settings.json` in FOLDER, never the user's); `--check`
 imports PySide6 and looks for the demo data, the parameters and the calendar
 rule (`tools/business_calendar.py`),
-prints what it found and exits with 0 when both are there, 2 when PySide6 is
-missing and 3 when the demo data is.
+prints what it found and exits with 0 when both are there, 2 when PySide6 cannot be
+imported and 3 when the demo data is missing. For 2 it prints the Python in use, the
+exception, what was found of PySide6 (not installed, a folder without `__init__.py`, or
+installed and failing) and the next step, as the application does (#1012).
 
 ## From the workbook
 
@@ -110,7 +113,7 @@ start one. It finds the checkout, the folder that holds
 For a workbook saved elsewhere, set the variable once, for example:
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+cd C:\path\to\K-SACCR
 [Environment]::SetEnvironmentVariable("KSACCR_HOME", (Get-Location).Path, "User")
 ```
 
@@ -121,7 +124,7 @@ and restart Excel so that it reads it.
 | The launcher says | What to do |
 | --- | --- |
 | The checkout has no Python environment | Run the two setup commands above in the checkout it names. |
-| PySide6 is missing | `.venv\Scripts\python.exe -m pip install PySide6` in the checkout. |
+| PySide6 cannot be used | Follow the next step the lines above it give: install PySide6 when it is missing, remove every Qt package and install it again when it is damaged (`.venv\Scripts\python.exe -m pip uninstall -y PySide6 PySide6_Addons PySide6_Essentials shiboken6`, then `-m pip install PySide6`). |
 | The demo data is missing | Restore the checkout's `tests` folder, `desktop\preview\demo_params.json` and `tools\business_calendar.py`, for example `git checkout -- tests desktop tools`. |
 | The check ended with another code | Read the lines above it, or run `.venv\Scripts\python.exe desktop\preview\ksaccr_desktop_preview.py --check` in the checkout. |
 

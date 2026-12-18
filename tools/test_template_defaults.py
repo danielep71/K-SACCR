@@ -1,7 +1,7 @@
 """Tests of the opening state of the workbook template (#726).
 
-Every sheet is saved at a zoom of 100%, the two bank sheets default to a relative tolerance of 1%, and
-the workbook opens on the K-SACCR Ribbon tab.
+Every sheet is saved at a zoom of 100% with its rows and cells in order, the two bank sheets default to a relative
+tolerance of 1%, and the workbook opens on the K-SACCR Ribbon tab.
 """
 
 from __future__ import annotations
@@ -27,12 +27,33 @@ class OpeningStateTests(unittest.TestCase):
         self.parts = sheet_parts(self.package)
 
     def test_every_sheet_is_saved_at_100_percent(self) -> None:
-        self.assertEqual(len(self.parts), 32)  # the hidden Lists sheet (#863), the eight COREP sheets (#666), RunHistory (#832)
+        self.assertEqual(len(self.parts), 35)  # the hidden Lists sheet (#863), the eight COREP sheets (#666), RunHistory (#832), Reports (#833),
+        # ResultsHistory (#1011), Limits (#837)
         for name, part in self.parts.items():
             view = ElementTree.fromstring(self.package.read(part)).find(f"{MAIN}sheetViews/{MAIN}sheetView")
             assert view is not None
             self.assertEqual(view.attrib.get("zoomScale", "100"), "100", name)  # Excel leaves out the default
             self.assertEqual(view.attrib.get("zoomScaleNormal"), "100", name)
+
+    def test_every_sheet_keeps_its_rows_and_cells_in_order(self) -> None:
+        # Excel refuses to open a workbook whose rows or cells are out of order (#836)
+        for name, part in self.parts.items():
+            data = ElementTree.fromstring(self.package.read(part)).find(f"{MAIN}sheetData")
+            assert data is not None
+            last_row = 0
+            for row in data.iter(f"{MAIN}row"):
+                number = int(row.attrib["r"])
+                self.assertGreater(number, last_row, f"{name} row {number}")
+                last_row, last_column = number, 0
+                for cell in row.iter(f"{MAIN}c"):
+                    found = re.fullmatch(r"([A-Z]+)(\d+)", cell.attrib["r"])
+                    assert found is not None, cell.attrib["r"]
+                    column = 0
+                    for letter in found.group(1):
+                        column = column * 26 + ord(letter) - 64
+                    self.assertEqual(int(found.group(2)), number, f"{name} {cell.attrib['r']}")
+                    self.assertGreater(column, last_column, f"{name} {cell.attrib['r']}")
+                    last_column = column
 
     def test_the_bank_sheets_default_to_a_relative_tolerance_of_one_percent(self) -> None:
         for name in ("BankNettingSets", "BankTrades"):

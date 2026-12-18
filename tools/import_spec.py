@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the CSV import specification, a standalone HTML page, from the CSV contract (#473).
 
-The page describes the NettingSets, Trades, Counterparties, BankNettingSets, BankTrades and RunHistory files for a user who has only the
+The page describes the NettingSets, Trades, Counterparties, BankNettingSets, BankTrades, RunHistory and ResultsHistory files for a user who has only the
 workbook: the file format, the header, the value types, the blank and empty-file
 rules, the limits, every column, the rules between fields, between records and
 against Params, the finding codes, and the synthetic example records of the
@@ -247,6 +247,10 @@ def overview(contract: dict[str, Any]) -> str:
         "<strong>Export RunHistory file...</strong> in the History group writes it from the sheet, and "
         "<strong>Import RunHistory file...</strong> replaces the rows of the sheet with the records of a file "
         "that follows the contract.</p>",
+        "<p>The ResultsHistory file carries the netting-set detail of the same runs, for the sheet "
+        "<code>ResultsHistory</code>, which the report views read for their charts over time. "
+        "<strong>Export ResultsHistory file...</strong> and <strong>Import ResultsHistory file...</strong> in the "
+        "History group write and load it.</p>",
         *rows,
     ])
 
@@ -498,6 +502,40 @@ def run_history_section(contract: dict[str, Any]) -> str:
     ])
 
 
+def results_history_section(contract: dict[str, Any]) -> str:
+    """The ResultsHistory file: the netting-set detail of recorded runs, exported from and imported onto its sheet
+    (#1011)."""
+    spec = contract["files"]["ResultsHistory"]
+    first, second, third = key_columns(spec)
+    return "\n".join([
+        f"<p>One record per recorded run, regime and VALID netting set: the netting set's counterparty, the "
+        f"category and intragroup flag of that counterparty at the time of the record, whether it is margined, its RC, "
+        f"PFE and EAD as Results shows them, and its add-on of each asset class (interest rate, foreign exchange, "
+        f"credit, equity, commodity, and other risks, which only CRR has). {code(first)}, {code(second)} and "
+        f"{code(third)} together are the key: no two records have the same reference date, regime and netting set. "
+        "The file holds netting sets only, never a trade.</p>",
+        "<p>Rows reach the sheet only from <strong>Record run</strong>, in the same operation that writes "
+        f"<code>RunHistory</code>, or from this file: nothing is typed on the sheet, which is protected. For every "
+        "reference date and regime the records add up to the totals of the same row of RunHistory (EAD, RC, PFE and the "
+        f"number of netting sets); a run whose detail does not is not recorded. The sheet adds two columns the file "
+        f"does not carry: {code('Source')}, {code('RECORDED')} or {code('IMPORTED')}, and {code('Source file')}. "
+        f"The file holds at most {spec['max_records']:,} records; a longer file is rejected whole, never truncated.</p>",
+        "<h3>How a file is loaded</h3>",
+        "<ul>"
+        "<li>The file is accepted or rejected as a whole: a finding, a file with too many records or a "
+        "header-only file changes nothing, and the findings are listed in a message.</li>"
+        "<li>A sheet that already holds rows asks before they are replaced; every row of the file becomes "
+        f"{code('IMPORTED')}, with the name of the file.</li>"
+        "<li>The date is written as a date, the amounts as numbers, the regime, the category and the flags as text."
+        "</li>"
+        "</ul>",
+        "<h3>Columns</h3>",
+        field_table("ResultsHistory", contract),
+        "<h3>Example</h3>",
+        f'<pre class="csv" id="example-resultshistory">{esc(example_text("ResultsHistory", contract))}</pre>',
+    ])
+
+
 def examples_note() -> str:
     return ("<p>The examples are synthetic and hold no real portfolio data. The two belong together: each leg's "
             "netting set is in the NettingSets example. To try them, select the text of an example, copy it into a "
@@ -527,6 +565,7 @@ def render(contract: dict[str, Any]) -> str:
         ("banknettingsets", "BankNettingSets file", bank_section("BankNettingSets", contract)),
         ("banktrades", "BankTrades file", bank_section("BankTrades", contract)),
         ("runhistory", "RunHistory file", run_history_section(contract)),
+        ("resultshistory", "ResultsHistory file", results_history_section(contract)),
         ("examples", "Using the examples", examples_note()),
         ("findings", "Findings", "<p>Every finding of the import and of the validation has one of these codes.</p>\n"
                                  + findings_table(contract)),

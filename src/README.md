@@ -13,7 +13,7 @@ Current source:
   fills, computed from the rows of the output and input sheets that `M_Main`
   reads (#666); it reads no sheet;
 - `core/CORE_CsvReader.bas`: the reading of a CSV file of the contract
-  (Trades, NettingSets, Counterparties, BankNettingSets, BankTrades or RunHistory) under the [CSV input contract](../docs/csv/CSV_CONTRACT.md); it writes no
+  (Trades, NettingSets, Counterparties, BankNettingSets, BankTrades, RunHistory or ResultsHistory) under the [CSV input contract](../docs/csv/CSV_CONTRACT.md); it writes no
   sheet;
 - `core/CORE_CsvSchema.bas`: the CSV input contract for the reader, generated
   from `docs/csv/contract.json` by `tools/generate_csv_vba.py`;
@@ -29,14 +29,22 @@ Current source:
   of the formatted run report (#259); it reads no sheet;
 - `core/CORE_Reconcile.bas`: the comparison of a bank's figures with Results
   and TradeCalc; it reads no sheet;
+- `core/CORE_Reports.bas`: the figures of the views of the Reports sheet,
+  computed from the run's totals and netting sets and the rows of
+  RunHistory and ResultsHistory that `M_Main` reads: the change and the
+  history of the Overview (#834), the figures by counterparty type and
+  their change against the previous recorded period (#835), and the check
+  that the rows of ResultsHistory add up to RunHistory (#1011); it reads no
+  sheet;
 - `core/CORE_Util.bas`: value conversions, keyed lookups and sheet helpers;
 - `modules/SACCR_Formulas.bas`: the public `SACCR_*` worksheet functions,
   listed in [`docs/PUBLIC_API.txt`](../docs/PUBLIC_API.txt);
 - `workbook/M_Main.bas`: the command macros, the CSV check macros, the
   automation entry points and status functions, and the reading and writing
   of the reconciliation sheets, the staging sheets (`Import_NettingSets`,
-  `Import_Trades`), the RunHistory sheet of the recorded run totals (#832)
-  and the evidence file;
+  `Import_Trades`), the RunHistory sheet of the recorded run totals (#832),
+  the ResultsHistory sheet of their netting sets (#1011) and the evidence
+  file;
 - `workbook/M_Ribbon.bas`: the callbacks of the K-SACCR Ribbon tab, which
   call the `M_Main` macros and read the status cells
   ([contract](../docs/workbook/RIBBON.md));
@@ -50,9 +58,9 @@ Current source:
   activation and after an edit, keep its pointer out of every saved file
   (#216), and save the navigation bar shown even while it is hidden
   (#620);
-- `workbook/SACCR_Template.xlsx`: the 31 visible sheets, in tab order (Home, Params,
-  Counterparties, NettingSets, Trades, Import_NettingSets, Import_Trades, Dashboard, Results,
-  HedgingSets, Buckets, TradeCalc, Checks, RunHistory, BankNettingSets, Reconciliation,
+- `workbook/SACCR_Template.xlsx`: the 33 visible sheets, in tab order (Home, Params,
+  Counterparties, NettingSets, Trades, Import_NettingSets, Import_Trades, Dashboard, Reports, Results,
+  HedgingSets, Buckets, TradeCalc, Checks, RunHistory, ResultsHistory, BankNettingSets, Reconciliation,
   BankTrades, TradeReconciliation, ReconSummary, the eight COREP C 34 sheets
   C_34.02.a(0001) to C_34.10, TestCatalogue, FormulaTest, Basel_vs_CRR,
   README), and the hidden Lists sheet of the drop-down lists (countries #863,

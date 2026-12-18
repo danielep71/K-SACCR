@@ -8,11 +8,14 @@ Attribute VB_Name = "TEST_Corep"
 '   reference expects there: C 34.02.a on both z-axes, the rows of
 '   C 34.03 and the ranking of C 34.06, a transaction with legs in two
 '   asset classes, the independent portfolio of #903, the detailed OFC
-'   sector of C 34.06 by the investment-firm flag (#873) and its CCP type
-'   by a QCCP flag written as TRUE or 0 (#933). After a run of
+'   sector of C 34.06 by the investment-firm flag (#873), its CCP type
+'   by a QCCP flag written as TRUE or 0 (#933), and the EBA 4.2 rules of
+'   C 34.03 on a hedging set shared by a single-category and a
+'   multi-category trade (#922). After a run of
 '   the demonstration portfolio, every cell the run fills holds the value
 '   computed from the sheets, at the cell its row and column codes name;
-'   C 34.02.a and C 34.03 agree with the netting sets of Results; C 34.06
+'   C 34.02.a and C 34.03 agree with the netting sets of Results; every
+'   active EBA rule of C 34.03 holds on the sheet (#922); C 34.06
 '   is ranked by exposure value and covers every linked netting set; the
 '   cells waiting for #850 and #851 keep their text; and the completeness
 '   indicator counts the CRR netting sets read and withheld. Clear outputs
@@ -39,7 +42,7 @@ Attribute VB_Name = "TEST_Corep"
 '   Run TEST_Corep.RunCorepTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-14
 '
 ' AUTHOR
 '   Daniele Penza
@@ -55,8 +58,8 @@ Attribute VB_Name = "TEST_Corep"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION     As String = "2026-09-30"                        'Valuation date of the built cases
-        Private Const CASES         As Long = 9                                     'Cases in a complete run
-        Private Const CHECKS        As Long = 27                                    'Checks in a complete run
+        Private Const CASES         As Long = 10                                    'Cases in a complete run
+        Private Const CHECKS        As Long = 30                                    'Checks in a complete run
         Private Const REL_TOL       As Double = 0.000000001                         'Relative tolerance of a figure
         Private Const CLASS_TAG     As String = "illustrative"                      'Reference class of every check
     'The sheets and the layout of their codes (docs/corep/C34.md).
@@ -78,6 +81,18 @@ Attribute VB_Name = "TEST_Corep"
         Private Const HS_COL_KEY    As Long = 3                                     'HedgingSets: hedging-set key
         Private Const HS_COL_ADDON  As Long = 11                                    'HedgingSets: add-on of the EAD
         Private Const AC_ORDER      As String = "IR|FX|CR|EQ|CO|OT"                 'The add-on columns of Results
+    'The active EBA 4.2 rules of C 34.03 (docs/corep/C34.md, #922), as in
+    'tools/corep.py (C3403_RULES): rule|total row|operator|rows|columns.
+        Private Const C3403_RULES   As String = "v09821_m|0190|=|0210,0220|0030,0040,0050,0060;" & _
+            "v09823_m|0230|>=|0250,0260|0030,0040,0050;" & _
+            "v09825_m|0270|=|0290,0300,0310,0320,0330|0030,0040,0050,0060,0070;" & _
+            "v09817_m|0050|>=|0070,0080,0090,0100,0110|0030,0040,0050,0070;" & _
+            "v09819_m|0120|>=|0140,0150,0160,0170,0180|0030,0040,0070;" & _
+            "v09815_m|0010|>=|0020,0030,0040|0030,0040,0050;" & _
+            "v09816_m|0050|>=|0060|0030,0040,0050;v09818_m|0120|>=|0130|0030,0040,0050;" & _
+            "v09820_m|0190|>=|0200|0030,0040,0050;v09822_m|0230|>=|0240|0030,0040,0050;" & _
+            "v09824_m|0270|>=|0280|0030,0040,0050"                                  'Rule definitions
+        Private Const NOT_NEGATIVE  As String = "|0030|0040|0050|0070|"             'v90215_s, v90216_s: rows 0020-0340
 
 '------------------------------------------------------------------------------
 ' THE ROWS OF A REFERENCE PORTFOLIO AND ITS FIGURES
@@ -136,11 +151,27 @@ Public Sub RunCorepTests()
         Want SHEET_RISK, "0010", "0030", 6&
         Verdict "c3"
 
+    'The same with T2 in EUR (#922, decision 19): T1 (+700, one category)
+    'and T2 (-300, two) share the IR EUR hedging set and net apart.
+        TEST_CaseRunner.BeginCase "corep-922", "CRR", VALUATION, "EUR"
+        BuildReference True, "EUR"
+        ComputeReference
+        Want SHEET_RISK, "0050", "0050", 700#
+        Want SHEET_RISK, "0050", "0060", -300#
+        Want SHEET_RISK, "0060", "0050", 700#
+        Want SHEET_RISK, "0060", "0060", 0#
+        Want SHEET_RISK, "0020", "0050", 100#
+        Want SHEET_RISK, "0020", "0060", -300#
+        Want SHEET_RISK, "0010", "0050", 950#
+        Verdict "c3"
+        TEST_CaseRunner.ExpectTrue "rules", Len(RuleFindings(False)) = 0, RuleFindings(False), CLASS_TAG
+
     'The independent portfolio of #903.
         TEST_CaseRunner.BeginCase "corep-903", "CRR", VALUATION, "EUR"
         Build903
         ComputeReference
         Check903
+        TEST_CaseRunner.ExpectTrue "rules", Len(RuleFindings(False)) = 0, RuleFindings(False), CLASS_TAG
 
     'The portfolio of #912: the CMV of credit and equity netted per
     'single-name or multi-name sub-set of each hedging set.
@@ -228,17 +259,19 @@ End Sub
 '
 
 Private Sub BuildReference( _
-    ByVal JoinT2 As Boolean)
+    ByVal JoinT2 As Boolean, _
+    Optional ByVal T2Currency As String = "USD")
 '
 '==============================================================================
 '                                BuildReference
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   The rows of portfolio() of tools/test_corep.py; with JoinT2, T2 is a
-'   leg of the economic trade X1, as in its multi-class test.
+'   leg of the economic trade X1, as in its multi-class test; T2Currency
+'   EUR gives legs_in_one_hedging_set() of #922.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-14
 '==============================================================================
 '
         NewPortfolio
@@ -253,7 +286,7 @@ Private Sub BuildReference( _
         AddResult "N5", RG_CRR, "INVALID - clearing role MULTI", 0#, 0#, 0#, 0#, 0#, "", _
                   0#, 0#, "N", "", "", ""
         AddLeg "T1", "N1", "IR", "OK", "", "EUR", 1000#, 700#, ""
-        AddLeg "T2", "N1", "IR", "OK", "", "USD", -3000#, -300#, IIf(JoinT2, "X1", "")
+        AddLeg "T2", "N1", "IR", "OK", "", T2Currency, -3000#, -300#, IIf(JoinT2, "X1", "")
         AddLeg "T3", "N1", "FX", "OK", "", "EUR/USD", 2000#, 100#, "X1"
         AddLeg "T4", "N1", "FX", "OK", "", "EUR/USD", 2000#, 0#, "X1"
         AddLeg "T5", "N2", "EQ", "OK", "SINGLE", "", 500#, -150#, ""
@@ -817,25 +850,29 @@ Private Sub Check903()
 '   The figures that tools/test_corep.py expects of issue_903().
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-14
 '==============================================================================
 '
     'Each trade once, at its largest leg: CCS1 110, S2 200, S3 50. The
     'pre-CRM exposure value disregards collateral: 1.4 x (10 + 200) + 7.
-    'The CMV is netted in each hedging set: EUR +30 - 20, USD -90. USD
-    'ranks first by the absolute CMV of its legs.
+    'The CMV is netted in each hedging set and category sub-set (#922):
+    'EUR +30 (CCS1, two categories) and -20 (S2, one), USD -90. USD ranks
+    'first by the absolute CMV of its legs; CCS1 counts in USD, the row of
+    'its larger IR leg (110), only.
         Want SHEET_ALL, "0030", "0020", 3&
         Want SHEET_ALL, "0030", "0030", 360#
         Want SHEET_ALL, "0030", "0150", 301#
         Want SHEET_ALL, "0030", "0170", 230.9
-        Want SHEET_RISK, "0050", "0050", 10#
-        Want SHEET_RISK, "0050", "0060", -90#
-        Want SHEET_RISK, "0010", "0050", 10#
-        Want SHEET_RISK, "0010", "0060", -90#
+        Want SHEET_RISK, "0050", "0050", 30#
+        Want SHEET_RISK, "0050", "0060", -110#
+        Want SHEET_RISK, "0010", "0050", 30#
+        Want SHEET_RISK, "0010", "0060", -110#
         Want SHEET_RISK, "0070", "0010", "USD"
         Want SHEET_RISK, "0080", "0010", "EUR"
+        Want SHEET_RISK, "0070", "0030", 2&
         Want SHEET_RISK, "0070", "0040", 160#
-        Want SHEET_RISK, "0080", "0040", 300#
+        Want SHEET_RISK, "0080", "0030", 1&
+        Want SHEET_RISK, "0080", "0040", 200#
         Verdict "figures"
     'C 34.06: CP1 has no code; CP2 its national code, without 0035.
         Want SHEET_TOP, "1", "0010", "Counterparty one"
@@ -856,11 +893,12 @@ Private Sub CheckDemo()
 ' PURPOSE
 '   After a run of the demonstration portfolio: every filled cell against
 '   the figure computed from the sheets; C 34.02.a and C 34.03 against the
-'   CRR netting sets of Results; the ranking of C 34.06; the waiting
-'   cells; the completeness indicator and the status formula.
+'   CRR netting sets of Results; the active EBA rules of C 34.03 (#922);
+'   the ranking of C 34.06; the waiting cells; the completeness indicator
+'   and the status formula.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-14
 '==============================================================================
 '
 
@@ -920,16 +958,13 @@ Private Sub CheckDemo()
         TEST_CaseRunner.ExpectTrue "c3-add-ons", Len(Detail) = 0, Detail, CLASS_TAG
 
 '------------------------------------------------------------------------------
-' THE ADDITIVE RULES OF THE CREDIT AND EQUITY ROWS
+' THE EBA RULES OF C 34.03
 '------------------------------------------------------------------------------
-    'EBA rule v09821_m: in C 34.03, columns 0030 to 0060, row 0190 equals
-    'rows 0210 plus 0220; the same for equity, 0230 and 0250 plus 0260.
-        Detail = vbNullString
-        For Index = 0 To 3
-            AdditiveRow Detail, "0190", "0210", "0220", CStr(Choose(Index + 1, "0030", "0040", "0050", "0060"))
-            AdditiveRow Detail, "0230", "0250", "0260", CStr(Choose(Index + 1, "0030", "0040", "0050", "0060"))
-        Next Index
-        TEST_CaseRunner.ExpectTrue "c3-additive", Len(Detail) = 0, Detail, CLASS_TAG
+    'Every active rule of module COREP_OF_4.2 on C 34.03, read on the sheet
+    '(#922): the additive rules of credit and commodity, the totals against
+    'their subsets and the largest currencies and pairs, and the signs.
+        Detail = RuleFindings(True)
+        TEST_CaseRunner.ExpectTrue "c3-rules", Len(Detail) = 0, Detail, CLASS_TAG
 
 '------------------------------------------------------------------------------
 ' THE RANKING OF C 34.06
@@ -1227,34 +1262,106 @@ Private Sub CompareSum( _
 End Sub
 
 
-Private Sub AdditiveRow( _
-    ByRef Detail As String, _
-    ByVal TotalRow As String, _
-    ByVal SingleRow As String, _
-    ByVal MultiRow As String, _
-    ByVal ColumnCode As String)
+Private Function RuleFindings( _
+    ByVal FromSheet As Boolean) _
+    As String
 '
 '==============================================================================
-'                                 AdditiveRow
+'                                 RuleFindings
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   Record, as the first difference, a total row of C 34.03 that differs
-'   from the sum of its single-name and multi-name rows in one column.
+'   The first active EBA rule of C 34.03 that the figures break (#922):
+'   the rules of C3403_RULES, then no negative figure in columns 0030 to
+'   0050 (v90215_s) and 0070 (v90216_s) of rows 0020 to 0340. FromSheet
+'   reads the cells on the sheet, else the computed figures; an empty
+'   cell counts as zero, as in tools/corep.py (c3403_rule_findings).
+'
+' RETURNS
+'   vbNullString when every rule holds, else the rule and its figures.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-14
 '==============================================================================
 '
-    Dim Parts   As Double    'Single-name plus multi-name
-        If Len(Detail) > 0 Then Exit Sub
-        Parts = SheetNumber(SHEET_RISK, SingleRow, ColumnCode) + SheetNumber(SHEET_RISK, MultiRow, ColumnCode)
-        If Not Near(SheetNumber(SHEET_RISK, TotalRow, ColumnCode), Parts) Then
-            Detail = "C 34.03 column " & ColumnCode & ": row " & TotalRow & " " & _
-                     SheetNumber(SHEET_RISK, TotalRow, ColumnCode) & ", rows " & SingleRow & " + " & _
-                     MultiRow & " " & Parts
-        End If
+    Dim Rules       As Variant    'The rules
+    Dim Fields      As Variant    'One rule's fields
+    Dim Parts       As Variant    'The rows summed
+    Dim Columns     As Variant    'Its columns
+    Dim RuleIndex   As Long       'Rule
+    Dim ColIndex    As Long       'Column
+    Dim PartIndex   As Long       'Row summed
+    Dim Total       As Double     'The total row
+    Dim PartsSum    As Double     'The sum of the rows
+    Dim Broken      As Boolean    'The rule fails in the column
+    Dim Index       As Long       'Computed figure
+    Dim Figure      As Double     'A figure
+        Rules = Split(C3403_RULES, ";")
+        For RuleIndex = 0 To UBound(Rules)
+            Fields = Split(CStr(Rules(RuleIndex)), "|")
+            Parts = Split(CStr(Fields(3)), ",")
+            Columns = Split(CStr(Fields(4)), ",")
+            For ColIndex = 0 To UBound(Columns)
+                Total = RiskFigure(FromSheet, CStr(Fields(1)), CStr(Columns(ColIndex)))
+                PartsSum = 0#
+                For PartIndex = 0 To UBound(Parts)
+                    PartsSum = PartsSum + RiskFigure(FromSheet, CStr(Parts(PartIndex)), CStr(Columns(ColIndex)))
+                Next PartIndex
+                If CStr(Fields(2)) = "=" Then
+                    Broken = Not Near(Total, PartsSum)
+                Else
+                    Broken = (Total < PartsSum And Not Near(Total, PartsSum))
+                End If
+                If Broken Then
+                    RuleFindings = Fields(0) & " c" & Columns(ColIndex) & ": r" & Fields(1) & " = " & Total & _
+                                   ", not " & Fields(2) & " " & PartsSum & " (r" & Join(Parts, "+r") & ")"
+                    Exit Function
+                End If
+            Next ColIndex
+        Next RuleIndex
+        For Index = 1 To UBound(mValues, 1)
+            If CStr(mValues(Index, 1)) = SHEET_RISK And CStr(mValues(Index, 2)) >= "0020" And _
+               CStr(mValues(Index, 2)) <= "0340" And _
+               InStr(1, NOT_NEGATIVE, "|" & CStr(mValues(Index, 3)) & "|", vbBinaryCompare) > 0 Then
+                Figure = RiskFigure(FromSheet, CStr(mValues(Index, 2)), CStr(mValues(Index, 3)))
+                If Figure < 0# And Not Near(Figure, 0#) Then
+                    RuleFindings = IIf(mValues(Index, 3) = "0070", "v90216_s", "v90215_s") & " r" & _
+                                   mValues(Index, 2) & " c" & mValues(Index, 3) & ": " & Figure & " is negative"
+                    Exit Function
+                End If
+            End If
+        Next Index
 
-End Sub
+End Function
+
+
+Private Function RiskFigure( _
+    ByVal FromSheet As Boolean, _
+    ByVal RowCode As String, _
+    ByVal ColumnCode As String) _
+    As Double
+'
+'==============================================================================
+'                                  RiskFigure
+'------------------------------------------------------------------------------
+' PURPOSE
+'   A number of C 34.03(0001): the cell on the sheet with FromSheet, else
+'   the computed figure; 0 when empty, not a number or not computed.
+'
+' UPDATED
+'   2026-12-14
+'==============================================================================
+'
+    Dim Position   As Long    'The computed figure; 0 when not computed
+        If FromSheet Then
+            RiskFigure = SheetNumber(SHEET_RISK, RowCode, ColumnCode)
+            Exit Function
+        End If
+        On Error Resume Next
+        Position = mIndex(SHEET_RISK & "|" & RowCode & "|" & ColumnCode)
+        On Error GoTo 0
+        If Position > 0 Then RiskFigure = ToDbl(mValues(Position, 4), 0#)
+
+End Function
 
 
 Private Function IsRead( _

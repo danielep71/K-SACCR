@@ -404,13 +404,21 @@ def name_subset(leg: Leg) -> str:
     return "MULTI" if multi_name(leg) else "SINGLE"
 
 
-def hedging_set_cmv(legs: list[Leg]) -> tuple[float, float]:
-    """The CMV of the hedging sets of these legs (#903, decision 3; #912, decision 18): MtM netted per (netting set,
-    hedging set) and, for credit and equity, per single-name or multi-name sub-set, so that rows 0190 and 0230 equal
-    the sums of their sub-rows; gross of collateral; the sum of the positive nets and the sum of the negative ones."""
-    net: dict[tuple[str, str, str], float] = {}
+def category_subset(categories: dict[tuple[str, str], set[str]], leg: Leg) -> int:
+    """The category sub-set of a leg (#922, decision 19): the number of risk categories of its transaction, 1, 2, 3,
+    or 4 for more than three, as rows 0060 (exclusive) and 0020 to 0040 split the transactions."""
+    return min(len(categories[trade_key(leg)]), 4)
+
+
+def hedging_set_cmv(legs: list[Leg], categories: dict[tuple[str, str], set[str]]) -> tuple[float, float]:
+    """The CMV of the hedging sets of these legs (#903, decision 3): MtM netted per (netting set, hedging set), per
+    single-name or multi-name sub-set for credit and equity (#912, decision 18), and per category sub-set (#922,
+    decision 19), so that no row of trades in one category, or in two, three or more, nets legs its total row nets
+    apart, and rows 0190 and 0230 equal the sums of their sub-rows; gross of collateral; the sum of the positive nets
+    and the sum of the negative ones. ``categories`` holds the asset classes of every transaction of the run."""
+    net: dict[tuple[str, str, str, int], float] = {}
     for t in legs:
-        key = (t.netting_set.upper(), leg_hedging_set(t), name_subset(t))
+        key = (t.netting_set.upper(), leg_hedging_set(t), name_subset(t), category_subset(categories, t))
         net[key] = net.get(key, 0.0) + t.mtm
     return (float(sum(v for v in net.values() if v > 0.0)), float(sum(v for v in net.values() if v < 0.0)))
 
@@ -447,6 +455,21 @@ def ranked_keys(hedging_sets: list[HedgingSet], asset_class: str, legs: list[Leg
     return sorted(cmv, key=lambda k: (-cmv[k], k))
 
 
+def home_buckets(legs: list[Leg], asset_class: str) -> dict[tuple[str, str], str]:
+    """The currency (IR) or pair (FX) row of each transaction (#922, decision 20): the bucket of its leg of that
+    asset class with the largest absolute notional, ties by the bucket's code. A cross-currency swap with IR legs
+    in EUR and USD is counted, with its notional, in the currency row of its larger leg only."""
+    best: dict[tuple[str, str], tuple[float, str]] = {}
+    for t in legs:
+        if t.asset_class != asset_class:
+            continue
+        key, size, code = trade_key(t), abs(t.notional), bucket(asset_class, t.risk_factor)
+        held = best.get(key)
+        if held is None or size > held[0] or (size == held[0] and code < held[1]):
+            best[key] = (size, code)
+    return {k: v[1] for k, v in best.items()}
+
+
 def pair_currencies(pair: str) -> tuple[str, str]:
     parts = re.split(r"[/\-_ ]", pair.upper())
     return (parts[0], parts[1]) if len(parts) == 2 else (pair.upper(), "")
@@ -461,6 +484,7 @@ class RiskCategories:
     hedging: list[HedgingSet]
     categories: dict[tuple[str, str], set[str]]
     ranked: dict[str, list[str]]
+    home: dict[str, dict[tuple[str, str], str]]
 
 
 def risk_categories(run: Run) -> RiskCategories:
@@ -473,10 +497,20 @@ def risk_categories(run: Run) -> RiskCategories:
     for t in legs:
         categories.setdefault(trade_key(t), set()).add(t.asset_class)
     ranked = {ac: ranked_keys(hedging, ac, legs) for ac in ("IR", "FX")}
-    return RiskCategories(sets, legs, hedging, categories, ranked)
+    home = {ac: home_buckets(legs, ac) for ac in ("IR", "FX")}
+    return RiskCategories(sets, legs, hedging, categories, ranked, home)
 
 
-RowLegs = tuple[list[Leg], Optional[float], str, str]
+@dataclass
+class RowLegs:
+    """The legs of a row of C 34.03(0001), its add-on and currencies. ``counted`` holds the legs whose transactions
+    and notional the row counts, when they are fewer than ``legs`` (a currency or pair row, decision 20)."""
+
+    legs: list[Leg]
+    add_on: Optional[float]
+    first: str = ""
+    second: str = ""
+    counted: Optional[list[Leg]] = None
 
 
 def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> Optional[RowLegs]:
@@ -487,36 +521,37 @@ def ranked_row(rc: RiskCategories, asset_class: str, rank: int) -> Optional[RowL
         return None
     key = keys[rank - 1]
     chosen = [t for t in rc.legs if t.asset_class == asset_class and bucket(asset_class, t.risk_factor) == key]
+    counted = [t for t in chosen if rc.home[asset_class][trade_key(t)] == key]
     add_on = float(sum(h.add_on for h in rc.hedging if h.asset_class == asset_class and bucket(asset_class, h.key) == key))
     first, second = (key, "") if asset_class == "IR" else pair_currencies(key)
-    return chosen, add_on, first, second
+    return RowLegs(chosen, add_on, first, second, counted)
 
 
 def category_row(rc: RiskCategories, row: str) -> Optional[RowLegs]:
     """The legs of a row, its add-on, and its currency and second currency; None for an empty ranked row."""
     if row == "0010":
-        return rc.legs, float(sum(sum(n.add_ons.values()) for n in rc.sets)), "", ""
+        return RowLegs(rc.legs, float(sum(sum(n.add_ons.values()) for n in rc.sets)))
     if row in MULTI_CATEGORY_ROWS:
         low, high = MULTI_CATEGORY_ROWS[row]
         counts = {k: len(v) for k, v in rc.categories.items()}
-        return [t for t in rc.legs if counts[trade_key(t)] >= low and (high is None or counts[trade_key(t)] <= high)], None, "", ""
+        return RowLegs([t for t in rc.legs if counts[trade_key(t)] >= low and (high is None or counts[trade_key(t)] <= high)], None)
     if row in EXCLUSIVE_ROWS:
-        return [t for t in rc.legs if rc.categories[trade_key(t)] == {EXCLUSIVE_ROWS[row]}], None, "", ""
+        return RowLegs([t for t in rc.legs if rc.categories[trade_key(t)] == {EXCLUSIVE_ROWS[row]}], None)
     if row in CLASS_ROWS:
         ac = CLASS_ROWS[row]
-        return [t for t in rc.legs if t.asset_class == ac], float(sum(n.add_ons.get(ac, 0.0) for n in rc.sets)), "", ""
+        return RowLegs([t for t in rc.legs if t.asset_class == ac], float(sum(n.add_ons.get(ac, 0.0) for n in rc.sets)))
     if row in CURRENCY_ROWS:
         return ranked_row(rc, "IR", CURRENCY_ROWS[row])
     if row in PAIR_ROWS:
         return ranked_row(rc, "FX", PAIR_ROWS[row])
     if row in NAME_ROWS:
         ac, index = NAME_ROWS[row]
-        return [t for t in rc.legs if t.asset_class == ac and multi_name(t) == index], None, "", ""
+        return RowLegs([t for t in rc.legs if t.asset_class == ac and multi_name(t) == index], None)
     if row in COMMODITY_ROWS:
         group = COMMODITY_ROWS[row]
         chosen = [t for t in rc.legs if t.asset_class == "CO" and COMMODITY_GROUP.get(t.sub_class.upper()) == group]
         add_on = sum(h.add_on for h in rc.hedging if h.asset_class == "CO" and hedging_factor(h.key).upper() == group)
-        return chosen, float(add_on), "", ""
+        return RowLegs(chosen, float(add_on))
     raise ValueError(f"C_34.03 row {row} has no definition")
 
 
@@ -525,19 +560,20 @@ def multi_name(leg: Leg) -> bool:
     return leg.sub_class.upper() in INDEX_SUB_CLASSES or leg.instrument.strip().upper() == CDO
 
 
-def leg_figure(measure: str, row: Optional[RowLegs], constraint: str) -> Any:
+def leg_figure(measure: str, row: Optional[RowLegs], constraint: str,
+               categories: dict[tuple[str, str], set[str]]) -> Any:
     """One cell of C 34.03(0001) from the legs, add-on and currencies of its row; None in a row left empty."""
     if row is None:
         return None
-    chosen, add_on, first, second = row
+    counted = row.legs if row.counted is None else row.counted
     figures: dict[str, Callable[[], Any]] = {
-        "currency": lambda: first or None,
-        "second_currency": lambda: second or None,
-        "transactions": lambda: transactions(chosen),
-        "notional": lambda: notional(chosen),
-        "cmv_positive": lambda: hedging_set_cmv(chosen)[0],
-        "cmv_negative": lambda: signed(hedging_set_cmv(chosen)[1], constraint),
-        "add_on": lambda: add_on,
+        "currency": lambda: row.first or None,
+        "second_currency": lambda: row.second or None,
+        "transactions": lambda: transactions(counted),
+        "notional": lambda: notional(counted),
+        "cmv_positive": lambda: hedging_set_cmv(row.legs, categories)[0],
+        "cmv_negative": lambda: signed(hedging_set_cmv(row.legs, categories)[1], constraint),
+        "add_on": lambda: row.add_on,
     }
     return figures[measure]()
 
@@ -550,7 +586,7 @@ def c3403(run: Run, mapping: dict[str, Any], layout: dict[str, Any]) -> dict[tup
         if entry["sheet"] != "C_34.03(0001)" or entry["status"] != "FILLED":
             continue
         key = (entry["sheet"], entry["row"], entry["column"])
-        values[key] = leg_figure(entry["measure"], category_row(rc, entry["row"]), constraints[key]["sign"])
+        values[key] = leg_figure(entry["measure"], category_row(rc, entry["row"]), constraints[key]["sign"], rc.categories)
     return values
 
 
@@ -624,6 +660,51 @@ def completeness(run: Run) -> dict[str, Any]:
     indicator each sheet shows (#903)."""
     withheld = [n.id for n in run.netting_sets if n.regime == REGIME and n.status.upper().startswith(WITHHELD)]
     return {"valid": len(selected(run, "sa_ccr")), "withheld": len(withheld), "withheld_ids": withheld}
+
+
+# The active rules of module COREP_OF_4.2 on C 34.03(0001), all of severity warning (#922; docs/corep/C34.md,
+# "Validation rules of C 34.03"): (rule, total row, operator, rows summed, columns). An empty row counts as zero.
+C3403_RULES: tuple[tuple[str, str, str, tuple[str, ...], tuple[str, ...]], ...] = (
+    ("v09821_m", "0190", "=", ("0210", "0220"), ("0030", "0040", "0050", "0060")),
+    ("v09823_m", "0230", ">=", ("0250", "0260"), ("0030", "0040", "0050")),
+    ("v09825_m", "0270", "=", ("0290", "0300", "0310", "0320", "0330"), ("0030", "0040", "0050", "0060", "0070")),
+    ("v09817_m", "0050", ">=", ("0070", "0080", "0090", "0100", "0110"), ("0030", "0040", "0050", "0070")),
+    ("v09819_m", "0120", ">=", ("0140", "0150", "0160", "0170", "0180"), ("0030", "0040", "0070")),
+    ("v09815_m", "0010", ">=", ("0020", "0030", "0040"), ("0030", "0040", "0050")),
+    ("v09816_m", "0050", ">=", ("0060",), ("0030", "0040", "0050")),
+    ("v09818_m", "0120", ">=", ("0130",), ("0030", "0040", "0050")),
+    ("v09820_m", "0190", ">=", ("0200",), ("0030", "0040", "0050")),
+    ("v09822_m", "0230", ">=", ("0240",), ("0030", "0040", "0050")),
+    ("v09824_m", "0270", ">=", ("0280",), ("0030", "0040", "0050")),
+)
+# v90215_s: every row from 0020 to 0340 is not negative in columns 0030 to 0050; v90216_s: the add-ons, column 0070.
+C3403_NOT_NEGATIVE = (("v90215_s", ("0030", "0040", "0050")), ("v90216_s", ("0070",)))
+RULE_TOLERANCE = 1e-6
+
+
+def c3403_rule_findings(values: dict[tuple[str, str, str], Any]) -> list[str]:
+    """The active EBA rules of C 34.03(0001) that the computed cells break, one text each (#922); empty when all
+    hold. Only the filled cells are read: a rule on a cell K-SACCR does not fill is not evaluated."""
+    sheet = "C_34.03(0001)"
+    findings: list[str] = []
+
+    def cell(row: str, col: str) -> float:
+        return float(values.get((sheet, row, col)) or 0.0)
+
+    for rule, total, operator, parts, columns in C3403_RULES:
+        for col in columns:
+            if (sheet, total, col) not in values:
+                continue
+            left, right = cell(total, col), sum(cell(r, col) for r in parts)
+            broken = abs(left - right) > RULE_TOLERANCE if operator == "=" else left < right - RULE_TOLERANCE
+            if broken:
+                findings.append(f"{rule} c{col}: r{total} = {left:g}, not {operator} {right:g} (r{'+r'.join(parts)})")
+    for rule, columns in C3403_NOT_NEGATIVE:
+        for (s, row, col), value in values.items():
+            if s == sheet and col in columns and "0020" <= row <= "0340" and isinstance(value, (int, float)) \
+                    and value < -RULE_TOLERANCE:
+                findings.append(f"{rule} r{row} c{col}: {value:g} is negative")
+    return findings
 
 
 def run_findings(run: Run) -> list[dict[str, str]]:

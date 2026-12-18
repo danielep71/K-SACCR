@@ -193,8 +193,9 @@ planned. A planned screen is shown as planned, never as working.
 ### 6. Local data
 
 - Application settings in the user's folder (`%APPDATA%\K-SACCR`), as the
-  preview does (#871); portfolios and runs in one SQLite file in a data folder
-  the user chooses (#865).
+  preview does (#871); each portfolio, with the runs made on it, in one
+  SQLite file the user chooses, `portfolio.sqlite` in the data folder by
+  default (#865, [`PORTFOLIO_DATABASE.md`](PORTFOLIO_DATABASE.md)).
 - Run folders, holding the input files, the workbook copy and the evidence,
   live under the data folder and are deleted after a run unless the user
   keeps the evidence.
@@ -217,8 +218,8 @@ planned. A planned screen is shown as planned, never as working.
 
 **Accessibility.** Every action can be reached from the keyboard, the tab
 order follows the screen, text and its background keep a contrast of at
-least 4.5:1, a status is never shown by colour alone, and the layout follows
-the Windows text size.
+least 4.5:1 in both themes, Light and Dark (#944), a status is never shown by
+colour alone, and the layout follows the Windows text size.
 
 **Not in v2.0.0:** an SA-CCR calculation in Python, batch runs of many
 portfolios, several users on one database, a web or hosted version, and

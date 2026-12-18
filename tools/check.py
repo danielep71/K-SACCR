@@ -34,7 +34,7 @@ def main() -> int:
                  "check_csv_contract", "check_workbook_protection", "check_links",
                  "check_vba_identifiers", "check_vba_dependencies", "check_diagnostics",
                  "check_derivations", "check_accuracy_contracts", "check_sheet_style",
-                 "check_template_types"):
+                 "check_template_types", "check_local_paths"):
         command = [sys.executable, f"tools/{name}.py", "--root", str(root),
                    "--output", str(output / f"{name}.json")]
         if name == "check_committed_whitespace":
@@ -44,6 +44,8 @@ def main() -> int:
         commands.append((name, command))
     commands.append(("excel-evidence-policy",
                      [sys.executable, "tools/check_excel_evidence.py", "--root", str(root), "--check-policy"]))
+    commands.append(("readme-counts",
+                     [sys.executable, "tools/sync_readme_counts.py", "--root", str(root), "--check"]))
     commands.append(("generated-case-tests",
                      [sys.executable, "tools/generate_case_tests.py", "--root", str(root), "--check"]))
     commands.append(("settings-manifest",
@@ -61,6 +63,8 @@ def main() -> int:
                      [sys.executable, "tools/navigation_bar.py", "--root", str(root)]))
     commands.append(("preview-params",
                      [sys.executable, "tools/preview_params.py", "--root", str(root), "--check"]))
+    commands.append(("portfolio-schema",
+                     [sys.executable, "tools/portfolio_schema.py", "--root", str(root), "--check"]))
     results = []
     for name, command in commands:
         try:

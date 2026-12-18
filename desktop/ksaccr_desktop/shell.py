@@ -5,11 +5,16 @@ imports Excel: the engine is handed to ``MainWindow`` by whoever starts the appl
 """
 from __future__ import annotations
 
+import dataclasses
+import sqlite3
 from pathlib import Path
 from typing import Any
 
 from ksaccr_app import app_settings as cfg
+from ksaccr_app import history as hs
 from ksaccr_app import portfolio as pf
+from ksaccr_app import portfolio_store as ps
+from ksaccr_app import views_display as vd
 from ksaccr_app.dashboard import Dashboard, build_dashboard
 from ksaccr_app.engines import (
     EngineFactory,
@@ -17,6 +22,8 @@ from ksaccr_app.engines import (
     build_request,
     data_dir,
     portfolio_dir,
+    portfolio_path,
+    run_inputs_dir,
 )
 from ksaccr_app.run_service import (
     STATE_CANCELLED,
@@ -30,6 +37,7 @@ from ksaccr_engine.contract import Engine, RunRequest, RunResult
 from PySide6.QtCore import QObject, Qt, Signal
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QApplication,
     QFileDialog,
     QFrame,
     QHBoxLayout,
@@ -47,12 +55,15 @@ from PySide6.QtWidgets import (
 )
 
 from .demo import DEMO_NAME
+from .history_page import HistoryPage
 from .input_pages import InputPage, choose_folder, problems_text
 from .results_pages import ReportsPage, ResultsPage
 from .settings_pages import SettingsPage
 from .states import StateView
-from .tokens import LIGHT, Tokens
+from .theme import apply_theme
+from .tokens import LIGHT, THEMES, Tokens
 from .widgets import addon_table, figures_cards, label, netting_set_table, rows_table
+from .workbook_pages import PartsPage, ReportViewsPage
 
 # (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
 SECTIONS = (
@@ -62,9 +73,18 @@ SECTIONS = (
     ("Netting Sets", "Edits the portfolio", None),
     ("Calculation", "Needs the engine", None),
     ("Results", "Reads the engine's result", None),
+    ("Report views", "Reads the engine workbook", None),
+    ("History", "Keeps the recorded runs", None),
+    ("Limits", "Reads the engine workbook", None),
+    ("Reconciliation", "Reads the engine workbook", None),
+    ("COREP", "Reads the engine workbook", None),
+    ("Basel vs CRR", "Reads the engine workbook", None),
     ("Reports", "Writes the run out", None),
     ("Settings", "Independent", None),
 )
+# The pages of the parts of the engine workbook (#1014), filled from a run's result like Results.
+WORKBOOK_PAGES = ("Report views", "Limits", "Reconciliation", "COREP", "Basel vs CRR")
+SHORTCUT_PAGES = 9          # Ctrl+1 to Ctrl+9 reach the first nine sections
 # The input pages and the file of the contract each edits.
 INPUT_PAGES = {"Counterparties": "Counterparties", "Netting Sets": "NettingSets", "Trades": "Trades"}
 # The synthetic portfolio of demo mode, never written: the engine's own live-check fixtures (#696).
@@ -94,11 +114,17 @@ class MainWindow(QMainWindow):
         self.engine_factory = engine_factory
         self.service = RunService(engine) if engine is not None else None
         self.handle: RunHandle | None = None
+        self.run_portfolio: Path | None = None    # the portfolio file the running live run was started on
         self.board: Dashboard | None = None
         self.portfolio: pf.Portfolio | None = None
         self.portfolio_problems: list[pf.Problem] = []
-        self.portfolio_folder: Path | None = None    # the folder the portfolio was read from
+        self.portfolio_file: Path | None = None      # the portfolio file read and written, None in demo mode
+        self.store: ps.PortfolioStore | None = None  # the open portfolio file
+        self.portfolio_note = ""                     # what opening the file did: a migration, a CSV folder read
+        self.unkept: dict[str, str] = {}             # runs the portfolio file refused to keep, and why
         self.input_pages: dict[str, InputPage] = {}
+        self.history: dict[str, hs.Rows] = {kind: [] for kind in hs.KINDS}   # the recorded runs (#1014)
+        self.history_note = ""                       # why the recorded runs of the file could not be read
         self.relay = RunRelay()
         self.relay.event.connect(self._on_event)
         self.setWindowTitle("K-SACCR Desktop" + (" - demo mode" if demo else ""))
@@ -143,7 +169,7 @@ class MainWindow(QMainWindow):
         self._reset_pages()
         self.nav.setCurrentRow(0)
         self.nav.setFocus()
-        for number in range(len(SECTIONS)):
+        for number in range(min(len(SECTIONS), SHORTCUT_PAGES)):
             QShortcut(QKeySequence(f"Ctrl+{number + 1}"), self, activated=lambda n=number: self.show_page(n))
         QShortcut(QKeySequence("Ctrl+B"), self, activated=self.toggle_sidebar)
         QShortcut(QKeySequence("F5"), self, activated=self.start_run)
@@ -181,6 +207,17 @@ class MainWindow(QMainWindow):
         self.views["Results"].show_empty("No run yet", "The breakdown of a run shows here after a run (F5), or "
                                          "open a saved run on the Reports page.")
         self.results_page = ResultsPage()
+        for name in WORKBOOK_PAGES:
+            self.views[name].show_empty("No run yet", "What the engine workbook wrote shows here after a run (F5), "
+                                        "or open a saved run on the Reports page.")
+        exports = lambda: data_dir(self.settings) / "exports"  # noqa: E731
+        self.workbook_pages: dict[str, Any] = {
+            "Report views": ReportViewsPage(),
+            "Limits": PartsPage((("Limits", vd.LIMIT_KEYS),), "Limits"),
+            "Reconciliation": PartsPage(vd.RECONCILIATION_TABS, "Reconciliation"),
+            "COREP": PartsPage(vd.COREP_TABS, "COREP C 34 templates", exportable=True, folder=exports),
+            "Basel vs CRR": PartsPage((("Basel and EU CRR", vd.BASEL_KEYS),), "Basel vs CRR"),
+        }
         self.reports_page = ReportsPage(lambda: data_dir(self.settings) / "exports", self.show_opened)
         self.views["Reports"].set_content(self.reports_page)
         self.views["Calculation"].show_content()
@@ -191,6 +228,11 @@ class MainWindow(QMainWindow):
             self.input_pages[kind] = InputPage(kind, lambda: self.portfolio, self.portfolio_changed, actions,
                                                self._portfolio_state)
             self.views[name].set_content(self.input_pages[kind])
+        self.history_page = HistoryPage({"Record the run shown": self.record_shown_run,
+                                         "Export to a folder": self._ask_export_history,
+                                         "Import from a folder": self._ask_import_history})
+        self.views["History"].set_content(self.history_page)
+        self._refresh_history()
         self.settings_page = SettingsPage(self.settings, self.notes, self.save_settings)
         self.views["Settings"].set_content(self.settings_page)
 
@@ -230,82 +272,167 @@ class MainWindow(QMainWindow):
         self.views["Calculation"].set_content(body)
 
     def _input_row(self) -> QHBoxLayout:
-        """The folder of the portfolio: the CSV files the input pages edit and a run reads (#697)."""
+        """The portfolio's SQLite file, which the input pages edit and a run reads (#865)."""
         row = QHBoxLayout()
-        self.input_folder = QLineEdit(self.settings.application.input_folder)
-        self.input_folder.setAccessibleName("Portfolio folder")
-        self.input_folder.setPlaceholderText(f"default: {data_dir(self.settings) / 'portfolio'}")
+        self.input_file = QLineEdit(self.settings.application.portfolio_file)
+        self.input_file.setAccessibleName("Portfolio file")
+        self.input_file.setPlaceholderText(f"default: {data_dir(self.settings) / 'portfolio.sqlite'}")
         browse = QPushButton("Browse")
-        browse.setAccessibleName("Browse for the portfolio folder")
-        browse.clicked.connect(self._browse_inputs)
-        self.input_folder.editingFinished.connect(self._inputs_changed)
-        row.addWidget(label("Portfolio folder", "formlabel"))
-        row.addWidget(self.input_folder, 1)
+        browse.setAccessibleName("Choose or create the portfolio file")
+        browse.clicked.connect(self._browse_portfolio)
+        backup = QPushButton("Back up")
+        backup.setAccessibleName("Save a copy of the portfolio file")
+        backup.clicked.connect(self._ask_backup)
+        self.input_file.editingFinished.connect(self._portfolio_file_changed)
+        row.addWidget(label("Portfolio file", "formlabel"))
+        row.addWidget(self.input_file, 1)
         row.addWidget(browse)
+        row.addWidget(backup)
         return row
 
-    def _browse_inputs(self) -> None:
-        path = QFileDialog.getExistingDirectory(self, "Choose the portfolio folder", self.input_folder.text())
+    def _browse_portfolio(self) -> None:
+        path, _ = QFileDialog.getSaveFileName(self, "Choose or create the portfolio file",
+                                              self.input_file.text() or str(portfolio_path(self.settings)),
+                                              "K-SACCR portfolio (*.sqlite);;All files (*)",
+                                              options=QFileDialog.Option.DontConfirmOverwrite)
         if path:
-            self.input_folder.setText(str(Path(path)))
-            self._inputs_changed()
+            self.input_file.setText(str(Path(path)))
+            self._portfolio_file_changed()
 
-    def _inputs_changed(self) -> None:
-        if self.input_folder.text().strip() == self.settings.application.input_folder:
+    def _portfolio_file_changed(self) -> None:
+        if self.input_file.text().strip() == self.settings.application.portfolio_file:
             return
-        self.settings.application.input_folder = self.input_folder.text().strip()
+        self.settings.application.portfolio_file = self.input_file.text().strip()
         self.save_settings()
 
+    def _ask_backup(self) -> None:
+        if self.store is None:
+            return
+        stem = self.store.path.stem
+        path, _ = QFileDialog.getSaveFileName(self, "Save a copy of the portfolio file",
+                                              str(self.store.path.with_name(f"{stem}-copy.sqlite")),
+                                              "K-SACCR portfolio (*.sqlite)")
+        if path:
+            self.backup_portfolio(Path(path))
+
+    def backup_portfolio(self, target: Path) -> bool:
+        """A consistent copy of the open portfolio file, runs included; the outcome on the input pages."""
+        if self.store is None:
+            return False
+        if target.resolve() == self.store.path.resolve():
+            text, ok = "Error: the copy cannot replace the portfolio file itself.", False
+        else:
+            try:
+                self.store.backup(target)
+            except (OSError, sqlite3.Error) as error:
+                text, ok = f"Error: the portfolio file could not be copied ({error}): {target}", False
+            else:
+                text, ok = f"Copied the portfolio file to {target}.", True
+        for page in self.input_pages.values():
+            page.status.setText(text)
+        self._status(text)
+        return ok
+
     # -- portfolio -----------------------------------------------------------------------------------
+    def _close_store(self) -> None:
+        if self.store is not None:
+            self.store.close()
+            self.store = None
+
     def load_portfolio(self) -> None:
-        """Read the portfolio: the demo's synthetic one in demo mode, else the portfolio folder's files.
+        """Read the portfolio: the demo's synthetic one in demo mode, else the portfolio file (#865).
 
-        The application's own folder opens even while an economic trade lacks a leg, so that its entry can be
-        finished here; a file that breaks the contract still keeps it closed. The folder read is the one every
-        later save writes to, until the portfolio is read again.
+        The file is created when it does not exist. A new file first receives the portfolio of the CSV folder
+        that held it before #865, when that folder has one; the folder is read once and left as it was. A file
+        of an earlier schema version is copied aside and migrated; a file the application cannot use keeps the
+        input pages closed and says why. The portfolio opens even while an economic trade lacks a leg, so that
+        its entry can be finished here. The file read is the one every later save writes to, until the
+        portfolio is read again.
         """
-        folder = DEMO_PORTFOLIO if self.demo else portfolio_dir(self.settings)
-        self.portfolio_folder = folder
-        self.portfolio, self.portfolio_problems = pf.Portfolio.from_folder(folder, strict=False)
+        self._close_store()
+        self.portfolio_note = ""
+        self.history = {kind: [] for kind in hs.KINDS}
+        self.history_note = ""
+        if self.demo:
+            self.portfolio_file = None
+            self.portfolio, self.portfolio_problems = pf.Portfolio.from_folder(DEMO_PORTFOLIO, strict=False)
+            return
+        path = portfolio_path(self.settings)
+        self.portfolio_file = path
+        fresh = not path.exists()
+        try:
+            self.store = ps.PortfolioStore.open(path)
+        except ps.StoreError as error:
+            self.portfolio = None
+            self.portfolio_problems = [pf.Problem(error.code, "Portfolio", 0, "", "", error.message)]
+            return
+        if self.store.backup_path is not None:
+            self.portfolio_note = (f"The portfolio file was brought to the current version; the earlier file is "
+                                   f"kept as {self.store.backup_path}.")
+        legacy = portfolio_dir(self.settings)
+        if fresh and any((legacy / name).is_file() for name in pf.FILE_NAMES.values()):
+            self.portfolio_note = self._read_legacy_folder(legacy, self.store)
+        self.portfolio, self.portfolio_problems = pf.Portfolio.from_store(self.store)
+        self._load_history()
 
-    def _follow_portfolio_folder(self) -> None:
-        """Read the portfolio again when its folder has changed: chosen, reset, or moved with the data folder."""
-        if not self.demo and portfolio_dir(self.settings) != self.portfolio_folder:
+    def _read_legacy_folder(self, folder: Path, store: ps.PortfolioStore) -> str:
+        """Read the CSV folder of an earlier version into a new portfolio file; what happened, in words."""
+        book, problems = pf.Portfolio.from_folder(folder, strict=False)
+        why = ""
+        if book is None:
+            why = "\n" + problems_text(problems[:20], pf.load_contract())
+        else:
+            try:
+                store.replace(book.rows)
+            except (ps.StoreError, sqlite3.Error) as error:
+                why = f" ({getattr(error, 'message', error)})"
+                errors = [problem for problem in problems if problem.severity == pf.ERROR]
+                if errors:
+                    why += "\n" + problems_text(errors[:20], book.contract)
+        if why:
+            return (f"The CSV folder {folder} of an earlier version was not read into {store.path}{why}\n"
+                    "Correct the files, then import the folder.")
+        return f"The portfolio of the CSV folder {folder} was read into {store.path}; the folder is left as it was."
+
+    def _follow_portfolio_file(self) -> None:
+        """Read the portfolio again when its file has changed: chosen, reset, or moved with the data folder."""
+        if not self.demo and portfolio_path(self.settings) != self.portfolio_file:
             self.load_portfolio()
             self._refresh_inputs()
 
     def _portfolio_state(self) -> tuple[str, bool]:
         """What the input pages say above their list, and whether they can change the portfolio."""
+        note = f"\n{self.portfolio_note}" if self.portfolio_note else ""
         if self.portfolio is None:
-            folder = DEMO_PORTFOLIO if self.demo else portfolio_dir(self.settings)
-            return (f"The files in {folder} break the CSV contract, so the portfolio cannot be edited: correct "
-                    "them, choose another portfolio folder on Calculation, or import a folder.\n"
-                    + problems_text(self.portfolio_problems[:20], pf.load_contract()), False)
+            return (f"The portfolio file {self.portfolio_file} cannot be used: choose another portfolio file on "
+                    "Calculation.\n" + problems_text(self.portfolio_problems[:20], pf.load_contract()) + note, False)
         if self.demo:
             return "Demo mode: a synthetic portfolio, kept in memory and never saved.", True
         open_rules = [p for p in self.portfolio_problems if p.severity == pf.ERROR]
         if open_rules:
             return (f"{len(open_rules)} findings between records, such as an economic trade still missing a leg: "
-                    "finish the entry; Check the portfolio lists them.", True)
-        return "", True
+                    "finish the entry; Check the portfolio lists them." + note, True)
+        return note.strip(), True
 
     def _refresh_inputs(self) -> None:
         for page in self.input_pages.values():
             page.refresh()
+        self._refresh_history()    # the recorded runs are those of the portfolio file read
 
     def portfolio_changed(self) -> bool:
-        """Save the portfolio after each change, except in demo mode, to the folder it was read from.
+        """Save the portfolio after each change, except in demo mode, to the file it was read from.
 
-        When the save fails, the change is undone by reading the folder again, so that the screens show what a
-        run would read; the failure is told on every input page and ``False`` is returned.
+        When the database refuses the change or the save fails, the change is undone by reading the file
+        again, so that the screens show what a run would read; the failure is told on every input page and
+        ``False`` is returned.
         """
         saved, reason = True, ""
-        if self.portfolio is not None and self.portfolio_folder is not None and not self.demo:
+        if self.portfolio is not None and self.store is not None and not self.demo:
             try:
-                self.portfolio.write_folder(self.portfolio_folder)
-            except OSError as error:
+                self.portfolio.save_to(self.store)
+            except (ps.StoreError, sqlite3.Error) as error:
                 saved = False
-                reason = error.strerror or str(error)
+                reason = str(getattr(error, "message", error))
                 self.load_portfolio()
                 self._status(f"the portfolio could not be saved: {reason}")
         if saved:
@@ -314,7 +441,7 @@ class MainWindow(QMainWindow):
         if not saved:
             for page in self.input_pages.values():
                 page.status.setText(f"Error: the change was not saved ({reason}) and is undone: "
-                                    f"{self.portfolio_folder} keeps what it held.")
+                                    f"{self.portfolio_file} keeps what it held.")
         return saved
 
     def import_folder(self, folder: Path, confirm: bool = True) -> bool:
@@ -330,9 +457,18 @@ class MainWindow(QMainWindow):
         if confirm and QMessageBox.question(self, "Import", f"Replace the portfolio with {counts} from {folder}?") \
                 != QMessageBox.StandardButton.Yes:
             return False
+        if not self.demo:
+            try:
+                if self.store is None:
+                    raise ps.StoreError(ps.STORE_UNREADABLE, f"the portfolio file {self.portfolio_file} is not open")
+                self.store.replace(book.rows)
+            except (ps.StoreError, sqlite3.Error) as error:
+                text = f"Error: {folder} was not imported ({getattr(error, 'message', error)}); nothing changed."
+                for page in pages:
+                    page.status.setText(text)
+                return False
         self.portfolio, self.portfolio_problems = book, problems
-        if not self.portfolio_changed():
-            return False
+        self._refresh_inputs()
         text = f"Imported {counts} from {folder}." + ("\n" + problems_text(problems, book.contract) if problems else "")
         for page in pages:
             page.status.setText(text)
@@ -352,6 +488,115 @@ class MainWindow(QMainWindow):
             page.status.setText(text)
         return ok
 
+    # -- the recorded runs (#1014) -------------------------------------------------------------------------------
+    def _load_history(self) -> None:
+        """The recorded runs the portfolio file keeps; a file that breaks the contract is said, not shown."""
+        if self.store is None:
+            return
+        try:
+            documents = self.store.history()
+        except sqlite3.Error as error:
+            self.history_note = f"The recorded runs could not be read ({error})."
+            return
+        self.history, problems = hs.load(documents, self.store.contract)
+        if problems:
+            self.history_note = "The recorded runs of the portfolio file break the CSV contract: " + "; ".join(
+                p.message for p in problems[:3])
+
+    def _records_shown(self) -> dict[str, list[dict[str, Any]]]:
+        result = getattr(self, "_shown_result", None)
+        if result is None:
+            return {}
+        return {table: list(result.tables.get(table, [])) for table in hs.TABLES.values()}
+
+    def _refresh_history(self) -> None:
+        page = getattr(self, "history_page", None)
+        if page is None:
+            return
+        result = getattr(self, "_shown_result", None)
+        records = self._records_shown()
+        notes = [self.history_note] if self.history_note else []
+        if self.demo:
+            notes.append("Demo mode: the recorded runs live in this window only and are not kept.")
+        line = str(result.summary.get("record", "")) if result is not None else ""
+        if records.get("run_history"):
+            dates = sorted({f"{r.get('reference_date')} {r.get('regime')}" for r in records["run_history"]})
+            notes.append("The run shown can be recorded: " + ", ".join(dates) + ".")
+        elif line.startswith("RESULT=REFUSED"):
+            notes.append("The engine workbook would not record the run shown: "
+                         + line.partition("reason=")[2] + ".")
+        elif result is not None:
+            notes.append("The run shown has no records to keep: the engine did not write them.")
+        page.show_history(self.history, " ".join(notes), bool(records.get("run_history")))
+
+    def _save_history(self, history: dict[str, hs.Rows]) -> str:
+        """Keep the recorded runs in the portfolio file; the reason in words when it refuses them."""
+        if not self.demo:
+            if self.store is None:
+                return f"the portfolio file {self.portfolio_file} is not open"
+            try:
+                self.store.set_history(hs.documents(history, self.store.contract))
+            except (ps.StoreError, sqlite3.Error) as error:
+                return str(getattr(error, "message", error))
+        self.history, self.history_note = history, ""
+        return ""
+
+    def record_shown_run(self, confirm: bool = True) -> bool:
+        """Record the run shown as the workbook's Record run does: its records replace those of the same
+        reference date and regime, after asking when there are any."""
+        records = self._records_shown()
+        if not records.get("run_history"):
+            return False
+        replaced = hs.replaced_keys(self.history, records)
+        if replaced and confirm and QMessageBox.question(
+                self, "Record the run", "Replace the recorded run(s) " + ", ".join(replaced) + "?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        problem = self._save_history(hs.record(self.history, records))
+        self._refresh_history()
+        self._status(f"the run was not recorded: {problem}" if problem else "the run was recorded")
+        return not problem
+
+    def export_history(self, folder: Path) -> bool:
+        """Write the recorded runs as the RunHistory and ResultsHistory files the workbook imports."""
+        try:
+            written = hs.write_folder(self.history, folder, pf.load_contract())
+        except OSError as error:
+            self._status(f"the recorded runs could not be exported ({error.strerror or error})")
+            return False
+        self._status(f"exported {len(written)} file(s) of the recorded runs to {folder}" if written
+                     else "no run is recorded: nothing was exported")
+        return bool(written)
+
+    def import_history(self, folder: Path, confirm: bool = True) -> bool:
+        """Replace the recorded runs with the RunHistory and ResultsHistory files of a folder, as the workbook's
+        import does, when both keep the CSV contract."""
+        found, problems = hs.read_folder(folder, pf.load_contract())
+        if found is None:
+            self.history_note = f"{folder} was not imported: " + "; ".join(p.message for p in problems[:3])
+            self._refresh_history()
+            return False
+        runs = len(found["RunHistory"])
+        if self.history["RunHistory"] and confirm and QMessageBox.question(
+                self, "Import", f"Replace the recorded runs with the {runs} of {folder}?") \
+                != QMessageBox.StandardButton.Yes:
+            return False
+        problem = self._save_history(found)
+        if problem:
+            self.history_note = f"{folder} was not imported ({problem}); nothing changed."
+        self._refresh_history()
+        return not problem
+
+    def _ask_export_history(self) -> None:
+        folder = choose_folder(self, "Export the recorded runs to a folder", str(data_dir(self.settings) / "exports"))
+        if folder is not None:
+            self.export_history(folder)
+
+    def _ask_import_history(self) -> None:
+        folder = choose_folder(self, "Import the recorded runs of a folder", str(data_dir(self.settings)))
+        if folder is not None:
+            self.import_history(folder)
+
     def check_portfolio(self) -> list[pf.Problem]:
         """Every finding of the portfolio, the rules between records included, shown on the input pages."""
         problems = self.portfolio.check() if self.portfolio is not None else self.portfolio_problems
@@ -363,7 +608,7 @@ class MainWindow(QMainWindow):
         return problems
 
     def _ask_import(self) -> None:
-        folder = choose_folder(self, "Import a portfolio folder", str(portfolio_dir(self.settings)))
+        folder = choose_folder(self, "Import a portfolio folder", str(data_dir(self.settings)))
         if folder is not None:
             self.import_folder(folder)
 
@@ -372,15 +617,25 @@ class MainWindow(QMainWindow):
         if folder is not None:
             self.export_folder(folder)
 
+    def apply_theme(self, name: str) -> None:
+        """Show the theme at once, in every window, without a restart (#944); an unknown name is Light."""
+        tokens = THEMES.get(name, LIGHT)
+        app = QApplication.instance()
+        if isinstance(app, QApplication):
+            apply_theme(app, tokens)
+        self.tokens = tokens
+
     def save_settings(self) -> None:
         """Save the settings at every change; a failure is told, never raised."""
+        if self.settings.application.theme != self.tokens.name:
+            self.apply_theme(self.settings.application.theme)
         shown = getattr(self, "_shown", None)
         if shown is not None and shown[2] != self.settings.application.amount_units:
             self.show_result(shown[0], shown[1], shown[3])    # the figures are shown again in the new units
-        folder = getattr(self, "input_folder", None)
-        if folder is not None and folder.text() != self.settings.application.input_folder:
-            folder.setText(self.settings.application.input_folder)    # after a reset of the settings
-        self._follow_portfolio_folder()
+        field = getattr(self, "input_file", None)
+        if field is not None and field.text() != self.settings.application.portfolio_file:
+            field.setText(self.settings.application.portfolio_file)    # after a reset of the settings
+        self._follow_portfolio_file()
         if self.settings_file is None:
             return
         try:
@@ -437,14 +692,31 @@ class MainWindow(QMainWindow):
         self.handle = self.service.start(request, timeout_s=600.0, on_event=self.relay.event.emit)
 
     def _prepare_live_run(self) -> tuple[RunRequest | None, str]:
-        """The engine and the request of the settings, or the reason in words why there are none."""
-        self._follow_portfolio_folder()
+        """The engine and the request of the settings, or the reason in words why there are none. The portfolio is
+        written as the contract's CSV files for the run, which reads them."""
+        self._follow_portfolio_file()
         engine, why = self.engine_factory(self.settings)
         if engine is None:
             return None, why
-        request, why = build_request(self.settings)
+        if self.portfolio is None:
+            return None, f"The portfolio file {self.portfolio_file} cannot be used; the input pages say why."
+        if not self.portfolio.rows["Trades"]:
+            return None, "The portfolio has no trades: enter or import them first."
+        folder = run_inputs_dir(self.settings)
+        try:
+            inputs = self.portfolio.write_inputs(folder)
+        except OSError as error:
+            return None, f"The portfolio could not be written for the run ({error.strerror or error}): {folder}"
+        request, why = build_request(self.settings, inputs)
         if request is None:
             return None, why
+        if self.history["RunHistory"]:
+            try:
+                files = hs.write_folder(self.history, folder / "history", pf.load_contract())
+            except OSError as error:
+                return None, f"The recorded runs could not be written for the run ({error.strerror or error})."
+            request = dataclasses.replace(request, history=files)
+        self.run_portfolio = self.store.path if self.store is not None else None
         self.engine = engine
         self.service = RunService(engine)
         return request, ""
@@ -468,6 +740,7 @@ class MainWindow(QMainWindow):
         self.run_button.setEnabled(True)
         self.cancel_button.setEnabled(False)
         handle = self.handle
+        self._keep_run(record, handle.result if handle is not None else None)
         if record.state != STATE_DONE or handle is None or handle.result is None:
             self._show_record(record, None)
         if record.state == STATE_DONE and handle is not None and handle.result is not None:
@@ -485,6 +758,21 @@ class MainWindow(QMainWindow):
             self.views["Dashboard"].show_error(record.error_message or record.error_code, record.error_detail)
             self._status("run failed")
 
+    def _keep_run(self, record: RunRecord, result: RunResult | None) -> None:
+        """Keep a finished live run in the portfolio file it was started on, with the files it read and its
+        parameters (#865), also when another portfolio file was chosen while it ran."""
+        target, self.run_portfolio = self.run_portfolio, None
+        if self.demo or target is None:
+            return
+        try:
+            if self.store is not None and self.store.path == target:
+                self.store.record_run(record, result)
+            else:
+                with ps.PortfolioStore.open(target) as store:
+                    store.record_run(record, result)
+        except (ps.StoreError, sqlite3.Error) as error:
+            self.unkept[record.run_id] = str(getattr(error, "message", error))
+
     def _show_record(self, record: RunRecord, result: RunResult | None, source: str = "") -> None:
         """Results and Reports for a run, finished or not; the Dashboard is the finished run's alone."""
         if result is None:
@@ -494,6 +782,13 @@ class MainWindow(QMainWindow):
         if self.views["Results"].mode != "content":
             self.views["Results"].set_content(self.results_page)
         self.reports_page.show_run(record, result, source)
+        self._shown_result = result
+        self._refresh_history()
+        units = self.settings.application.amount_units
+        for name, page in self.workbook_pages.items():
+            page.show_run(result, units, tuple(notes))
+            if self.views[name].mode != "content":
+                self.views[name].set_content(page)
 
     def _notes(self, record: RunRecord, source: str) -> list[str]:
         """What a reader of the figures must know first: invented figures, or a run opened from a file."""
@@ -503,6 +798,8 @@ class MainWindow(QMainWindow):
             notes.append("Demo mode: the figures are invented and are not an SA-CCR calculation.")
         if source:
             notes.append(f"Opened from {source}: the run as it was saved, not a new calculation.")
+        if record.run_id in self.unkept:
+            notes.append(f"This run was not kept in the portfolio file: {self.unkept[record.run_id]}")
         return notes
 
     def show_opened(self, record: RunRecord, result: RunResult | None, path: Path) -> None:
@@ -556,7 +853,13 @@ class MainWindow(QMainWindow):
         self.views["Dashboard"].set_content(body)
 
     def closeEvent(self, event: Any) -> None:
-        if self.handle is not None and self.handle.state == "RUNNING":
-            self.handle.cancel()
-            self.handle.wait(10)
+        handle = self.handle
+        if handle is not None and handle.state == "RUNNING":
+            handle.cancel()
+            handle.wait(10)
+        if handle is not None and handle.state != "RUNNING" and self.run_portfolio is not None:
+            # The run's end is told through the event loop, which no longer runs once the window closes:
+            # keep the run here, before its portfolio file is closed.
+            self._keep_run(handle.record, handle.result)
+        self._close_store()
         super().closeEvent(event)
