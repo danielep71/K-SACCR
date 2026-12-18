@@ -9,14 +9,19 @@ from __future__ import annotations
 import contextlib
 import copy
 import io
+import json
 import os
 import re
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 from collections.abc import Callable
+from datetime import datetime, timezone
+from email.message import Message
 from pathlib import Path
 from typing import Any
+from urllib.error import HTTPError
 
 try:
     import check_workflows as cw
@@ -193,6 +198,7 @@ class ViolationTests(unittest.TestCase):
 
     def test_milestone_workflow(self) -> None:
         name = "pr-milestones.yml"
+        scan = "labels-drift.yml"
         cases: list[tuple[Callable[[dict[str, Any]], None], str]] = [
             (lambda w: cw.events(w[name]).__setitem__("pull_request", None), "events changed"),
             (lambda w: cw.events(w[name]).__setitem__(
@@ -216,10 +222,36 @@ class ViolationTests(unittest.TestCase):
             (lambda w: job(w, name, "reconcile")["steps"][0].__setitem__(
                 "run", job(w, name, "reconcile")["steps"][0]["run"] + "\necho ${{ github.head_ref }}\n"),
              "contains '${{'"),
+            (lambda w: job(w, name, "watch")["permissions"].__setitem__("pull-requests", "write"),
+             "watch: permissions must be"),
+            (lambda w: job(w, name, "watch").__setitem__("if", "true"), "watch: condition changed"),
+            (lambda w: job(w, name, "watch")["steps"][0]["env"].__setitem__("WATCHED_WORKFLOW", "other.yml"),
+             "watch: step variable WATCHED_WORKFLOW"),
+            (lambda w: job(w, name, "watch")["steps"].append({"run": "echo"}), "watch: not exactly one"),
+            (lambda w: w[name]["jobs"].pop("watch"), "jobs are not exactly"),
+            (lambda w: w[name]["jobs"].__setitem__("extra", {"runs-on": "ubuntu-24.04"}), "jobs are not exactly"),
+            (lambda w: w[scan]["jobs"].pop("milestone-scan"), "milestone-scan: job is missing"),
+            (lambda w: job(w, scan, "milestone-scan")["permissions"].__setitem__("contents", "read"),
+             "milestone-scan: permissions must be"),
+            (lambda w: job(w, scan, "milestone-scan").__setitem__("if", "true"),
+             "milestone-scan: condition changed"),
+            (lambda w: job(w, scan, "milestone-scan")["steps"][0]["env"].pop("WATCHED_WORKFLOW"),
+             "milestone-scan: step variable WATCHED_WORKFLOW"),
+            (lambda w: job(w, scan, "milestone-scan")["steps"][0].__setitem__(
+                "run", job(w, scan, "milestone-scan")["steps"][0]["run"].replace("hours=72", "hours=96")),
+             "the script differs from pr-milestones.yml/watch"),
+            (lambda w: job(w, scan, "milestone-scan")["steps"][0].__setitem__("run", "echo"),
+             "no inline Python block"),
         ]
         for change, fragment in cases:
             with self.subTest(fragment=fragment):
-                self.assertFinds(cw.check_milestones(mutated(change)), fragment)
+                self.assertFinds(cw.check_milestones(mutated(change), GOVERNANCE), fragment)
+        self.assertEqual(cw.check_milestones(WORKFLOWS, GOVERNANCE), [])
+        # The variant is recorded in the governance, or the check fails.
+        flat = " ".join(GOVERNANCE.split())
+        self.assertIn(cw.MILESTONE_VARIANT, flat)
+        self.assertFinds(cw.check_milestones(WORKFLOWS, flat.replace(cw.MILESTONE_VARIANT, "variant")),
+                         "does not record the schedule-only variant")
 
     def test_self_hosted_job(self) -> None:
         name, quick = "excel-quick.yml", "quick"
@@ -427,12 +459,24 @@ class TrafficAppTests(unittest.TestCase):
                     self.assertIn("::error::", result.stdout)
 
 
+def http_error(code: int, body: str, headers: dict[str, str] | None = None) -> HTTPError:
+    """An HTTP error as urlopen raises it, with a JSON body and the given headers."""
+    message = Message()
+    for name, value in (headers or {}).items():
+        message[name] = value
+    return HTTPError("https://api.github.com/repos/owner/repo/issues/6", code, "refused", message,
+                     io.BytesIO(json.dumps({"message": body}).encode()))
+
+
 class FakeApi:
     """A GitHub API stand-in for the milestone script: pull requests and issues by number."""
 
-    def __init__(self, items: dict[int, dict[str, Any]]) -> None:
+    def __init__(self, items: dict[int, dict[str, Any]],
+                 refuse: tuple[int, str, dict[str, str]] | None = None) -> None:
         self.items = items
         self.calls: list[tuple[str, str]] = []
+        # Every PATCH is refused with this (status, message, headers).
+        self.refuse = refuse
 
     def __call__(self, method: str, path: str, data: Any = None) -> Any:
         self.calls.append((method, path))
@@ -440,6 +484,8 @@ class FakeApi:
         if number:
             item = self.items[int(number.group(1))]
             if method == "PATCH":
+                if self.refuse:
+                    raise http_error(*self.refuse)
                 item["milestone"] = data["milestone"]
             return dict(item)
         # Read the page from page=, not from per_page=, which matches first.
@@ -519,6 +565,220 @@ class MilestoneScriptTests(unittest.TestCase):
             self.reconcile(api, "owner/repo", {"pull_request": {}, "number": 9})
         self.assertEqual(api.items[9]["milestone"], {"title": "v1.1.0"})
         self.assertNotIn("PATCH", [method for method, _ in api.calls])
+
+
+    def run_job(self, api: Any, event: dict[str, Any]) -> tuple[str, str]:
+        """Run the job's logic; return the job summary and what it printed."""
+        published: list[str] = []
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            self.run_all(api, "owner/repo", event, published.append)
+        return "".join(published), out.getvalue()
+
+    def test_an_http_error_is_annotated_with_its_kind(self) -> None:
+        cases: list[tuple[tuple[int, str, dict[str, str]], str]] = [
+            ((403, "API rate limit exceeded for installation", {}), "rate limit"),
+            ((403, "Forbidden", {"X-RateLimit-Remaining": "0"}), "rate limit"),
+            ((429, "Too many requests", {}), "rate limit"),
+            ((401, "Bad credentials", {}), "authorization failure"),
+            ((403, "Resource not accessible by integration", {}), "authorization failure"),
+            ((500, "Server Error", {}), "request failure"),
+        ]
+        for refuse, kind in cases:
+            with self.subTest(refuse=refuse):
+                api = FakeApi({6: {"pull_request": {}, "milestone": {"title": "v1"}}}, refuse)
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), self.assertRaises(HTTPError):
+                    self.run_all(api, "owner/repo", {}, lambda text: None)
+                self.assertIn(f"::error title=Milestone change failed ({kind})::HTTP {refuse[0]} for ", out.getvalue())
+
+    def test_no_refusal_is_accepted_on_a_scan(self) -> None:
+        # The variant has no pull request event: a read-only token fails a scheduled or a manual scan.
+        events: list[dict[str, Any]] = [{"schedule": "17 3 * * *"}, {"inputs": {}}]
+        for event in events:
+            with self.subTest(event=event):
+                api = FakeApi({6: {"pull_request": {}, "milestone": {"title": "v1"}}},
+                              (403, "Resource not accessible by integration", {}))
+                with self.assertRaises(HTTPError):
+                    self.run_job(api, event)
+
+    def test_the_failure_annotation_is_one_line(self) -> None:
+        api = FakeApi({6: {"pull_request": {}, "milestone": {"title": "v1"}}},
+                      (500, "first\n::set-output name=x::y" + "z" * 400, {}))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(HTTPError):
+            self.run_all(api, "owner/repo", {}, lambda text: None)
+        lines = out.getvalue().splitlines()
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].startswith("::error "), lines)
+        self.assertLess(len(lines[0]), 450, "the answer is bounded to 300 characters")
+
+    def test_an_error_body_that_cannot_be_read_still_fails_with_the_status(self) -> None:
+        api = FakeApi({6: {"pull_request": {}, "milestone": {"title": "v1"}}})
+
+        def broken(method: str, path: str, data: Any = None) -> Any:
+            if method == "PATCH":
+                raise HTTPError(path, 403, "refused", Message(), None)
+            return api(method, path, data)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), self.assertRaises(HTTPError):
+            self.run_all(broken, "owner/repo", {}, lambda text: None)
+        self.assertIn("HTTP 403", out.getvalue())
+
+    def test_a_scan_covers_closed_and_merged_pull_requests_and_is_idempotent(self) -> None:
+        api = FakeApi({1: {"pull_request": {}, "state": "open", "milestone": {"title": "v1"}},
+                       2: {"pull_request": {}, "state": "closed", "milestone": {"title": "v1"}},
+                       3: {"pull_request": {}, "state": "closed", "merged_at": "2026-01-01T00:00:00Z",
+                           "milestone": {"title": "v2"}},
+                       4: {"pull_request": {}, "state": "open", "milestone": None}})
+        text, log = self.run_job(api, {"schedule": "17 3 * * *"})
+        patches = [path for method, path in api.calls if method == "PATCH"]
+        self.assertEqual(len(patches), 3)
+        self.assertIn("| #3 | v2 |", text)
+        self.assertTrue(any("state=all" in path for _, path in api.calls))
+        self.assertIn("Removed 3 pull request milestone(s); scope: every pull request", log)
+        again, log = self.run_job(api, {"schedule": "17 3 * * *"})
+        self.assertEqual(len([1 for method, _ in api.calls if method == "PATCH"]), 3, "a second scan changes nothing")
+        self.assertIn("nothing was removed", again)
+        self.assertIn("Removed 0 pull request milestone(s)", log)
+
+    def test_a_scan_that_never_ends_fails(self) -> None:
+        def endless(method: str, path: str, data: Any = None) -> Any:
+            return [{"number": 1, "milestone": None}] * 100
+        with self.assertRaisesRegex(ValueError, "exceeded 100 pages"):
+            self.reconcile(endless, "owner/repo", {"schedule": "x"})
+
+    def test_a_malformed_collection_fails(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Malformed"):
+            self.reconcile(lambda method, path, data=None: {}, "owner/repo", {"schedule": "x"})
+
+
+class FakeRuns:
+    """The two reads of the watch job: the workflow, then its scheduled runs."""
+
+    def __init__(self, runs: list[dict[str, Any]], **workflow: Any) -> None:
+        self.workflow = dict({"state": "active", "created_at": "2026-01-01T00:00:00Z"}, **workflow)
+        self.runs = runs
+        self.requests: list[tuple[str, str]] = []
+
+    def __call__(self, method: str, path: str) -> Any:
+        self.requests.append((method, path))
+        if "/runs?" in path:
+            return {"workflow_runs": self.runs}
+        return self.workflow
+
+
+def scheduled_run(created_at: str, conclusion: str | None = "success", status: str = "completed",
+                  number: int = 1) -> dict[str, Any]:
+    return {"created_at": created_at, "status": status, "conclusion": conclusion,
+            "html_url": f"https://github.com/owner/repo/actions/runs/{number}"}
+
+
+class MilestoneWatchTests(unittest.TestCase):
+    """The watch script of pr-milestones.yml, which labels-drift.yml runs too."""
+
+    NOW = datetime(2026, 12, 18, 12, 0, tzinfo=timezone.utc)
+
+    def namespace(self) -> dict[str, Any]:
+        namespace: dict[str, Any] = {"__name__": "watch"}
+        exec(compile(cw.inline_script(WORKFLOWS["pr-milestones.yml"], "watch"), "watch", "exec"), namespace)
+        return namespace
+
+    def check(self, runs: list[dict[str, Any]], **workflow: Any) -> tuple[tuple[list[str], list[str]], FakeRuns]:
+        api = FakeRuns(runs, **workflow)
+        return self.namespace()["check"](api, "owner/repo", "pr-milestones.yml", self.NOW), api
+
+    def test_both_workflows_run_the_same_script(self) -> None:
+        self.assertEqual(cw.inline_script(WORKFLOWS["pr-milestones.yml"], "watch"),
+                         cw.inline_script(WORKFLOWS["labels-drift.yml"], "milestone-scan"))
+
+    def test_a_recent_successful_run_passes(self) -> None:
+        (problems, facts), api = self.check([scheduled_run("2026-12-18T03:20:00Z")])
+        self.assertEqual(problems, [])
+        self.assertIn("2026-12-18T03:20:00Z", facts[0])
+        self.assertEqual(api.requests[1][1],
+                         "/repos/owner/repo/actions/workflows/pr-milestones.yml/runs?event=schedule&per_page=20")
+
+    def test_late_runs_and_one_dropped_run_still_pass(self) -> None:
+        # The previous day's run late by hours; two runs 40 hours apart; one dropped run.
+        for created in ("2026-12-17T05:30:00Z", "2026-12-16T20:00:00Z", "2026-12-16T03:20:00Z"):
+            with self.subTest(created=created):
+                (problems, _), _ = self.check([scheduled_run(created)])
+                self.assertEqual(problems, [])
+
+    def test_three_missing_days_fail(self) -> None:
+        (problems, _), _ = self.check([scheduled_run("2026-12-14T03:20:00Z", number=7)])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("more than 72 hours ago", problems[0])
+        self.assertIn("actions/runs/7", problems[0])
+
+    def test_no_scheduled_run_fails_only_in_an_old_workflow(self) -> None:
+        (problems, _), _ = self.check([])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("No scheduled run exists", problems[0])
+        (problems, facts), _ = self.check([], created_at="2026-12-18T01:00:00Z")
+        self.assertEqual(problems, [])
+        self.assertIn("No scheduled run yet", facts[0])
+
+    def test_an_unsuccessful_run_fails_with_its_conclusion(self) -> None:
+        for conclusion in ("failure", "cancelled", "timed_out"):
+            with self.subTest(conclusion=conclusion):
+                (problems, _), _ = self.check([scheduled_run("2026-12-18T03:20:00Z", conclusion, number=9)])
+                self.assertEqual(len(problems), 1)
+                self.assertIn(f"ended {conclusion}", problems[0])
+                self.assertIn("actions/runs/9", problems[0])
+
+    def test_a_stale_and_unsuccessful_run_reports_both(self) -> None:
+        (problems, _), _ = self.check([scheduled_run("2026-12-10T03:20:00Z", "failure")])
+        self.assertEqual(len(problems), 2)
+
+    def test_a_run_in_progress_is_judged_by_the_last_finished_one(self) -> None:
+        runs = [scheduled_run("2026-12-18T03:20:00Z", None, "in_progress", 2),
+                scheduled_run("2026-12-17T03:20:00Z", "success", "completed", 1)]
+        (problems, _), _ = self.check(runs)
+        self.assertEqual(problems, [])
+        runs[1] = scheduled_run("2026-12-17T03:20:00Z", "failure", "completed", 1)
+        (problems, _), _ = self.check(runs)
+        self.assertEqual(len(problems), 1)
+
+    def test_the_newest_run_counts_whatever_the_order_of_the_list(self) -> None:
+        runs = [scheduled_run("2026-12-10T03:20:00Z", "failure", number=1),
+                scheduled_run("2026-12-18T03:20:00Z", "success", number=2)]
+        (problems, _), _ = self.check(runs)
+        self.assertEqual(problems, [])
+
+    def test_a_disabled_workflow_fails(self) -> None:
+        for state in ("disabled_inactivity", "disabled_manually"):
+            with self.subTest(state=state):
+                (problems, _), api = self.check([scheduled_run("2026-12-18T03:20:00Z")], state=state)
+                self.assertEqual(len(problems), 1)
+                self.assertIn(state, problems[0])
+                self.assertEqual(len(api.requests), 1, "no run is read for a disabled workflow")
+
+    def test_main_reads_the_named_workflow_and_exits_nonzero_on_a_problem(self) -> None:
+        namespace = self.namespace()
+        calls: list[str] = []
+
+        def urlopen(request: Any, timeout: float) -> io.BytesIO:
+            calls.append(request.full_url)
+            if "/runs?" in request.full_url:
+                return io.BytesIO(json.dumps({"workflow_runs": []}).encode())
+            return io.BytesIO(json.dumps({"state": "active", "created_at": "2020-01-01T00:00:00Z"}).encode())
+        namespace["urlopen"] = urlopen
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / "summary.md"
+            env = {"GITHUB_REPOSITORY": "owner/repo", "GH_TOKEN": "token", "GITHUB_API_URL": "https://api.example",
+                   "GITHUB_STEP_SUMMARY": str(summary), "WATCHED_WORKFLOW": "pr-milestones.yml",
+                   # The calling workflow is not the one checked: labels-drift.yml runs this script too.
+                   "GITHUB_WORKFLOW_REF": "owner/repo/.github/workflows/labels-drift.yml@refs/heads/main"}
+            out = io.StringIO()
+            with unittest.mock.patch.dict(os.environ, env), contextlib.redirect_stdout(out):
+                with self.assertRaises(SystemExit) as raised:
+                    namespace["main"]()
+            text = summary.read_text(encoding="utf-8")
+        self.assertEqual(raised.exception.code, 1)
+        self.assertEqual(calls[0], "https://api.example/repos/owner/repo/actions/workflows/pr-milestones.yml")
+        self.assertIn("::error title=Scheduled scan is not healthy::", out.getvalue())
+        self.assertIn("No scheduled run exists", text)
 
 
 if __name__ == "__main__":

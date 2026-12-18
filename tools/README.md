@@ -641,7 +641,7 @@ them against the repository and against a deliberate violation of each:
 | Label sync | The `reconcile` job of `labels-sync.yml` is not limited to the default branch |
 | Settings drift | `settings-drift.yml` is missing, has events other than the schedule and manual runs, permissions other than `contents: read` at the top or in its `detect` job, a `detect` job not limited to the default branch, or no step that runs `tools/check_settings.py` |
 | No `pull_request_target` | A workflow is triggered by `pull_request_target` |
-| Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group that never cancels a scan) or its condition (the schedule or the default branch), or is not one inline step whose script contains no `${{` |
+| Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group that never cancels a scan), its jobs (`reconcile` and `watch`) or their conditions, a job is not one inline step whose script contains no `${{`, the `milestone-scan` job of `labels-drift.yml` changes or runs another script than `watch`, either watch checks another workflow, or `docs/GOVERNANCE.md` no longer records the schedule-only variant |
 | Self-hosted runner | A job other than `excel-quick.yml`/`quick` may run on a self-hosted runner (an expression or a group counts as one), or that job is started by an event other than `pull_request` (with `branches`) and `workflow_dispatch`, loses its condition (this repository's branches, or a run by hand), holds permissions other than `contents: read` and `pull-requests: write`, has no `timeout-minutes` of at most 220, may be cancelled while running, uses a secret, has a `run` step with `${{` or a `run` step whose `shell` lacks `-ExecutionPolicy Bypass`; its workflow has top-level permissions other than `{}` |
 | Dependabot | An ecosystem the repository pins (`github-actions`, `pip`) has no block or more than one, or a block sets a milestone, lacks the `bug.yml` assignee, or has a priority other than exactly `P3` |
 
@@ -649,9 +649,12 @@ The traffic tests also enforce step-scoped App credentials, the exact token
 action inputs and preflight ordering. Deliberate credential leaks are rejected;
 the preflight script is exercised with each missing-credential combination.
 
-The same test runs the milestone workflow's inline script against a fake API:
+The same test runs the milestone workflow's inline scripts against a fake API:
 a pull request's milestone is cleared, a scan crosses pages (read from the
-`page=` parameter, not `per_page=`), and an issue is refused.
+`page=` parameter, not `per_page=`), a second scan changes nothing, an issue is
+refused, and every HTTP error fails with a one-line annotation naming its kind.
+The watch passes a late run or one dropped run, and fails a disabled workflow, a
+scheduled run more than 72 hours old, a missing one, or an unsuccessful one.
 
 After `check.py`, the same job runs three quality steps. Each runs even if an
 earlier step failed, so one run reports every problem, and each failure fails the

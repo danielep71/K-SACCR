@@ -156,7 +156,8 @@ issue-only** workflow
 ([`.github/workflows/pr-milestones.yml`](../.github/workflows/pr-milestones.yml))
 clears any left on open or closed pull requests every day at 03:17 UTC; it
 has no `pull_request_target` trigger, which GitHub refuses on public
-repositories by default (#967). Include objective, acceptance checklist, a
+repositories by default (#967), and no pull request trigger at all (see
+[Keep milestones issue-only](#keep-milestones-issue-only)). Include objective, acceptance checklist, a
 **Dependencies and blocking status** section and required evidence. The
 section names each prerequisite as an issue link (`#12`) or on a line
 starting `External condition:`, or says `None`; it may also name related
@@ -182,6 +183,70 @@ no metadata automatically. Nothing blocks an issue that lacks metadata: this is
 a **manual rule backed by the triage check** below, not enforcement. The issue forms
 and the pull-request template are read by GitHub from the default branch, so a
 change to them takes effect after the next integration into `main`.
+
+### Keep milestones issue-only
+
+`pr-milestones.yml` is the **schedule-only variant of the K-TEMPLATE
+standard** for this workflow (#1033). The standard, in K-TEMPLATE's
+`docs/repo_governance/MILESTONE_WORKFLOW.md`, also removes a milestone at once
+on each event of a pull request from the repository. Here a milestone set on a
+pull request by mistake stays until the next daily scan, or a manual run of the
+workflow on `main`. The variant is kept because no need for the faster path
+has been shown: since the pull request trigger was removed (#967), the scan
+has removed one milestone (#981), a milestone on a pull request harms nothing
+for a day, and without a pull request
+event no run started by a pull request holds `pull-requests: write`. GitHub's
+default Actions policy is not relaxed for it.
+
+| Area | K-TEMPLATE standard | K-SACCR |
+| --- | --- | --- |
+| Events | `push` of the file, `pull_request` (opened, reopened, edited, milestoned), schedule `17 3 * * *`, manual run | `push` of the file to `main`, schedule `17 3 * * *`, manual run; no pull request event |
+| When a milestone is removed | At the pull request event; at the next scan for a pull request from a fork or Dependabot | At the next scan or manual run |
+| Concurrency | One group per pull request, one for the scans | One group, `pr-milestones`, that never cancels a scan |
+| Refusal the job accepts | HTTP 403 on the event of a pull request from a fork or Dependabot | None: every HTTP error fails the job |
+| Watch of the scheduled scan | Job `watch`, on pull request events, pushes and manual runs | Job `watch`, on pushes to `main` and manual runs on `main`; job `milestone-scan` of `labels-drift.yml`, daily at 05:17 UTC and on manual runs |
+| Workflow the watch reads | From `GITHUB_WORKFLOW_REF` | From the step variable `WATCHED_WORKFLOW`, because `labels-drift.yml` runs the same check |
+
+Everything else is the standard's: inline Python with no checkout, no
+dependency and no secret; `permissions: {}` at the top, `issues: read` and
+`pull-requests: write` for the scan, `actions: read` for the watch; every page
+of `state=all`, so closed and merged pull requests are scanned; a pull request
+is read before the change and again after it; an issue is never changed; a
+second scan changes nothing. An HTTP error prints an annotation
+`Milestone change failed (<kind>)`, where the kind is `rate limit`,
+`authorization failure` or `request failure`, with the status, the address and
+at most 300 characters of the answer on one line; the log ends with the number
+of milestones removed.
+
+**Missing or failed scans.** A schedule that stops leaves no run to fail, so the
+watch reads the scheduled runs of `pr-milestones.yml`. It fails when the
+workflow is not active, when no scheduled run exists and the workflow is more
+than 72 hours old, when the latest scheduled run started more than 72 hours
+ago, or when the latest finished one did not succeed. 72 hours tolerate a run
+that GitHub starts many hours late and one dropped run. The daily
+`milestone-scan` job makes a stopped schedule show up as a failed run of
+**Detect issue-label drift**, which GitHub reports like any failed scheduled
+run.
+
+**Frequency.** A scan every 6 hours was evaluated and not adopted: with one
+removal so far, four runs a day would only shorten a harmless delay. Revisit
+it if removals exceed about one a week.
+
+**Branches.** The schedule runs the copy on `main`; a change reaches it when
+the release branch is integrated into `main`, and `main` and the release branch
+carry the same file. `release/1.3.5` keeps its older copy, with
+`pull_request_target`: it is a published release branch and is not changed for
+uniformity. A pull request into it would start that copy and end in
+`startup_failure`, which is expected.
+
+After a change reaches `main`, check a manual run on `main` (both jobs
+succeed), the next scheduled run, and the next `milestone-scan` job.
+
+**Changing the variant.** A pull request event, a second schedule or an
+exception to the Actions policy needs a demonstrated need, an approved issue,
+and an update of this section. `tools/check_workflows.py` fails when the
+events, conditions, permissions or concurrency change, when the two watch
+scripts differ, or when this section stops naming the variant.
 
 ### Triage check
 
@@ -356,7 +421,9 @@ or a manual run on `main`; a manual run on any other branch skips it.
 - **Detect issue-label drift** (`labels-drift.yml`) checks deterministic
   fixtures on pull requests and compares live labels daily at 05:17 UTC or on
   manual request. It is read-only and uploads JSON/Markdown evidence for 30
-  days. Drift causes failure; detection does not silently repair it.
+  days. Drift causes failure; detection does not silently repair it. Its
+  `milestone-scan` job, with `actions: read` only, checks the scheduled scan
+  of `pr-milestones.yml` (see [Keep milestones issue-only](#keep-milestones-issue-only)).
 - Both workflows use full-SHA-pinned actions.
 
 Changes merged into the release branch alone do not change the live labels:
