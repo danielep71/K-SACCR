@@ -9,6 +9,7 @@ adapter works, what it needs and what it does on failure is in
 | --- | --- |
 | `contract.py` | `RunRequest`, `RunResult`, the five error codes, the `Engine` protocol. Nothing else |
 | `excel_engine.py` | `ExcelVBAEngine`: the flow of a run, the error mapping, the process registry. Independent of COM |
+| `workbook_views.py` | The areas of the engine workbook the report pages show (#1014): the Reports views, Limits, Reconciliation, COREP and Basel_vs_CRR parts, by cell address or header, and how a grid read there becomes rows |
 | `excel_com.py` | The real Excel host, through `pywin32` (Windows only, imported when a run starts) |
 | `win_process.py` | The Windows process calls (is it Excel, wait, end it), through `ctypes` |
 | `live_fixtures/` | The synthetic CSV files of the real-Excel check |

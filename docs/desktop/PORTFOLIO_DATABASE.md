@@ -87,6 +87,11 @@ references the database enforces; the gate fails when it is neither
   (`run_parameters`), and the whole run document as the JSON export writes it,
   compressed (`runs.document`). A result is therefore traceable as in the
   evidence CSV.
+- **The recorded runs** (History page, #1014) are kept in the `history`
+  table: one row per file, RunHistory and ResultsHistory, holding the CSV
+  contract v7 document the workbook would export. Recording a run, or
+  importing a folder, replaces them in one transaction; they are given to
+  the engine before each run (schema version 2).
 
 ## 🧬 Schema version and migration
 

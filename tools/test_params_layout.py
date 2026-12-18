@@ -10,6 +10,7 @@ read from a workbook name (#756): the owner may move rows in Excel, which keeps 
 from __future__ import annotations
 
 import re
+import sys
 import unittest
 import zipfile
 from pathlib import Path
@@ -25,6 +26,9 @@ BASES = ["366", "365", "364", "360", "252", "250", "ACTUAL"]  # ACTUAL: ACT/ACT 
 FX_ROWS = 30  # the euro and the 29 currencies of the ECB reference rates (#887)
 FX_SPARE = 200  # rows of the FX table, its currencies and the rows below them for added currencies
 HOLIDAY_ROWS = 100
+sys.path.insert(0, str(ROOT / "desktop"))
+
+from ksaccr_app import app_settings  # noqa: E402
 
 
 class ParamsLayoutTests(unittest.TestCase):
@@ -136,6 +140,8 @@ class ParamsLayoutTests(unittest.TestCase):
         block = regulatory.split("Public Function RegulatoryParameterCodes()")[1].split("End Function")[0]
         for name in expected:
             self.assertNotIn(name, block)  # Restore regulatory parameters never touches the levels
+        # The desktop's Run settings start from the same three levels (#1014)
+        self.assertEqual(app_settings.LIMIT_DEFAULTS, tuple(float(value) for value in expected.values()))
 
     def test_the_fx_table_has_only_a_pair_label_and_the_engine_does_not_read_prices(self) -> None:
         # Download prices builds the pair in code and keeps its price formulas in a hidden scratch column.

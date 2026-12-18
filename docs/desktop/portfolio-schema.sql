@@ -1,7 +1,7 @@
 -- K-SACCR portfolio database: one SQLite file per portfolio (#865).
 -- Generated from docs/csv/contract.json by tools/portfolio_schema.py --write; do not edit by hand.
 -- PRAGMA application_id = 1263747922;  -- 0x4B534352
--- PRAGMA user_version = 1;  -- the schema version
+-- PRAGMA user_version = 2;  -- the schema version
 -- PRAGMA foreign_keys = ON;  -- on every connection
 -- Contract version 7; Counterparties v2, NettingSets v3, Trades v1, BankNettingSets v1, BankTrades v1.
 CREATE TABLE ksaccr_meta (
@@ -152,6 +152,12 @@ CREATE TABLE run_inputs (
     size INTEGER NOT NULL CHECK (typeof(size) = 'integer' AND size >= 0),
     sha256 TEXT NOT NULL CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'),
     PRIMARY KEY (run_id, kind)
+);
+
+CREATE TABLE history (
+    kind TEXT NOT NULL PRIMARY KEY CHECK (kind IN ('RunHistory', 'ResultsHistory')),
+    document TEXT NOT NULL CHECK (typeof(document) = 'text'),
+    changed TEXT NOT NULL CHECK (changed <> '')
 );
 
 CREATE TABLE run_parameters (

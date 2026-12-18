@@ -25,12 +25,22 @@ For each run the adapter:
 4. loads the CSV files with the workbook's silent entry points (`ImportBankCsv_Silent` for
    Counterparties and the bank files, `ImportCsv_Silent` for NettingSets and Trades), then
    `ValidateStaging_Silent` and `CommitStaging_Silent`;
+   then, when the request carries recorded runs (`RunRequest.history`), loads its RunHistory and
+   ResultsHistory files with `ImportRunHistory_Silent` and `ImportResultsHistory_Silent`, so
+   that the report views compare with them (#1014);
 5. calls `RunSACCR_Silent` and reads its result line;
 6. reads the output sheets (Results, HedgingSets, Buckets, TradeCalc, Checks) **by column
    header**, and the parameter list of the Params sheet as the run left it, from its header
    `Params_Code` down to the first row without a code: it becomes the table `parameters` of the
    result, the parameter set the run used, with `AsOfDate` as an ISO date (#698); then it writes the evidence with `ExportEvidence_Silent` when an evidence folder
    is set;
+   it also reads the sheets of the report pages (#1014): Limits, Reconciliation,
+   TradeReconciliation, the bank sheets and Basel_vs_CRR by header, the Reports views,
+   ReconSummary and the C 34 templates by their cells (`read_range`, areas listed in
+   `workbook_views.py`); a sheet the workbook lacks leaves its part out. Last it calls
+   `RecordRun_Silent` between two exports of the histories and returns the rows the record
+   wrote as the tables `run_history` and `results_history`, with its result line as
+   `summary["record"]`: the window records them only when the user asks;
 7. closes the copy without saving, quits Excel, and checks that the process has ended; if it
    has not, or if the close itself blocks longer than the exit wait, ends **that** process
    only.
@@ -97,7 +107,8 @@ application on the same data folder never ends a run in progress (#959).
 
 | Kind | What | Where |
 | --- | --- | --- |
-| **Mocked** (every pull request) | the whole flow against a fake Excel: order of calls, settings before inputs, tables by header, totals split, every error, timeout, process cleanup, the registry | `tools/test_desktop_engine.py` |
+| **Mocked** (every pull request) | the whole flow against a fake Excel: order of calls, settings before inputs, tables by header, totals split, recorded runs in and the run's records out, every error, timeout, process cleanup, the registry | `tools/test_desktop_engine.py` |
+| **Areas** (every pull request) | the cells of the report views, Limits, Reconciliation, COREP and Basel_vs_CRR parts are on the template's names and headers | `tools/test_desktop_views.py` |
 | **Drift** (every pull request) | the parameter codes, entry points, kinds, names and headers the adapter uses still exist in the workbook source and template | `tools/test_desktop_engine.py` |
 | **Real Excel** (by hand, on Windows) | a run, the same run again, a rejected file, a timeout, a run after the timeout, each followed by a check that no Excel is left | `python -m ksaccr_engine.live_check` |
 
