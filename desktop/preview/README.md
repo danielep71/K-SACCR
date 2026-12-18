@@ -51,10 +51,11 @@ tables scroll sideways instead of squeezing their columns.
 
 ## Setup
 
-Once, from the repository root, with Python 3.10 or later:
+Once, from the repository root, with Python 3.10 or later (`C:\path\to\K-SACCR` stands for the folder of
+your checkout):
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+cd C:\path\to\K-SACCR
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install PySide6
 ```
@@ -65,7 +66,7 @@ Double-click `Start-Desktop-Preview.cmd` in this folder in File Explorer, or
 run it in a terminal:
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+cd C:\path\to\K-SACCR
 .\desktop\preview\Start-Desktop-Preview.cmd
 ```
 
@@ -112,7 +113,7 @@ start one. It finds the checkout, the folder that holds
 For a workbook saved elsewhere, set the variable once, for example:
 
 ```powershell
-cd C:\Dev\RISK\COUNTERPARTY\SACCR\K-SACCR
+cd C:\path\to\K-SACCR
 [Environment]::SetEnvironmentVariable("KSACCR_HOME", (Get-Location).Path, "User")
 ```
 

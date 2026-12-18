@@ -34,7 +34,7 @@ def main() -> int:
                  "check_csv_contract", "check_workbook_protection", "check_links",
                  "check_vba_identifiers", "check_vba_dependencies", "check_diagnostics",
                  "check_derivations", "check_accuracy_contracts", "check_sheet_style",
-                 "check_template_types"):
+                 "check_template_types", "check_local_paths"):
         command = [sys.executable, f"tools/{name}.py", "--root", str(root),
                    "--output", str(output / f"{name}.json")]
         if name == "check_committed_whitespace":

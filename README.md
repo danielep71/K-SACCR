@@ -919,9 +919,10 @@ and the VBA references are listed in `INSTALLATION.md`.
   [CSV contract](docs/csv/CSV_CONTRACT.md); other dialects, such as Excel's own
   CSV save in a decimal-comma locale, are rejected.
 - **Large portfolios.** 500,000 legs calculated in under two minutes on the
-  supported host, but the Trades dropdowns and validation cover rows 5 to 5,000
-  only, and a used range inflated far below the data slows every run
-  ([portfolio size](INSTALLATION.md#portfolio-size), #291).
+  supported host. The dropdowns and validation of the input sheets cover rows
+  5 to 100,004 on `Trades`, 5 to 10,004 on `NettingSets` and 5 to 204 on
+  `Counterparties`, and a used range inflated far below the data slows every
+  run ([portfolio size](INSTALLATION.md#portfolio-size), #291).
 - **Windows desktop Excel only.**
 
 The full list is in the
