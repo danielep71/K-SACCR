@@ -52,10 +52,24 @@ class EngineError(Exception):
 
 @dataclass(frozen=True)
 class FxRate:
-    """Units of ``currency`` for one unit of the reporting currency, as the workbook's FX table holds it."""
+    """Units of ``currency`` for one unit of the reporting currency, as the workbook's FX table holds it.
+    ``description`` names a currency the engine's table does not hold yet (added within version 1, #1003)."""
 
     currency: str
     rate: float
+    description: str = ""
+
+
+@dataclass(frozen=True)
+class SupervisoryFactor:
+    """One row of the workbook's supervisory-factor table (``SF_Table``), by its key: the supervisory factor, the
+    correlation and the supervisory option volatility. A value of None leaves the engine's own cell as it is, as for
+    the blank correlation of a row that has none. Added within version 1 (#1003)."""
+
+    key: str
+    factor: float | None = None
+    correlation: float | None = None
+    option_volatility: float | None = None
 
 
 @dataclass(frozen=True)
@@ -67,6 +81,12 @@ class RunRequest:
     ``parameter_overrides`` does the same for supervisory parameters that differ from the regulatory
     defaults. ``fx_rates`` and ``holidays`` are left as the engine has them when None. ``history`` maps a kind of
     HISTORY_KINDS to a file of the recorded runs; without it the engine holds the runs its workbook holds.
+    ``fx_source`` and ``fx_price_date`` say where the user's ``fx_rates`` come from (added within version 1,
+    #1003): an engine keeps them with the run; neither changes a rate. A currency of ``fx_rates`` that the engine's
+    table does not hold is added to it, within the rows the engine reads (#1003).
+    ``factors`` gives values of the supervisory-factor table by key (added within version 1, #1003); None leaves the
+    engine's table as it is, and a row it does not name keeps its values. A key the engine's table does not hold is
+    refused, never added.
     """
 
     run_id: str
@@ -77,6 +97,9 @@ class RunRequest:
     holidays: Sequence[dt.date] | None = None
     contract_version: int = CONTRACT_VERSION
     history: Mapping[str, Path] = field(default_factory=dict)
+    factors: Sequence[SupervisoryFactor] | None = None
+    fx_source: str = ""
+    fx_price_date: dt.date | None = None
 
 
 @dataclass(frozen=True)

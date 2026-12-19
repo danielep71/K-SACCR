@@ -87,8 +87,10 @@ format.
 | `contract_version` | `1` |
 | `inputs` | the input files of the CSV contract: NettingSets (v3), Trades (v1), Counterparties (v2), and optionally BankNettingSets and BankTrades (v1), written by the application from its database |
 | `settings` | the run settings by parameter code, as the workbook's Params sheet names them: reference date, reporting currency, regime, year convention, calendar, weekend mask, and the holiday table |
-| `fx_rates` | the FX table used for the run, with source and as-of date |
+| `fx_rates` | the FX table used for the run, by currency; a currency the engine's table lacks is added with its description (#1003) |
+| `fx_source`, `fx_price_date` | where the user's rates come from, kept with the run; they change no rate (#1003) |
 | `parameter_overrides` | supervisory parameters that differ from the regulatory defaults, by parameter code; empty in a standard run |
+| `factors` | rows of the supervisory-factor table by key (factor, correlation, option volatility), added within version 1 (#1003); absent, the engine keeps its own table, and a key it does not hold is refused |
 | `run_id` | an identifier chosen by the application, echoed in the result |
 
 **Run result**

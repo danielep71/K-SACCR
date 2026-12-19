@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ksaccr_app import app_settings as cfg
-from PySide6.QtCore import QDate, Qt
+from ksaccr_app import settings_clipboard as clip
+from PySide6.QtCore import QDate, QEvent, QObject, Qt
+from PySide6.QtGui import QGuiApplication, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -121,6 +123,55 @@ def _item(text: str, editable: bool = False) -> QTableWidgetItem:
     return item
 
 
+def _clipboard(views: tuple[QTableWidget, ...], copy_text: Callable[[], str],
+               paste_text: Callable[[str], None]) -> tuple[QPushButton, QPushButton]:
+    """Copy and Paste buttons for a table, and Ctrl+C and Ctrl+V on it (#1003): the table goes to the clipboard as
+    Excel copies a range, and a paste from Excel goes through the page's checks. The keys act on the table itself,
+    not on a cell being edited, which keeps its own copy and paste."""
+    copy = QPushButton("Copy")
+    copy.setToolTip("Copy the table, with its header, to paste it into Excel.")
+    paste = QPushButton("Paste")
+    paste.setToolTip("Paste rows copied from Excel. Each value is checked as a typed one; a paste with a value "
+                     "that is refused changes nothing.")
+
+    def do_copy() -> None:
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(copy_text())
+
+    def do_paste() -> None:
+        clipboard = QGuiApplication.clipboard()
+        paste_text(clipboard.text() if clipboard is not None else "")
+
+    copy.clicked.connect(do_copy)
+    paste.clicked.connect(do_paste)
+    for view in views:
+        _TableKeys(view, do_copy, do_paste)
+    return copy, paste
+
+
+class _TableKeys(QObject):
+    """Ctrl+C and Ctrl+V on a table (#1003). A filter, not a QShortcut: the view takes Ctrl+C itself to copy the
+    current cell, before any shortcut of its own. A cell being edited has its own editor and keeps its keys."""
+
+    def __init__(self, view: QTableWidget, copy: Callable[[], None], paste: Callable[[], None]) -> None:
+        super().__init__(view)
+        self.copy = copy
+        self.paste = paste
+        view.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() in (QEvent.Type.KeyPress, QEvent.Type.ShortcutOverride) and isinstance(event, QKeyEvent):
+            for keys, action in ((QKeySequence.StandardKey.Copy, self.copy),
+                                 (QKeySequence.StandardKey.Paste, self.paste)):
+                if event.matches(keys):
+                    event.accept()
+                    if event.type() == QEvent.Type.KeyPress:
+                        action()
+                    return True
+        return False
+
+
 def _restyle(widget: QWidget, name: str) -> None:
     widget.setObjectName(name)
     widget.style().unpolish(widget)
@@ -225,6 +276,7 @@ class RunSettingsPage(QWidget):
         remove_all = QPushButton("Remove all")
         reset = QPushButton("Reset to template")
         reset.setToolTip("Replace the closing days with those of the workbook template.")
+        copy_days, paste_days = _clipboard((self.days_table,), self.copy_days, self.paste_days)
         add.clicked.connect(self.add_day)
         self.day_text.returnPressed.connect(self.add_day)
         remove.clicked.connect(self.remove_days)
@@ -238,7 +290,8 @@ class RunSettingsPage(QWidget):
         for button in (remove, remove_all):
             buttons.addWidget(button)
         buttons.addStretch(1)
-        buttons.addWidget(reset)
+        for button in (copy_days, paste_days, reset):
+            buttons.addWidget(button)
         for widget in (self.days_state, self.days_unused):
             column.addWidget(widget)
         column.addLayout(adder)
@@ -246,6 +299,20 @@ class RunSettingsPage(QWidget):
         column.addWidget(self.days_table)
         column.addLayout(buttons)
         return box
+
+    def copy_days(self) -> str:
+        """The closing days shown, as Excel copies a range."""
+        return clip.days_tsv(self.shown_days())
+
+    def paste_days(self, text: str) -> None:
+        """Add the closing days pasted from Excel; a refused paste changes nothing and says why."""
+        try:
+            days, message = clip.paste_days(self.shown_days(), text)
+        except clip.PasteError as error:
+            self.day_note.setText(str(error))
+            return
+        self._set_days(days)
+        self.day_note.setText(message)
 
     def shown_days(self) -> list[cfg.ClosingDay]:
         """The closing days on the page: the user's table, or the template's while it was never edited."""
@@ -356,8 +423,9 @@ class RunSettingsPage(QWidget):
 
 class SupervisoryParametersPage(QWidget):
     """The regulatory parameters and the supervisory-factor table with their references. Read-only until Edit;
-    a parameter off its regulatory value makes a run WHAT-IF, as in the workbook, until Restore regulatory values.
-    The supervisory factors are shown, not edited: the engine contract carries parameters by code only."""
+    a parameter or a factor value off its regulatory value makes a run WHAT-IF, as in the workbook, until Restore
+    regulatory values (#1003). Of a factor row, the factor, the correlation and the option volatility can be
+    edited, each where the regulatory row has a value."""
 
     def __init__(self, settings: cfg.Settings, on_change: Callable[[], None]) -> None:
         super().__init__()
@@ -369,6 +437,7 @@ class SupervisoryParametersPage(QWidget):
         self.edit.setCheckable(True)
         self.edit.setAccessibleName("Edit the supervisory parameters")
         restore = QPushButton("Restore regulatory values")
+        self.pasted = _label("", "note")
         self.state = _label("", "ok")
         self.state.setWordWrap(False)
         self.state.setAccessibleName("Parameter set")
@@ -376,48 +445,52 @@ class SupervisoryParametersPage(QWidget):
         self.error = _label("", "error")
         self.params = _table(("Code", "Description", "Value", "Reference"), "Supervisory parameters")
         self.factors = _table(tuple(name for name, _key in FACTOR_COLUMNS), "Supervisory factors")
-        factors = cfg.template_factors()
-        self.factors.setRowCount(len(factors))
-        for row, entry in enumerate(factors):
-            for col, (_name, key) in enumerate(FACTOR_COLUMNS):
-                self.factors.setItem(row, col, _item(shown(entry.get(key))))
-        _fit(self.factors)
+        self.factor_rows = cfg.template_factors()
+        factors = self.factor_rows
         tabs = QTabWidget()
         tabs.addTab(self.params, f"Parameters ({len(self.regulatory)})")
         holder = QWidget()
         inner = QVBoxLayout(holder)
         inner.addWidget(self.factors, 1)
-        inner.addWidget(_label("The supervisory factors are those of the engine workbook; they are shown here with "
-                               "their references and are not changed from the application.", "note"))
+        inner.addWidget(_label("Edit makes the factor, the correlation and the option volatility editable where the "
+                               "regulatory row has a value: the factor and the correlation from 0 to 1, the option "
+                               "volatility from 0 to 5, as the engine workbook accepts them. Each run sends the "
+                               "table shown.", "note"))
         tabs.addTab(holder, f"Supervisory factors ({len(factors)})")
         self.tabs = tabs
+        copy, paste = _clipboard((self.params, self.factors), self.copy_table, self.paste_table)
         bar = QHBoxLayout()
         bar.addWidget(self.edit)
         bar.addWidget(restore)
+        bar.addWidget(copy)
+        bar.addWidget(paste)
         bar.addStretch(1)
         bar.addWidget(_label("Parameter set:", "formlabel"))
         bar.addWidget(self.state)
         column = QVBoxLayout(self)
         column.addWidget(_label("Supervisory Parameters", "title"))
         column.addWidget(_label("The regulatory parameters of CRE52 and the CRR and the supervisory-factor table, as "
-                                "the template holds them. Read-only: Edit makes the parameter values editable, and a "
-                                "value other than the regulatory one makes a run WHAT-IF, as in the workbook, "
-                                "except for the convention IRBucketOffset. Each run sends the values shown.",
+                                "the template holds them. Read-only: Edit makes the parameter and factor values "
+                                "editable, and a value other than the regulatory one makes a run WHAT-IF, as in the "
+                                "workbook, except for the convention IRBucketOffset. Each run sends the values shown.",
                                 "subtitle"))
         column.addLayout(bar)
         column.addWidget(self.whatif)
         column.addWidget(self.error)
+        column.addWidget(self.pasted)
         column.addWidget(tabs, 1)
         self.edit.toggled.connect(self._editable)
         restore.clicked.connect(self.restore)
         self.params.itemChanged.connect(self._value_changed)
+        self.factors.itemChanged.connect(self._factor_changed)
         self.refresh()
 
     def _editable(self, on: bool) -> None:
         self.edit.setText("Editing" if on else "Edit")
         triggers = (QAbstractItemView.EditTrigger.DoubleClicked | QAbstractItemView.EditTrigger.EditKeyPressed
                     | QAbstractItemView.EditTrigger.AnyKeyPressed)
-        self.params.setEditTriggers(triggers if on else QAbstractItemView.EditTrigger.NoEditTriggers)
+        for view in (self.params, self.factors):
+            view.setEditTriggers(triggers if on else QAbstractItemView.EditTrigger.NoEditTriggers)
         self.refresh()
 
     def value_of(self, code: str) -> Any:
@@ -439,6 +512,69 @@ class SupervisoryParametersPage(QWidget):
         self.on_change()
         return ""
 
+    def copy_table(self) -> str:
+        """The table of the tab shown, parameters or factors, as Excel copies a range."""
+        if self.tabs.currentIndex() == 1:
+            return clip.factors_tsv(self.settings)
+        return clip.parameters_tsv(self.settings)
+
+    def paste_table(self, text: str) -> None:
+        """Take the values pasted from Excel into the table of the tab shown. As typing, it needs Edit; a refused
+        paste changes nothing and says why."""
+        message = ""
+        if not self.edit.isChecked():
+            self.error.setText("Press Edit before pasting values, as before typing them; nothing is pasted.")
+        else:
+            try:
+                if self.tabs.currentIndex() == 1:
+                    message = clip.paste_factors(self.settings, text)
+                else:
+                    message = clip.paste_parameters(self.settings, text)
+            except clip.PasteError as error:
+                self.error.setText(str(error))
+            else:
+                self.error.setText("")
+                self.on_change()
+        self.refresh(keep_error=True)
+        self.pasted.setText(message)
+        self.pasted.setVisible(bool(message))
+
+    def factor_of(self, key: str, name: str) -> Any:
+        """The factor value a run uses: the user's, or the regulatory one (None where the row has none)."""
+        regulatory = next(row.get(name) for row in self.factor_rows if row["key"] == key)
+        return self.settings.factors.get(key, {}).get(name, regulatory)
+
+    def set_factor(self, key: str, name: str, text: str) -> str:
+        """Take a typed factor value: an empty text when accepted, else why not, in words."""
+        regulatory = next(row.get(name) for row in self.factor_rows if row["key"] == key)
+        label = cfg.FACTOR_NAMES[name]
+        if regulatory is None:
+            return f"{key}: the row has no {label}; the value is unchanged."
+        try:
+            value = cfg.factor_value(text, name)
+        except ValueError as error:
+            return f"{key} {label}: {text!r} {error}; the value is unchanged."
+        values = self.settings.factors.setdefault(key, {})
+        if cfg.same_value(value, regulatory):
+            values.pop(name, None)
+        else:
+            values[name] = value
+        if not values:
+            self.settings.factors.pop(key, None)
+        self.on_change()
+        return ""
+
+    def _factor_changed(self, item: QTableWidgetItem) -> None:
+        if self._filling:
+            return
+        name = FACTOR_COLUMNS[item.column()][1]
+        cell = self.factors.item(item.row(), 0)
+        if cell is None or name not in cfg.FACTOR_NAMES:
+            return
+        self.error.setText(self.set_factor(cell.text(), name, item.text()))
+        self.error.setVisible(bool(self.error.text()))
+        self.refresh(keep_error=True)
+
     def _value_changed(self, item: QTableWidgetItem) -> None:
         if self._filling or item.column() != 2:
             return
@@ -451,6 +587,7 @@ class SupervisoryParametersPage(QWidget):
 
     def restore(self) -> None:
         self.settings.parameters.clear()
+        self.settings.factors.clear()
         self.on_change()
         self.refresh()
 
@@ -466,12 +603,23 @@ class SupervisoryParametersPage(QWidget):
             self.params.setItem(row, 2, _item(shown(self.value_of(code)), editable=editing))
             self.params.setItem(row, 3, _item(str(entry.get("reference") or "")))
         _fit(self.params)
+        self.factors.setRowCount(len(self.factor_rows))
+        for row, entry in enumerate(self.factor_rows):
+            for col, (_name, key) in enumerate(FACTOR_COLUMNS):
+                if key in cfg.FACTOR_NAMES:
+                    value = self.factor_of(str(entry["key"]), key)
+                    self.factors.setItem(row, col, _item(shown(value), editable=editing and value is not None))
+                else:
+                    self.factors.setItem(row, col, _item(shown(entry.get(key))))
+        _fit(self.factors)
         self._filling = False
         state = cfg.parameter_state(self.settings)
         self.state.setText(state)
         _restyle(self.state, "warn" if state == cfg.WHAT_IF else "ok")
         changed = [f"{code} {shown(value)} (regulatory {shown(self._regulatory(code))})"
                    for code, value in cfg.deviations(self.settings).items()]
+        changed += [f"{key} {cfg.FACTOR_NAMES[name]} {shown(value)} (regulatory {shown(regulatory)})"
+                    for key, name, value, regulatory in cfg.factor_deviations(self.settings)]
         conventions = [f"{code} {shown(value)} (regulatory {shown(self._regulatory(code))})"
                        for code, value in self.settings.parameters.items() if code in cfg.CONVENTIONS]
         lines = []
@@ -487,6 +635,8 @@ class SupervisoryParametersPage(QWidget):
         if not keep_error:
             self.error.setText("")
         self.error.setVisible(bool(self.error.text()))
+        self.pasted.setText("")
+        self.pasted.setVisible(False)
 
     def _regulatory(self, code: str) -> Any:
         return next(row["value"] for row in self.regulatory if row["code"] == code)
@@ -494,7 +644,8 @@ class SupervisoryParametersPage(QWidget):
 
 class FxRatesPage(QWidget):
     """The FX table: units of each currency per one unit of the reporting currency, quoted as the market does.
-    Until a rate is changed the template's rates are shown and the engine workbook keeps its own table."""
+    Until a rate is changed the template's rates are shown and the engine workbook keeps its own table. A currency
+    beyond the template's can be added with its rate, and the source and price date of the rates named (#1003)."""
 
     def __init__(self, settings: cfg.Settings, on_change: Callable[[], None]) -> None:
         super().__init__()
@@ -515,22 +666,73 @@ class FxRatesPage(QWidget):
                                    | QAbstractItemView.EditTrigger.EditKeyPressed
                                    | QAbstractItemView.EditTrigger.AnyKeyPressed)
         self.count = _label("", "note")
+        self.pasted = _label("", "note")
         reset = QPushButton("Reset to template")
         reset.setToolTip("Use the engine workbook's own FX table again; the template's rates are shown.")
         reset.clicked.connect(self.reset)
+        self.source = QComboBox()
+        self.source.setEditable(True)
+        self.source.addItems(list(cfg.FX_SOURCES))
+        self.source.setAccessibleName("Source of the rates")
+        self.source.setMinimumContentsLength(18)
+        self.source.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.price_date = QLineEdit()
+        self.price_date.setPlaceholderText("yyyy-mm-dd")
+        self.price_date.setAccessibleName("Price date of the rates")
+        self.new_code = QLineEdit()
+        self.new_code.setMaxLength(3)
+        self.new_code.setPlaceholderText("Code")
+        self.new_code.setAccessibleName("Code of the currency to add")
+        self.new_description = QLineEdit()
+        self.new_description.setPlaceholderText("Description")
+        self.new_description.setAccessibleName("Description of the currency to add")
+        self.new_rate = QLineEdit()
+        self.new_rate.setPlaceholderText("Rate")
+        self.new_rate.setAccessibleName("Rate of the currency to add")
+        self.count.setWordWrap(False)
+        add = QPushButton("Add currency")
+        remove = QPushButton("Remove currency")
+        copy, paste = _clipboard((self.table,), self.copy_table, self.paste_table)
+        remove.setToolTip("Remove the selected currency; only a currency you added can be removed.")
         bar = QHBoxLayout()
         bar.addWidget(self.count)
         bar.addStretch(1)
+        bar.addWidget(_label("Source:", "formlabel"))
+        bar.addWidget(self.source)
+        bar.addWidget(_label("Price date:", "formlabel"))
+        bar.addWidget(self.price_date)
+        bar.addWidget(copy)
+        bar.addWidget(paste)
         bar.addWidget(reset)
+        adding = QHBoxLayout()
+        adding.addWidget(self.new_code)
+        adding.addWidget(self.new_description, 1)
+        adding.addWidget(self.new_rate)
+        adding.addWidget(add)
+        adding.addWidget(remove)
         column = QVBoxLayout(self)
         column.addWidget(_label("FX Rates", "title"))
         column.addWidget(self.subtitle)
         column.addWidget(self.state)
         column.addWidget(self.error)
+        column.addWidget(self.pasted)
         column.addLayout(bar)
         column.addWidget(self.table, 1)
+        column.addLayout(adding)
         self.table.itemChanged.connect(self._rate_changed)
+        typed = self.source.lineEdit()
+        if typed is not None:
+            typed.editingFinished.connect(lambda: self._show(self.set_source(self.source.currentText())))
+        self.source.activated.connect(lambda _index: self._show(self.set_source(self.source.currentText())))
+        self.price_date.editingFinished.connect(lambda: self._show(self.set_price_date(self.price_date.text())))
+        add.clicked.connect(self._add_clicked)
+        remove.clicked.connect(self._remove_clicked)
         self.refresh()
+
+    def codes(self) -> list[str]:
+        """The currencies of the table: the template's, then the ones the user added."""
+        added = list(self.settings.fx.added) if self.settings.fx is not None else []
+        return [str(row["code"]) for row in self.template] + added
 
     def rates(self) -> dict[str, float]:
         """The rates on the page, per one unit of the run's reporting currency: the user's table, or the template's,
@@ -546,19 +748,137 @@ class FxRatesPage(QWidget):
             return {}
         return {code: 1.0 if code == currency else rate / divisor for code, rate in base_rates.items()}
 
-    def set_rate(self, code: str, text: str) -> str:
-        """Take a typed rate: an empty text when accepted, else why not, in words."""
+    def _own(self) -> cfg.FxSettings:
+        """The user's FX table, made from the rates shown the first time the user changes anything."""
+        if self.settings.fx is None:
+            self.settings.fx = cfg.FxSettings(self.settings.run.reporting_ccy, self.rates())
+        return self.settings.fx
+
+    @staticmethod
+    def _rate(code: str, text: str) -> float | str:
+        """A typed rate, or why it is not one, in words."""
         try:
             rate = float(text.strip().replace(",", "."))
         except ValueError:
             return f"{code}: {text!r} is not a number; the rate is unchanged."
         if not rate > 0 or rate == float("inf"):
             return f"{code}: the rate must be a number greater than zero; the rate is unchanged."
+        return rate
+
+    def set_rate(self, code: str, text: str) -> str:
+        """Take a typed rate: an empty text when accepted, else why not, in words."""
+        rate = self._rate(code, text)
+        if isinstance(rate, str):
+            return rate
         rates = self.rates()
         rates[code] = rate
-        self.settings.fx = cfg.FxSettings(self.settings.run.reporting_ccy, rates)
+        fx = self._own()
+        fx.base, fx.rates = self.settings.run.reporting_ccy, rates
         self.on_change()
         return ""
+
+    def _rows(self) -> list[tuple[str, str, float | None]]:
+        """The table's rows: currency, description and rate per one unit of the reporting currency."""
+        added = self.settings.fx.added if self.settings.fx is not None else {}
+        rows = [(str(entry["code"]), str(entry.get("description") or "")) for entry in self.template]
+        rows += [(code, description or "(added)") for code, description in added.items()]
+        rates = self.rates()
+        return [(code, description, rates.get(code)) for code, description in rows]
+
+    def copy_table(self) -> str:
+        """The FX table shown, as Excel copies a range."""
+        return clip.fx_tsv(self.settings.run.reporting_ccy, self._rows())
+
+    def paste_table(self, text: str) -> None:
+        """Take the rates pasted from Excel; a refused paste changes nothing and says why."""
+        currency = self.settings.run.reporting_ccy
+        known = {code: rate for code, _description, rate in self._rows() if rate is not None}
+        try:
+            rates, message = clip.paste_fx(currency, known, text)
+        except clip.PasteError as error:
+            self._show(str(error))
+            return
+        fx = self._own()
+        fx.base, fx.rates = currency, rates
+        self.on_change()
+        self.refresh()
+        self.pasted.setText(message)
+        self.pasted.setVisible(True)
+
+    def add_currency(self, code: str, description: str, text: str) -> str:
+        """Add a currency beyond the template's with its rate: an empty text when added, else why not."""
+        code = code.strip().upper()
+        problem = cfg.currency_problem(code, self.codes())
+        if problem:
+            return problem + " Nothing is added."
+        if len(self.codes()) >= cfg.FX_LIMIT:
+            return f"The engine reads at most {cfg.FX_LIMIT} currencies; {code} is not added."
+        rate = self._rate(code, text)
+        if isinstance(rate, str):
+            return rate.replace("the rate is unchanged", "nothing is added")
+        rates = self.rates()
+        rates[code] = rate
+        fx = self._own()
+        fx.base, fx.rates = self.settings.run.reporting_ccy, rates
+        fx.added[code] = description.strip()
+        self.on_change()
+        return ""
+
+    def remove_currency(self, code: str) -> str:
+        """Remove a currency the user added: an empty text when removed, else why not."""
+        fx = self.settings.fx
+        if fx is None or code not in fx.added:
+            return f"{code} is a currency of the template; only a currency you added can be removed."
+        del fx.added[code]
+        fx.rates.pop(code, None)
+        self.on_change()
+        return ""
+
+    def set_source(self, text: str) -> str:
+        """Name the source of the rates; the rates themselves do not change."""
+        text = text.strip()
+        if not text:
+            return "The source cannot be empty; it is unchanged."
+        if self.settings.fx is None and text == self.template_source:
+            return ""    # leaving the field as the template shows it changes nothing
+        created = self.settings.fx is None
+        fx = self._own()
+        if fx.source != text or created:    # a table made now is saved, even when it already holds this source
+            fx.source = text
+            self.on_change()
+        return ""
+
+    def set_price_date(self, text: str) -> str:
+        """Give the price date of the rates, yyyy-mm-dd, or none."""
+        text = text.strip()
+        if text and not cfg.is_iso_date(text):
+            return f"The price date {text!r} is not a date yyyy-mm-dd; it is unchanged."
+        if self.settings.fx is None and text == self.template_date:
+            return ""
+        created = self.settings.fx is None
+        fx = self._own()
+        if fx.price_date != text or created:
+            fx.price_date = text
+            self.on_change()
+        return ""
+
+    def _show(self, error: str) -> None:
+        self.error.setText(error)
+        self.refresh(keep_error=True)
+
+    def _add_clicked(self) -> None:
+        error = self.add_currency(self.new_code.text(), self.new_description.text(), self.new_rate.text())
+        if not error:
+            for field in (self.new_code, self.new_description, self.new_rate):
+                field.clear()
+        self._show(error)
+
+    def _remove_clicked(self) -> None:
+        cell = self.table.item(self.table.currentRow(), 0) if self.table.currentRow() >= 0 else None
+        if cell is None:
+            self._show("Select the currency to remove.")
+            return
+        self._show(self.remove_currency(str(cell.data(Qt.ItemDataRole.UserRole))))
 
     def _rate_changed(self, item: QTableWidgetItem) -> None:
         if self._filling or item.column() != 2:
@@ -566,8 +886,7 @@ class FxRatesPage(QWidget):
         cell = self.table.item(item.row(), 0)
         if cell is None:
             return
-        self.error.setText(self.set_rate(str(cell.data(Qt.ItemDataRole.UserRole)), item.text()))
-        self.refresh(keep_error=True)
+        self._show(self.set_rate(str(cell.data(Qt.ItemDataRole.UserRole)), item.text()))
 
     def reset(self) -> None:
         self.settings.fx = None
@@ -577,34 +896,46 @@ class FxRatesPage(QWidget):
     def refresh(self, keep_error: bool = False) -> None:
         currency = self.settings.run.reporting_ccy
         rates = self.rates()
+        fx = self.settings.fx
         self.subtitle.setText(f"Units of each currency per 1 {currency}, quoted as the market does: with {currency} "
                               f"reporting, {currency}/USD 1.17 is entered as 1.17. The reporting currency is 1.")
-        if self.settings.fx is None:
+        if fx is None:
             self.state.setText(f"The template's rates ({self.template_source} of {self.template_date}) are shown; "
                                "the engine workbook keeps its own FX table until you change a rate here.")
         else:
-            self.state.setText(f"Your rates, written to the engine workbook at each run, where they count as "
-                               f"Manual rates. They were quoted per 1 {self.settings.fx.base}; a run in another "
-                               "reporting currency rebases them.")
+            named = fx.source + (f" of {fx.price_date}" if fx.price_date else "")
+            self.state.setText(f"Your rates ({named}), written to the engine workbook at each run, where they count "
+                               f"as Manual rates; the source and price date you give here go with the run's record. "
+                               f"They were quoted per 1 {fx.base}; a run in another reporting currency rebases them.")
         self._filling = True
-        self.table.setRowCount(len(self.template))
-        for row, entry in enumerate(self.template):
-            code = str(entry["code"])
+        added = fx.added if fx is not None else {}
+        rows = [(code, description) for code, description, _rate in self._rows()]
+        self.table.setRowCount(len(rows))
+        for row, (code, description) in enumerate(rows):
             pair = _item(f"{currency}/{code}")
             pair.setData(Qt.ItemDataRole.UserRole, code)
             self.table.setItem(row, 0, pair)
-            self.table.setItem(row, 1, _item(str(entry.get("description") or "")))
+            self.table.setItem(row, 1, _item(description))
             rate = rates.get(code)
             self.table.setItem(row, 2, _item("" if rate is None else f"{rate:.10g}", editable=code != currency))
         header = self.table.horizontalHeaderItem(2)
         if header is not None:
             header.setText(f"Units per 1 {currency}")
         _fit(self.table)
+        for widget in (self.source, self.price_date):
+            widget.blockSignals(True)
+        self.source.setCurrentText(fx.source if fx is not None else self.template_source)
+        self.price_date.setText(fx.price_date if fx is not None else self.template_date)
+        for widget in (self.source, self.price_date):
+            widget.blockSignals(False)
         self._filling = False
-        self.count.setText(f"{len(self.template)} currencies")
+        extra = f", {len(added)} added" if added else ""
+        self.count.setText(f"{len(rows)} currencies{extra}; the engine reads at most {cfg.FX_LIMIT}")
         if not keep_error:
             self.error.setText("")
         self.error.setVisible(bool(self.error.text()))
+        self.pasted.setText("")
+        self.pasted.setVisible(False)
 
 
 class ApplicationPage(QWidget):
@@ -760,6 +1091,7 @@ class SettingsPage(QTabWidget):
         self.settings.run.__dict__.update(defaults.run.__dict__)
         self.settings.holidays = None
         self.settings.parameters.clear()
+        self.settings.factors.clear()
         self.settings.fx = None
         self.run_page.refresh()
         self.parameters_page.refresh()

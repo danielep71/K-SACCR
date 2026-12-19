@@ -40,6 +40,7 @@ from ksaccr_engine.contract import (  # noqa: E402
     RunProgress,
     RunRequest,
     RunResult,
+    SupervisoryFactor,
 )
 from ksaccr_engine.excel_engine import ExcelVBAEngine  # noqa: E402
 from test_desktop_engine import FakeFactory, FakeHost, FakeProcesses  # noqa: E402
@@ -159,7 +160,49 @@ class RunServiceTest(Base):
         again, _ = run_export.load_run(run_export.export_json(handle.record, handle.result, self.tmp / "e.json"))
         self.assertEqual((again.fx_rates, again.holidays), (None, []))
         self.assertEqual(run_export.request_tables(again), [("FX rates of the request", "the workbook's own table"),
-                                                            ("Holidays of the request", "an empty table")])
+                                                            ("Source of the request's FX rates", "the workbook's own"),
+                                                            ("Holidays of the request", "an empty table"),
+                                                            ("Supervisory factors of the request",
+                                                             "the workbook's own table")])
+
+    def test_the_source_and_the_added_currencies_of_the_fx_rates_are_recorded_and_exported(self) -> None:
+        # #1003: the source and price date the user gave travel with the rates; an added currency keeps its name
+        request = dataclasses.replace(self.request(), fx_rates=[FxRate("USD", 1.17), FxRate("NOK", 11.5, "Krone")],
+                                      fx_source="ECB reference rate", fx_price_date=dt.date(2026, 9, 30))
+        handle = RunService(ScriptedEngine(ok_result)).start(request, timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        record = handle.record
+        self.assertEqual(record.fx_rates, [{"currency": "USD", "rate": 1.17},
+                                           {"currency": "NOK", "rate": 11.5, "description": "Krone"}])
+        self.assertEqual((record.fx_source, record.fx_price_date), ("ECB reference rate", "2026-09-30"))
+        again, _ = run_export.load_run(run_export.export_json(record, handle.result, self.tmp / "s.json"))
+        self.assertEqual((again.fx_rates, again.fx_source, again.fx_price_date),
+                         (record.fx_rates, record.fx_source, record.fx_price_date))
+        self.assertIn(("Source of the request's FX rates", "ECB reference rate of 2026-09-30"),
+                      run_export.request_tables(again))
+        # Without rates of its own the run names no source, whatever the request says
+        bare = dataclasses.replace(self.request("r3"), fx_source="Manual", fx_price_date=dt.date(2026, 9, 30))
+        handle = RunService(ScriptedEngine(ok_result)).start(bare, timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        self.assertEqual((handle.record.fx_source, handle.record.fx_price_date), ("", ""))
+
+    def test_the_supervisory_factors_of_the_request_are_recorded_and_exported(self) -> None:
+        # #1003: the factor rows sent go into the record, the JSON file and the report, a value left as the
+        # workbook has it shown as a dash.
+        request = dataclasses.replace(self.request(), factors=[SupervisoryFactor("IR", 0.006, None, 0.5),
+                                                               SupervisoryFactor("CR_AAA", 0.0038, 0.4, 1.0)])
+        handle = RunService(ScriptedEngine(ok_result)).start(request, timeout_s=30)
+        self.assertTrue(handle.wait(5))
+        record = handle.record
+        self.assertEqual(record.factors, [
+            {"key": "IR", "factor": 0.006, "correlation": None, "option_volatility": 0.5},
+            {"key": "CR_AAA", "factor": 0.0038, "correlation": 0.4, "option_volatility": 1.0}])
+        again, _ = run_export.load_run(run_export.export_json(record, handle.result, self.tmp / "f.json"))
+        self.assertEqual(again.factors, record.factors)
+        self.assertIn(("Supervisory factors of the request", "IR 0.006/-/0.5; CR_AAA 0.0038/0.4/1.0"),
+                      run_export.request_tables(again))
+        text = run_export.export_report(record, handle.result, self.tmp / "f.html").read_text(encoding="utf-8")
+        self.assertIn("CR_AAA 0.0038/0.4/1.0", text)
 
     def test_a_second_run_is_refused_while_one_runs(self) -> None:
         release = threading.Event()

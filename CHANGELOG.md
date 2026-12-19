@@ -101,6 +101,10 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Desktop settings closer to Params** (#1003): Supervisory Parameters edits the factor, correlation and option volatility of the factor table, within the engine's ranges, and a changed one makes the run WHAT-IF; FX Rates adds a currency with its rate and names the source and price date of the rates; every Settings table copies to and pastes from Excel, each value checked as a typed one.
+  The adapter writes the factors beside their keys in `SF_Table` and an added currency below the last row of `FX_Table` (at most 200), refusing a key the table lacks; the run record and its exports list both.
+  The source and date stay in the run record: the workbook keeps calling hand-typed rates Manual. Offscreen tests only: the Excel run is the owner's.
+
 - **Cover** (#1038): a new first sheet, `Cover`, on which the workbook opens: version, reporting date, currency and regime, the time, EAD and netting sets of the last run, links to Home, Dashboard, Reports and README, and an entity and classification for the printout.
   Formulas only, so it reads the same with macros disabled, when a line says the commands need them; with macros the line is hidden and every save shows it again. The mosaic is cell fills written by `tools/cover_sheet.py`.
   The navigation bar puts Cover and Home side by side; the Cover carries none.
