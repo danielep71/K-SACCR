@@ -24,6 +24,7 @@ are built in #1014.
 
 | Sheet | What it gives the user | Desktop page | Decision |
 | --- | --- | --- | --- |
+| Cover | Front page: version, reporting date, last run, links (#1038) | none | *workbook only*: a front page for the reader of the workbook file |
 | Home | Start page: the steps of a run and links to the sheets | The navigation list of the window | *workbook only*: the window has its own navigation |
 | README | How the workbook works | none | *workbook only*: the window has its user manual |
 | Params | Reporting date, currency, regime, conventions, calendar, weekend, FX table, closing days, supervisory parameters | Settings: Run settings, Supervisory parameters, FX rates, Application | Covered. The three limit levels (`LimitEarlyWarning`, `LimitBreach`, `LimitEscalation`, #837): *add*, in Run settings, in percent, refused unless above zero and increasing. The FX source of *Download prices*: *later*, part of #1003 |

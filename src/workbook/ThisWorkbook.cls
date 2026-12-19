@@ -37,12 +37,14 @@ End Sub
 
 Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
     'Keep the Ribbon's pointer out of the saved file (#216), save the
-    'navigation bar shown even while it is hidden (#620), and end a lookup
+    'navigation bar shown even while it is hidden (#620), and the Cover's
+    'macro notice too, for a reader without macros (#1038); end a lookup
     'of closing prices that waits for its data, so that no price formula is
     'saved (#721).
         M_Main.CancelPriceLookup
         M_Ribbon.HidePointer
         M_Main.NavigationBarBeforeSave
+        M_Main.CoverNoticeBeforeSave
 
 End Sub
 
@@ -57,9 +59,11 @@ End Sub
 
 Private Sub Workbook_AfterSave(ByVal Success As Boolean)
     'Store the Ribbon's pointer again for this session (#216), and hide the
-    'navigation bar again if it was hidden before the save (#620).
+    'navigation bar again if it was hidden before the save (#620), and the
+    'Cover's macro notice (#1038).
         M_Ribbon.ShowPointer
         M_Main.NavigationBarAfterSave
+        M_Main.CoverNoticeAfterSave
 
 End Sub
 

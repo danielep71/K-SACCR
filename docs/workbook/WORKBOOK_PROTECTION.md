@@ -60,6 +60,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 
 | Sheet | Role | Unlocked | Also allowed |
 | --- | --- | --- | --- |
+| `Cover` | Instructions | `Cover_Entity`, `Cover_Classification` (free text for the printout, read by no run, #1038) | — |
 | `Home` | Instructions | — | — |
 | `README` | Instructions | — | Opening and closing row groups |
 | `Params` | Configuration and reference regulatory parameters | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask` (the weekend mask, #892), `LimitEarlyWarning`, `LimitBreach` and `LimitEscalation` (the three limit levels, #837), `FX_Source` (the source of the rates Download prices writes), the 200 rows below the header of `FX_Table` (the FX table and the rows below it for added currencies), the 100 rows below the header of `Holiday_Table` (the table of closing days of the calendar) | — |
@@ -208,7 +209,7 @@ How the script checks them:
 | 11 | Unprotect Results, change an output cell, Export evidence, then Run SA-CCR | The export is refused as `EDITED`; the run rebuilds Results and protects it again |
 | 12 | Save, close and reopen, then Run SA-CCR | Every sheet still protected; the run succeeds |
 | 13 | Import CSV on both staging sheets and Validate staging until both read `VALID`; save, close and reopen; Commit import, then Cancel. Change a staged value; save, close and reopen; Commit import | After the first reopen both sheets still read `VALID` and Commit import asks for confirmation. After the second, the changed sheet reads `EDITED` and Commit import is refused: *Nothing was committed. The staged rows have no VALID validation that still matches them, the input sheets and Params.* (#208) |
-| 14 | Open with macros disabled; follow every link on `Home` and every link of the navigation bar on every sheet | Every sheet and the structure are protected; the workbook opens on `Home`, each link of `Home` opens its sheet, and each sheet's bar links every other sheet and opens it; nothing else works until macros are enabled |
+| 14 | Open with macros disabled; follow every link on `Home` and every link of the navigation bar on every sheet | Every sheet and the structure are protected; the workbook opens on `Cover`, which shows the macro notice, each link of `Cover` and `Home` opens its sheet, and each sheet's bar links every other sheet and opens it; nothing else works until macros are enabled |
 
 ## 🧭 Changing the matrix
 

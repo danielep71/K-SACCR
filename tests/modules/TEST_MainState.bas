@@ -89,7 +89,7 @@ Attribute VB_Name = "TEST_MainState"
 '   TEST_MainState.RunMainStateTests from the Immediate window.
 '
 ' UPDATED
-'   2026-11-06
+'   2026-12-19
 '
 ' AUTHOR
 '   Daniele Penza
@@ -105,7 +105,7 @@ Attribute VB_Name = "TEST_MainState"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES   As Long = 51   'Cases in a complete run
+        Private Const EXPECTED_CASES   As Long = 52   'Cases in a complete run
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -255,6 +255,7 @@ Public Sub RunMainStateTests()
         CaseFaultProtectionKept
         CaseProtectionKeepsSaved
         CaseNavigationBar
+        CaseCoverOpening
         CaseReportViews
         CaseDirtyWorkbook
         CaseTextHashUnchanged
@@ -2928,9 +2929,10 @@ Private Sub CaseNavigationBar()
 '   show the bar for a save and hide it again after, keeping the Saved
 '   flag; showing it puts every sheet back, and a save with the bar shown
 '   leaves it shown. The bar is shown again also after an unexpected error.
+'   The Cover carries no bar and is left as it is (#1038).
 '
 ' UPDATED
-'   2026-11-07
+'   2026-12-19
 '==============================================================================
 '
 
@@ -2939,7 +2941,7 @@ Private Sub CaseNavigationBar()
 '------------------------------------------------------------------------------
     Dim Result      As String     'What a call returned
     Dim WasSaved    As Boolean    'The workbook's Saved flag before the hide
-    Dim SheetCount  As Long       'Worksheets in the workbook
+    Dim SheetCount  As Long       'Worksheets in the workbook but the Cover (#1038)
     Dim BarCount    As Long       'Visible worksheets, which carry the bar (#863)
 
 '------------------------------------------------------------------------------
@@ -2947,7 +2949,7 @@ Private Sub CaseNavigationBar()
 '------------------------------------------------------------------------------
         On Error GoTo Unexpected
         TEST_Kit.BeginCase "navigation.bar-toggle"
-        SheetCount = ThisWorkbook.Worksheets.Count
+        SheetCount = ThisWorkbook.Worksheets.Count - 1
         BarCount = VisibleSheets()
         Result = M_Main.SetNavigationBar_Silent(True)
         TEST_Kit.Check Result = "RESULT=SHOWN; sheets=" & SheetCount, "show at the start: " & Result
@@ -2956,7 +2958,7 @@ Private Sub CaseNavigationBar()
         TEST_Kit.Check Result = "RESULT=HIDDEN; sheets=" & SheetCount, "hide: " & Result
         TEST_Kit.Check Not M_Main.NavigationBarShown(), "NavigationBarShown after the hide"
         TEST_Kit.Check BarSheets(False) = BarCount, "sheets with the bar hidden: " & BarSheets(False) & " of " & BarCount
-        TEST_Kit.Check ProtectedSheets() = SheetCount - NeverProtected(), "sheets protected after the hide: " & ProtectedSheets() & " of " & SheetCount - NeverProtected()
+        TEST_Kit.Check ProtectedSheets() = SheetCount + 1 - NeverProtected(), "sheets protected after the hide: " & ProtectedSheets() & " of " & SheetCount + 1 - NeverProtected()
         TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "the hide changed the Saved flag"
 
 '------------------------------------------------------------------------------
@@ -2976,7 +2978,7 @@ Private Sub CaseNavigationBar()
         TEST_Kit.Check Result = "RESULT=SHOWN; sheets=" & SheetCount, "show: " & Result
         TEST_Kit.Check M_Main.NavigationBarShown(), "NavigationBarShown after the show"
         TEST_Kit.Check BarSheets(True) = BarCount, "sheets with the bar shown: " & BarSheets(True) & " of " & BarCount
-        TEST_Kit.Check ProtectedSheets() = SheetCount - NeverProtected(), "sheets protected after the show: " & ProtectedSheets() & " of " & SheetCount - NeverProtected()
+        TEST_Kit.Check ProtectedSheets() = SheetCount + 1 - NeverProtected(), "sheets protected after the show: " & ProtectedSheets() & " of " & SheetCount + 1 - NeverProtected()
         M_Main.NavigationBarBeforeSave
         M_Main.NavigationBarAfterSave
         TEST_Kit.Check BarSheets(True) = BarCount, "a save with the bar shown left it on " & BarSheets(True) & " of " & BarCount
@@ -2985,6 +2987,84 @@ Private Sub CaseNavigationBar()
 Unexpected:
         TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
         Result = M_Main.SetNavigationBar_Silent(True)
+
+End Sub
+
+
+Private Sub CaseCoverOpening()
+'
+'==============================================================================
+'                              CaseCoverOpening
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Cover (#1038): M_Main.OpenOnCover, which Auto_Open runs, activates
+'   the Cover from another sheet and hides the macro notice, keeping the
+'   Saved flag; the save handlers show the notice for a save and hide it
+'   again after, keeping the Saved flag; the Cover's four links name
+'   existing sheets. 8 checks.
+'
+' UPDATED
+'   2026-12-19
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Original    As Object       'The sheet that was active
+    Dim WasSaved    As Boolean      'The workbook's Saved flag before
+    Dim Sheet       As Worksheet    'Each worksheet
+    Dim Names       As String       'Every sheet name, between bars
+    Dim Link        As Hyperlink    'Each link of the Cover
+    Dim Target      As String       'The sheet a link opens
+    Dim Links       As Long         'Links of the Cover
+    Dim Broken      As String       'Links to no sheet
+
+'------------------------------------------------------------------------------
+' OPEN
+'------------------------------------------------------------------------------
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "cover.opening"
+        Set Original = ThisWorkbook.ActiveSheet
+        GetSheet(SH_HOME).Activate
+        WasSaved = ThisWorkbook.Saved
+        M_Main.OpenOnCover
+        TEST_Kit.Check ThisWorkbook.ActiveSheet.Name = SH_COVER, "OpenOnCover left " & ThisWorkbook.ActiveSheet.Name & " active"
+        TEST_Kit.Check Not M_Main.CoverNoticeShown(), "the macro notice shows after the opening"
+        TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "OpenOnCover changed the Saved flag"
+
+'------------------------------------------------------------------------------
+' SAVE
+'------------------------------------------------------------------------------
+        M_Main.CoverNoticeBeforeSave
+        TEST_Kit.Check M_Main.CoverNoticeShown(), "the macro notice is hidden for a save"
+        TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "CoverNoticeBeforeSave changed the Saved flag"
+        M_Main.CoverNoticeAfterSave
+        TEST_Kit.Check Not M_Main.CoverNoticeShown(), "the macro notice shows after a save"
+        TEST_Kit.Check ThisWorkbook.Saved = WasSaved, "CoverNoticeAfterSave changed the Saved flag"
+
+'------------------------------------------------------------------------------
+' LINKS
+'------------------------------------------------------------------------------
+        Names = "|"
+        For Each Sheet In ThisWorkbook.Worksheets
+            Names = Names & Sheet.Name & "|"
+        Next Sheet
+        For Each Link In GetSheet(SH_COVER).Hyperlinks
+            Links = Links + 1
+            Target = Replace(Split(Link.SubAddress, "!")(0), "'", "")
+            If InStr(1, Names, "|" & Target & "|", vbBinaryCompare) = 0 Then
+                Broken = Broken & " " & Link.SubAddress
+            End If
+        Next Link
+        TEST_Kit.Check Links = 4 And Len(Broken) = 0, Links & " links, to no sheet:" & Broken
+        Original.Activate
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        On Error Resume Next
+        If Not Original Is Nothing Then Original.Activate
 
 End Sub
 
@@ -3398,11 +3478,12 @@ Private Function VisibleSheets() As Long
 '                          COUNT THE VISIBLE SHEETS
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The number of visible worksheets: those that carry the navigation bar.
-'   A hidden sheet, such as Lists (#863), carries none
+'   The number of visible worksheets that carry the navigation bar. A
+'   hidden sheet, such as Lists (#863), carries none, and neither does the
+'   Cover (#1038)
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-19
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -3413,9 +3494,9 @@ Private Function VisibleSheets() As Long
 '------------------------------------------------------------------------------
 ' COUNT
 '------------------------------------------------------------------------------
-    'Every sheet the user sees
+    'Every sheet the user sees, but the Cover
         For Each Sheet In ThisWorkbook.Worksheets
-            If Sheet.Visible = xlSheetVisible Then
+            If Sheet.Visible = xlSheetVisible And Sheet.Name <> SH_COVER Then
                 VisibleSheets = VisibleSheets + 1
             End If
         Next Sheet

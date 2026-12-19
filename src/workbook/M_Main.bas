@@ -174,7 +174,7 @@ Attribute VB_Name = "M_Main"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-19
 '
 ' AUTHOR
 '   Daniele Penza
@@ -355,6 +355,11 @@ Attribute VB_Name = "M_Main"
         Private mBarHiddenForSave As Boolean
         Private mBarRestoreAt     As Date      'When the restore was scheduled; 0 for none
         Private mBarRestoreName   As String    'The procedure it was scheduled with
+    'The Cover's macro notice was hidden when a save began, and is hidden
+    'again after it, or by the restore scheduled at mNoticeRestoreAt (#1038).
+        Private mNoticeHiddenForSave As Boolean
+        Private mNoticeRestoreAt     As Date      'When the restore was scheduled; 0 for none
+        Private mNoticeRestoreName   As String    'The procedure it was scheduled with
     'The reconciliations of the last operation (#45), for its message and
     'result line: NONE, DONE, FAILED or UNAVAILABLE, and the message lines.
         Private mReconState      As String    'Netting-set reconciliation outcome
@@ -408,11 +413,12 @@ Public Sub Auto_Open()
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Run by Excel when a user opens the workbook with macros enabled:
-'   protect every sheet again for the user interface only (#421), and give
-'   every sheet a zoom of 100% (#726).
+'   protect every sheet again for the user interface only (#421), give
+'   every sheet a zoom of 100% (#726), and show the Cover with its macro
+'   notice hidden (#1038).
 '
 ' UPDATED
-'   2026-11-20
+'   2026-12-19
 '==============================================================================
 '
 
@@ -421,6 +427,7 @@ Public Sub Auto_Open()
 '------------------------------------------------------------------------------
         ProtectWorkbook
         ApplyOpeningView
+        OpenOnCover
 
 End Sub
 
@@ -11766,7 +11773,7 @@ Private Function SheetHelpText( _
 '   Sheet help on the Ribbon shows it (#988)
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-19
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11796,6 +11803,17 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & "- Country: an ISO 3166-1 alpha-2 code from the list."
                 Text = Text & vbLf & vbLf & "Run SA-CCR and Validate inputs report every invalid field " & _
                     "on Checks, and a netting set naming an unknown ID; none of them changes an EAD."
+            Case "shCover"
+                Text = "The front page: the version, the reporting date, the currency and the " & _
+                    "regime of Params, and the time, EAD and netting sets of the last run on the " & _
+                    "Dashboard. Nothing here is calculated by a run; the figures follow the sheets " & _
+                    "they come from."
+                Text = Text & vbLf & vbLf & "Entity and Classification are free text for the " & _
+                    "printout; the run does not read them, so changing them leaves the results " & _
+                    "current. The links open Home, the Dashboard, Reports and README, with or " & _
+                    "without macros."
+                Text = Text & vbLf & vbLf & "The yellow line at the top shows only while macros are " & _
+                    "disabled: with macros enabled the workbook hides it when it opens."
             Case "shHome"
                 Text = "The start page: what K-SACCR calculates, what it does not cover, the steps of a " & _
                     "run and a link to every sheet."
@@ -20431,18 +20449,19 @@ Public Function NavigationBarShown() As Boolean
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Whether the navigation bar of #615 is shown, read from the workbook:
-'   column A of the first worksheet is not hidden. The Ribbon's toggle
-'   reads it, so its state survives a VBA state reset.
+'   column A of Home is not hidden; the Cover, the first sheet, carries no
+'   bar (#1038). The Ribbon's toggle reads it, so its state survives a VBA
+'   state reset.
 '
 ' ERROR POLICY
 '   Never raises; True when the sheet cannot be read.
 '
 ' UPDATED
-'   2026-11-07
+'   2026-12-19
 '==============================================================================
 '
         On Error GoTo Failed
-        NavigationBarShown = Not ThisWorkbook.Worksheets(1).Columns(1).Hidden
+        NavigationBarShown = Not GetSheet(SH_HOME).Columns(1).Hidden
         Exit Function
 
 Failed:
@@ -20736,9 +20755,10 @@ Private Function ApplyNavigationBar( _
 ' BEHAVIOR
 '   - Turns screen updating off and runs ProtectWorkbook, so the macros
 '     change the protected sheets through their user-interface protection
-'   - On every worksheet: column A is hidden when the bar is not shown; the
-'     two groups and NAV_TOGGLE_HIDE are visible when it is, and
-'     NAV_TOGGLE_SHOW when it is not
+'   - On every worksheet but the Cover, which carries no bar (#1038):
+'     column A is hidden when the bar is not shown; the two groups and
+'     NAV_TOGGLE_HIDE are visible when it is, and NAV_TOGGLE_SHOW when it
+'     is not
 '   - Restores screen updating and the workbook's Saved flag
 '
 ' ERROR POLICY
@@ -20754,7 +20774,7 @@ Private Function ApplyNavigationBar( _
 '   only its column and groups changed
 '
 ' UPDATED
-'   2026-11-25
+'   2026-12-19
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -20785,19 +20805,22 @@ Private Function ApplyNavigationBar( _
 ' SHOW OR HIDE
 '------------------------------------------------------------------------------
     'Column A, the two groups and the triangle that hides the bar follow the
-    'state; the triangle that shows it does the opposite
+    'state; the triangle that shows it does the opposite. The Cover keeps
+    'its layout
         For Each Sheet In ThisWorkbook.Worksheets
-            Sheet.Columns(1).Hidden = Not Shown
-            For Each Item In Sheet.Shapes
-                Select Case Item.Name
-                    Case NAV_GROUP_TOP, NAV_GROUP_REST, NAV_TOGGLE_HIDE
-                        Item.Visible = IIf(Shown, msoTrue, msoFalse)
-                    Case NAV_TOGGLE_SHOW
-                        Item.Visible = IIf(Shown, msoFalse, msoTrue)
-                    Case Else
-                End Select
-            Next Item
-            Changed = Changed + 1
+            If Sheet.Name <> SH_COVER Then
+                Sheet.Columns(1).Hidden = Not Shown
+                For Each Item In Sheet.Shapes
+                    Select Case Item.Name
+                        Case NAV_GROUP_TOP, NAV_GROUP_REST, NAV_TOGGLE_HIDE
+                            Item.Visible = IIf(Shown, msoTrue, msoFalse)
+                        Case NAV_TOGGLE_SHOW
+                            Item.Visible = IIf(Shown, msoFalse, msoTrue)
+                        Case Else
+                    End Select
+                Next Item
+                Changed = Changed + 1
+            End If
         Next Sheet
 
 '------------------------------------------------------------------------------
@@ -20823,6 +20846,339 @@ ErrorHandler:
         Err.Raise ErrorNumber, PROC_NAME, ErrorDescription
 
 End Function
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                                 COVER (#1038)
+'
+'------------------------------------------------------------------------------
+'
+
+Public Sub OpenOnCover()
+'
+'------------------------------------------------------------------------------
+'                   OPEN ON THE COVER WITH ITS NOTICE HIDDEN
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Activates the Cover and hides the row of its macro notice, keeping the
+'   workbook's Saved flag
+'
+' WHY THIS EXISTS
+'   The workbook opens on the Cover even when it was saved on another sheet
+'   (#1038), and the notice that macros are disabled is wrong once they
+'   run; the saved file shows it again (CoverNoticeBeforeSave)
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Does nothing when this workbook is not the active one or has no
+'     window, or has no Cover
+'   - Turns events and screen updating off, activates the Cover, hides the
+'     row of NM_COVER_NOTICE, and restores events, screen updating and the
+'     Saved flag
+'
+' ERROR POLICY
+'   Never raises and never stops the opening: a step that fails is skipped
+'
+' DEPENDENCIES
+'   Auto_Open, ShowCoverNotice, CORE_Config (SH_COVER, NM_COVER_NOTICE),
+'   CORE_Util (GetSheet, SheetExists)
+'
+' NOTES
+'   Auto_Open calls it after ApplyOpeningView, which keeps the active sheet
+'
+' UPDATED
+'   2026-12-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim WasSaved       As Boolean      'The workbook's Saved flag before
+    Dim SavedEvents    As Boolean      'Application.EnableEvents before
+    Dim SavedScreen    As Boolean      'Application.ScreenUpdating before
+
+'------------------------------------------------------------------------------
+' OPEN ON THE COVER
+'------------------------------------------------------------------------------
+    'Skip a workbook that is not the one in front, or has no Cover
+        On Error Resume Next
+        If Not Application.ActiveWorkbook Is ThisWorkbook Then Exit Sub
+        If ThisWorkbook.Windows.Count = 0 Then Exit Sub
+        If Not SheetExists(SH_COVER) Then Exit Sub
+    'Keep the Saved flag, events and screen updating
+        WasSaved = ThisWorkbook.Saved
+        SavedEvents = Application.EnableEvents
+        SavedScreen = Application.ScreenUpdating
+        Application.EnableEvents = False
+        Application.ScreenUpdating = False
+    'Show the Cover without the notice
+        GetSheet(SH_COVER).Activate
+        ShowCoverNotice False
+    'Restore what was changed
+        Application.ScreenUpdating = SavedScreen
+        Application.EnableEvents = SavedEvents
+        ThisWorkbook.Saved = WasSaved
+        Err.Clear
+
+End Sub
+
+
+Public Function CoverNoticeShown() As Boolean
+'
+'------------------------------------------------------------------------------
+'                      WHETHER THE MACRO NOTICE IS SHOWN
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tells whether the row of the Cover's macro notice is visible
+'
+' WHY THIS EXISTS
+'   The save handlers show the notice for a save only when it was hidden,
+'   and the tests read it (#1038)
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   True when the row of NM_COVER_NOTICE is not hidden, or cannot be read
+'
+' BEHAVIOR
+'   Reads the row; nothing is changed
+'
+' ERROR POLICY
+'   Never raises
+'
+' DEPENDENCIES
+'   CORE_Config (NM_COVER_NOTICE)
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' READ THE ROW
+'------------------------------------------------------------------------------
+    'Read the row of the notice; True when it cannot be read
+        On Error GoTo Failed
+        CoverNoticeShown = Not ThisWorkbook.Names(NM_COVER_NOTICE).RefersToRange.EntireRow.Hidden
+        Exit Function
+
+Failed:
+        CoverNoticeShown = True
+
+End Function
+
+
+Public Sub CoverNoticeBeforeSave()
+'
+'------------------------------------------------------------------------------
+'                       SHOW THE MACRO NOTICE FOR A SAVE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Before a save, shows the Cover's macro notice when it is hidden, and
+'   notes it, keeping the Saved flag
+'
+' WHY THIS EXISTS
+'   A reader who opens the saved file with macros disabled must see the
+'   notice (#1038); with macros enabled it is hidden while the user works
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Notes whether the notice is hidden
+'   - When it is, shows it and schedules CoverNoticeAfterSave with
+'     Application.OnTime for when Excel is idle again, so that a cancelled
+'     Save As, which raises no Workbook_AfterSave, hides it again too
+'
+' ERROR POLICY
+'   Never raises: a notice left shown is hidden at the next opening
+'
+' DEPENDENCIES
+'   ThisWorkbook.Workbook_BeforeSave, CoverNoticeShown, ShowCoverNotice,
+'   NoticeRestoreProcedure
+'
+' NOTES
+'   The same pattern as NavigationBarBeforeSave (#620)
+'
+' UPDATED
+'   2026-12-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' SHOW FOR THE SAVE
+'------------------------------------------------------------------------------
+    'Show a hidden notice and schedule the restore
+        On Error GoTo Failed
+        mNoticeHiddenForSave = Not CoverNoticeShown()
+        If mNoticeHiddenForSave Then
+            ShowCoverNotice True
+            mNoticeRestoreAt = Now
+            mNoticeRestoreName = NoticeRestoreProcedure()
+            Application.OnTime mNoticeRestoreAt, mNoticeRestoreName
+        End If
+
+Failed:
+
+End Sub
+
+
+Public Sub CoverNoticeAfterSave()
+'
+'------------------------------------------------------------------------------
+'                   HIDE THE MACRO NOTICE AGAIN AFTER A SAVE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   After a save, hides the Cover's macro notice again when
+'   CoverNoticeBeforeSave showed it, and cancels the restore it scheduled,
+'   keeping the Saved flag
+'
+' WHY THIS EXISTS
+'   The notice is for a reader without macros only (#1038); a saved
+'   workbook must stay saved
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Cancels the scheduled restore, when one is pending
+'   - Hides the notice when it was hidden before the save
+'
+' ERROR POLICY
+'   Never raises
+'
+' DEPENDENCIES
+'   ThisWorkbook.Workbook_AfterSave, the restore scheduled by
+'   CoverNoticeBeforeSave, CancelNoticeRestore, ShowCoverNotice
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' HIDE AGAIN
+'------------------------------------------------------------------------------
+    'Cancel the restore and hide the notice it was shown for
+        CancelNoticeRestore
+        On Error GoTo Failed
+        If mNoticeHiddenForSave Then
+            ShowCoverNotice False
+        End If
+
+Failed:
+        mNoticeHiddenForSave = False
+
+End Sub
+
+
+Private Sub ShowCoverNotice( _
+    ByVal Shown As Boolean)
+'
+'------------------------------------------------------------------------------
+'                        SHOW OR HIDE THE MACRO NOTICE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Shows or hides the row of NM_COVER_NOTICE, keeping the Saved flag
+'
+' DEPENDENCIES
+'   ProtectWorkbook, which lets the macros change the protected Cover
+'
+' UPDATED
+'   2026-12-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim WasSaved    As Boolean    'The workbook's Saved flag before
+
+'------------------------------------------------------------------------------
+' SHOW OR HIDE
+'------------------------------------------------------------------------------
+    'Protect for the user interface only, change the row, keep the Saved flag
+        WasSaved = ThisWorkbook.Saved
+        On Error GoTo Done
+        ProtectWorkbook
+        ThisWorkbook.Names(NM_COVER_NOTICE).RefersToRange.EntireRow.Hidden = Not Shown
+
+Done:
+        ThisWorkbook.Saved = WasSaved
+
+End Sub
+
+
+Private Function NoticeRestoreProcedure() As String
+'
+'------------------------------------------------------------------------------
+'                   NAME THE RESTORE FOR APPLICATION.ONTIME
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The workbook-qualified name of CoverNoticeAfterSave for
+'   Application.OnTime, with an apostrophe in the workbook name doubled
+'
+' UPDATED
+'   2026-12-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Quote the workbook name as Excel requires
+        NoticeRestoreProcedure = "'" & VBA.Replace$(ThisWorkbook.Name, "'", "''") & "'!M_Main.CoverNoticeAfterSave"
+
+End Function
+
+
+Private Sub CancelNoticeRestore()
+'
+'------------------------------------------------------------------------------
+'                  CANCEL THE SCHEDULED RESTORE OF THE NOTICE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Cancels the restore CoverNoticeBeforeSave scheduled, when one is
+'   pending, with the name it was scheduled with, which a Save As does not
+'   change
+'
+' ERROR POLICY
+'   Never raises: a restore that already ran cannot be cancelled, the
+'   expected case when the restore itself calls this
+'
+' UPDATED
+'   2026-12-19
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' CANCEL
+'------------------------------------------------------------------------------
+    'Cancel a pending restore, then forget it
+        On Error GoTo Done
+        If mNoticeRestoreAt <> 0 Then
+            Application.OnTime mNoticeRestoreAt, mNoticeRestoreName, , False
+        End If
+
+Done:
+        mNoticeRestoreAt = 0
+        mNoticeRestoreName = vbNullString
+
+End Sub
 
 
 '
@@ -21730,14 +22086,15 @@ Private Sub RefreshResultsStatus()
 '   So is the status formula of each COREP C 34 sheet (#666) and of the
 '   Overview, the Counterparty type view and the Top 10 view of the Reports
 '   sheet (#834, #835, #836), the Limits view (#837) and the Netting set
-'   view (#838).
+'   view (#838). The Cover is recalculated whole: its status block reads
+'   the Dashboard (#1038).
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
 '   the next recalculation, and the outcome of the operation is unchanged.
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-19
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'COREP sheet, workbook name
@@ -21752,6 +22109,9 @@ Private Sub RefreshResultsStatus()
         End If
         If SheetExists(SH_DASHBOARD) Then
             GetSheet(SH_DASHBOARD).Calculate
+        End If
+        If SheetExists(SH_COVER) Then
+            GetSheet(SH_COVER).Calculate
         End If
         If SheetExists(SH_LIMITS) Then
             GetSheet(SH_LIMITS).Range(LM_STATUS_CELL).Calculate
