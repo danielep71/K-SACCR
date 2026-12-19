@@ -736,15 +736,18 @@ Public Function RibbonSheet( _
 '   Dashboard button, the Open menu of Reconciliation and the COREP menu
 '   open the sheets of their Go to entries (#905), the History menu
 '   opens RunHistory (#832) and ResultsHistory (#1011), and the Help group README and Checks (#988).
+'   Go to lists the Cover (#1038) before Home.
 '   tools/test_ribbon_contract.py checks this map against the contract.
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-19
 '==============================================================================
 '
         Select Case ControlId
             Case "ksGo"
                 RibbonSheet = "shHome"
+            Case "ksGoCover"
+                RibbonSheet = "shCover"
             Case "ksGoHome"
                 RibbonSheet = "shHome"
             Case "ksGoReadme", "ksHelpReadme"

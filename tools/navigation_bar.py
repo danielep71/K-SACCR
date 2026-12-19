@@ -7,9 +7,13 @@ Go to menu (src/workbook/customUI14.xml), with the menu's tooltips:
 
 * column A is widened to 18 and filled with the title band's colour; column B
   is a 2-wide margin (#777), so no table, header or input cell moves;
-* the Start (Home) and Inputs sections open a top block anchored in row 1,
-  within the frozen rows, so it never scrolls: Home is at the top of the bar
-  (owner's request of 2026-11-26). Every sheet freezes at least four rows,
+* the Start (Cover and Home) and Inputs sections open a top block anchored in
+  row 1, within the frozen rows, so it never scrolls: Home is at the top of
+  the bar (owner's request of 2026-11-26). The buttons of the Start section
+  share one row, Cover and Home side by side (#1038), so that the block keeps
+  its height;
+* the Cover (#1038) is listed on the bar of every other sheet and carries
+  none itself: it is the workbook's front page, drawn by tools/cover_sheet.py; Every sheet freezes at least four rows,
   which hold the two sections as they are; the last frozen row would be
   raised only if a sheet's frozen rows were too short;
 * the top block takes, in the menu's order, as many more whole sections as
@@ -85,6 +89,8 @@ CUR_STRIP = "FFC000"
 DARK_STRIP = "8FAADC"            # used when a tab colour would vanish on the button
 
 GROUP_TOP = "NavBarTop"
+ROW_SECTIONS = ("Start",)        # sections whose buttons share one row (#1038)
+NO_BAR = ("Cover",)              # sheets listed on the bar that carry none (#1038)
 GROUP_REST = "NavBar"
 
 # The triangles that hide and show the bar (#777).
@@ -154,7 +160,8 @@ def unescape(text: str) -> str:
 
 
 def blocks(menu: Block) -> tuple[Block, Block]:
-    """The bar's two blocks: Start (Home) and Inputs in the frozen rows; the rest below, in the menu's order."""
+    """The bar's two blocks: Start (Cover, Home) and Inputs in the frozen rows; the rest below, in the menu's
+    order."""
     if len(menu) < 2:
         raise ValueError(f"{CONTRACT}: the Go to menu needs at least the Start and Inputs sections")
     return menu[:2], menu[2:]
@@ -238,6 +245,11 @@ def sheets_of(package: Package) -> list[tuple[str, str]]:
     return found
 
 
+def bar_sheets(package: Package) -> list[tuple[str, str]]:
+    """The sheets that carry the bar: the visible ones but the Cover (#1038), which is listed on it."""
+    return [(name, part) for name, part in sheets_of(package) if name not in NO_BAR]
+
+
 # ---------------------------------------------------------------- drawing ----
 def shape(shape_id: int, name: str, x: int, y: int, w: int, h: int, fill: str | None, text: str = "",
           color: str = "", bold: bool = False, size: int = 900, link: str | None = None, tip: str = "",
@@ -264,9 +276,14 @@ def shape(shape_id: int, name: str, x: int, y: int, w: int, h: int, fill: str | 
 def block_height(block: Block) -> int:
     """The height of the group that draws the block, in pixels, as group() draws it."""
     height = PAD_TOP
-    for index, (_, items) in enumerate(block):
-        height += (SECTION_GAP if index else 0) + HEAD_H + len(items) * (BTN_H + BTN_GAP)
+    for index, (title, items) in enumerate(block):
+        height += (SECTION_GAP if index else 0) + HEAD_H + button_rows(title, items) * (BTN_H + BTN_GAP)
     return height - BTN_GAP + PAD_BOTTOM
+
+
+def button_rows(title: str, items: list[tuple[str, str]]) -> int:
+    """The rows a section's buttons take: one for a section of ROW_SECTIONS, one per button otherwise."""
+    return min(1, len(items)) if title in ROW_SECTIONS else len(items)
 
 
 def visible_height(block: Block) -> int:
@@ -291,15 +308,19 @@ def group(name: str, block: Block, sheet: str, ids: Iterator[int], link_for: Cal
                               BAR_W * PX, HEAD_H * PX, None, title.upper(), HEAD_COLOR, True, 700,
                               anchor="b", inset=4, spacing=30))
         y += HEAD_H
-        for target, tip in items:
+        in_row = title in ROW_SECTIONS and len(items) > 1
+        width = (BAR_W - BTN_GAP * (len(items) - 1)) // len(items) if in_row else BAR_W
+        for position, (target, tip) in enumerate(items):
             current = target == sheet
             link = None if current else link_for(target)
-            children.append(shape(next(ids), "Nav_" + target, x0, y0 + y * PX, BAR_W * PX, BTN_H * PX,
+            x = x0 + (position * (width + BTN_GAP) * PX if in_row else 0)
+            children.append(shape(next(ids), "Nav_" + target, x, y0 + y * PX, width * PX, BTN_H * PX,
                                   CUR_FILL if current else BTN_FILL, target, CUR_TEXT if current else BTN_TEXT,
                                   current, 900, link, tip, inset=10))
-            children.append(shape(next(ids), "Nav_" + target + "_Mark", x0, y0 + y * PX, STRIP_W * PX, BTN_H * PX,
+            children.append(shape(next(ids), "Nav_" + target + "_Mark", x, y0 + y * PX, STRIP_W * PX, BTN_H * PX,
                                   CUR_STRIP if current else strip_colour(colours.get(target, "1F3864"))))
-            y += BTN_H + BTN_GAP
+            if not in_row or position == len(items) - 1:
+                y += BTN_H + BTN_GAP
     height = (y - BTN_GAP + PAD_BOTTOM) * PX
     xml = ('<xdr:grpSp><xdr:nvGrpSpPr><xdr:cNvPr id="%d" name="%s" descr="Sheet navigation"/><xdr:cNvGrpSpPr/>'
            '</xdr:nvGrpSpPr><xdr:grpSpPr><a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/>'
@@ -482,6 +503,7 @@ def build(package: Package, contract: str) -> list[str]:
     if listed != names:
         raise ValueError(f"{CONTRACT}: the Go to menu lists {listed}, the template's sheets are {names}")
     top_points = math.ceil(visible_height(blocks(menu)[0]) * 0.75 * 4) / 4
+    sheets = bar_sheets(package)
     place_titles(package, sheets)
 
     styles = package.text("xl/styles.xml")
@@ -511,7 +533,7 @@ def build(package: Package, contract: str) -> list[str]:
         package.put("xl/styles.xml", styles)
 
     colours: dict[str, str] = {}
-    for name, part in sheets:
+    for name, part in sheets_of(package):
         found = re.search(r'<tabColor rgb="FF([0-9A-F]{6})"', package.text(part))
         colours[name] = found.group(1) if found else "1F3864"
 
@@ -607,6 +629,11 @@ def bar_problems(package: Package, contract: str) -> list[str]:
     for name, part in sheets_of(package):
         sheet_rels = package.text(rels_path(part)) if package.has(rels_path(part)) else EMPTY_RELS
         element = re.search(r'<drawing r:id="([^"]+)"/>', package.text(part))
+        if name in NO_BAR:
+            if element and re.search(r'name="(%s|%s)"' % (GROUP_TOP, GROUP_REST), package.text(posixpath.normpath(
+                    posixpath.join(posixpath.dirname(part), relationships(sheet_rels)[element.group(1)][1])))):
+                found.append(f"{name}: carries a navigation bar, which it must not (#1038)")
+            continue
         if not element:
             found.append(f"{name}: no navigation bar")
             continue

@@ -138,7 +138,8 @@ class ShapeButtonTests(unittest.TestCase):
             self.assertNotIn("<controls>", sheet, name)
             if name not in NOTES + HEADER_NOTES + COREP_NOTES:
                 self.assertNotIn("legacyDrawing", sheet, name)
-            if name == "Lists":  # the hidden sheet of the drop-down lists (#863) has no drawing
+            if name in ("Lists", "Cover"):  # the hidden sheet of the drop-down lists (#863) and the Cover (#1038)
+                # have no drawing
                 self.assertNotIn("<drawing ", sheet)
                 continue
             drawing = self.package.read(drawing_of(self.package, part)).decode("utf-8")
@@ -255,7 +256,7 @@ class ShapeButtonTests(unittest.TestCase):
     def test_no_sheet_has_a_help_button(self) -> None:
         # #988: the help of the active sheet is on the Ribbon (Sheet help); no shape of any sheet runs it.
         for name, part in self.parts.items():
-            if name == "Lists":
+            if name in ("Lists", "Cover"):  # no drawing (#863, #1038)
                 continue
             drawing = self.package.read(drawing_of(self.package, part)).decode("utf-8")
             with self.subTest(sheet=name):

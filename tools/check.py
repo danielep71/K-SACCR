@@ -59,6 +59,8 @@ def main() -> int:
                      [sys.executable, "tools/ribbon_icons.py", "--root", str(root)]))
     commands.append(("ribbon-template",
                      [sys.executable, "tools/ribbon_template.py", "--root", str(root)]))
+    commands.append(("cover-sheet",
+                     [sys.executable, "tools/cover_sheet.py", "--root", str(root)]))
     commands.append(("navigation-bar",
                      [sys.executable, "tools/navigation_bar.py", "--root", str(root)]))
     commands.append(("preview-params",

@@ -93,6 +93,20 @@ function Get-ContentBound {
     return @($lastRow, $lastColumn)
 }
 
+function Get-PrintArea {
+    # The address of the sheet's print area, or $null when it has none. Excel
+    # keeps the print area as the sheet-level name Print_Area (#1038). The
+    # address is returned, not the range: PowerShell unrolls a returned Range
+    # into its cells, and the picture of an array of cells fails.
+    param($Sheet)
+    foreach ($item in @($Sheet.Names)) {
+        if (([string]$item.Name).EndsWith("!Print_Area")) {
+            return [string]$item.RefersToRange.Address()
+        }
+    }
+    return $null
+}
+
 function Format-Listed {
     # At most the first few addresses, and how many more there are.
     param([System.Collections.Generic.List[string]]$Items)
@@ -401,6 +415,16 @@ function Invoke-SheetState {
         $lastRow = [Math]::Min([Math]::Max($bounds[0], 1), $script:reviewPictureRows)
         $lastColumn = [Math]::Min([Math]::Max($bounds[1], 1), $script:reviewPictureColumns)
         $range = $sheet.Range($sheet.Cells.Item(1, 1), $sheet.Cells.Item($lastRow, $lastColumn))
+        # A sheet with a print area, such as the Cover (#1038), is pictured as it
+        # prints: its mosaic is cell fills that hold no value, which the content
+        # bound does not reach. The sheet's names are read rather than PageSetup,
+        # which can wait on the printer.
+        $printArea = Get-PrintArea $sheet
+        if ($null -ne $printArea) {
+            $range = $sheet.Range($printArea)
+            $lastRow = $bounds[0]
+            $lastColumn = $bounds[1]
+        }
         $file = "{0:D2}-{1}-{2}.png" -f $index, ($name -replace '[^A-Za-z0-9_-]', '_'), $State
         $attempts = Save-SheetPicture $sheet $range $PictureSheet (Join-Path $Folder $file)
         if ($attempts -gt 0) {

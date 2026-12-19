@@ -2,6 +2,7 @@
   "description": "Editability matrix of the workbook template (#420): the cells a user may change in normal use, and what else each protected sheet allows (sorting, filtering where the template has an AutoFilter, inserting rows, opening and closing row groups). Every other cell is locked, except on a sheet of the role Working, which is never protected. tools/check_workbook_protection.py checks the template and the PROTECT_ constants of CORE_Config against it. An unlocked_cells entry is a cell or range address, a workbook name, or NAME+N for the N rows below the first row of the name over its columns; first_row is a row number or the workbook name of the header cell, whose next row is the first data row (#756).",
   "schema_version": 1,
   "sheets": {
+    "Cover": {"role": "Instructions", "unlocked_cells": ["Cover_Entity", "Cover_Classification"], "notes": "The landing page (#1038): the version, the status of the last run and links. The only cells typed are the entity and the classification, free text that the run does not read, kept here rather than on Params so that a change does not alter the input fingerprint."},
     "Home": {"role": "Instructions"},
     "README": {"role": "Instructions", "allow": ["outlining"]},
     "Params": {

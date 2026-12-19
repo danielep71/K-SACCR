@@ -149,6 +149,19 @@ class ProtectionGateTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"\$(?:script:)?sheetNames\s*=", script)), 1)
         self.assertIn('[string]$property.Value.role -eq "Working"', script)
 
+    def test_the_excel_script_opens_on_the_cover_and_bars_every_sheet_but_it(self) -> None:
+        # #1038: with macros disabled the workbook opens on the Cover, its macro notice shows and its links
+        # reach their sheets; the Cover carries no navigation bar, but every other bar links it.
+        script = (ROOT / "tools" / "Check-SACCR-Protection.ps1").read_text(encoding="utf-8")
+        self.assertIn('$opensOn -eq "Cover"', script)
+        self.assertNotIn('$opensOn -eq "Home"', script)
+        self.assertIn('$barSheetNames = @($workbookSheetNames | Where-Object { $_ -ne "Cover" })', script)
+        self.assertIn("foreach ($sheetName in $barSheetNames) {", script)
+        self.assertIn('(Get-BarLinks $workbook.Worksheets.Item("Cover")).Count', script)
+        self.assertIn('$noticeShown = -not [bool]$workbook.Names.Item("Cover_Notice").RefersToRange.EntireRow.Hidden',
+                      script)
+        self.assertIn('$coverSheet = $workbook.Worksheets.Item("Cover")', script)
+
     def test_the_excel_script_finds_its_cells_by_name(self) -> None:
         # #756: the cells the script writes are found from the workbook names, so that rows moved in the
         # template need no edit to the script; the alpha it changes is the one named Alpha.
