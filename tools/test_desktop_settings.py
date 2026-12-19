@@ -822,6 +822,82 @@ class TablePagesTest(unittest.TestCase):
         page.reset()
         self.assertEqual((page.source.currentText(), page.price_date.text()), (page.template_source, page.template_date))
 
+    def _clipboard(self) -> Any:
+        assert QT is not None
+        return importlib.import_module("PySide6.QtGui").QGuiApplication.clipboard()
+
+    def _keys(self, view: Any, sequence: str) -> None:
+        assert QT is not None
+        gui = importlib.import_module("PySide6.QtGui")
+        window = view.window()
+        window.show()
+        window.activateWindow()
+        QT[1].QTest.qWaitForWindowActive(window)
+        view.setFocus()
+        self.app.processEvents()
+        key = gui.QKeySequence(getattr(gui.QKeySequence.StandardKey, sequence))[0]
+        QT[1].QTest.keyClick(view, key.key(), key.keyboardModifiers())
+
+    def test_closing_days_are_copied_and_pasted_with_the_clipboard(self) -> None:
+        # #1003: Ctrl+C copies the table as Excel copies a range; Ctrl+V adds the pasted days; a bad one changes nothing
+        run_page = self.page.run_page
+        self._add_day("2026-12-25", "Christmas")
+        clipboard = self._clipboard()
+        clipboard.setText("")
+        self._keys(run_page.days_table, "Copy")
+        self.assertEqual(clipboard.text(), "Date\tDescription\r\n2026-12-25\tChristmas\r\n")
+        clipboard.setText("2026-12-24\tChristmas Eve\r\n2026-12-31\t\r\n")
+        self._keys(run_page.days_table, "Paste")
+        assert self.settings.holidays is not None
+        self.assertEqual([day.date for day in self.settings.holidays], ["2026-12-24", "2026-12-25", "2026-12-31"])
+        self.assertEqual(run_page.day_note.text(), "2 closing day(s) pasted.")
+        self.assertEqual(run_page.days_table.rowCount(), 3)
+        saved = self.saved
+        run_page.paste_days("2027-01-01\r\n06/01/2027\r\n")
+        self.assertIn("not a date yyyy-mm-dd", run_page.day_note.text())
+        self.assertEqual(len(self.settings.holidays), 3)
+        self.assertEqual(self.saved, saved)
+
+    def test_parameters_and_factors_are_pasted_only_in_edit_mode(self) -> None:
+        page = self.page.parameters_page
+        page.paste_table("Alpha\t1.2")
+        self.assertIn("Press Edit", page.error.text())
+        self.assertEqual(self.settings.parameters, {})
+        page.edit.setChecked(True)
+        page.paste_table("Code\tDescription\tValue\tReference\r\nAlpha\tAlpha multiplier\t1,2\tCRE52.1\r\n")
+        self.assertEqual(self.settings.parameters, {"Alpha": 1.2})
+        self.assertEqual((page.state.text(), page.pasted.text()), (cfg.WHAT_IF, "1 parameter value(s) pasted."))
+        self.assertEqual(page.error.text(), "")
+        page.paste_table("Alpha\t1.3\r\nNope\t1")    # refused whole: Alpha keeps 1.2
+        self.assertIn("'Nope'", page.error.text())
+        self.assertEqual(self.settings.parameters, {"Alpha": 1.2})
+        page.tabs.setCurrentIndex(1)
+        clipboard = self._clipboard()
+        self._keys(page.factors, "Copy")
+        self.assertTrue(clipboard.text().startswith("Key\tClass\tCategory\tFactor"), clipboard.text()[:80])
+        clipboard.setText("EQ_SINGLE\t0.3\t0.5\t1.2\r\n")
+        self._keys(page.factors, "Paste")
+        self.assertEqual(self.settings.factors, {"EQ_SINGLE": {"factor": 0.3}})
+        self.assertIn("EQ_SINGLE factor 0.3", page.whatif.text())
+        row = [page.factors.item(r, 0).text() for r in range(page.factors.rowCount())].index("EQ_SINGLE")
+        self.assertEqual(page.factors.item(row, 3).text(), "0.3")
+
+    def test_fx_rates_are_copied_and_pasted_with_the_clipboard(self) -> None:
+        page = self.page.fx_page
+        page.add_currency("ARS", "Argentine peso", "1100")
+        copied = page.copy_table()
+        self.assertTrue(copied.startswith("Currency pair\tDescription\tUnits per 1 EUR\r\nEUR/EUR\tEuro\t1\r\n"))
+        self.assertIn("EUR/ARS\tArgentine peso\t1100\r\n", copied)
+        assert self.settings.fx is not None
+        source = self.settings.fx.source
+        page.paste_table("EUR/USD\t1.2\r\nEUR/ARS\t1200\r\n")
+        self.assertEqual((self.settings.fx.rates["USD"], self.settings.fx.rates["ARS"]), (1.2, 1200.0))
+        self.assertEqual((self.settings.fx.added, self.settings.fx.source), ({"ARS": "Argentine peso"}, source))
+        self.assertEqual(page.pasted.text(), "2 rate(s) pasted.")
+        page.paste_table("EUR/USD\t1.3\r\nEUR/CLP\t1000\r\n")
+        self.assertIn("Add currency", page.error.text())
+        self.assertEqual(self.settings.fx.rates["USD"], 1.2)
+
     def test_a_new_reporting_currency_requotes_the_fx_table(self) -> None:
         page = self.page.fx_page
         self.settings.fx = cfg.FxSettings("EUR", {code: 1.0 for code in ("EUR", "GBP")} | {"USD": 1.25})

@@ -101,7 +101,7 @@ Use only the categories needed by a release.
 
 ### Added
 
-- **Desktop settings closer to Params** (#1003): Supervisory Parameters edits the factor, correlation and option volatility of the factor table, within the engine's ranges, and a changed one makes the run WHAT-IF; FX Rates adds a currency with its rate and names the source and price date of the rates.
+- **Desktop settings closer to Params** (#1003): Supervisory Parameters edits the factor, correlation and option volatility of the factor table, within the engine's ranges, and a changed one makes the run WHAT-IF; FX Rates adds a currency with its rate and names the source and price date of the rates; every Settings table copies to and pastes from Excel, each value checked as a typed one.
   The adapter writes the factors beside their keys in `SF_Table` and an added currency below the last row of `FX_Table` (at most 200), refusing a key the table lacks; the run record and its exports list both.
   The source and date stay in the run record: the workbook keeps calling hand-typed rates Manual. Offscreen tests only: the Excel run is the owner's.
 

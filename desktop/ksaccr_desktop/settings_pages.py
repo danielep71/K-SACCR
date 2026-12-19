@@ -12,7 +12,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ksaccr_app import app_settings as cfg
-from PySide6.QtCore import QDate, Qt
+from ksaccr_app import settings_clipboard as clip
+from PySide6.QtCore import QDate, QEvent, QObject, Qt
+from PySide6.QtGui import QGuiApplication, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -121,6 +123,55 @@ def _item(text: str, editable: bool = False) -> QTableWidgetItem:
     return item
 
 
+def _clipboard(views: tuple[QTableWidget, ...], copy_text: Callable[[], str],
+               paste_text: Callable[[str], None]) -> tuple[QPushButton, QPushButton]:
+    """Copy and Paste buttons for a table, and Ctrl+C and Ctrl+V on it (#1003): the table goes to the clipboard as
+    Excel copies a range, and a paste from Excel goes through the page's checks. The keys act on the table itself,
+    not on a cell being edited, which keeps its own copy and paste."""
+    copy = QPushButton("Copy")
+    copy.setToolTip("Copy the table, with its header, to paste it into Excel.")
+    paste = QPushButton("Paste")
+    paste.setToolTip("Paste rows copied from Excel. Each value is checked as a typed one; a paste with a value "
+                     "that is refused changes nothing.")
+
+    def do_copy() -> None:
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(copy_text())
+
+    def do_paste() -> None:
+        clipboard = QGuiApplication.clipboard()
+        paste_text(clipboard.text() if clipboard is not None else "")
+
+    copy.clicked.connect(do_copy)
+    paste.clicked.connect(do_paste)
+    for view in views:
+        _TableKeys(view, do_copy, do_paste)
+    return copy, paste
+
+
+class _TableKeys(QObject):
+    """Ctrl+C and Ctrl+V on a table (#1003). A filter, not a QShortcut: the view takes Ctrl+C itself to copy the
+    current cell, before any shortcut of its own. A cell being edited has its own editor and keeps its keys."""
+
+    def __init__(self, view: QTableWidget, copy: Callable[[], None], paste: Callable[[], None]) -> None:
+        super().__init__(view)
+        self.copy = copy
+        self.paste = paste
+        view.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() in (QEvent.Type.KeyPress, QEvent.Type.ShortcutOverride) and isinstance(event, QKeyEvent):
+            for keys, action in ((QKeySequence.StandardKey.Copy, self.copy),
+                                 (QKeySequence.StandardKey.Paste, self.paste)):
+                if event.matches(keys):
+                    event.accept()
+                    if event.type() == QEvent.Type.KeyPress:
+                        action()
+                    return True
+        return False
+
+
 def _restyle(widget: QWidget, name: str) -> None:
     widget.setObjectName(name)
     widget.style().unpolish(widget)
@@ -225,6 +276,7 @@ class RunSettingsPage(QWidget):
         remove_all = QPushButton("Remove all")
         reset = QPushButton("Reset to template")
         reset.setToolTip("Replace the closing days with those of the workbook template.")
+        copy_days, paste_days = _clipboard((self.days_table,), self.copy_days, self.paste_days)
         add.clicked.connect(self.add_day)
         self.day_text.returnPressed.connect(self.add_day)
         remove.clicked.connect(self.remove_days)
@@ -238,7 +290,8 @@ class RunSettingsPage(QWidget):
         for button in (remove, remove_all):
             buttons.addWidget(button)
         buttons.addStretch(1)
-        buttons.addWidget(reset)
+        for button in (copy_days, paste_days, reset):
+            buttons.addWidget(button)
         for widget in (self.days_state, self.days_unused):
             column.addWidget(widget)
         column.addLayout(adder)
@@ -246,6 +299,20 @@ class RunSettingsPage(QWidget):
         column.addWidget(self.days_table)
         column.addLayout(buttons)
         return box
+
+    def copy_days(self) -> str:
+        """The closing days shown, as Excel copies a range."""
+        return clip.days_tsv(self.shown_days())
+
+    def paste_days(self, text: str) -> None:
+        """Add the closing days pasted from Excel; a refused paste changes nothing and says why."""
+        try:
+            days, message = clip.paste_days(self.shown_days(), text)
+        except clip.PasteError as error:
+            self.day_note.setText(str(error))
+            return
+        self._set_days(days)
+        self.day_note.setText(message)
 
     def shown_days(self) -> list[cfg.ClosingDay]:
         """The closing days on the page: the user's table, or the template's while it was never edited."""
@@ -370,6 +437,7 @@ class SupervisoryParametersPage(QWidget):
         self.edit.setCheckable(True)
         self.edit.setAccessibleName("Edit the supervisory parameters")
         restore = QPushButton("Restore regulatory values")
+        self.pasted = _label("", "note")
         self.state = _label("", "ok")
         self.state.setWordWrap(False)
         self.state.setAccessibleName("Parameter set")
@@ -390,9 +458,12 @@ class SupervisoryParametersPage(QWidget):
                                "table shown.", "note"))
         tabs.addTab(holder, f"Supervisory factors ({len(factors)})")
         self.tabs = tabs
+        copy, paste = _clipboard((self.params, self.factors), self.copy_table, self.paste_table)
         bar = QHBoxLayout()
         bar.addWidget(self.edit)
         bar.addWidget(restore)
+        bar.addWidget(copy)
+        bar.addWidget(paste)
         bar.addStretch(1)
         bar.addWidget(_label("Parameter set:", "formlabel"))
         bar.addWidget(self.state)
@@ -406,6 +477,7 @@ class SupervisoryParametersPage(QWidget):
         column.addLayout(bar)
         column.addWidget(self.whatif)
         column.addWidget(self.error)
+        column.addWidget(self.pasted)
         column.addWidget(tabs, 1)
         self.edit.toggled.connect(self._editable)
         restore.clicked.connect(self.restore)
@@ -439,6 +511,33 @@ class SupervisoryParametersPage(QWidget):
             self.settings.parameters[code] = value
         self.on_change()
         return ""
+
+    def copy_table(self) -> str:
+        """The table of the tab shown, parameters or factors, as Excel copies a range."""
+        if self.tabs.currentIndex() == 1:
+            return clip.factors_tsv(self.settings)
+        return clip.parameters_tsv(self.settings)
+
+    def paste_table(self, text: str) -> None:
+        """Take the values pasted from Excel into the table of the tab shown. As typing, it needs Edit; a refused
+        paste changes nothing and says why."""
+        message = ""
+        if not self.edit.isChecked():
+            self.error.setText("Press Edit before pasting values, as before typing them; nothing is pasted.")
+        else:
+            try:
+                if self.tabs.currentIndex() == 1:
+                    message = clip.paste_factors(self.settings, text)
+                else:
+                    message = clip.paste_parameters(self.settings, text)
+            except clip.PasteError as error:
+                self.error.setText(str(error))
+            else:
+                self.error.setText("")
+                self.on_change()
+        self.refresh(keep_error=True)
+        self.pasted.setText(message)
+        self.pasted.setVisible(bool(message))
 
     def factor_of(self, key: str, name: str) -> Any:
         """The factor value a run uses: the user's, or the regulatory one (None where the row has none)."""
@@ -536,6 +635,8 @@ class SupervisoryParametersPage(QWidget):
         if not keep_error:
             self.error.setText("")
         self.error.setVisible(bool(self.error.text()))
+        self.pasted.setText("")
+        self.pasted.setVisible(False)
 
     def _regulatory(self, code: str) -> Any:
         return next(row["value"] for row in self.regulatory if row["code"] == code)
@@ -565,6 +666,7 @@ class FxRatesPage(QWidget):
                                    | QAbstractItemView.EditTrigger.EditKeyPressed
                                    | QAbstractItemView.EditTrigger.AnyKeyPressed)
         self.count = _label("", "note")
+        self.pasted = _label("", "note")
         reset = QPushButton("Reset to template")
         reset.setToolTip("Use the engine workbook's own FX table again; the template's rates are shown.")
         reset.clicked.connect(self.reset)
@@ -590,6 +692,7 @@ class FxRatesPage(QWidget):
         self.count.setWordWrap(False)
         add = QPushButton("Add currency")
         remove = QPushButton("Remove currency")
+        copy, paste = _clipboard((self.table,), self.copy_table, self.paste_table)
         remove.setToolTip("Remove the selected currency; only a currency you added can be removed.")
         bar = QHBoxLayout()
         bar.addWidget(self.count)
@@ -598,6 +701,8 @@ class FxRatesPage(QWidget):
         bar.addWidget(self.source)
         bar.addWidget(_label("Price date:", "formlabel"))
         bar.addWidget(self.price_date)
+        bar.addWidget(copy)
+        bar.addWidget(paste)
         bar.addWidget(reset)
         adding = QHBoxLayout()
         adding.addWidget(self.new_code)
@@ -610,6 +715,7 @@ class FxRatesPage(QWidget):
         column.addWidget(self.subtitle)
         column.addWidget(self.state)
         column.addWidget(self.error)
+        column.addWidget(self.pasted)
         column.addLayout(bar)
         column.addWidget(self.table, 1)
         column.addLayout(adding)
@@ -670,6 +776,34 @@ class FxRatesPage(QWidget):
         fx.base, fx.rates = self.settings.run.reporting_ccy, rates
         self.on_change()
         return ""
+
+    def _rows(self) -> list[tuple[str, str, float | None]]:
+        """The table's rows: currency, description and rate per one unit of the reporting currency."""
+        added = self.settings.fx.added if self.settings.fx is not None else {}
+        rows = [(str(entry["code"]), str(entry.get("description") or "")) for entry in self.template]
+        rows += [(code, description or "(added)") for code, description in added.items()]
+        rates = self.rates()
+        return [(code, description, rates.get(code)) for code, description in rows]
+
+    def copy_table(self) -> str:
+        """The FX table shown, as Excel copies a range."""
+        return clip.fx_tsv(self.settings.run.reporting_ccy, self._rows())
+
+    def paste_table(self, text: str) -> None:
+        """Take the rates pasted from Excel; a refused paste changes nothing and says why."""
+        currency = self.settings.run.reporting_ccy
+        known = {code: rate for code, _description, rate in self._rows() if rate is not None}
+        try:
+            rates, message = clip.paste_fx(currency, known, text)
+        except clip.PasteError as error:
+            self._show(str(error))
+            return
+        fx = self._own()
+        fx.base, fx.rates = currency, rates
+        self.on_change()
+        self.refresh()
+        self.pasted.setText(message)
+        self.pasted.setVisible(True)
 
     def add_currency(self, code: str, description: str, text: str) -> str:
         """Add a currency beyond the template's with its rate: an empty text when added, else why not."""
@@ -773,8 +907,7 @@ class FxRatesPage(QWidget):
                                f"They were quoted per 1 {fx.base}; a run in another reporting currency rebases them.")
         self._filling = True
         added = fx.added if fx is not None else {}
-        rows = [(str(entry["code"]), str(entry.get("description") or "")) for entry in self.template]
-        rows += [(code, description or "(added)") for code, description in added.items()]
+        rows = [(code, description) for code, description, _rate in self._rows()]
         self.table.setRowCount(len(rows))
         for row, (code, description) in enumerate(rows):
             pair = _item(f"{currency}/{code}")
@@ -799,6 +932,8 @@ class FxRatesPage(QWidget):
         if not keep_error:
             self.error.setText("")
         self.error.setVisible(bool(self.error.text()))
+        self.pasted.setText("")
+        self.pasted.setVisible(False)
 
 
 class ApplicationPage(QWidget):

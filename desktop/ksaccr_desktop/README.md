@@ -26,7 +26,9 @@ engine supplied it: a figure is never recalculated, and an opened run says it wa
 (read-only until Edit; a parameter or a supervisory-factor value off the regulatory set makes the run WHAT-IF,
 except the convention IRBucketOffset; every run sends the parameters and the factor table shown, #1003), **FX Rates**
 (Add currency for a code beyond the template's, up to the 200 the engine reads; the source and price date of the rates
-go with the run's record, #1003) and **Application**. A table never edited, the closing days or the FX rates, leaves the engine workbook's own in place
+go with the run's record, #1003) and **Application**. Each of their tables has Copy and Paste, and Ctrl+C and Ctrl+V,
+to and from Excel: tab-separated rows, a header optional, every pasted value checked as a typed one, and a paste with a
+refused value changes nothing (#1003). A table never edited, the closing days or the FX rates, leaves the engine workbook's own in place
 at a run. `desktop/preview` stays the design mock-up and is not replaced.
 The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
 on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,
