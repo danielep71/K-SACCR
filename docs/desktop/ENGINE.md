@@ -15,8 +15,10 @@ For each run the adapter:
    `RunAutoMacros`, which also looks for Excel 4.0 macros that a default Trust Center setting blocks): it protects every sheet for the user
    interface only, which is what lets the macros write to them (opening through automation does
    not run it);
-3. writes the run settings, and the FX rates and holidays when the run has them, to the
-   Params sheet by the workbook names (`AsOfDate`, `Regime` ...), never by cell address, with
+3. writes the run settings, and the FX rates, holidays and supervisory factors when the run has
+   them, to the Params sheet by the workbook names (`AsOfDate`, `Regime`, `SF_Table` ...), never by
+   cell address; a factor goes beside its key in `SF_Table`, and a key the table does not hold
+   stops the run with `INPUT-REJECTED` rather than being added (#1003). It writes them with
    the workbook's events off, so that a new reporting currency does not ask, in a message box
    nobody sees, whether to rebase the FX table (#956). When the run sets the reporting currency
    and brings no FX rates, the workbook's table is then rebased on it with

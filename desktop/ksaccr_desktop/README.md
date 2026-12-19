@@ -23,9 +23,10 @@ Importing the package needs neither Qt nor Excel: `tokens.py`, `stylesheet.py` a
 A page that is not built yet says so and names the issue it comes with; it is never shown as working
 (ADR-001, section 5). Results and Reports (#698) show the last run, or a run opened from its JSON file, as the
 engine supplied it: a figure is never recalculated, and an opened run says it was opened from a file. The Settings page (#950) holds **Run Settings** with its table of closing days, **Supervisory Parameters**
-(read-only until Edit; a value off the regulatory set makes the run WHAT-IF, except the convention IRBucketOffset;
-every run sends the parameters shown), **FX Rates** and **Application**. A table never edited, the closing days or
-the FX rates, leaves the engine workbook's own in place at a run; the supervisory factors are shown, not edited. `desktop/preview` stays the design mock-up and is not replaced.
+(read-only until Edit; a parameter or a supervisory-factor value off the regulatory set makes the run WHAT-IF,
+except the convention IRBucketOffset; every run sends the parameters and the factor table shown, #1003), **FX Rates**
+and **Application**. A table never edited, the closing days or the FX rates, leaves the engine workbook's own in place
+at a run. `desktop/preview` stays the design mock-up and is not replaced.
 The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
 on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,
 Application, and the portfolio the input pages edit (#697), kept in the portfolio file of the Calculation page

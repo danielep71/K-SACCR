@@ -70,6 +70,9 @@ class RunRecord:
     # an empty list when it gave an empty one.
     fx_rates: list[dict[str, Any]] | None = None
     holidays: list[str] | None = None
+    # The supervisory-factor rows the request gave the engine (#1003), keyed by the fields of the contract's
+    # SupervisoryFactor; None when it kept the workbook's own table.
+    factors: list[dict[str, Any]] | None = None
     engine: EngineVersion | None = None
     summary: dict[str, str] = field(default_factory=dict)
     checks: list[dict[str, Any]] = field(default_factory=list)
@@ -182,7 +185,8 @@ class RunService:
                 inputs=snapshots, fingerprint=fingerprint(snapshots),
                 fx_rates=None if request.fx_rates is None else [
                     {"currency": rate.currency, "rate": rate.rate} for rate in request.fx_rates],
-                holidays=None if request.holidays is None else [day.isoformat() for day in sorted(request.holidays)])
+                holidays=None if request.holidays is None else [day.isoformat() for day in sorted(request.holidays)],
+                factors=None if request.factors is None else [dataclasses.asdict(row) for row in request.factors])
             handle = RunHandle(record, CancelToken())
             self._active = handle
         threading.Thread(target=self._work, args=(handle, request, timeout_s, on_event, staged),

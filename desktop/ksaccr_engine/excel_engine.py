@@ -15,6 +15,7 @@ import csv
 import datetime as dt
 import hashlib
 import json
+import math
 import os
 import shutil
 import threading
@@ -43,6 +44,7 @@ from .contract import (
     ProgressCallback,
     RunProgress,
     RunRequest,
+    SupervisoryFactor,
     RunResult,
 )
 
@@ -79,10 +81,16 @@ MACRO_RECORD = "M_Main.RecordRun_Silent"
 HISTORY_TABLES = {"RunHistory": "run_history", "ResultsHistory": "results_history"}
 STAGED_KINDS = ("NettingSets", "Trades")          # loaded to a staging sheet, then validated and committed
 DIRECT_KINDS = ("Counterparties", "BankNettingSets", "BankTrades")   # loaded straight to their sheet
-REQUIRED_NAMES = ("Params_Code", "Params_Value", "FX_Table", "Holiday_Table")
-FX_TABLE, HOLIDAY_TABLE = "FX_Table", "Holiday_Table"
+REQUIRED_NAMES = ("Params_Code", "Params_Value", "FX_Table", "Holiday_Table", "SF_Table")
+FX_TABLE, HOLIDAY_TABLE, SF_TABLE = "FX_Table", "Holiday_Table", "SF_Table"
 HOLIDAY_ROWS = 100       # Holiday_Table holds 100 dates below its header
 FX_ROWS = 200            # the most currencies read from FX_Table
+# The supervisory-factor table (#1003): from its header SF_Key, the key in the first column and the three values in
+# the fourth to sixth (factor, correlation, option volatility), down to the first blank key, as
+# CORE_Engine.LoadSFTable reads it. The ranges are the ones it accepts: a value outside them would stop the run.
+SF_ROWS = 100            # the most factor rows read below the header
+SF_VALUE_COLUMN = 3      # the factor; the correlation and the option volatility follow
+SF_RANGES = (("factor", 0.0, 1.0), ("correlation", 0.0, 1.0), ("option_volatility", 0.0, 5.0))
 
 # The output sheets read back: (table, sheet, first header). Columns are read by their header names.
 OUTPUT_TABLES = (
@@ -472,6 +480,28 @@ class ExcelVBAEngine:
                     raise EngineError(INPUT_REJECTED, f"{code!r} in {group} is not a parameter code of the workbook.")
         if request.holidays is not None and len(request.holidays) > HOLIDAY_ROWS:
             raise EngineError(INPUT_REJECTED, f"At most {HOLIDAY_ROWS} holidays fit the workbook's table.")
+        if request.factors is not None:
+            self._validate_factors(request.factors)
+
+    @staticmethod
+    def _validate_factors(factors: Sequence[SupervisoryFactor]) -> None:
+        # Refused before Excel starts: a key named twice, or a value the workbook would stop the run on.
+        seen: set[str] = set()
+        for row in factors:
+            key = str(row.key or "").strip().upper()
+            if not key:
+                raise EngineError(INPUT_REJECTED, "A supervisory-factor row has no key.")
+            if key in seen:
+                raise EngineError(INPUT_REJECTED, f"The supervisory-factor key {key} is given twice.")
+            seen.add(key)
+            for name, low, high in SF_RANGES:
+                value = getattr(row, name)
+                if value is None:
+                    continue
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) \
+                        or not low <= value <= high:
+                    raise EngineError(INPUT_REJECTED, f"The {name.replace('_', ' ')} of {key} must be a number from "
+                                      f"{low:g} to {high:g}; {value!r} was given.")
 
     def _copy_inputs(self, request: RunRequest, run_dir: Path) -> dict[str, Path]:
         folder = run_dir / "inputs"
@@ -571,6 +601,8 @@ class ExcelVBAEngine:
                     host.set_name_value(code, _cell_value(value))
             if request.fx_rates is not None:
                 self._write_fx(host, request.fx_rates)
+            if request.factors is not None:
+                self._write_factors(host, request.factors)
             if request.holidays is not None:
                 rows = [[_cell_value(day), None] for day in sorted(set(request.holidays))]
                 rows += [[None, None] for _ in range(HOLIDAY_ROWS - len(rows))]
@@ -609,6 +641,32 @@ class ExcelVBAEngine:
                 raise EngineError(INPUT_REJECTED, f"The rate of {code} must be greater than zero.")
             values[by_code[code]][0] = rate.rate
         host.write_block(FX_TABLE, 1, 2, values)
+
+    @staticmethod
+    def _write_factors(host: ExcelHost, factors: Sequence[SupervisoryFactor]) -> None:
+        # The table keeps its rows and its layout: the three values are written beside their key, on every row of
+        # the key (the workbook accepts a key listed twice only with the same values), a value of None leaves its
+        # cell as it is, and a key the table does not hold is refused rather than added.
+        block = host.read_block(SF_TABLE, 1, SF_ROWS, SF_VALUE_COLUMN + len(SF_RANGES))
+        count = 0
+        while count < len(block) and block[count] and str(block[count][0] or "").strip():
+            count += 1
+        by_key: dict[str, list[int]] = {}
+        for index in range(count):
+            by_key.setdefault(str(block[index][0]).strip().upper(), []).append(index)
+        values = [list(block[index][SF_VALUE_COLUMN:SF_VALUE_COLUMN + len(SF_RANGES)]) for index in range(count)]
+        for row in factors:
+            key = row.key.strip().upper()
+            if key not in by_key:
+                raise EngineError(INPUT_REJECTED, f"The supervisory-factor key {key} is not in the workbook's "
+                                  "factor table.")
+            for column, (name, _low, _high) in enumerate(SF_RANGES):
+                value = getattr(row, name)
+                if value is not None:
+                    for index in by_key[key]:
+                        values[index][column] = float(value)
+        if values:
+            host.write_block(SF_TABLE, 1, SF_VALUE_COLUMN, values)
 
     def _read_tables(self, host: ExcelHost) -> dict[str, list[dict[str, Any]]]:
         tables: dict[str, list[dict[str, Any]]] = {}

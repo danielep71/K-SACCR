@@ -9,6 +9,7 @@ import datetime as dt
 import importlib
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -266,6 +267,73 @@ class TablesTest(unittest.TestCase):
         settings.run.reporting_ccy = "CHF"     # not in the edited table: the workbook's own table is kept
         self.assertIsNone(cfg.request_fx(settings))
 
+    def test_a_factor_value_is_a_number_within_the_workbook_s_range(self) -> None:
+        # #1003: the ranges of CORE_Engine.LoadSFTable (SF-RANGE), so that a value the window takes never stops a run
+        self.assertEqual(cfg.factor_value("0,006", "factor"), 0.006)
+        self.assertEqual(cfg.factor_value("1", "correlation"), 1.0)
+        self.assertEqual(cfg.factor_value("5", "option_volatility"), 5.0)
+        for text, name in (("1.01", "factor"), ("-0.1", "correlation"), ("5.5", "option_volatility"), ("x", "factor"),
+                           ("nan", "factor"), (True, "factor"), ("inf", "option_volatility")):
+            with self.assertRaises(ValueError):
+                cfg.factor_value(text, name)
+
+    def test_the_request_carries_the_whole_factor_table_as_the_page_shows_it(self) -> None:
+        settings = cfg.Settings()
+        rows = cfg.request_factors(settings)
+        template = cfg.template_factors()
+        self.assertEqual([row[0] for row in rows], [str(row["key"]) for row in template])
+        self.assertEqual(rows[0], ("IR", 0.005, None, 0.5))     # no correlation: None, the engine keeps its cell
+        self.assertEqual(cfg.parameter_state(settings), cfg.REGULATORY)
+        settings.factors = {"IR": {"factor": 0.006}, "CR_AAA": {"correlation": 0.4}}
+        rows = cfg.request_factors(settings)
+        self.assertEqual(rows[0], ("IR", 0.006, None, 0.5))
+        self.assertEqual(next(row for row in rows if row[0] == "CR_AAA"), ("CR_AAA", 0.0038, 0.4, 1.0))
+        self.assertEqual(cfg.parameter_state(settings), cfg.WHAT_IF)
+        self.assertEqual(cfg.factor_deviations(settings), [("IR", "factor", 0.006, 0.005),
+                                                           ("CR_AAA", "correlation", 0.4, 0.5)])
+
+    def test_the_factors_round_trip_and_bad_ones_are_left_out_with_a_note(self) -> None:
+        settings = cfg.Settings()
+        settings.factors = {"EQ_SINGLE": {"factor": 0.3, "option_volatility": 1.0}}
+        cfg.save_settings(self.path, settings)
+        loaded, notes = cfg.load_settings(self.path)
+        self.assertEqual((loaded, notes), (settings, []))
+        self.assertEqual(cfg.parameter_state(loaded), cfg.WHAT_IF)
+        self.path.write_text(json.dumps({"version": 1, "factors": {
+            "IR": {"factor": "0,006", "correlation": 0.5, "option_volatility": 0.5},
+            "CR_AAA": {"factor": 1.5, "volatility": 1}, "NOPE": {"factor": 0.1}, "FX": 0.04,
+            "EQ_INDEX": {"correlation": "x"}}}), encoding="utf-8")
+        loaded, notes = cfg.load_settings(self.path)
+        # IR has no correlation; its option volatility is the regulatory one, so not an override
+        self.assertEqual(loaded.factors, {"IR": {"factor": 0.006}})
+        joined = " ".join(notes)
+        self.assertEqual(len(notes), 6)
+        for text in ("IR has no 'correlation'", "CR_AAA factor 1.5", "'volatility'", "'NOPE'", "FX is not an object",
+                     "EQ_INDEX correlation 'x'"):
+            self.assertIn(text, joined)
+        self.path.write_text(json.dumps({"version": 1, "factors": [1]}), encoding="utf-8")
+        loaded, notes = cfg.load_settings(self.path)
+        self.assertEqual((loaded.factors, len(notes)), ({}, 1))
+
+    def test_the_template_factors_are_the_engine_s_regulatory_table(self) -> None:
+        # The window sends the template's table with every run; CORE_Engine.ClassifyRun compares the workbook's table
+        # with RegulatoryFactorRows. Were they to differ, every run from the window would be WHAT-IF.
+        source = (ROOT / "src" / "core" / "CORE_Engine.bas").read_text(encoding="cp1252")
+        body = source.split("Public Function RegulatoryFactorRows()", 1)[1].split("End Function", 1)[0]
+        regulatory = [line.split("|") for line in re.findall(r'"([A-Z_0-9]+\|[^"]*)"', body)]
+        self.assertEqual(len(regulatory), 26)
+
+        def number(value: Any) -> float:
+            return 0.0 if value in (None, "") else float(value)
+
+        template = [[str(row["key"]), str(row["asset_class"]), str(row["category"] or ""), number(row["factor"]),
+                     number(row["correlation"]), number(row["option_volatility"]),
+                     str(row["commodity_hedging_set"] or ""), "" if row["regimes"] == "BOTH" else str(row["regimes"])]
+                    for row in cfg.template_factors()]
+        expected = [[key, cls, cat, number(sf), number(corr), number(vol), group, regimes]
+                    for key, cls, cat, sf, corr, vol, group, regimes in regulatory]
+        self.assertEqual(template, expected)
+
     def test_the_template_tables_are_read(self) -> None:
         self.assertEqual(len(cfg.template_parameters()), 16)
         self.assertEqual(cfg.template_fx()[0]["code"], "EUR")
@@ -349,6 +417,20 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(request.parameter_overrides["Alpha"], 1.0)
         self.assertEqual([(r.currency, r.rate) for r in request.fx_rates], [("EUR", 1.0), ("USD", 1.2)])
         self.assertEqual(request.holidays, [dt.date(2026, 12, 31)])
+
+    def test_the_request_carries_the_factor_table(self) -> None:
+        # #1003: every row, with the user's values, as the contract's SupervisoryFactor
+        settings = cfg.Settings()
+        settings.factors = {"EQ_INDEX": {"factor": 0.25}}
+        inputs = {}
+        for kind, name in cfg.INPUT_FILES:
+            (self.dir / name).write_text("h\n", encoding="utf-8")
+            inputs[kind] = self.dir / name
+        request, _why = engines.build_request(settings, inputs, "run-f")
+        assert request is not None and request.factors is not None
+        self.assertEqual(len(request.factors), len(cfg.template_factors()))
+        row = next(row for row in request.factors if row.key == "EQ_INDEX")
+        self.assertEqual((row.factor, row.correlation, row.option_volatility), (0.25, 0.8, 0.75))
 
 
 QT: tuple[Any, Any, Any, Any] | None
@@ -528,7 +610,39 @@ class TablePagesTest(unittest.TestCase):
         self.assertEqual(page.edit.text(), "Editing")
         self.assertEqual(page.state.text(), cfg.REGULATORY)
         self.assertEqual(page.factors.rowCount(), len(cfg.template_factors()))
+        # #1003: the factor values become editable with Edit, the rest of a factor row never does
+        page.edit.setChecked(False)
         self.assertFalse(bool(page.factors.item(0, 3).flags() & _editable_flag()))
+        page.edit.setChecked(True)
+        self.assertTrue(bool(page.factors.item(0, 3).flags() & _editable_flag()))
+        self.assertTrue(bool(page.factors.item(0, 5).flags() & _editable_flag()))
+        self.assertFalse(bool(page.factors.item(0, 4).flags() & _editable_flag()))    # IR has no correlation
+        for column in (0, 1, 2, 6, 7, 8):
+            self.assertFalse(bool(page.factors.item(0, column).flags() & _editable_flag()), column)
+
+    def test_a_factor_off_the_regulatory_table_makes_the_run_what_if_until_restore(self) -> None:
+        page = self.page.parameters_page
+        page.edit.setChecked(True)
+        row = [page.factors.item(r, 0).text() for r in range(page.factors.rowCount())].index("EQ_SINGLE")
+        page.factors.item(row, 3).setText("0,3")
+        self.assertEqual(self.settings.factors, {"EQ_SINGLE": {"factor": 0.3}})
+        self.assertEqual((page.state.text(), page.state.objectName()), (cfg.WHAT_IF, "warn"))
+        self.assertIn("EQ_SINGLE factor 0.3 (regulatory 0.32)", page.whatif.text())
+        self.assertEqual(self.saved, 1)
+        page.factors.item(row, 4).setText("2")
+        self.assertIn("must be a number from 0 to 1", page.error.text())
+        self.assertEqual(page.factors.item(row, 4).text(), "0.5")
+        self.assertEqual(self.settings.factors, {"EQ_SINGLE": {"factor": 0.3}})
+        page.factors.item(row, 3).setText("0.32")    # the regulatory value again: no longer an override
+        self.assertEqual(self.settings.factors, {})
+        self.assertEqual(page.state.text(), cfg.REGULATORY)
+        page.factors.item(row, 5).setText("1.5")
+        row_alpha = [page.params.item(r, 0).text() for r in range(page.params.rowCount())].index("Alpha")
+        page.params.item(row_alpha, 2).setText("1")
+        page.restore()
+        self.assertEqual((self.settings.factors, self.settings.parameters, page.state.text()), ({}, {}, cfg.REGULATORY))
+        self.assertEqual(page.factors.item(row, 5).text(), "1.2")
+        self.assertTrue(page.whatif.isHidden())
 
     def test_a_value_off_the_regulatory_set_makes_the_run_what_if_until_restore(self) -> None:
         page = self.page.parameters_page

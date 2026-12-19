@@ -8,7 +8,9 @@ from the template extract ``desktop/preview/demo_params.json``, which a test kee
 Three tables were added within version 1, each optional, so that a file written before them still loads: the
 closing days (``holidays``), the supervisory parameters that differ from the regulatory values (``parameters``,
 which make a run WHAT-IF), and the FX rates (``fx``). A table that was never edited is ``None`` and the engine
-workbook keeps its own; the supervisory parameters are the template's regulatory values unless overridden.
+workbook keeps its own; the supervisory parameters are the template's regulatory values unless overridden. A fourth,
+the supervisory factors that differ from the regulatory table (``factors``, by key, #1003), was added the same way:
+they make a run WHAT-IF like a parameter.
 """
 from __future__ import annotations
 
@@ -50,6 +52,10 @@ WHAT_IF, REGULATORY = "WHAT-IF", "REGULATORY"
 # Parameters that the engine treats as conventions, not compared with the regulatory set
 # (CORE_Engine.ClassifyRun): a different value is sent to the engine but does not make a run WHAT-IF.
 CONVENTIONS = ("IRBucketOffset",)
+# The values of a supervisory-factor row that can be changed (#1003), with the range the engine workbook accepts
+# (CORE_Engine.LoadSFTable, SF-RANGE): the factor and the correlation from 0 to 1, the option volatility from 0 to 5.
+FACTOR_FIELDS = (("factor", 0.0, 1.0), ("correlation", 0.0, 1.0), ("option_volatility", 0.0, 5.0))
+FACTOR_NAMES = {"factor": "factor", "correlation": "correlation", "option_volatility": "option volatility"}
 
 
 @dataclass
@@ -98,6 +104,7 @@ class Settings:
     run: RunSettings = field(default_factory=RunSettings)
     holidays: list[ClosingDay] | None = None    # None: the engine workbook's own table of closing days
     parameters: dict[str, Any] = field(default_factory=dict)   # supervisory values off the regulatory set
+    factors: dict[str, dict[str, float]] = field(default_factory=dict)   # factor values off the table, by key
     fx: FxSettings | None = None                # None: the engine workbook's own FX table
 
 
@@ -195,14 +202,41 @@ def same_value(value: Any, regulatory: Any) -> bool:
         return False
 
 
+def factor_value(text: Any, name: str) -> float:
+    """A factor value typed or saved: a number within the range the engine workbook accepts for ``name``. Raises
+    ValueError, with the reason in words, for anything else."""
+    low, high = next((low, high) for field_name, low, high in FACTOR_FIELDS if field_name == name)
+    if isinstance(text, bool):
+        raise ValueError("must be a number")
+    try:
+        number = float(str(text).strip().replace(",", "."))
+    except ValueError:
+        raise ValueError("must be a number") from None
+    if not math.isfinite(number) or not low <= number <= high:
+        raise ValueError(f"must be a number from {low:g} to {high:g}")
+    return number
+
+
 def deviations(settings: Settings) -> dict[str, Any]:
     """The overrides that make a run WHAT-IF: every one but the conventions, as the workbook compares them."""
     return {code: value for code, value in settings.parameters.items() if code not in CONVENTIONS}
 
 
+def factor_deviations(settings: Settings, params: dict[str, Any] | None = None) -> list[tuple[str, str, float, Any]]:
+    """The factor values off the regulatory table, in the table's order: key, value name, value, regulatory value."""
+    result = []
+    for row in template_factors(params):
+        for name, _low, _high in FACTOR_FIELDS:
+            value = settings.factors.get(str(row["key"]), {}).get(name)
+            if value is not None:
+                result.append((str(row["key"]), name, value, row.get(name)))
+    return result
+
+
 def parameter_state(settings: Settings) -> str:
-    """WHAT-IF when a supervisory parameter differs from the regulatory set, as the workbook calls the run."""
-    return WHAT_IF if deviations(settings) else REGULATORY
+    """WHAT-IF when a supervisory parameter or factor differs from the regulatory set, as the workbook calls the
+    run."""
+    return WHAT_IF if deviations(settings) or any(settings.factors.values()) else REGULATORY
 
 
 def is_iso_date(text: Any) -> bool:
@@ -274,6 +308,7 @@ def clean_settings(data: Any, currencies: tuple[str, ...] | None = None) -> tupl
     _clean_limits(run_raw, run, notes)
     result.holidays = clean_holidays(data.get("holidays"), notes)
     result.parameters = clean_parameters(data.get("parameters"), notes)
+    result.factors = clean_factors(data.get("factors"), notes)
     result.fx = clean_fx(data.get("fx"), notes, allowed_ccy)
     return result, notes
 
@@ -322,6 +357,38 @@ def clean_parameters(raw: Any, notes: list[str], params: dict[str, Any] | None =
             continue
         if not same_value(value, regulatory[code]):
             result[code] = value
+    return result
+
+
+def clean_factors(raw: Any, notes: list[str], params: dict[str, Any] | None = None) -> dict[str, dict[str, float]]:
+    """The saved factor values that differ from the template's regulatory table, by key and value name. A value
+    the regulatory row leaves blank (the correlation of a row without one) cannot be set."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        notes.append("factors: not an object; the regulatory table is used.")
+        return {}
+    regulatory = {str(row["key"]): row for row in template_factors(params)}
+    names = [name for name, _low, _high in FACTOR_FIELDS]
+    result: dict[str, dict[str, float]] = {}
+    for key, values in raw.items():
+        if key not in regulatory:
+            notes.append(f"factors: {key!r} is not a key of the supervisory-factor table; it is ignored.")
+            continue
+        if not isinstance(values, dict):
+            notes.append(f"factors: {key} is not an object; the regulatory values are used.")
+            continue
+        for name, text in values.items():
+            if name not in names or regulatory[key].get(name) is None:
+                notes.append(f"factors: {key} has no {name!r} that can be changed; it is ignored.")
+                continue
+            try:
+                value = factor_value(text, name)
+            except ValueError as error:
+                notes.append(f"factors: {key} {FACTOR_NAMES[name]} {text!r} {error}; the regulatory value is used.")
+                continue
+            if not same_value(value, regulatory[key][name]):
+                result.setdefault(key, {})[name] = value
     return result
 
 
@@ -379,6 +446,7 @@ def save_settings(path: Path, settings: Settings) -> None:
                 "run": asdict(settings.run),
                 "holidays": None if settings.holidays is None else [asdict(day) for day in settings.holidays],
                 "parameters": dict(settings.parameters),
+                "factors": {key: dict(values) for key, values in settings.factors.items() if values},
                 "fx": None if settings.fx is None else asdict(settings.fx)}
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -460,6 +528,21 @@ def request_overrides(settings: Settings, params: dict[str, Any] | None = None) 
     values = {str(row["code"]): row.get("value") for row in template_parameters(params)}
     values.update(settings.parameters)
     return values
+
+
+def request_factors(settings: Settings, params: dict[str, Any] | None = None
+                    ) -> list[tuple[str, float | None, float | None, float | None]]:
+    """Every row of the supervisory-factor table the page shows, by key: factor, correlation and option volatility,
+    the regulatory value or the user's; None where the regulatory row leaves the value blank, so that the engine
+    keeps its cell. The whole table is sent, as the parameters are, so that Restore regulatory values restores the
+    engine workbook's table too."""
+    rows = []
+    for row in template_factors(params):
+        key = str(row["key"])
+        values = [settings.factors.get(key, {}).get(name, row.get(name)) for name, _low, _high in FACTOR_FIELDS]
+        factor, correlation, volatility = (None if value is None else float(value) for value in values)
+        rows.append((key, factor, correlation, volatility))
+    return rows
 
 
 def request_fx(settings: Settings) -> list[tuple[str, float]] | None:

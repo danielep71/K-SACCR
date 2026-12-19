@@ -59,6 +59,18 @@ class FxRate:
 
 
 @dataclass(frozen=True)
+class SupervisoryFactor:
+    """One row of the workbook's supervisory-factor table (``SF_Table``), by its key: the supervisory factor, the
+    correlation and the supervisory option volatility. A value of None leaves the engine's own cell as it is, as for
+    the blank correlation of a row that has none. Added within version 1 (#1003)."""
+
+    key: str
+    factor: float | None = None
+    correlation: float | None = None
+    option_volatility: float | None = None
+
+
+@dataclass(frozen=True)
 class RunRequest:
     """One run: the input files, the run settings and the optional FX and holiday tables.
 
@@ -67,6 +79,9 @@ class RunRequest:
     ``parameter_overrides`` does the same for supervisory parameters that differ from the regulatory
     defaults. ``fx_rates`` and ``holidays`` are left as the engine has them when None. ``history`` maps a kind of
     HISTORY_KINDS to a file of the recorded runs; without it the engine holds the runs its workbook holds.
+    ``factors`` gives values of the supervisory-factor table by key (added within version 1, #1003); None leaves the
+    engine's table as it is, and a row it does not name keeps its values. A key the engine's table does not hold is
+    refused, never added.
     """
 
     run_id: str
@@ -77,6 +92,7 @@ class RunRequest:
     holidays: Sequence[dt.date] | None = None
     contract_version: int = CONTRACT_VERSION
     history: Mapping[str, Path] = field(default_factory=dict)
+    factors: Sequence[SupervisoryFactor] | None = None
 
 
 @dataclass(frozen=True)

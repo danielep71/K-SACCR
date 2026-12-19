@@ -356,8 +356,9 @@ class RunSettingsPage(QWidget):
 
 class SupervisoryParametersPage(QWidget):
     """The regulatory parameters and the supervisory-factor table with their references. Read-only until Edit;
-    a parameter off its regulatory value makes a run WHAT-IF, as in the workbook, until Restore regulatory values.
-    The supervisory factors are shown, not edited: the engine contract carries parameters by code only."""
+    a parameter or a factor value off its regulatory value makes a run WHAT-IF, as in the workbook, until Restore
+    regulatory values (#1003). Of a factor row, the factor, the correlation and the option volatility can be
+    edited, each where the regulatory row has a value."""
 
     def __init__(self, settings: cfg.Settings, on_change: Callable[[], None]) -> None:
         super().__init__()
@@ -376,19 +377,17 @@ class SupervisoryParametersPage(QWidget):
         self.error = _label("", "error")
         self.params = _table(("Code", "Description", "Value", "Reference"), "Supervisory parameters")
         self.factors = _table(tuple(name for name, _key in FACTOR_COLUMNS), "Supervisory factors")
-        factors = cfg.template_factors()
-        self.factors.setRowCount(len(factors))
-        for row, entry in enumerate(factors):
-            for col, (_name, key) in enumerate(FACTOR_COLUMNS):
-                self.factors.setItem(row, col, _item(shown(entry.get(key))))
-        _fit(self.factors)
+        self.factor_rows = cfg.template_factors()
+        factors = self.factor_rows
         tabs = QTabWidget()
         tabs.addTab(self.params, f"Parameters ({len(self.regulatory)})")
         holder = QWidget()
         inner = QVBoxLayout(holder)
         inner.addWidget(self.factors, 1)
-        inner.addWidget(_label("The supervisory factors are those of the engine workbook; they are shown here with "
-                               "their references and are not changed from the application.", "note"))
+        inner.addWidget(_label("Edit makes the factor, the correlation and the option volatility editable where the "
+                               "regulatory row has a value: the factor and the correlation from 0 to 1, the option "
+                               "volatility from 0 to 5, as the engine workbook accepts them. Each run sends the "
+                               "table shown.", "note"))
         tabs.addTab(holder, f"Supervisory factors ({len(factors)})")
         self.tabs = tabs
         bar = QHBoxLayout()
@@ -400,9 +399,9 @@ class SupervisoryParametersPage(QWidget):
         column = QVBoxLayout(self)
         column.addWidget(_label("Supervisory Parameters", "title"))
         column.addWidget(_label("The regulatory parameters of CRE52 and the CRR and the supervisory-factor table, as "
-                                "the template holds them. Read-only: Edit makes the parameter values editable, and a "
-                                "value other than the regulatory one makes a run WHAT-IF, as in the workbook, "
-                                "except for the convention IRBucketOffset. Each run sends the values shown.",
+                                "the template holds them. Read-only: Edit makes the parameter and factor values "
+                                "editable, and a value other than the regulatory one makes a run WHAT-IF, as in the "
+                                "workbook, except for the convention IRBucketOffset. Each run sends the values shown.",
                                 "subtitle"))
         column.addLayout(bar)
         column.addWidget(self.whatif)
@@ -411,13 +410,15 @@ class SupervisoryParametersPage(QWidget):
         self.edit.toggled.connect(self._editable)
         restore.clicked.connect(self.restore)
         self.params.itemChanged.connect(self._value_changed)
+        self.factors.itemChanged.connect(self._factor_changed)
         self.refresh()
 
     def _editable(self, on: bool) -> None:
         self.edit.setText("Editing" if on else "Edit")
         triggers = (QAbstractItemView.EditTrigger.DoubleClicked | QAbstractItemView.EditTrigger.EditKeyPressed
                     | QAbstractItemView.EditTrigger.AnyKeyPressed)
-        self.params.setEditTriggers(triggers if on else QAbstractItemView.EditTrigger.NoEditTriggers)
+        for view in (self.params, self.factors):
+            view.setEditTriggers(triggers if on else QAbstractItemView.EditTrigger.NoEditTriggers)
         self.refresh()
 
     def value_of(self, code: str) -> Any:
@@ -439,6 +440,42 @@ class SupervisoryParametersPage(QWidget):
         self.on_change()
         return ""
 
+    def factor_of(self, key: str, name: str) -> Any:
+        """The factor value a run uses: the user's, or the regulatory one (None where the row has none)."""
+        regulatory = next(row.get(name) for row in self.factor_rows if row["key"] == key)
+        return self.settings.factors.get(key, {}).get(name, regulatory)
+
+    def set_factor(self, key: str, name: str, text: str) -> str:
+        """Take a typed factor value: an empty text when accepted, else why not, in words."""
+        regulatory = next(row.get(name) for row in self.factor_rows if row["key"] == key)
+        label = cfg.FACTOR_NAMES[name]
+        if regulatory is None:
+            return f"{key}: the row has no {label}; the value is unchanged."
+        try:
+            value = cfg.factor_value(text, name)
+        except ValueError as error:
+            return f"{key} {label}: {text!r} {error}; the value is unchanged."
+        values = self.settings.factors.setdefault(key, {})
+        if cfg.same_value(value, regulatory):
+            values.pop(name, None)
+        else:
+            values[name] = value
+        if not values:
+            self.settings.factors.pop(key, None)
+        self.on_change()
+        return ""
+
+    def _factor_changed(self, item: QTableWidgetItem) -> None:
+        if self._filling:
+            return
+        name = FACTOR_COLUMNS[item.column()][1]
+        cell = self.factors.item(item.row(), 0)
+        if cell is None or name not in cfg.FACTOR_NAMES:
+            return
+        self.error.setText(self.set_factor(cell.text(), name, item.text()))
+        self.error.setVisible(bool(self.error.text()))
+        self.refresh(keep_error=True)
+
     def _value_changed(self, item: QTableWidgetItem) -> None:
         if self._filling or item.column() != 2:
             return
@@ -451,6 +488,7 @@ class SupervisoryParametersPage(QWidget):
 
     def restore(self) -> None:
         self.settings.parameters.clear()
+        self.settings.factors.clear()
         self.on_change()
         self.refresh()
 
@@ -466,12 +504,23 @@ class SupervisoryParametersPage(QWidget):
             self.params.setItem(row, 2, _item(shown(self.value_of(code)), editable=editing))
             self.params.setItem(row, 3, _item(str(entry.get("reference") or "")))
         _fit(self.params)
+        self.factors.setRowCount(len(self.factor_rows))
+        for row, entry in enumerate(self.factor_rows):
+            for col, (_name, key) in enumerate(FACTOR_COLUMNS):
+                if key in cfg.FACTOR_NAMES:
+                    value = self.factor_of(str(entry["key"]), key)
+                    self.factors.setItem(row, col, _item(shown(value), editable=editing and value is not None))
+                else:
+                    self.factors.setItem(row, col, _item(shown(entry.get(key))))
+        _fit(self.factors)
         self._filling = False
         state = cfg.parameter_state(self.settings)
         self.state.setText(state)
         _restyle(self.state, "warn" if state == cfg.WHAT_IF else "ok")
         changed = [f"{code} {shown(value)} (regulatory {shown(self._regulatory(code))})"
                    for code, value in cfg.deviations(self.settings).items()]
+        changed += [f"{key} {cfg.FACTOR_NAMES[name]} {shown(value)} (regulatory {shown(regulatory)})"
+                    for key, name, value, regulatory in cfg.factor_deviations(self.settings)]
         conventions = [f"{code} {shown(value)} (regulatory {shown(self._regulatory(code))})"
                        for code, value in self.settings.parameters.items() if code in cfg.CONVENTIONS]
         lines = []

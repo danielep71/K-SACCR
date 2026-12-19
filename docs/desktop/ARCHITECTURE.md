@@ -89,6 +89,7 @@ format.
 | `settings` | the run settings by parameter code, as the workbook's Params sheet names them: reference date, reporting currency, regime, year convention, calendar, weekend mask, and the holiday table |
 | `fx_rates` | the FX table used for the run, with source and as-of date |
 | `parameter_overrides` | supervisory parameters that differ from the regulatory defaults, by parameter code; empty in a standard run |
+| `factors` | rows of the supervisory-factor table by key (factor, correlation, option volatility), added within version 1 (#1003); absent, the engine keeps its own table, and a key it does not hold is refused |
 | `run_id` | an identifier chosen by the application, echoed in the result |
 
 **Run result**

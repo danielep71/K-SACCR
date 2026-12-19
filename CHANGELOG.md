@@ -101,6 +101,9 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Desktop supervisory factors** (#1003): on Supervisory Parameters, Edit also makes the factor, correlation and option volatility of each row of the factor table editable, within the ranges the engine accepts; a changed value makes the run WHAT-IF until Restore regulatory values.
+  Every run sends the factor table shown, which the adapter writes beside its key in `SF_Table`, refusing a key the table lacks; the run record and its exports list it. Offscreen tests only: the Excel run is the owner's.
+
 - **Cover** (#1038): a new first sheet, `Cover`, on which the workbook opens: version, reporting date, currency and regime, the time, EAD and netting sets of the last run, links to Home, Dashboard, Reports and README, and an entity and classification for the printout.
   Formulas only, so it reads the same with macros disabled, when a line says the commands need them; with macros the line is hidden and every save shows it again. The mosaic is cell fills written by `tools/cover_sheet.py`.
   The navigation bar puts Cover and Home side by side; the Cover carries none.
