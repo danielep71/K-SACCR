@@ -202,6 +202,7 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Section | Control ID | Label | Sheet CodeName |
 | --- | --- | --- | --- |
 | — | `ksGo` | Go to | `shHome` |
+| Start | `ksGoCover` | Cover | `shCover` |
 | Start | `ksGoHome` | Home | `shHome` |
 | Inputs | `ksGoParams` | Params | `shParams` |
 | Inputs | `ksGoCounterparties` | Counterparties | `shCounterparties` |

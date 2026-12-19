@@ -491,10 +491,12 @@ try {
     $workbook = $excel.Workbooks.Open($script:workbookPath)
 
     # 14: every sheet and the structure protected; no macro runs. The
-    # workbook opens on Home, whose cell links reach every other sheet without
-    # a macro (#330), and the navigation bar of every sheet links every other
-    # sheet, also without a macro, on the protected sheets (#615). Only the
-    # cell links (Type 0) of Home count as its links.
+    # workbook opens on the Cover, whose macro notice shows and whose links
+    # reach their sheets without a macro (#1038); the cell links of Home reach
+    # every other sheet (#330), and the navigation bar of every sheet but the
+    # Cover, which carries none, links every other sheet, also without a
+    # macro, on the protected sheets (#615). Only the cell links (Type 0) of
+    # Home and the Cover count as their links.
     $open = Get-Unprotected $workbook
     $macroRan = $true
     try {
@@ -504,6 +506,22 @@ try {
         $macroRan = $false
     }
     $opensOn = [string]$workbook.ActiveSheet.Name
+    $noticeShown = -not [bool]$workbook.Names.Item("Cover_Notice").RefersToRange.EntireRow.Hidden
+    $coverSheet = $workbook.Worksheets.Item("Cover")
+    $coverLinks = @($coverSheet.Hyperlinks | Where-Object { [int]$_.Type -eq 0 })
+    $coverBroken = New-Object System.Collections.Generic.List[string]
+    foreach ($link in $coverLinks) {
+        $target = ([string]$link.SubAddress) -replace "^'?([^'!]+)'?!.*$", '$1'
+        try {
+            $link.Follow()
+            if ([string]$workbook.ActiveSheet.Name -ne $target) {
+                $coverBroken.Add($target)
+            }
+        }
+        catch {
+            $coverBroken.Add($target)
+        }
+    }
     $homeSheet = $workbook.Worksheets.Item("Home")
     $homeLinks = @($homeSheet.Hyperlinks | Where-Object { [int]$_.Type -eq 0 })
     $linkCount = $homeLinks.Count
@@ -525,9 +543,12 @@ try {
         if ([int]$sheet.Visible -eq -1) { [string]$sheet.Name }
     })
     $expectedLinks = $workbookSheetNames.Count - 1
+    # The Cover carries no bar (#1038); every other bar links it.
+    $barSheetNames = @($workbookSheetNames | Where-Object { $_ -ne "Cover" })
+    $coverBars = (Get-BarLinks $workbook.Worksheets.Item("Cover")).Count
     $barWrong = New-Object System.Collections.Generic.List[string]
     $barBroken = New-Object System.Collections.Generic.List[string]
-    foreach ($sheetName in $workbookSheetNames) {
+    foreach ($sheetName in $barSheetNames) {
         $barLinks = Get-BarLinks $workbook.Worksheets.Item($sheetName)
         $targets = @(foreach ($link in $barLinks) {
             ([string]$link.SubAddress) -replace "^'?([^'!]+)'?!.*$", '$1'
@@ -549,13 +570,16 @@ try {
             }
         }
     }
-    Add-Result 14 ($open.Count -eq 0 -and -not $macroRan -and $opensOn -eq "Home" -and
+    Add-Result 14 ($open.Count -eq 0 -and -not $macroRan -and $opensOn -eq "Cover" -and $noticeShown -and
+                   $coverLinks.Count -eq 4 -and $coverBroken.Count -eq 0 -and $coverBars -eq 0 -and
                    $linkCount -eq $expectedLinks -and $broken.Count -eq 0 -and
                    $barWrong.Count -eq 0 -and $barBroken.Count -eq 0) `
         ("Opened with macros disabled: unprotected [" + ($open -join ", ") + "]; a macro ran: $macroRan; opens on " +
-         $opensOn + "; Home links " + $linkCount + " of " + $expectedLinks + ", not reaching their sheet [" +
-         ($broken -join ", ") + "]; navigation bar on " + ($workbookSheetNames.Count - $barWrong.Count) + " of " +
-         $workbookSheetNames.Count + " sheets, wrong [" + ($barWrong -join ", ") + "], links not reaching their sheet [" +
+         $opensOn + "; macro notice shown: $noticeShown; Cover links " + $coverLinks.Count + " of 4, not reaching " +
+         "their sheet [" + ($coverBroken -join ", ") + "], bar links on the Cover " + $coverBars + "; Home links " +
+         $linkCount + " of " + $expectedLinks + ", not reaching their sheet [" +
+         ($broken -join ", ") + "]; navigation bar on " + ($barSheetNames.Count - $barWrong.Count) + " of " +
+         $barSheetNames.Count + " sheets, wrong [" + ($barWrong -join ", ") + "], links not reaching their sheet [" +
          ($barBroken -join ", ") + "]")
 
     # 2: typing into a header, a grey Params value, an output cell, a

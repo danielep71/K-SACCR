@@ -33,17 +33,31 @@ class NavigationBarTests(unittest.TestCase):
         self.assertEqual(bar.problems(self.folder), [])
 
     def test_blocks_put_home_and_the_inputs_on_top(self) -> None:
-        # The owner's request of 2026-11-26: Home at the top of the bar, above Inputs.
+        # The owner's request of 2026-11-26: Home at the top of the bar, above Inputs; the Cover beside it (#1038).
         top, rest = bar.blocks(bar.sections(self.contract().read_text(encoding="utf-8")))
         self.assertEqual([[name for name, _ in items] for _, items in top],
-                         [["Home"], ["Params", "Counterparties", "NettingSets", "Trades"]])  # #863
+                         [["Cover", "Home"], ["Params", "Counterparties", "NettingSets", "Trades"]])  # #863
         self.assertEqual([title for title, _ in rest], ["Staging", "Outputs", "Reconciliation", "COREP", "Reference and tests"])
+
+    def test_cover_and_home_share_one_row_on_every_bar_and_the_cover_carries_none(self) -> None:
+        # #1038: the Start buttons side by side, so that the top block keeps its height; the Cover has no bar.
+        package = bar.Package(ROOT / bar.TEMPLATE)
+        self.assertNotIn("Cover", [name for name, _ in bar.bar_sheets(package)])
+        self.assertIn("Cover", [name for name, _ in bar.sheets_of(package)])
+        for name, drawing in self.drawings(package).items():
+            places = {target: re.search(r'name="Nav_%s".*?<a:off x="(\d+)" y="(\d+)"/><a:ext cx="(\d+)"' % target,
+                                        drawing, re.S) for target in ("Cover", "Home")}
+            with self.subTest(sheet=name):
+                cover, home = (places[target] for target in ("Cover", "Home"))
+                assert cover is not None and home is not None
+                self.assertEqual(cover.group(2), home.group(2))
+                self.assertLess(int(cover.group(1)) + int(cover.group(3)), int(home.group(1)))
 
     def test_top_block_fits_the_frozen_rows_of_every_sheet(self) -> None:
         contract = self.contract().read_text(encoding="utf-8")
         top, _ = bar.blocks(bar.sections(contract))
         package = bar.Package(ROOT / bar.TEMPLATE)
-        for name, part in bar.sheets_of(package):
+        for name, part in bar.bar_sheets(package):
             xml = package.text(part)
             frozen = int(re.search(r'<pane [^>]*ySplit="(\d+)"', xml).group(1))  # type: ignore[union-attr]
             room = bar.row_offset_points(xml, frozen) / 0.75
@@ -63,7 +77,7 @@ class NavigationBarTests(unittest.TestCase):
     def test_the_top_group_fills_the_frozen_rows_of_every_sheet(self) -> None:
         menu = bar.sections(self.contract().read_text(encoding="utf-8"))
         package = bar.Package(ROOT / bar.TEMPLATE)
-        for name, part in bar.sheets_of(package):
+        for name, part in bar.bar_sheets(package):
             xml = package.text(part)
             frozen = int(re.search(r'<pane [^>]*ySplit="(\d+)"', xml).group(1))  # type: ignore[union-attr]
             room = bar.row_offset_points(xml, frozen) * 4 / 3
@@ -85,7 +99,7 @@ class NavigationBarTests(unittest.TestCase):
         # Home fits in the frozen rows as they are: no row of any sheet changes height.
         def heights(package: "bar.Package") -> dict[str, list[str]]:
             return {name: re.findall(r'<row r="\d+"[^>]*?\bht="[\d.]+"', package.text(part))
-                    for name, part in bar.sheets_of(package)}
+                    for name, part in bar.bar_sheets(package)}
 
         before = heights(bar.Package(self.folder / bar.TEMPLATE))
         bar.write(self.folder)
@@ -129,7 +143,7 @@ class NavigationBarTests(unittest.TestCase):
     def drawings(self, package: "bar.Package") -> dict[str, str]:
         """The drawing of every sheet, by sheet name."""
         found = {}
-        for name, part in bar.sheets_of(package):
+        for name, part in bar.bar_sheets(package):
             sheet_rels = package.text(bar.rels_path(part))
             rid = re.search(r'<drawing r:id="([^"]+)"/>', package.text(part)).group(1)  # type: ignore[union-attr]
             target = bar.relationships(sheet_rels)[rid][1]
@@ -164,7 +178,7 @@ class NavigationBarTests(unittest.TestCase):
         styles = package.text("xl/styles.xml")
         xfs = re.findall(r"<xf\b[^>]*?(?:/>|>.*?</xf>)",
                          re.search(r"<cellXfs[^>]*>(.*?)</cellXfs>", styles, re.S).group(1), re.S)  # type: ignore[union-attr]
-        for name, part in bar.sheets_of(package):
+        for name, part in bar.bar_sheets(package):
             xml = package.text(part)
             self.assertIn('<col min="1" max="1" width="18" ', xml)
             self.assertIn('<col min="2" max="2" width="2" customWidth="1"/>', xml)
@@ -182,7 +196,7 @@ class NavigationBarTests(unittest.TestCase):
     def test_a_title_in_b1_is_moved_to_c1(self) -> None:
         # A template from before #777: the title in B1, the band's empty cell in C1.
         package = bar.Package(self.folder / bar.TEMPLATE)
-        _, part = bar.sheets_of(package)[0]
+        _, part = bar.bar_sheets(package)[0]
         xml = package.text(part)
         title, margin = bar.cell_element(xml, "C1"), bar.cell_element(xml, "B1")
         assert title is not None and margin is not None
@@ -196,7 +210,7 @@ class NavigationBarTests(unittest.TestCase):
 
     def test_columns_a_and_b_are_frozen_on_every_sheet(self) -> None:
         package = bar.Package(ROOT / bar.TEMPLATE)
-        for name, part in bar.sheets_of(package):
+        for name, part in bar.bar_sheets(package):
             pane = re.search(r'<pane xSplit="(\d+)"', package.text(part))
             with self.subTest(sheet=name):
                 self.assertIsNotNone(pane)

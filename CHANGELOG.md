@@ -101,6 +101,10 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Cover** (#1038): a new first sheet, `Cover`, on which the workbook opens: version, reporting date, currency and regime, the time, EAD and netting sets of the last run, links to Home, Dashboard, Reports and README, and an entity and classification for the printout.
+  Formulas only, so it reads the same with macros disabled, when a line says the commands need them; with macros the line is hidden and every save shows it again. The mosaic is cell fills written by `tools/cover_sheet.py`.
+  The navigation bar puts Cover and Home side by side; the Cover carries none.
+
 - **Desktop workbook pages** (#1014): Report views, History, Limits, Reconciliation, COREP (CSV export per template) and Basel vs CRR show what the engine workbook wrote, read by the adapter; nothing is recomputed.
   History records the run shown, exports and imports the CSV v7 files and gives them to the engine at each run (portfolio file schema 2); the limit levels are in Run settings.
   Offscreen tests only: a run on real Excel is the owner's. Inventory: `docs/desktop/WORKBOOK_COVERAGE.md`.

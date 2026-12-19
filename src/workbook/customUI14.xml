@@ -193,6 +193,7 @@
                     onAction="RibbonGoTo"/>
             <menu id="ksGoMenu" itemSize="normal">
               <menuSeparator id="ksGoSepStart" title="Start"/>
+              <button id="ksGoCover" label="Cover" image="ksiBookSmall" onAction="RibbonGoTo" supertip="The front page: the version, the reporting date and the last run at a glance, and links to the main sheets."/>
               <button id="ksGoHome" label="Home" image="ksiHomeSmall" onAction="RibbonGoTo" supertip="The starting page: scope, workflow and links."/>
               <menuSeparator id="ksGoSepInputs" title="Inputs"/>
               <button id="ksGoParams" label="Params" image="ksiGearSmall" onAction="RibbonGoTo" supertip="Reporting date, currency, regime, reference parameters and FX rates."/>

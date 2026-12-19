@@ -36,7 +36,7 @@ Attribute VB_Name = "CORE_Config"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-05
+'   2026-12-19
 '
 ' AUTHOR
 '   Daniele Penza
@@ -53,6 +53,8 @@ Attribute VB_Name = "CORE_Config"
 ' SHEET NAMES
 '------------------------------------------------------------------------------
     'Worksheet tab names, as the engine looks them up in ThisWorkbook.
+        Public Const SH_COVER       As String = "Cover"          'The front page, first sheet (#1038)
+        Public Const SH_HOME        As String = "Home"           'The start page; its column A tells the bar's state
         Public Const SH_PARAMS      As String = "Params"         'Parameters, factor and FX tables
         Public Const SH_NS          As String = "NettingSets"    'Netting-set inputs
         Public Const SH_TRADES      As String = "Trades"         'Trade inputs
@@ -199,6 +201,16 @@ Attribute VB_Name = "CORE_Config"
     'it is hidden.
         Public Const NAV_TOGGLE_HIDE As String = "NavBarHide"   'Pointing left
         Public Const NAV_TOGGLE_SHOW As String = "NavBarShow"   'Pointing right
+
+'------------------------------------------------------------------------------
+' COVER
+'------------------------------------------------------------------------------
+    'The front page (#1038), written into the template by
+    'tools/cover_sheet.py: it carries no navigation bar and the workbook
+    'opens on it. The row of the workbook name below says that macros are
+    'disabled: it is hidden while they are enabled and shown in every saved
+    'file (M_Main.OpenOnCover, CoverNoticeBeforeSave, CoverNoticeAfterSave).
+        Public Const NM_COVER_NOTICE As String = "Cover_Notice"    'The macro notice, in row 2
 
 '------------------------------------------------------------------------------
 ' REPORT VIEWS

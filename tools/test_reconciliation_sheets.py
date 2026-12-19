@@ -325,7 +325,7 @@ class ReconSummaryTests(unittest.TestCase):
                  if "state=" not in element]  # a hidden sheet, such as Lists (#863), has no link
         home = self.package.read(self.parts["Home"]).decode("utf-8")
         links = re.findall(r'<hyperlink ref="C(\d+)" location="\'([^\']+)\'!A1" display="([^"]+)"', home)
-        self.assertEqual([name for _, name, _ in links], names[1:])
+        self.assertEqual([name for _, name, _ in links], [name for name in names if name != "Home"])  # the Cover first (#1038)
         self.assertTrue(all(name == shown for _, name, shown in links))
         rows = [int(row) for row, _, _ in links]
         self.assertEqual(rows, list(range(rows[0], rows[0] + len(rows))))

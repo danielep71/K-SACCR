@@ -58,7 +58,7 @@ class FrozenRowTests(unittest.TestCase):
 
     def test_every_sheet_belongs_to_a_group(self) -> None:
         grouped = {name for names, _ in GROUPS.values() for name in names}
-        self.assertEqual(sorted(set(self.sheets) - grouped), [])
+        self.assertEqual(sorted(set(self.sheets) - grouped), ["Cover"])  # a front page: no title band, nothing frozen (#1038)
 
     def test_every_sheet_of_a_group_freezes_rows_of_the_same_height(self) -> None:
         for group, (names, total) in GROUPS.items():

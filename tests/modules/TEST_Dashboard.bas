@@ -11,6 +11,9 @@ Attribute VB_Name = "TEST_Dashboard"
 '   invalid one, and on an empty portfolio; the EAD of each regime equals
 '   its TOTAL row on Results. Clear outputs empties every block, a run that
 '   fails leaves none, and an edited input shows the sheet out of date.
+'   The status block of the Cover (#1038) shows the reporting date, the
+'   run time, the EAD and the netting sets of the demonstration run, and
+'   "No run yet" after Clear outputs.
 '
 ' PUBLIC SURFACE
 '   RunDashboardTests is the entry point. Option Private Module keeps it out
@@ -32,7 +35,7 @@ Attribute VB_Name = "TEST_Dashboard"
 '   Run TEST_Dashboard.RunDashboardTests from the Immediate window.
 '
 ' UPDATED
-'   2026-11-23
+'   2026-12-19
 '
 ' AUTHOR
 '   Daniele Penza
@@ -49,7 +52,7 @@ Attribute VB_Name = "TEST_Dashboard"
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
         Private Const CASES       As Long = 6                 'Cases in a complete run
-        Private Const CHECKS      As Long = 65                'Checks in a complete run
+        Private Const CHECKS      As Long = 70                'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
 
@@ -87,6 +90,7 @@ Public Sub RunDashboardTests()
         TEST_CaseRunner.BeginCase "dashboard-demo", "CRR", VALUATION, "EUR"
         TEST_CaseRunner.LoadSavedInputs
         RunAndCheck
+        CheckCover
 
     'Both regimes and the path from notional to EAD. CRR: IN holds +600 and
     '-200 (V 400), OUT holds -300 (V -300), COLL is margined and holds 150 of
@@ -115,6 +119,9 @@ Public Sub RunDashboardTests()
         Result = M_Main.RunSACCR_Silent()
         M_Main.ClearOutputs
         TEST_CaseRunner.ExpectTrue "empty", BlocksEmpty(), FirstFilled(), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "cover-cleared", SafeStr(CoverStatus(4)) = "No run yet" And _
+            SafeStr(CoverStatus(5)) = "-" And SafeStr(CoverStatus(6)) = "-", _
+            SafeStr(CoverStatus(4)) & " | " & SafeStr(CoverStatus(5)) & " | " & SafeStr(CoverStatus(6)), CLASS_TAG
 
     'A run that fails after the Dashboard was withdrawn leaves it empty. The
     'silent entry point raises the failure to its caller.
@@ -374,6 +381,60 @@ Private Function Same( _
         ElseIf IsNumeric(Actual) And Not IsEmpty(Actual) Then
             Same = Near(CDbl(Actual), CDbl(Expected))
         End If
+
+End Function
+
+
+Private Sub CheckCover()
+'
+'==============================================================================
+'                                  CheckCover
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The status block of the Cover after a run (#1038): the reporting date
+'   of Params, the run time of the Dashboard, and the EAD and the netting
+'   sets of the regime of the run, as the Dashboard's key figures show
+'   them. 4 checks.
+'
+' UPDATED
+'   2026-12-19
+'==============================================================================
+'
+    Dim Column    As Long    'Key-figure column of the run's regime
+
+        Column = IIf(SafeStr(ThisWorkbook.Names("Dashboard_Run").RefersToRange.Cells(4, 1).Value) = "BCBS", 2, 1)
+        TEST_CaseRunner.ExpectTrue "cover-date", _
+            ToDbl(CoverStatus(1), -1#) = ToDbl(ThisWorkbook.Names("AsOfDate").RefersToRange.Value2, -2#), _
+            SafeStr(CoverStatus(1)), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "cover-run", IsNumeric(CoverStatus(4)) And _
+            ToDbl(CoverStatus(4), -1#) = ToDbl(ThisWorkbook.Names("Dashboard_Run").RefersToRange.Cells(2, 1).Value2, -2#), _
+            SafeStr(CoverStatus(4)), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "cover-ead", Near(ToDbl(CoverStatus(5), -1#), _
+            ToDbl(ThisWorkbook.Names("Dashboard_KeyFigures").RefersToRange.Cells(1, Column).Value2, -2#)), _
+            SafeStr(CoverStatus(5)), CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "cover-netting-sets", Near(ToDbl(CoverStatus(6), -1#), _
+            ToDbl(ThisWorkbook.Names("Dashboard_KeyFigures").RefersToRange.Cells(4, Column).Value2, -2#)), _
+            SafeStr(CoverStatus(6)), CLASS_TAG
+
+End Sub
+
+
+Private Function CoverStatus( _
+    ByVal Index As Long) _
+    As Variant
+'
+'==============================================================================
+'                                 CoverStatus
+'------------------------------------------------------------------------------
+' PURPOSE
+'   A value of the Cover's status block, 1 to 6 from the top (#1038), as
+'   Value2, so that a date reads as its serial number.
+'
+' UPDATED
+'   2026-12-19
+'==============================================================================
+'
+        CoverStatus = ThisWorkbook.Names("Cover_Status").RefersToRange.Cells(Index, 1).Value2
 
 End Function
 
