@@ -841,8 +841,9 @@ class FxRatesPage(QWidget):
             return "The source cannot be empty; it is unchanged."
         if self.settings.fx is None and text == self.template_source:
             return ""    # leaving the field as the template shows it changes nothing
+        created = self.settings.fx is None
         fx = self._own()
-        if fx.source != text:
+        if fx.source != text or created:    # a table made now is saved, even when it already holds this source
             fx.source = text
             self.on_change()
         return ""
@@ -854,8 +855,9 @@ class FxRatesPage(QWidget):
             return f"The price date {text!r} is not a date yyyy-mm-dd; it is unchanged."
         if self.settings.fx is None and text == self.template_date:
             return ""
+        created = self.settings.fx is None
         fx = self._own()
-        if fx.price_date != text:
+        if fx.price_date != text or created:
             fx.price_date = text
             self.on_change()
         return ""
@@ -1089,6 +1091,7 @@ class SettingsPage(QTabWidget):
         self.settings.run.__dict__.update(defaults.run.__dict__)
         self.settings.holidays = None
         self.settings.parameters.clear()
+        self.settings.factors.clear()
         self.settings.fx = None
         self.run_page.refresh()
         self.parameters_page.refresh()

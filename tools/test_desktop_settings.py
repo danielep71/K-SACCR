@@ -580,6 +580,7 @@ class PagesTest(unittest.TestCase):
         self.settings.run.regime = "BCBS"
         self.settings.holidays = [cfg.ClosingDay("2026-12-31")]
         self.settings.parameters["Alpha"] = 1.0
+        self.settings.factors["EQ_SINGLE"] = {"factor": 0.3}    # #1003: a factor override is reset too (Codex, #1042)
         self.settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 2.0})
         self.page._reset()
         self.assertEqual(self.settings, cfg.Settings())
@@ -821,6 +822,18 @@ class TablePagesTest(unittest.TestCase):
         self.assertEqual(self.settings.fx.price_date, "2026-10-01")
         page.reset()
         self.assertEqual((page.source.currentText(), page.price_date.text()), (page.template_source, page.template_date))
+
+    def test_a_source_or_date_that_first_makes_the_fx_table_is_saved(self) -> None:
+        # The table made by the first change already holds Manual and no date: choosing them must still save (Codex, #1042)
+        page = self.page.fx_page
+        for change, value, field in ((page.set_source, "Manual", "source"), (page.set_price_date, "", "price_date")):
+            page.reset()
+            self.assertIsNone(self.settings.fx)
+            saved = self.saved
+            self.assertEqual(change(value), "")
+            assert self.settings.fx is not None
+            self.assertEqual(getattr(self.settings.fx, field), value)
+            self.assertEqual(self.saved, saved + 1, field)
 
     def _clipboard(self) -> Any:
         assert QT is not None
