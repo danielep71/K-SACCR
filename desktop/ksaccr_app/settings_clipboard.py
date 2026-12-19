@@ -37,12 +37,16 @@ class Layout:
 
 def to_tsv(headers: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     """The rows as Excel copies a range: one line per row, cells separated by tabs, the header first. A tab or a line
-    break inside a cell becomes a space, so that every cell stays one cell."""
+    break inside a cell becomes a space, so that every cell stays one cell; a cell with a quote is put in quotes,
+    its own quotes doubled, as Excel writes it, so that a paste reads it back unchanged."""
     def cell(value: Any) -> str:
         text = "" if value is None else str(value)
         return " ".join(text.replace("\t", " ").splitlines())
 
-    return "".join("\t".join(cell(value) for value in row) + "\r\n" for row in [list(headers), *rows])
+    out = io.StringIO()
+    writer = csv.writer(out, delimiter="\t", lineterminator="\r\n", quoting=csv.QUOTE_MINIMAL)
+    writer.writerows([cell(value) for value in row] for row in [list(headers), *rows])
+    return out.getvalue()
 
 
 def parse_tsv(text: str) -> list[list[str]]:

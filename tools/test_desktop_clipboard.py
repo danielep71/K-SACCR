@@ -29,6 +29,15 @@ class TextTest(unittest.TestCase):
         self.assertEqual(clip.parse_tsv(text), [["Date", "Description"], ["2026-12-24", 'Eve, "half" day'],
                                                 ["2026-12-31", ""]])
 
+    def test_a_cell_with_quotes_survives_the_round_trip(self) -> None:
+        # A cell that starts with a quote is quoted as Excel does, so a paste reads it back as one cell (Codex, #1042)
+        rows = [["2026-12-24", '"Christmas Eve'], ["2026-12-25", "Christmas"], ["2026-12-26", '"St" Stephen'],
+                ["2026-12-31", 'Year "end"']]
+        text = clip.to_tsv(("Date", "Description"), rows)
+        self.assertEqual(clip.parse_tsv(text), [["Date", "Description"], *rows])
+        days = [cfg.ClosingDay(date, description) for date, description in rows]
+        self.assertEqual(clip.paste_days([], clip.days_tsv(days))[0], days)
+
     def test_an_empty_paste_is_refused(self) -> None:
         settings = cfg.Settings()
         for text in ("", "\r\n", "Code\tDescription\tValue\tReference\r\n"):
