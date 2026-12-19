@@ -94,12 +94,14 @@ function Get-ContentBound {
 }
 
 function Get-PrintArea {
-    # The range of the sheet's print area, or $null when it has none. Excel keeps
-    # the print area as the sheet-level name Print_Area (#1038).
+    # The address of the sheet's print area, or $null when it has none. Excel
+    # keeps the print area as the sheet-level name Print_Area (#1038). The
+    # address is returned, not the range: PowerShell unrolls a returned Range
+    # into its cells, and the picture of an array of cells fails.
     param($Sheet)
     foreach ($item in @($Sheet.Names)) {
         if (([string]$item.Name).EndsWith("!Print_Area")) {
-            return $item.RefersToRange
+            return [string]$item.RefersToRange.Address()
         }
     }
     return $null
@@ -419,7 +421,7 @@ function Invoke-SheetState {
         # which can wait on the printer.
         $printArea = Get-PrintArea $sheet
         if ($null -ne $printArea) {
-            $range = $printArea
+            $range = $sheet.Range($printArea)
             $lastRow = $bounds[0]
             $lastColumn = $bounds[1]
         }

@@ -85,13 +85,17 @@ Format-Listed $items
         # The Cover's mosaic is cell fills with no value: it is pictured by its
         # print area, the sheet-level name Print_Area (#1038).
         body = r"""
-function New-Name([string]$name, [string]$range) { [pscustomobject]@{ Name = $name; RefersToRange = $range } }
-$cover = [pscustomobject]@{ Names = @((New-Name 'Cover!Cover_Notice' 'C2'), (New-Name 'Cover!Print_Area' 'A1:DP58')) }
+function New-Name([string]$name, [string]$address) {
+    $range = [pscustomobject]@{}
+    $range | Add-Member -MemberType ScriptMethod -Name Address -Value { $address }.GetNewClosure()
+    [pscustomobject]@{ Name = $name; RefersToRange = $range }
+}
+$cover = [pscustomobject]@{ Names = @((New-Name 'Cover!Cover_Notice' 'C2'), (New-Name 'Cover!Print_Area' '$A$1:$DP$58')) }
 $other = [pscustomobject]@{ Names = @((New-Name 'Home!Other' 'A1')) }
 $none = [pscustomobject]@{ Names = @() }
 (Get-PrintArea $cover), ($null -eq (Get-PrintArea $other)), ($null -eq (Get-PrintArea $none)) -join ','
 """
-        self.assertEqual(run(body), "A1:DP58,True,True")
+        self.assertEqual(run(body), "$A$1:$DP$58,True,True")
 
     def test_no_variable_shadows_a_parameter_in_another_case(self) -> None:
         # PowerShell names are case-insensitive: a "$style" in a function with a
@@ -126,8 +130,19 @@ class ReviewScriptTextTests(unittest.TestCase):
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("function Get-PrintArea {", text)
         self.assertIn('EndsWith("!Print_Area")', text)
-        self.assertRegex(text, r"\$printArea = Get-PrintArea \$sheet\s+if \(\$null -ne \$printArea\) \{\s+\$range = \$printArea")
-        self.assertLess(text.index("$range = $printArea"), text.index("$attempts = Save-SheetPicture $sheet $range"))
+        self.assertRegex(text, r"\$printArea = Get-PrintArea \$sheet\s+if \(\$null -ne \$printArea\) \{\s+"
+                               r"\$range = \$sheet\.Range\(\$printArea\)")
+        self.assertLess(text.index("$range = $sheet.Range($printArea)"),
+                        text.index("$attempts = Save-SheetPicture $sheet $range"))
+
+    def test_the_print_area_is_returned_as_an_address(self) -> None:
+        # PowerShell unrolls a Range returned by a function into its cells: the
+        # full run of f2b8fb8 then failed every picture of the Cover (#1038).
+        text = SCRIPT.read_text(encoding="utf-8")
+        body = text[text.index("function Get-PrintArea {"):]
+        body = body[:body.index("\n}")]
+        self.assertIn("return [string]$item.RefersToRange.Address()", body)
+        self.assertNotRegex(body, r"return \$item\.RefersToRange\s")
 
 
 if __name__ == "__main__":
