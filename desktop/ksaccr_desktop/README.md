@@ -25,7 +25,8 @@ A page that is not built yet says so and names the issue it comes with; it is ne
 engine supplied it: a figure is never recalculated, and an opened run says it was opened from a file. The Settings page (#950) holds **Run Settings** with its table of closing days, **Supervisory Parameters**
 (read-only until Edit; a parameter or a supervisory-factor value off the regulatory set makes the run WHAT-IF,
 except the convention IRBucketOffset; every run sends the parameters and the factor table shown, #1003), **FX Rates**
-and **Application**. A table never edited, the closing days or the FX rates, leaves the engine workbook's own in place
+(Add currency for a code beyond the template's, up to the 200 the engine reads; the source and price date of the rates
+go with the run's record, #1003) and **Application**. A table never edited, the closing days or the FX rates, leaves the engine workbook's own in place
 at a run. `desktop/preview` stays the design mock-up and is not replaced.
 The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
 on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,

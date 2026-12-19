@@ -18,7 +18,12 @@ For each run the adapter:
 3. writes the run settings, and the FX rates, holidays and supervisory factors when the run has
    them, to the Params sheet by the workbook names (`AsOfDate`, `Regime`, `SF_Table` ...), never by
    cell address; a factor goes beside its key in `SF_Table`, and a key the table does not hold
-   stops the run with `INPUT-REJECTED` rather than being added (#1003). It writes them with
+   stops the run with `INPUT-REJECTED` rather than being added (#1003). A rate goes beside its
+   currency in `FX_Table`; a currency the table does not hold is added below its last row (code,
+   description, rate) within the 200 rows the engine reads, and refused beyond them (#1003). The
+   source and price date the user names for the rates stay in the run's record: the workbook's
+   own record of a download (`FX_PriceSource`, `FX_PriceDate`, `FX_PriceFingerprint`) is not
+   written, so the workbook still calls those rates Manual. It writes them with
    the workbook's events off, so that a new reporting currency does not ask, in a message box
    nobody sees, whether to rebase the FX table (#956). When the run sets the reporting currency
    and brings no FX rates, the workbook's table is then rebased on it with

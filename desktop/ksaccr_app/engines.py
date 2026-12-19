@@ -20,6 +20,7 @@ from .app_settings import (
     default_data_dir,
     request_factors,
     request_fx,
+    request_fx_details,
     request_holidays,
     request_overrides,
     request_settings,
@@ -91,8 +92,11 @@ def build_request(settings: Settings, inputs: Mapping[str, Path],
         return None, "The run lacks the input files of " + " and ".join(missing) + "."
     identifier = run_id or dt.datetime.now().strftime("run-%Y%m%d-%H%M%S")
     rates = request_fx(settings)
+    added, fx_source, fx_price_date = request_fx_details(settings)
     return RunRequest(run_id=identifier, inputs=dict(inputs), settings=request_settings(settings.run),
                       parameter_overrides=request_overrides(settings),
-                      fx_rates=None if rates is None else [FxRate(code, rate) for code, rate in rates],
+                      fx_rates=None if rates is None else [FxRate(code, rate, added.get(code, ""))
+                                                           for code, rate in rates],
+                      fx_source=fx_source, fx_price_date=fx_price_date,
                       holidays=request_holidays(settings),
                       factors=[SupervisoryFactor(*row) for row in request_factors(settings)]), ""

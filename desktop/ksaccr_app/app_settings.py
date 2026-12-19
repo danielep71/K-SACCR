@@ -48,6 +48,10 @@ INPUT_FILES = (("NettingSets", "netting-sets.csv"), ("Trades", "trades.csv"),
                ("Counterparties", "counterparties.csv"))
 REQUIRED_INPUTS = ("NettingSets", "Trades")
 HOLIDAY_LIMIT = 100      # the rows of the workbook's Holiday_Table (ksaccr_engine.excel_engine.HOLIDAY_ROWS)
+FX_LIMIT = 200           # the currencies the engine reads from FX_Table (ksaccr_engine.excel_engine.FX_ROWS)
+# The sources a user can name for their FX rates (#1003): the two of the workbook's Download prices and Manual,
+# as CORE_Config names them; any other text is kept as typed. They describe the rates, they never change one.
+FX_SOURCES = ("Manual", "ECB reference rate", "Closing price")
 WHAT_IF, REGULATORY = "WHAT-IF", "REGULATORY"
 # Parameters that the engine treats as conventions, not compared with the regulatory set
 # (CORE_Engine.ClassifyRun): a different value is sent to the engine but does not make a run WHAT-IF.
@@ -92,10 +96,15 @@ class ClosingDay:
 @dataclass
 class FxSettings:
     """The FX table the user edited: units of each currency per one unit of ``base``, the reporting currency they
-    were quoted against. A run on another reporting currency rebases them (``request_fx``)."""
+    were quoted against. A run on another reporting currency rebases them (``request_fx``). ``added`` names the
+    currencies beyond the template's, code to description; ``source`` and ``price_date`` (yyyy-mm-dd, or empty) say
+    where the rates come from (#1003)."""
 
     base: str = "EUR"
     rates: dict[str, float] = field(default_factory=dict)
+    added: dict[str, str] = field(default_factory=dict)
+    source: str = FX_SOURCES[0]
+    price_date: str = ""
 
 
 @dataclass
@@ -392,9 +401,20 @@ def clean_factors(raw: Any, notes: list[str], params: dict[str, Any] | None = No
     return result
 
 
+def currency_problem(code: str, known: Any) -> str:
+    """Why ``code`` cannot be added to an FX table that holds ``known``, or "" when it can: three capital letters,
+    as an ISO 4217 code and the CSV contract's currency are, not already in the table."""
+    if not re.fullmatch(r"[A-Z]{3}", code):
+        return f"{code!r} is not a currency code of three capital letters (ISO 4217)."
+    if code in known:
+        return f"{code} is already in the FX table."
+    return ""
+
+
 def clean_fx(raw: Any, notes: list[str], currencies: tuple[str, ...], params: dict[str, Any] | None = None
              ) -> FxSettings | None:
-    """The saved FX table: the template's currencies only, each rate greater than zero, the base at 1."""
+    """The saved FX table: the template's currencies and the ones the user added, each rate greater than zero, the
+    base at 1, with the source and the price date of the rates."""
     if raw is None:
         return None
     if not isinstance(raw, dict) or not isinstance(raw.get("rates"), dict):
@@ -406,6 +426,21 @@ def clean_fx(raw: Any, notes: list[str], currencies: tuple[str, ...], params: di
                      "is used.")
         return None
     known = {row["code"] for row in template_fx(params)} or set(currencies)
+    added: dict[str, str] = {}
+    raw_added = raw.get("added", {})
+    if not isinstance(raw_added, dict):
+        notes.append("fx: the added currencies are not an object; they are ignored.")
+        raw_added = {}
+    for code, description in raw_added.items():
+        problem = currency_problem(str(code), known | set(added))
+        if problem:
+            notes.append(f"fx: {problem} It is not added.")
+            continue
+        if len(known) + len(added) >= FX_LIMIT:
+            notes.append(f"fx: {code} is beyond the {FX_LIMIT} currencies the engine reads; it is not added.")
+            continue
+        added[str(code)] = description.strip() if isinstance(description, str) else ""
+    known |= set(added)
     rates: dict[str, float] = {}
     for code, value in raw["rates"].items():
         if code not in known:
@@ -417,7 +452,19 @@ def clean_fx(raw: Any, notes: list[str], currencies: tuple[str, ...], params: di
             continue
         rates[code] = float(rate)
     rates[base] = 1.0
-    return FxSettings(base, rates)
+    for code in [code for code in added if code not in rates]:
+        notes.append(f"fx: the added currency {code} has no rate; it is not added.")
+        del added[code]
+    source = raw.get("source", FX_SOURCES[0])
+    if not isinstance(source, str) or not source.strip():
+        if "source" in raw:
+            notes.append(f"fx: the source {source!r} is not a text; {FX_SOURCES[0]} is used.")
+        source = FX_SOURCES[0]
+    price_date = raw.get("price_date", "")
+    if price_date != "" and not is_iso_date(price_date):
+        notes.append(f"fx: the price date {price_date!r} is not a date yyyy-mm-dd; it is left empty.")
+        price_date = ""
+    return FxSettings(base, rates, added, source.strip(), str(price_date))
 
 
 def load_settings(path: Path, currencies: tuple[str, ...] | None = None) -> tuple[Settings, list[str]]:
@@ -543,6 +590,15 @@ def request_factors(settings: Settings, params: dict[str, Any] | None = None
         factor, correlation, volatility = (None if value is None else float(value) for value in values)
         rows.append((key, factor, correlation, volatility))
     return rows
+
+
+def request_fx_details(settings: Settings) -> tuple[dict[str, str], str, dt.date | None]:
+    """What goes with the user's rates (#1003): the description of each added currency, the source of the rates and
+    their price date; empty when the run keeps the engine workbook's own table."""
+    if request_fx(settings) is None or settings.fx is None:
+        return {}, "", None
+    day = dt.date.fromisoformat(settings.fx.price_date) if is_iso_date(settings.fx.price_date) else None
+    return dict(settings.fx.added), settings.fx.source, day
 
 
 def request_fx(settings: Settings) -> list[tuple[str, float]] | None:

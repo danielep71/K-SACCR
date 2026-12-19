@@ -73,6 +73,9 @@ class RunRecord:
     # The supervisory-factor rows the request gave the engine (#1003), keyed by the fields of the contract's
     # SupervisoryFactor; None when it kept the workbook's own table.
     factors: list[dict[str, Any]] | None = None
+    # Where the user's FX rates come from (#1003): the source named and the price date (ISO), empty without them.
+    fx_source: str = ""
+    fx_price_date: str = ""
     engine: EngineVersion | None = None
     summary: dict[str, str] = field(default_factory=dict)
     checks: list[dict[str, Any]] = field(default_factory=list)
@@ -184,7 +187,12 @@ class RunService:
                 parameter_overrides={k: _text(v) for k, v in request.parameter_overrides.items()},
                 inputs=snapshots, fingerprint=fingerprint(snapshots),
                 fx_rates=None if request.fx_rates is None else [
-                    {"currency": rate.currency, "rate": rate.rate} for rate in request.fx_rates],
+                    {"currency": rate.currency, "rate": rate.rate, **({"description": rate.description}
+                                                                      if rate.description else {})}
+                    for rate in request.fx_rates],
+                fx_source=request.fx_source if request.fx_rates is not None else "",
+                fx_price_date=request.fx_price_date.isoformat()
+                if request.fx_rates is not None and request.fx_price_date is not None else "",
                 holidays=None if request.holidays is None else [day.isoformat() for day in sorted(request.holidays)],
                 factors=None if request.factors is None else [dataclasses.asdict(row) for row in request.factors])
             handle = RunHandle(record, CancelToken())

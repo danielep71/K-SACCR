@@ -682,8 +682,9 @@ class RunTest(EngineTest):
         self.assertEqual((host.calls[first], host.calls[last]), (("events", (False,)), ("events", (True,))))
         writes = [i for i, name in enumerate(names) if name in ("set", "write")]
         self.assertTrue(writes and all(first < i < last for i in writes), host.calls)
-        # Turned on again when a write is refused.
+        # Turned on again when a write is refused: here a currency added to a full FX table.
         engine, host = self.engine()
+        host.blocks["FX_Table"] = [[f"C{i:02d}", "", 1.0] for i in range(excel_engine.FX_ROWS)]
         with self.assertRaises(EngineError):
             engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)
         self.assertEqual([args for name, args in host.calls if name == "events"], [(False,), (True,)])
@@ -771,18 +772,44 @@ class RunTest(EngineTest):
             self.assertEqual(caught.exception.code, "INPUT-REJECTED")
         self.assertEqual(host.calls, [])
 
-    def test_fx_rates_update_only_the_rate_column_and_refuse_a_new_currency(self) -> None:
+    def test_fx_rates_update_only_the_rate_column(self) -> None:
         engine, host = self.engine()
         engine.run(self.request(fx_rates=[FxRate("usd", 1.25)]), timeout_s=30)
         name, row_offset, column_offset, rows = host.written[0]
         self.assertEqual((name, row_offset, column_offset), ("FX_Table", 1, 2))
         self.assertEqual(rows, [[1.0], [1.25], [0.85]])
+        self.assertEqual(len([entry for entry in host.written if entry[0] == "FX_Table"]), 1)
+
+    def test_a_new_currency_is_added_below_the_last_row_of_the_fx_table(self) -> None:
+        # #1003: code, description and rate on the first free row, the rates of the others beside their codes
         engine, host = self.engine()
+        engine.run(self.request(fx_rates=[FxRate("USD", 1.2), FxRate("jpy", 160.0, " Japanese yen "),
+                                          FxRate("NOK", 11.5)]), timeout_s=30)
+        written = [entry for entry in host.written if entry[0] == "FX_Table"]
+        self.assertEqual([entry[1:3] for entry in written], [(1, 2), (4, 0)])
+        self.assertEqual(written[0][3], [[1.0], [1.2], [0.85]])
+        self.assertEqual(written[1][3], [["JPY", "Japanese yen", 160.0], ["NOK", None, 11.5]])
+
+    def test_a_currency_beyond_the_rows_the_engine_reads_is_refused(self) -> None:
+        engine, host = self.engine()
+        host.blocks["FX_Table"] = [[f"C{i:02d}", "", 1.0] for i in range(excel_engine.FX_ROWS - 1)]
+        engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)    # the last row is free
+        engine, host = self.engine()
+        host.blocks["FX_Table"] = [[f"C{i:02d}", "", 1.0] for i in range(excel_engine.FX_ROWS)]
         with self.assertRaises(EngineError) as caught:
             engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)
         self.assertEqual(caught.exception.code, "INPUT-REJECTED")
-        with self.assertRaises(EngineError):
-            self.engine()[0].run(self.request(fx_rates=[FxRate("USD", 0.0)]), timeout_s=30)
+        self.assertIn(f"at most {excel_engine.FX_ROWS}", caught.exception.message)
+        self.assertEqual([entry for entry in host.written if entry[0] == "FX_Table"], [])
+
+    def test_a_bad_fx_rate_is_refused_before_excel_starts(self) -> None:
+        for rates in ([FxRate("USD", 0.0)], [FxRate("USD", float("nan"))], [FxRate("US", 1.0)],
+                      [FxRate("U1D", 1.0)], [FxRate("USD", 1.1), FxRate("usd", 1.2)], [FxRate("USD", True)]):
+            engine, host = self.engine()
+            with self.assertRaises(EngineError) as caught:
+                engine.run(self.request(fx_rates=rates), timeout_s=30)
+            self.assertEqual(caught.exception.code, "INPUT-REJECTED", rates)
+            self.assertEqual(host.calls, [], rates)
 
     def test_factors_update_only_their_values_beside_their_key(self) -> None:
         # #1003: the factor, correlation and option volatility go beside the key, on every row of a key listed

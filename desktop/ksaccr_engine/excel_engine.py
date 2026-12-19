@@ -480,8 +480,26 @@ class ExcelVBAEngine:
                     raise EngineError(INPUT_REJECTED, f"{code!r} in {group} is not a parameter code of the workbook.")
         if request.holidays is not None and len(request.holidays) > HOLIDAY_ROWS:
             raise EngineError(INPUT_REJECTED, f"At most {HOLIDAY_ROWS} holidays fit the workbook's table.")
+        if request.fx_rates is not None:
+            self._validate_fx(request.fx_rates)
         if request.factors is not None:
             self._validate_factors(request.factors)
+
+    @staticmethod
+    def _validate_fx(rates: Sequence[FxRate]) -> None:
+        # Refused before Excel starts: a code that is not three letters, a code given twice, a rate that is not a
+        # number greater than zero.
+        seen: set[str] = set()
+        for rate in rates:
+            code = str(rate.currency or "").strip().upper()
+            if not (len(code) == 3 and code.isascii() and code.isalpha()):
+                raise EngineError(INPUT_REJECTED, f"The currency {code!r} is not a three-letter code.")
+            if code in seen:
+                raise EngineError(INPUT_REJECTED, f"The currency {code} is given twice.")
+            seen.add(code)
+            if isinstance(rate.rate, bool) or not isinstance(rate.rate, (int, float)) \
+                    or not math.isfinite(rate.rate) or not rate.rate > 0:
+                raise EngineError(INPUT_REJECTED, f"The rate of {code} must be greater than zero.")
 
     @staticmethod
     def _validate_factors(factors: Sequence[SupervisoryFactor]) -> None:
@@ -625,22 +643,31 @@ class ExcelVBAEngine:
 
     @staticmethod
     def _write_fx(host: ExcelHost, rates: Sequence[FxRate]) -> None:
-        # The FX table keeps its currencies: a rate is written beside its code, and a currency that the
-        # table does not hold is refused rather than added, so that the table's layout is never guessed.
+        # The FX table keeps its currencies and its layout: a rate is written beside its code, and a currency the
+        # table does not hold is added below its last row (code, description, rate), as a user adds one on Params,
+        # within the FX_ROWS rows the engine reads (#1003); beyond them it is refused, never written where the
+        # engine would not see it.
         block = host.read_block(FX_TABLE, 1, FX_ROWS, 3)
         count = 0
         while count < len(block) and block[count] and str(block[count][0] or "").strip():
             count += 1
         by_code = {str(block[i][0]).strip().upper(): i for i in range(count)}
         values = [[block[i][2]] for i in range(count)]
+        added: list[list[Any]] = []
         for rate in rates:
             code = rate.currency.strip().upper()
-            if code not in by_code:
-                raise EngineError(INPUT_REJECTED, f"The currency {code} is not in the workbook's FX table.")
-            if not rate.rate > 0:
-                raise EngineError(INPUT_REJECTED, f"The rate of {code} must be greater than zero.")
-            values[by_code[code]][0] = rate.rate
-        host.write_block(FX_TABLE, 1, 2, values)
+            if code in by_code:
+                values[by_code[code]][0] = rate.rate
+                continue
+            if count + len(added) >= FX_ROWS:
+                raise EngineError(INPUT_REJECTED, f"The currency {code} cannot be added: the workbook's FX table "
+                                  f"holds at most {FX_ROWS} currencies.")
+            by_code[code] = -1
+            added.append([code, rate.description.strip() or None, rate.rate])
+        if values:
+            host.write_block(FX_TABLE, 1, 2, values)
+        if added:
+            host.write_block(FX_TABLE, 1 + count, 0, added)
 
     @staticmethod
     def _write_factors(host: ExcelHost, factors: Sequence[SupervisoryFactor]) -> None:

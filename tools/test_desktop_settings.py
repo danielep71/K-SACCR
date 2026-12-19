@@ -315,6 +315,52 @@ class TablesTest(unittest.TestCase):
         loaded, notes = cfg.load_settings(self.path)
         self.assertEqual((loaded.factors, len(notes)), ({}, 1))
 
+    def test_added_currencies_and_the_source_of_the_rates_round_trip(self) -> None:
+        # #1003: an added currency, the source and the price date are saved with the rates
+        settings = cfg.Settings()
+        settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "USD": 1.17, "ARS": 11.5}, {"ARS": "Argentine peso"},
+                                     "ECB reference rate", "2026-09-30")
+        cfg.save_settings(self.path, settings)
+        loaded, notes = cfg.load_settings(self.path)
+        self.assertEqual((loaded, notes), (settings, []))
+        self.assertEqual(cfg.request_fx_details(loaded),
+                         ({"ARS": "Argentine peso"}, "ECB reference rate", dt.date(2026, 9, 30)))
+        # A table saved before #1003 loads with Manual as its source and no price date
+        self.path.write_text(json.dumps({"version": 1, "fx": {"base": "EUR", "rates": {"USD": 1.2}}}),
+                             encoding="utf-8")
+        loaded, notes = cfg.load_settings(self.path)
+        self.assertEqual((loaded.fx, notes), (cfg.FxSettings("EUR", {"USD": 1.2, "EUR": 1.0}), []))
+        assert loaded.fx is not None
+        self.assertEqual((loaded.fx.added, loaded.fx.source, loaded.fx.price_date), ({}, "Manual", ""))
+
+    def test_a_bad_added_currency_or_source_is_left_out_with_a_note(self) -> None:
+        self.path.write_text(json.dumps({"version": 1, "fx": {
+            "base": "EUR", "rates": {"USD": 1.2, "ARS": 11.5, "XAU": 0.0005, "SEK": 11.0, "ABC": 2.0},
+            "added": {"ARS": "Peso", "ars": "lower case", "USD": "again", "SEK": "in the template", "XAU": 5,
+                      "ABCD": "four letters", "QQQ": "no rate"},
+            "source": 7, "price_date": "30/09/2026"}}), encoding="utf-8")
+        settings, notes = cfg.load_settings(self.path)
+        assert settings.fx is not None
+        self.assertEqual(settings.fx.added, {"ARS": "Peso", "XAU": ""})
+        self.assertEqual(set(settings.fx.rates), {"EUR", "USD", "ARS", "XAU", "SEK"})
+        self.assertEqual((settings.fx.source, settings.fx.price_date), ("Manual", ""))
+        joined = " ".join(notes)
+        for text in ("'ars'", "USD is already", "SEK is already", "'ABCD'", "QQQ has no rate", "'ABC'",
+                     "source 7", "30/09/2026"):
+            self.assertIn(text, joined)
+        self.path.write_text(json.dumps({"version": 1, "fx": {"base": "EUR", "rates": {}, "added": ["ARS"]}}),
+                             encoding="utf-8")
+        settings, notes = cfg.load_settings(self.path)
+        self.assertIn("added currencies are not an object", " ".join(notes))
+
+    def test_a_currency_code_is_three_capital_letters_not_in_the_table(self) -> None:
+        self.assertEqual(cfg.currency_problem("NOK", {"EUR"}), "")
+        for code in ("nok", "NO", "NOKK", "N0K", "", "EUR"):
+            self.assertTrue(cfg.currency_problem(code, {"EUR"}), code)
+        # The desktop's limit is the rows the adapter reads
+        engine = importlib.import_module("ksaccr_engine.excel_engine")
+        self.assertEqual(cfg.FX_LIMIT, engine.FX_ROWS)
+
     def test_the_template_factors_are_the_engine_s_regulatory_table(self) -> None:
         # The window sends the template's table with every run; CORE_Engine.ClassifyRun compares the workbook's table
         # with RegulatoryFactorRows. Were they to differ, every run from the window would be WHAT-IF.
@@ -417,6 +463,23 @@ class BuilderTest(unittest.TestCase):
         self.assertEqual(request.parameter_overrides["Alpha"], 1.0)
         self.assertEqual([(r.currency, r.rate) for r in request.fx_rates], [("EUR", 1.0), ("USD", 1.2)])
         self.assertEqual(request.holidays, [dt.date(2026, 12, 31)])
+
+    def test_the_request_carries_the_added_currencies_and_the_source_of_the_rates(self) -> None:
+        settings = cfg.Settings()
+        settings.fx = cfg.FxSettings("EUR", {"EUR": 1.0, "ARS": 11.5}, {"ARS": "Peso"}, "Closing price", "2026-09-30")
+        inputs = {}
+        for kind, name in cfg.INPUT_FILES:
+            (self.dir / name).write_text("h\n", encoding="utf-8")
+            inputs[kind] = self.dir / name
+        request, _why = engines.build_request(settings, inputs, "run-fx")
+        assert request is not None and request.fx_rates is not None
+        self.assertEqual([(r.currency, r.rate, r.description) for r in request.fx_rates],
+                         [("ARS", 11.5, "Peso"), ("EUR", 1.0, "")])
+        self.assertEqual((request.fx_source, request.fx_price_date), ("Closing price", dt.date(2026, 9, 30)))
+        settings.fx = None    # the workbook's own table: nothing to name
+        request, _why = engines.build_request(settings, inputs, "run-own")
+        assert request is not None
+        self.assertEqual((request.fx_rates, request.fx_source, request.fx_price_date), (None, "", None))
 
     def test_the_request_carries_the_factor_table(self) -> None:
         # #1003: every row, with the user's values, as the contract's SupervisoryFactor
@@ -696,6 +759,68 @@ class TablePagesTest(unittest.TestCase):
         self.assertEqual(self.settings.fx.rates["USD"], 1.2)
         page.reset()
         self.assertIsNone(self.settings.fx)
+
+    def test_a_currency_is_added_with_its_rate_and_removed(self) -> None:
+        # #1003: Add currency takes a code beyond the template's and its rate; only an added one can be removed
+        page = self.page.fx_page
+        rows = page.table.rowCount()
+        page.new_code.setText("ars")
+        page.new_description.setText("Argentine peso")
+        page.new_rate.setText("11,5")
+        page._add_clicked()
+        assert self.settings.fx is not None
+        self.assertEqual(self.settings.fx.added, {"ARS": "Argentine peso"})
+        self.assertEqual(self.settings.fx.rates["ARS"], 11.5)
+        self.assertEqual(len(self.settings.fx.rates), len(cfg.template_fx()) + 1)    # the template's rates are kept
+        self.assertEqual(page.table.rowCount(), rows + 1)
+        self.assertEqual(page.table.item(rows, 0).text(), "EUR/ARS")
+        self.assertEqual(page.new_code.text(), "")
+        self.assertIn("1 added", page.count.text())
+        self.assertEqual(self.saved, 1)
+        for code, rate, why in (("ARS", "1", "already"), ("NOK", "1", "already"), ("USD", "1", "already"), ("NO", "1", "three capital"),
+                                ("DKX", "-2", "greater than zero")):
+            self.assertIn(why, page.add_currency(code, "", rate))
+        # A changed rate keeps the added currency, and a new reporting currency requotes it
+        page.table.item(rows, 2).setText("12")
+        self.assertEqual((self.settings.fx.added, self.settings.fx.rates["ARS"]), ({"ARS": "Argentine peso"}, 12.0))
+        self.assertIn("template", page.remove_currency("USD"))
+        page.table.setCurrentCell(rows, 0)
+        page._remove_clicked()
+        self.assertEqual(self.settings.fx.added, {})
+        self.assertNotIn("ARS", self.settings.fx.rates)
+        self.assertEqual(page.table.rowCount(), rows)
+
+    def test_the_engine_s_limit_of_currencies_is_kept(self) -> None:
+        page = self.page.fx_page
+        template = len(cfg.template_fx())
+        for index in range(cfg.FX_LIMIT - template):
+            code = "Q" + chr(65 + index // 26) + chr(65 + index % 26)
+            self.assertEqual(page.add_currency(code, "", "2"), "", code)
+        self.assertIn(f"at most {cfg.FX_LIMIT}", page.add_currency("ZZZ", "", "2"))
+
+    def test_the_source_and_the_price_date_of_the_rates_are_named(self) -> None:
+        page = self.page.fx_page
+        # Leaving the fields as the template shows them changes nothing
+        self.assertEqual(page.set_source(page.template_source), "")
+        self.assertEqual(page.set_price_date(page.template_date), "")
+        self.assertIsNone(self.settings.fx)
+        self.assertEqual(page.set_source("ECB reference rate"), "")
+        assert self.settings.fx is not None
+        self.assertEqual(len(self.settings.fx.rates), len(cfg.template_fx()))    # the rates shown become the user's
+        self.assertEqual(page.set_price_date("2026-09-30"), "")
+        self.assertEqual((self.settings.fx.source, self.settings.fx.price_date), ("ECB reference rate", "2026-09-30"))
+        page.refresh()
+        self.assertIn("ECB reference rate of 2026-09-30", page.state.text())
+        self.assertIn("not a date", page.set_price_date("30/09/2026"))
+        self.assertIn("cannot be empty", page.set_source("  "))
+        self.assertEqual(self.settings.fx.price_date, "2026-09-30")
+        self.assertEqual(page.set_price_date(""), "")    # no price date
+        self.assertEqual(self.settings.fx.price_date, "")
+        page.price_date.setText("2026-10-01")
+        page.price_date.editingFinished.emit()
+        self.assertEqual(self.settings.fx.price_date, "2026-10-01")
+        page.reset()
+        self.assertEqual((page.source.currentText(), page.price_date.text()), (page.template_source, page.template_date))
 
     def test_a_new_reporting_currency_requotes_the_fx_table(self) -> None:
         page = self.page.fx_page

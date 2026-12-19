@@ -103,8 +103,10 @@ def request_tables(record: RunRecord) -> list[tuple[str, Any]]:
             ", ".join(record.holidays) or "an empty table")
     factors = ("the workbook's own table" if record.factors is None else
                "; ".join(_factor_text(row) for row in record.factors) or "no row")
-    return [("FX rates of the request", fx), ("Holidays of the request", days),
-            ("Supervisory factors of the request", factors)]
+    source = ("the workbook's own" if record.fx_rates is None else
+              (record.fx_source or "not given") + (f" of {record.fx_price_date}" if record.fx_price_date else ""))
+    return [("FX rates of the request", fx), ("Source of the request's FX rates", source),
+            ("Holidays of the request", days), ("Supervisory factors of the request", factors)]
 
 
 def _factor_text(row: dict[str, Any]) -> str:
@@ -135,6 +137,7 @@ def run_from_document(document: dict[str, Any]) -> tuple[RunRecord, RunResult | 
             fingerprint=str(run.get("fingerprint", "")), finished=_when(run.get("finished")), engine=version,
             fx_rates=_optional_rows(run.get("fx_rates"), "FX rates"), holidays=_optional_list(run.get("holidays")),
             factors=_optional_rows(run.get("factors"), "supervisory factors"),
+            fx_source=str(run.get("fx_source", "")), fx_price_date=str(run.get("fx_price_date", "")),
             summary=dict(run.get("summary") or {}), checks=list(run.get("checks") or []),
             evidence=str(run.get("evidence", "")), error_code=str(run.get("error_code", "")),
             error_message=str(run.get("error_message", "")), error_detail=str(run.get("error_detail", "")))

@@ -543,7 +543,8 @@ class SupervisoryParametersPage(QWidget):
 
 class FxRatesPage(QWidget):
     """The FX table: units of each currency per one unit of the reporting currency, quoted as the market does.
-    Until a rate is changed the template's rates are shown and the engine workbook keeps its own table."""
+    Until a rate is changed the template's rates are shown and the engine workbook keeps its own table. A currency
+    beyond the template's can be added with its rate, and the source and price date of the rates named (#1003)."""
 
     def __init__(self, settings: cfg.Settings, on_change: Callable[[], None]) -> None:
         super().__init__()
@@ -567,10 +568,43 @@ class FxRatesPage(QWidget):
         reset = QPushButton("Reset to template")
         reset.setToolTip("Use the engine workbook's own FX table again; the template's rates are shown.")
         reset.clicked.connect(self.reset)
+        self.source = QComboBox()
+        self.source.setEditable(True)
+        self.source.addItems(list(cfg.FX_SOURCES))
+        self.source.setAccessibleName("Source of the rates")
+        self.source.setMinimumContentsLength(18)
+        self.source.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.price_date = QLineEdit()
+        self.price_date.setPlaceholderText("yyyy-mm-dd")
+        self.price_date.setAccessibleName("Price date of the rates")
+        self.new_code = QLineEdit()
+        self.new_code.setMaxLength(3)
+        self.new_code.setPlaceholderText("Code")
+        self.new_code.setAccessibleName("Code of the currency to add")
+        self.new_description = QLineEdit()
+        self.new_description.setPlaceholderText("Description")
+        self.new_description.setAccessibleName("Description of the currency to add")
+        self.new_rate = QLineEdit()
+        self.new_rate.setPlaceholderText("Rate")
+        self.new_rate.setAccessibleName("Rate of the currency to add")
+        self.count.setWordWrap(False)
+        add = QPushButton("Add currency")
+        remove = QPushButton("Remove currency")
+        remove.setToolTip("Remove the selected currency; only a currency you added can be removed.")
         bar = QHBoxLayout()
         bar.addWidget(self.count)
         bar.addStretch(1)
+        bar.addWidget(_label("Source:", "formlabel"))
+        bar.addWidget(self.source)
+        bar.addWidget(_label("Price date:", "formlabel"))
+        bar.addWidget(self.price_date)
         bar.addWidget(reset)
+        adding = QHBoxLayout()
+        adding.addWidget(self.new_code)
+        adding.addWidget(self.new_description, 1)
+        adding.addWidget(self.new_rate)
+        adding.addWidget(add)
+        adding.addWidget(remove)
         column = QVBoxLayout(self)
         column.addWidget(_label("FX Rates", "title"))
         column.addWidget(self.subtitle)
@@ -578,8 +612,21 @@ class FxRatesPage(QWidget):
         column.addWidget(self.error)
         column.addLayout(bar)
         column.addWidget(self.table, 1)
+        column.addLayout(adding)
         self.table.itemChanged.connect(self._rate_changed)
+        typed = self.source.lineEdit()
+        if typed is not None:
+            typed.editingFinished.connect(lambda: self._show(self.set_source(self.source.currentText())))
+        self.source.activated.connect(lambda _index: self._show(self.set_source(self.source.currentText())))
+        self.price_date.editingFinished.connect(lambda: self._show(self.set_price_date(self.price_date.text())))
+        add.clicked.connect(self._add_clicked)
+        remove.clicked.connect(self._remove_clicked)
         self.refresh()
+
+    def codes(self) -> list[str]:
+        """The currencies of the table: the template's, then the ones the user added."""
+        added = list(self.settings.fx.added) if self.settings.fx is not None else []
+        return [str(row["code"]) for row in self.template] + added
 
     def rates(self) -> dict[str, float]:
         """The rates on the page, per one unit of the run's reporting currency: the user's table, or the template's,
@@ -595,19 +642,107 @@ class FxRatesPage(QWidget):
             return {}
         return {code: 1.0 if code == currency else rate / divisor for code, rate in base_rates.items()}
 
-    def set_rate(self, code: str, text: str) -> str:
-        """Take a typed rate: an empty text when accepted, else why not, in words."""
+    def _own(self) -> cfg.FxSettings:
+        """The user's FX table, made from the rates shown the first time the user changes anything."""
+        if self.settings.fx is None:
+            self.settings.fx = cfg.FxSettings(self.settings.run.reporting_ccy, self.rates())
+        return self.settings.fx
+
+    @staticmethod
+    def _rate(code: str, text: str) -> float | str:
+        """A typed rate, or why it is not one, in words."""
         try:
             rate = float(text.strip().replace(",", "."))
         except ValueError:
             return f"{code}: {text!r} is not a number; the rate is unchanged."
         if not rate > 0 or rate == float("inf"):
             return f"{code}: the rate must be a number greater than zero; the rate is unchanged."
+        return rate
+
+    def set_rate(self, code: str, text: str) -> str:
+        """Take a typed rate: an empty text when accepted, else why not, in words."""
+        rate = self._rate(code, text)
+        if isinstance(rate, str):
+            return rate
         rates = self.rates()
         rates[code] = rate
-        self.settings.fx = cfg.FxSettings(self.settings.run.reporting_ccy, rates)
+        fx = self._own()
+        fx.base, fx.rates = self.settings.run.reporting_ccy, rates
         self.on_change()
         return ""
+
+    def add_currency(self, code: str, description: str, text: str) -> str:
+        """Add a currency beyond the template's with its rate: an empty text when added, else why not."""
+        code = code.strip().upper()
+        problem = cfg.currency_problem(code, self.codes())
+        if problem:
+            return problem + " Nothing is added."
+        if len(self.codes()) >= cfg.FX_LIMIT:
+            return f"The engine reads at most {cfg.FX_LIMIT} currencies; {code} is not added."
+        rate = self._rate(code, text)
+        if isinstance(rate, str):
+            return rate.replace("the rate is unchanged", "nothing is added")
+        rates = self.rates()
+        rates[code] = rate
+        fx = self._own()
+        fx.base, fx.rates = self.settings.run.reporting_ccy, rates
+        fx.added[code] = description.strip()
+        self.on_change()
+        return ""
+
+    def remove_currency(self, code: str) -> str:
+        """Remove a currency the user added: an empty text when removed, else why not."""
+        fx = self.settings.fx
+        if fx is None or code not in fx.added:
+            return f"{code} is a currency of the template; only a currency you added can be removed."
+        del fx.added[code]
+        fx.rates.pop(code, None)
+        self.on_change()
+        return ""
+
+    def set_source(self, text: str) -> str:
+        """Name the source of the rates; the rates themselves do not change."""
+        text = text.strip()
+        if not text:
+            return "The source cannot be empty; it is unchanged."
+        if self.settings.fx is None and text == self.template_source:
+            return ""    # leaving the field as the template shows it changes nothing
+        fx = self._own()
+        if fx.source != text:
+            fx.source = text
+            self.on_change()
+        return ""
+
+    def set_price_date(self, text: str) -> str:
+        """Give the price date of the rates, yyyy-mm-dd, or none."""
+        text = text.strip()
+        if text and not cfg.is_iso_date(text):
+            return f"The price date {text!r} is not a date yyyy-mm-dd; it is unchanged."
+        if self.settings.fx is None and text == self.template_date:
+            return ""
+        fx = self._own()
+        if fx.price_date != text:
+            fx.price_date = text
+            self.on_change()
+        return ""
+
+    def _show(self, error: str) -> None:
+        self.error.setText(error)
+        self.refresh(keep_error=True)
+
+    def _add_clicked(self) -> None:
+        error = self.add_currency(self.new_code.text(), self.new_description.text(), self.new_rate.text())
+        if not error:
+            for field in (self.new_code, self.new_description, self.new_rate):
+                field.clear()
+        self._show(error)
+
+    def _remove_clicked(self) -> None:
+        cell = self.table.item(self.table.currentRow(), 0) if self.table.currentRow() >= 0 else None
+        if cell is None:
+            self._show("Select the currency to remove.")
+            return
+        self._show(self.remove_currency(str(cell.data(Qt.ItemDataRole.UserRole))))
 
     def _rate_changed(self, item: QTableWidgetItem) -> None:
         if self._filling or item.column() != 2:
@@ -615,8 +750,7 @@ class FxRatesPage(QWidget):
         cell = self.table.item(item.row(), 0)
         if cell is None:
             return
-        self.error.setText(self.set_rate(str(cell.data(Qt.ItemDataRole.UserRole)), item.text()))
-        self.refresh(keep_error=True)
+        self._show(self.set_rate(str(cell.data(Qt.ItemDataRole.UserRole)), item.text()))
 
     def reset(self) -> None:
         self.settings.fx = None
@@ -626,31 +760,42 @@ class FxRatesPage(QWidget):
     def refresh(self, keep_error: bool = False) -> None:
         currency = self.settings.run.reporting_ccy
         rates = self.rates()
+        fx = self.settings.fx
         self.subtitle.setText(f"Units of each currency per 1 {currency}, quoted as the market does: with {currency} "
                               f"reporting, {currency}/USD 1.17 is entered as 1.17. The reporting currency is 1.")
-        if self.settings.fx is None:
+        if fx is None:
             self.state.setText(f"The template's rates ({self.template_source} of {self.template_date}) are shown; "
                                "the engine workbook keeps its own FX table until you change a rate here.")
         else:
-            self.state.setText(f"Your rates, written to the engine workbook at each run, where they count as "
-                               f"Manual rates. They were quoted per 1 {self.settings.fx.base}; a run in another "
-                               "reporting currency rebases them.")
+            named = fx.source + (f" of {fx.price_date}" if fx.price_date else "")
+            self.state.setText(f"Your rates ({named}), written to the engine workbook at each run, where they count "
+                               f"as Manual rates; the source and price date you give here go with the run's record. "
+                               f"They were quoted per 1 {fx.base}; a run in another reporting currency rebases them.")
         self._filling = True
-        self.table.setRowCount(len(self.template))
-        for row, entry in enumerate(self.template):
-            code = str(entry["code"])
+        added = fx.added if fx is not None else {}
+        rows = [(str(entry["code"]), str(entry.get("description") or "")) for entry in self.template]
+        rows += [(code, description or "(added)") for code, description in added.items()]
+        self.table.setRowCount(len(rows))
+        for row, (code, description) in enumerate(rows):
             pair = _item(f"{currency}/{code}")
             pair.setData(Qt.ItemDataRole.UserRole, code)
             self.table.setItem(row, 0, pair)
-            self.table.setItem(row, 1, _item(str(entry.get("description") or "")))
+            self.table.setItem(row, 1, _item(description))
             rate = rates.get(code)
             self.table.setItem(row, 2, _item("" if rate is None else f"{rate:.10g}", editable=code != currency))
         header = self.table.horizontalHeaderItem(2)
         if header is not None:
             header.setText(f"Units per 1 {currency}")
         _fit(self.table)
+        for widget in (self.source, self.price_date):
+            widget.blockSignals(True)
+        self.source.setCurrentText(fx.source if fx is not None else self.template_source)
+        self.price_date.setText(fx.price_date if fx is not None else self.template_date)
+        for widget in (self.source, self.price_date):
+            widget.blockSignals(False)
         self._filling = False
-        self.count.setText(f"{len(self.template)} currencies")
+        extra = f", {len(added)} added" if added else ""
+        self.count.setText(f"{len(rows)} currencies{extra}; the engine reads at most {cfg.FX_LIMIT}")
         if not keep_error:
             self.error.setText("")
         self.error.setVisible(bool(self.error.text()))
