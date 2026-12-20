@@ -5,17 +5,24 @@
         --seed SEED --out DIR [--source-as-of 2026-06-30]
 
 The inputs are a bank's Trades and NettingSets files in the format of the CSV
-contract (docs/csv/CSV_CONTRACT.md). The command writes into DIR the six files
-of the example portfolio in examples/pseudo-real:
+contract (docs/csv/CSV_CONTRACT.md). The command writes into DIR the files of
+the example portfolio in examples/pseudo-real:
 
 - ``K-SACCR_NettingSets_example.csv`` and ``K-SACCR_Trades_example.csv``, the
   inputs, sanitized, modified and supplemented as below;
 - ``K-SACCR_Counterparties_example.csv``, one invented counterparty for one or
   more netting sets;
-- ``K-SACCR_FX_rates_example.csv``, the FX table of the template the figures
-  assume, to copy onto Params;
 - ``K-SACCR_BankNettingSets_example.csv`` and ``K-SACCR_BankTrades_example.csv``,
-  figures of an invented bank system for the reconciliation.
+  figures of an invented bank system for the reconciliation, and the key of the
+  errors put in them, ``K-SACCR_Bank_errors_key.csv``.
+
+The figures assume the FX table of the template. Two more commands work on
+the example files: ``limits`` sets the counterparties' limits from the EAD of a
+run, and ``complete`` completes the files for the bank demonstration (#916):
+the FX table of the template, banks of the reporting group, synthetic netting
+sets for the COREP C 34 rows the portfolio left empty, and a history of four
+recorded quarters (``K-SACCR_RunHistory_example.csv`` and
+``K-SACCR_ResultsHistory_example.csv``).
 
 How the real files are changed, so that no trade, counterparty or position of
 the bank can be recognised:
@@ -57,11 +64,13 @@ import re
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 import check_csv_contract as gate
+import corep
 import csv_contract
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -747,35 +756,41 @@ def mpor_days(ns: dict[str, str]) -> float:
     return max(days, int(override)) if override else days
 
 
-def class_add_ons(legs: list[LegFigures], margined: bool) -> dict[str, float]:
-    """The add-on of each asset class from the legs' effective notionals."""
+def hedging_set_add_ons(legs: list[LegFigures], margined: bool) -> dict[tuple[str, str], float]:
+    """The add-on of each hedging set, by asset class and hedging set, from the legs' effective notionals."""
     sums: dict[tuple[str, str, str, int], float] = defaultdict(float)
     factors: dict[tuple[str, str, str], tuple[float, float]] = {}
     for leg in legs:
         mf = leg.mf_margined if margined else leg.mf_unmargined
         sums[(leg.asset_class, leg.hedging_set, leg.entity, leg.bucket)] += leg.delta * leg.adjusted * mf
         factors[(leg.asset_class, leg.hedging_set, leg.entity)] = (leg.factor, leg.rho)
-    add_ons: dict[str, float] = defaultdict(float)
+    add_ons: dict[tuple[str, str], float] = defaultdict(float)
     by_set: dict[tuple[str, str], list[tuple[float, float]]] = defaultdict(list)
     ir: dict[tuple[str, str], dict[int, float]] = defaultdict(lambda: defaultdict(float))
     for (asset, hset, entity, bucket), value in sums.items():
         sf, rho = factors[(asset, hset, entity)]
         if asset == "IR":
             ir[(hset, f"{sf}")][bucket] += value
-        elif asset == "FX":
-            add_ons["FX"] += sf * abs(value)
-        elif asset == "OT":
-            add_ons["OT"] += sf * abs(value)
+        elif asset in ("FX", "OT"):
+            add_ons[(asset, hset)] += sf * abs(value)
         else:
             by_set[(asset, hset)].append((sf * value, rho))
-    for (_, sf_text), buckets in ir.items():
+    for (hset, sf_text), buckets in ir.items():
         d1, d2, d3 = (buckets.get(k, 0.0) for k in (1, 2, 3))
         effective = math.sqrt(max(d1 * d1 + d2 * d2 + d3 * d3 + 1.4 * d1 * d2 + 1.4 * d2 * d3 + 0.6 * d1 * d3, 0.0))
-        add_ons["IR"] += float(sf_text) * effective
-    for (asset, _), entities in by_set.items():
+        add_ons[("IR", hset)] += float(sf_text) * effective
+    for (asset, hset), entities in by_set.items():
         systematic = sum(rho * value for value, rho in entities)
         idiosyncratic = sum((1 - rho * rho) * value * value for value, rho in entities)
-        add_ons[asset] += math.sqrt(systematic * systematic + idiosyncratic)
+        add_ons[(asset, hset)] += math.sqrt(systematic * systematic + idiosyncratic)
+    return dict(add_ons)
+
+
+def class_add_ons(legs: list[LegFigures], margined: bool) -> dict[str, float]:
+    """The add-on of each asset class: the sum of the add-ons of its hedging sets."""
+    add_ons: dict[str, float] = defaultdict(float)
+    for (asset, _), value in hedging_set_add_ons(legs, margined).items():
+        add_ons[asset] += value
     return dict(add_ons)
 
 
@@ -1007,7 +1022,7 @@ def check_files(files: dict[str, tuple[str, str]], context: Context) -> list[str
     problems: list[str] = []
     rows_by_kind: dict[str, list[tuple[int, dict[str, str]]]] = {}
     for kind, (_, text) in files.items():
-        if kind in ("FX", "Key"):
+        if kind == "Key":
             continue
         _, findings = csv_contract.validate(text.encode("utf-8"), kind, contract)
         problems += [f"{kind}: {finding.code} line {finding.line} {finding.column}: {finding.message}"
@@ -1045,8 +1060,6 @@ def build(args: argparse.Namespace) -> int:
     def columns(kind: str) -> list[str]:
         return [column["name"] for column in contract["files"][kind]["columns"]]
 
-    fx_rows = [{"currency_code": code, "currency_description": context.names[code],
-                "units_per_reporting_currency": fmt(rate, 6)} for code, rate in context.rates.items()]
     files = {
         "NettingSets": ("K-SACCR_NettingSets_example.csv", csv_text(columns("NettingSets"), portfolio.netting_sets)),
         "Trades": ("K-SACCR_Trades_example.csv", csv_text(columns("Trades"), portfolio.trades)),
@@ -1056,8 +1069,6 @@ def build(args: argparse.Namespace) -> int:
         "BankTrades": ("K-SACCR_BankTrades_example.csv", csv_text(columns("BankTrades"), bank_trades)),
         "Key": ("K-SACCR_Bank_errors_key.csv",
                 csv_text(["level", "id", "error", "trade_id", "what_the_bank_did"], bank_key)),
-        "FX": ("K-SACCR_FX_rates_example.csv",
-               csv_text(["currency_code", "currency_description", "units_per_reporting_currency"], fx_rows)),
     }
     problems = check_files(files, context)
     args.out.mkdir(parents=True, exist_ok=True)
@@ -1160,6 +1171,509 @@ def set_limits(args: argparse.Namespace) -> int:
     return 1 if findings else 0
 
 
+# ---------------------------------------------------------------------------
+# Completing the examples for the bank demonstration (#916)
+# ---------------------------------------------------------------------------
+
+EXAMPLE_FILES = {
+    "NettingSets": "K-SACCR_NettingSets_example.csv",
+    "Trades": "K-SACCR_Trades_example.csv",
+    "Counterparties": "K-SACCR_Counterparties_example.csv",
+    "BankNettingSets": "K-SACCR_BankNettingSets_example.csv",
+    "BankTrades": "K-SACCR_BankTrades_example.csv",
+    "Key": "K-SACCR_Bank_errors_key.csv",
+    "RunHistory": "K-SACCR_RunHistory_example.csv",
+    "ResultsHistory": "K-SACCR_ResultsHistory_example.csv",
+}
+# The FX table the files of #847 assumed, the template's until #887; complete moves their amounts onto the
+# template's table and leaves the file out. Without it the amounts are taken to assume the template's table.
+FX_FILE = "K-SACCR_FX_rates_example.csv"
+KEY_COLUMNS = ["level", "id", "error", "trade_id", "what_the_bank_did"]
+GROUP_COMMENT = "Entity of the reporting group"
+ASSET_CLASSES = ("IR", "FX", "CR", "EQ", "CO", "OT")
+# The amounts of a BankTrades record, moved with the FX table where the bank left a trade in its currency.
+BANK_AMOUNTS = ("notional", "mtm", "adjusted_notional", "effective_notional_unmargined", "effective_notional_margined",
+                "standalone_addon")
+# Banks made entities of the reporting group, so that the row "of which intragroup" of the Counterparty type
+# view (#835) has some.
+INTRAGROUP_BANKS = 3
+# The quarters recorded before the template's reporting date. Going back one quarter, the exposures shrink by
+# HISTORY_GROWTH on the whole, each netting set by its own draw of spread HISTORY_SPREAD around it; a share
+# HISTORY_NEW of the netting sets is new in the quarter, and HISTORY_CLOSED netting sets of earlier quarters,
+# the two the bank still reports among them, are closed by the reporting date.
+HISTORY_QUARTERS = 4
+HISTORY_GROWTH = 0.03
+HISTORY_SPREAD = 0.12
+HISTORY_NEW = 0.04
+HISTORY_CLOSED = 12
+HISTORY_MEASURES = ("rc", "pfe", "ead") + tuple(f"addon_{asset.lower()}" for asset in ASSET_CLASSES)
+# The utilisation of the limit of a counterparty the completion adds, OK on the Limits sheet (#837).
+NEW_LIMIT = (0.35, 0.65)
+
+
+def counterparty_of(row: dict[str, str]) -> Counterparty:
+    return Counterparty(row["counterparty_id"], row["counterparty_name"], row["report_category"], row["country"],
+                        row["intragroup"], row["investment_firm"], row["internal_ead_limit"], row["lei"],
+                        row["national_code"], row["comment"])
+
+
+def read_example(folder: Path) -> tuple[Portfolio, dict[str, list[dict[str, str]]]]:
+    """The portfolio of an example folder, and its bank's files and their key."""
+    portfolio = Portfolio(read_rows(folder / EXAMPLE_FILES["NettingSets"]), read_rows(folder / EXAMPLE_FILES["Trades"]),
+                          [counterparty_of(row) for row in read_rows(folder / EXAMPLE_FILES["Counterparties"])])
+    return portfolio, {kind: read_rows(folder / EXAMPLE_FILES[kind]) for kind in ("BankNettingSets", "BankTrades", "Key")}
+
+
+def fx_factors(assumed: dict[str, float], template: dict[str, float]) -> dict[str, float]:
+    """For each foreign currency whose rate differs, the factor that keeps an amount's value in EUR when the
+    template's rate (units per EUR) replaces the one the figures assumed."""
+    return {code: template[code] / rate for code, rate in assumed.items()
+            if code != "EUR" and code in template and template[code] != rate}
+
+
+def rebase_amounts(trades: list[dict[str, str]], factors: dict[str, float]) -> int:
+    """Move the notionals and MtMs in foreign currencies onto the template's FX table, so that their value in EUR,
+    and with it every figure, stays as it was; the number of amounts changed."""
+    changed = 0
+    for leg in trades:
+        currency = leg["notional_currency"] or "EUR"
+        for column, code in (("notional_amount", currency),
+                             ("market_value_amount", leg["market_value_currency"] or currency)):
+            if code in factors and number(leg[column]):
+                leg[column] = fmt(number(leg[column]) * factors[code])
+                changed += 1
+    return changed
+
+
+def rebase_unconverted(bank_trades: list[dict[str, str]], key: list[dict[str, str]], trades: list[dict[str, str]],
+                       factors: dict[str, float]) -> None:
+    """Keep the FX-NOT-CONVERTED errors as the key describes them: the bank's amounts of the trade stay those of
+    its currency, which the rebase moved."""
+    currency = {leg["trade_id"]: leg["notional_currency"] or "EUR" for leg in trades}
+    targets = {row["trade_id"] for row in key if row["error"] == "FX-NOT-CONVERTED"}
+    for row in bank_trades:
+        factor = factors.get(currency.get(row["trade_id"], "EUR"), 1.0)
+        if row["trade_id"] in targets:
+            for column in BANK_AMOUNTS:
+                if number(row.get(column, "")):
+                    row[column] = fmt(number(row[column]) * factor)
+
+
+class CorepSupplement(Supplement):
+    """Synthetic netting sets for what COREP C 34 needs and the portfolio lacked (#916): transactions in two, three
+    and four or more risk categories, interest rates in more currencies, hedging sets in loss in the FX pairs ranked
+    first, credit hedging sets of both signs, the climatic and other commodity groups and commodity hedging sets of
+    both signs, and independent collateral posted by the reporting bank."""
+
+    def __init__(self, portfolio: Portfolio, rng: random.Random, context: Context) -> None:
+        super().__init__(portfolio, rng, context)
+        self.count = max((int(leg["trade_id"][2:]) for leg in portfolio.trades
+                          if re.fullmatch(r"S-\d+", leg["trade_id"])), default=0)
+        self.economic = 0
+        self.added: list[str] = []
+
+    def netting_set(self, ns_id: str, category: str, **values: str) -> dict[str, str]:
+        row = super().netting_set(ns_id, category, **values)
+        self.added.append(ns_id)
+        return row
+
+    def amount(self, eur: float, currency: str) -> str:
+        """An amount worth eur in the currency, to four significant digits."""
+        value = eur * self.context.rates[currency]
+        step = 10 ** max(0, math.floor(math.log10(abs(value))) - 3)
+        return fmt(round(value / step) * step, 0)
+
+    def leg(self, asset: str, factor: str, eur: float, currency: str, tenor: float, **values: str) -> dict[str, str]:
+        """The fields of a linear leg with no MtM, its direction drawn."""
+        leg = dict(asset_class=asset, risk_factor=factor, direction=self.rng.choice(("Long", "Short")),
+                   notional_amount=self.amount(eur, currency), notional_currency=currency, market_value_amount="0",
+                   start_date=self.context.as_of.isoformat() if asset in ("IR", "CR") else "",
+                   end_date=self.day(tenor), maturity_date=self.day(tenor))
+        leg.update(values)
+        return leg
+
+    def valued(self, ns_id: str, leg: dict[str, str], mtm: float) -> None:
+        """A leg with an MtM worth mtm in EUR, in the currency of its notional."""
+        leg["market_value_amount"] = fmt(mtm * self.context.rates[leg["notional_currency"]])
+        self.trade(ns_id, **leg)
+
+    def structure(self, ns_id: str, legs: list[dict[str, str]], mtm: float) -> None:
+        """One economic trade of the legs, one per risk category: the first carries the whole MtM, worth mtm in EUR."""
+        self.economic += 1
+        for index, leg in enumerate(legs):
+            leg.update(economic_trade_id=f"SE-{self.economic:03d}", mtm_leg="N" if index else "Y")
+            if index:
+                self.trade(ns_id, **leg)
+            else:
+                self.valued(ns_id, leg, mtm)
+
+    def build(self) -> None:
+        self.hybrids()
+        self.currencies()
+        self.credit_signs()
+        self.commodity_groups()
+
+    def hybrids(self) -> None:
+        rng = self.rng
+        # A bank of structured products under a CSA, to which the reporting bank posts independent collateral. The
+        # MtM of the trades of each number of risk categories is of both signs, in hedging sets that do not net.
+        ns_id = self.netting_set("NS-HY-1", "BANK", margined="Y", remargin_period_business_days="1",
+                                 variation_margin_net_amount="-1500000", independent_collateral_net_amount="-4000000",
+                                 minimum_transfer_amount="250000")["netting_set_id"]
+        # Two risk categories: cross-currency swaps (a rate leg and the exchange of notionals) and a quanto share swap.
+        for sign, currency in zip((1, -1, 1, -1), ("USD", "GBP", "JPY", "CHF")):
+            eur, tenor = rng.choice((10, 20, 25, 50)) * 1e6, rng.choice((3, 5, 7, 10))
+            self.structure(ns_id, [self.leg("IR", currency, eur, currency, tenor),
+                                   self.leg("FX", f"EUR/{currency}", eur, currency, tenor)],
+                           sign * eur * rng.uniform(0.01, 0.04))
+        eur = rng.choice((5, 10)) * 1e6
+        self.structure(ns_id, [self.leg("EQ", "EQ-SYN-SINGLE-11", eur, "GBP", 2, sub_class="SINGLE"),
+                               self.leg("FX", "EUR/GBP", eur, "GBP", 2)], eur * rng.uniform(0.01, 0.05))
+        # Three: index swaps in dollars with a euro funding leg, one valued on its index leg, one on its funding leg.
+        for sign, index in ((1, 1), (-1, 2)):
+            eur, tenor = rng.choice((5, 10, 20)) * 1e6, rng.choice((1, 2, 3))
+            legs = [self.leg("EQ", f"EQ-SYN-INDEX-1{index}", eur, "USD", tenor, sub_class="INDEX"),
+                    self.leg("IR", "EUR", eur, "EUR", tenor), self.leg("FX", "EUR/USD", eur, "USD", tenor)]
+            self.structure(ns_id, legs if sign > 0 else legs[1:] + legs[:1], sign * eur * rng.uniform(0.01, 0.04))
+        # Four and five: hedges of structured notes on a basket of an index, gold and, in one, a credit name, one
+        # valued on its index leg, one on its gold leg.
+        for sign, with_credit in ((1, False), (-1, True)):
+            eur = rng.choice((10, 15)) * 1e6
+            legs = [self.leg("EQ", "EQ-SYN-INDEX-13", eur, "EUR", 3, sub_class="INDEX"),
+                    self.leg("CO", "GOLD", eur, "USD", 3, sub_class="METALS"),
+                    self.leg("FX", "EUR/USD", eur, "USD", 3),
+                    self.leg("IR", "EUR", eur, "EUR", 3)]
+            if with_credit:
+                legs.append(self.leg("CR", f"REF-{invented_word(rng).upper()}", eur, "EUR", 3, sub_class="CQS2"))
+            self.structure(ns_id, legs if sign > 0 else legs[1:] + legs[:1], sign * eur * rng.uniform(0.01, 0.04))
+
+    def currencies(self) -> None:
+        rng = self.rng
+        # Interest-rate swaps in the currencies the bank's portfolio lacked, so that C 34.03 ranks five, in gain
+        # with one counterparty and in loss with another; and FX forwards in loss in the pairs it ranks first.
+        gaining = self.netting_set("NS-IR-3", "NBFI")["netting_set_id"]
+        losing = self.netting_set("NS-IR-4", "NBFI")["netting_set_id"]
+        for currency in ("CHF", "JPY", "SEK", "NOK", "PLN"):
+            for sign, ns_id in ((1, gaining), (-1, losing)):
+                eur, tenor = rng.choice((10, 25, 50, 100)) * 1e6, rng.choice((2, 5, 10, 20))
+                self.valued(ns_id, self.leg("IR", currency, eur, currency, tenor), sign * eur * rng.uniform(0.01, 0.04))
+        forwards = self.netting_set("NS-FX-1", "CORPORATE")["netting_set_id"]
+        for pair in ("EUR/USD", "EUR/AUD", "EUR/GBP", "USD/CAD", "EUR/CAD", "EUR/CNY", "EUR/CHF"):
+            eur, horizon = rng.choice((1, 2, 5)) * 1e6, rng.choice((0.25, 0.5, 1.0))
+            self.valued(forwards, self.leg("FX", pair, eur, pair[-3:], horizon), -eur * rng.uniform(0.005, 0.02))
+
+    def credit_signs(self) -> None:
+        rng = self.rng
+        # Credit: single names in gain and indices in loss, the reverse of the other credit netting set.
+        ns_id = self.netting_set("NS-CR-3", "NBFI", margined="Y", remargin_period_business_days="1",
+                                 variation_margin_net_amount="300000", minimum_transfer_amount="100000")["netting_set_id"]
+        for _ in range(6):
+            eur, tenor = rng.choice((5, 10, 15)) * 1e6, rng.choice((3, 5, 7))
+            leg = self.leg("CR", f"REF-{invented_word(rng).upper()}", eur, "EUR", tenor,
+                           sub_class=f"CQS{rng.randint(1, 4)}")
+            self.valued(ns_id, leg, eur * abs(rng.gauss(0, 0.01)) + 10_000)
+        for grade in ("IG_INDEX", "SG_INDEX"):
+            leg = self.leg("CR", f"CR-{grade.split('_')[0]}-INDEX-3", 40e6, "EUR", 5, sub_class=grade)
+            self.valued(ns_id, leg, -40e6 * abs(rng.gauss(0, 0.01)) - 20_000)
+
+    def commodity_groups(self) -> None:
+        rng = self.rng
+        # Commodities: a utility in gain on every commodity group, weather and freight included, and a trading
+        # firm in loss on weather and freight.
+        gaining = self.netting_set("NS-CO-3", "CORPORATE")["netting_set_id"]
+        for sub_class, underlying in (("ELECTRICITY", "POWER-BASELOAD-NORTH"), ("OIL_GAS", "CRUDE-OIL"),
+                                      ("METALS", "ALUMINIUM"), ("AGRICULTURAL", "SOYBEANS"),
+                                      ("CLIMATIC", "WEATHER-HDD-NORTH"), ("OTHER", "FREIGHT-DRY-BULK")):
+            for _ in range(2):
+                eur, tenor = rng.choice((1, 2, 3, 5)) * 1e6, rng.choice((0.5, 1, 1.5))
+                self.valued(gaining, self.leg("CO", underlying, eur, "EUR", tenor, sub_class=sub_class),
+                            eur * rng.uniform(0.01, 0.04))
+        losing = self.netting_set("NS-CO-4", "NBFI")["netting_set_id"]
+        for sub_class, underlying in (("CLIMATIC", "WEATHER-CDD-SOUTH"), ("OTHER", "FREIGHT-TANKER")):
+            for _ in range(3):
+                eur, tenor = rng.choice((1, 2, 3)) * 1e6, rng.choice((0.5, 1))
+                self.valued(losing, self.leg("CO", underlying, eur, "EUR", tenor, sub_class=sub_class),
+                            -eur * rng.uniform(0.01, 0.04))
+
+
+@dataclass
+class SetFigures:
+    """A netting set with trades, its regime, and its figures from the simplified calculation."""
+
+    ns: dict[str, str]
+    regime: str
+    legs: list[LegFigures]
+    result: dict[str, float]
+
+
+def portfolio_figures(portfolio: Portfolio, context: Context) -> dict[str, SetFigures]:
+    """The figures of each netting set with trades, as the bank's figures are computed."""
+    legs_by_ns: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for leg in portfolio.trades:
+        legs_by_ns[leg["netting_set_id"]].append(leg)
+    figures: dict[str, SetFigures] = {}
+    for ns in portfolio.netting_sets:
+        legs = legs_by_ns[ns["netting_set_id"]]
+        if legs:
+            items = [leg_figures(leg, ns, context, mpor_days(ns)) for leg in legs]
+            figures[ns["netting_set_id"]] = SetFigures(ns, ns["regime_override"] or context.regime, items,
+                                                       netting_set_figures(ns, items))
+    return figures
+
+
+def hedging_key(asset: str, hedging_set: str, entity: str) -> str:
+    """The key of a hedging set as the engine writes it (IR|EUR|STD, FX|EUR/USD|STD, CO|ENERGY|STD, CR|STD), from
+    the hedging set of LegFigures and the risk factor of one of its legs."""
+    nature, _, label = hedging_set.partition(":")
+    if label:
+        return f"{asset}|{entity}|{nature.upper()}"
+    if asset in ("CR", "EQ"):
+        return f"{asset}|STD"
+    return f"{asset}|{entity if asset in ('IR', 'OT') else hedging_set}|STD"
+
+
+def corep_run(portfolio: Portfolio, figures: dict[str, SetFigures]) -> corep.Run:
+    """The portfolio as COREP C 34 is filled from it (tools/corep.py), on the figures of the simplified calculation:
+    every netting set VALID and every leg OK, amounts in EUR."""
+    by_id = {leg["trade_id"]: leg for leg in portfolio.trades}
+    sets: list[corep.NettingSet] = []
+    legs: list[corep.Leg] = []
+    hedging: list[corep.HedgingSet] = []
+    for ns_id, item in figures.items():
+        ns, result = item.ns, item.result
+        value = sum(leg.mtm for leg in item.legs)
+        unmargined = sum(class_add_ons(item.legs, False).values())
+        sets.append(corep.NettingSet(
+            ns_id, item.regime, corep.VALID, value, result["rc"], result["pfe"], result["ead"],
+            corep.pre_crm_ead(value, 1.4, unmargined), {asset: result[f"addon_{asset.lower()}"] for asset in ASSET_CLASSES},
+            number(ns["variation_margin_net_amount"]), number(ns["independent_collateral_net_amount"]),
+            ns["clearing_role"], ns["qccp"], ns["counterparty_sector"], ns["counterparty_id"]))
+        entity: dict[tuple[str, str], str] = {}
+        for leg in item.legs:
+            source = by_id[leg.trade_id]
+            legs.append(corep.Leg(leg.trade_id, ns_id, leg.asset_class, "OK", source["sub_class"], source["risk_factor"],
+                                  leg.notional, leg.mtm, source["economic_trade_id"], "", source["instrument"]))
+            entity.setdefault((leg.asset_class, leg.hedging_set), leg.entity)
+        for (asset, hset), add_on in hedging_set_add_ons(item.legs, ns["margined"] == "Y").items():
+            hedging.append(corep.HedgingSet(ns_id, asset, hedging_key(asset, hset, entity[(asset, hset)]), add_on))
+    parties = [corep.Counterparty(p.counterparty_id, p.name, p.lei, p.category, p.national_code, p.country,
+                                  p.investment_firm) for p in portfolio.counterparties]
+    return corep.Run(sets, legs, hedging, parties)
+
+
+def corep_gaps(run: corep.Run) -> list[str]:
+    """The cells of C 34.02.a and C 34.03(0001) the workbook fills that the run leaves empty or at zero."""
+    return [f"{sheet} row {row} column {column}" for (sheet, row, column), value in sorted(corep.compute(run).items())
+            if value is None or value == "" or value == 0]
+
+
+def mark_intragroup_banks(portfolio: Portfolio, figures: dict[str, SetFigures],
+                          rng: random.Random) -> list[Counterparty]:
+    """Make INTRAGROUP_BANKS banks with an exposure, none of them synthetic, entities of the reporting group."""
+    exposed = {item.ns["counterparty_id"] for item in figures.values() if item.result["ead"] > 0}
+    banks = [p for p in portfolio.counterparties
+             if p.category == "BANK" and p.intragroup != "Y" and not p.comment and p.counterparty_id in exposed]
+    chosen = rng.sample(banks, min(INTRAGROUP_BANKS, len(banks)))
+    for party in chosen:
+        party.intragroup, party.comment = "Y", GROUP_COMMENT
+    return chosen
+
+
+def counterparty_ead(figures: dict[str, SetFigures]) -> dict[str, float]:
+    ead: dict[str, float] = defaultdict(float)
+    for item in figures.values():
+        ead[item.ns["counterparty_id"]] += item.result["ead"]
+    return ead
+
+
+def limit_new_counterparties(parties: list[Counterparty], figures: dict[str, SetFigures]) -> None:
+    """A round limit used within NEW_LIMIT for each of these counterparties with an EAD of at least LIMIT_MIN_EAD,
+    so that every status of the Limits sheet keeps its count."""
+    ead = counterparty_ead(figures)
+    for party in parties:
+        if ead[party.counterparty_id] >= LIMIT_MIN_EAD:
+            party.limit = fmt(round_limit(ead[party.counterparty_id], *NEW_LIMIT))
+
+
+def bank_record(ns_id: str, regime: str, result: dict[str, float]) -> dict[str, str]:
+    """A BankNettingSets record of a netting set's figures."""
+    record = {"netting_set_id": ns_id, "regime": regime, "comment": ""}
+    record.update({name: ratio(value) if name == "multiplier" else fmt(value) for name, value in result.items()})
+    return record
+
+
+def add_bank_rows(rows: list[dict[str, str]], records: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The bank's netting-set records with these added before the ones the portfolio does not hold."""
+    at = next((index for index, row in enumerate(rows) if row["netting_set_id"].startswith("NS-BANK-ONLY")), len(rows))
+    return rows[:at] + records + rows[at:]
+
+
+def quarter_ends(as_of: date, count: int) -> list[date]:
+    """The count quarter ends before as_of, oldest first."""
+    ends: list[date] = []
+    day = as_of
+    while len(ends) < count:
+        day = date(day.year, (day.month - 1) // 3 * 3 + 1, 1) - timedelta(days=1)
+        ends.append(day)
+    return sorted(ends)
+
+
+@dataclass
+class HistorySet:
+    """A netting set of the history: its figures today, or for a closed one at its last record, its level in each
+    quarter back (1 the latest), and the quarters back it was alive."""
+
+    ns: dict[str, str]
+    regime: str
+    legs: int
+    base: dict[str, float]
+    level: dict[int, float] = field(default_factory=dict)
+
+
+def history_sets(portfolio: Portfolio, figures: dict[str, SetFigures], rng: random.Random,
+                 closed_ead: dict[str, float]) -> list[HistorySet]:
+    """The netting sets of the quarters before the reporting date: those of the portfolio, each new in a quarter at
+    random, and closed ones modelled on a netting set of the portfolio, the ones of closed_ead with that EAD. The
+    levels of a regime in a quarter are scaled so that its total EAD follows HISTORY_GROWTH."""
+    sets = [HistorySet(item.ns, item.regime, len(item.legs), dict(item.result)) for item in figures.values()]
+    models = [s for s in sets if s.regime == "CRR" and s.ns["clearing_role"] == "N" and s.base["ead"] > 0]
+    numbers = [int(ns["netting_set_id"][3:]) for ns in portfolio.netting_sets if re.fullmatch(r"NS-\d+", ns["netting_set_id"])]
+    extra = HISTORY_CLOSED - len(closed_ead)
+    targets = {**closed_ead, **{f"NS-{max(numbers, default=0) + index:05d}": 0.0 for index in range(1, extra + 1)}}
+    closed: list[tuple[HistorySet, int]] = []
+    for ns_id, ead in targets.items():
+        model = rng.choice(models)
+        scale = ead / model.base["ead"] if ead else rng.uniform(0.5, 1.5)
+        ns = {**model.ns, "netting_set_id": ns_id}
+        closed.append((HistorySet(ns, "CRR", model.legs, {k: v * scale for k, v in model.base.items()}),
+                       1 if ead else rng.randint(1, HISTORY_QUARTERS)))
+    for item in sets:
+        level = 1.0
+        for back in range(1, HISTORY_QUARTERS + 1):
+            if rng.random() < HISTORY_NEW:
+                break
+            level /= (1 + HISTORY_GROWTH) * math.exp(rng.gauss(0, HISTORY_SPREAD))
+            item.level[back] = level
+    for item, last in closed:
+        level = 1.0
+        for back in range(last, HISTORY_QUARTERS + 1):
+            item.level[back] = level
+            level /= (1 + HISTORY_GROWTH) * math.exp(rng.gauss(0, HISTORY_SPREAD))
+    every = sets + [item for item, _ in closed]
+    # The total of each regime follows the growth, so that a large netting set's draw makes no false trend.
+    for regime in sorted({item.regime for item in sets}):
+        members = [item for item in every if item.regime == regime]
+        target = sum(item.base["ead"] for item in sets if item.regime == regime)
+        for back in range(1, HISTORY_QUARTERS + 1):
+            target /= (1 + HISTORY_GROWTH) * math.exp(rng.gauss(0, HISTORY_GROWTH / 3))
+            total = sum(item.base["ead"] * item.level[back] for item in members if back in item.level)
+            for item in members:
+                if back in item.level and total > 0:
+                    item.level[back] *= target / total
+    return every
+
+
+def history_records(portfolio: Portfolio, sets: list[HistorySet], as_of: date,
+                    rng: random.Random) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+    """RunHistory and ResultsHistory records of the quarters before as_of, one run a quarter (#832, #1011): the
+    netting sets alive in a quarter at their level, and totals that are the sums of their records."""
+    parties = {p.counterparty_id: p for p in portfolio.counterparties}
+    runs: list[dict[str, str]] = []
+    results: list[dict[str, str]] = []
+    ends = quarter_ends(as_of, HISTORY_QUARTERS)
+    for back, end in zip(range(len(ends), 0, -1), ends):
+        fingerprint = f"{rng.getrandbits(32):08X}"
+        recorded = datetime.combine(end + timedelta(days=rng.randint(6, 14)), datetime.min.time()) + timedelta(
+            hours=rng.randint(16, 19), minutes=rng.randint(0, 59), seconds=rng.randint(0, 59))
+        for regime in ("BCBS", "CRR"):
+            alive = sorted((s for s in sets if s.regime == regime and back in s.level), key=lambda s: s.ns["netting_set_id"])
+            if not alive:
+                continue
+            rows: list[dict[str, str]] = []
+            for item in alive:
+                party = parties.get(item.ns["counterparty_id"], Counterparty())
+                row = {"reference_date": end.isoformat(), "regime": regime, "netting_set": item.ns["netting_set_id"],
+                       "counterparty": item.ns["counterparty"], "report_category": party.category,
+                       "intragroup": party.intragroup, "margined": item.ns["margined"], "input_fingerprint": fingerprint}
+                row.update({name: fmt(item.base[name] * item.level[back]) for name in HISTORY_MEASURES})
+                rows.append(row)
+            totals = {name: fmt(float(sum(Decimal(row[name]) for row in rows))) for name in ("ead", "rc", "pfe")}
+            runs.append({"reference_date": end.isoformat(), "regime": regime, **totals, "netting_sets": str(len(rows)),
+                         "trade_legs": str(sum(item.legs for item in alive)), "input_fingerprint": fingerprint,
+                         "recorded_at": recorded.strftime("%Y-%m-%d %H:%M:%S")})
+            results += rows
+    return runs, results
+
+
+def history_problems(runs: list[dict[str, str]], results: list[dict[str, str]]) -> list[str]:
+    """Where the ResultsHistory records do not add up to their RunHistory record, as the workbook's import checks."""
+    problems: list[str] = []
+    for run in runs:
+        rows = [row for row in results if (row["reference_date"], row["regime"]) == (run["reference_date"], run["regime"])]
+        if len(rows) != int(run["netting_sets"]):
+            problems.append(f"{run['reference_date']} {run['regime']}: {len(rows)} records, {run['netting_sets']} netting sets")
+        for name in ("ead", "rc", "pfe"):
+            total = sum(Decimal(row[name]) for row in rows)
+            if abs(total - Decimal(run[name])) > Decimal("0.01"):
+                problems.append(f"{run['reference_date']} {run['regime']}: {name} {total} against {run[name]}")
+    return problems
+
+
+def complete(args: argparse.Namespace) -> int:
+    """Complete the example files of #847 for the bank demonstration (#916); examples/pseudo-real/README.md says how."""
+    if (args.source / EXAMPLE_FILES["RunHistory"]).is_file():
+        print(f"{args.source} holds completed files already: complete the files of #847", file=sys.stderr)
+        return 2
+    rng = random.Random(args.seed)
+    context = template_context()
+    portfolio, bank = read_example(args.source)
+    fx_path = args.source / FX_FILE
+    assumed = ({row["currency_code"]: number(row["units_per_reporting_currency"]) for row in read_rows(fx_path)}
+               if fx_path.is_file() else dict(context.rates))
+    factors = fx_factors(assumed, context.rates)
+    rebased = rebase_amounts(portfolio.trades, factors)
+    rebase_unconverted(bank["BankTrades"], bank["Key"], portfolio.trades, factors)
+    first_party, first_leg = len(portfolio.counterparties), len(portfolio.trades)
+    supplement = CorepSupplement(portfolio, rng, context)
+    supplement.build()
+    figures = portfolio_figures(portfolio, context)
+    limit_new_counterparties(portfolio.counterparties[first_party:], figures)
+    group = mark_intragroup_banks(portfolio, figures, rng)
+    bank["BankNettingSets"] = add_bank_rows(bank["BankNettingSets"], [
+        bank_record(ns_id, figures[ns_id].regime, figures[ns_id].result) for ns_id in supplement.added])
+    closed = {row["netting_set_id"]: number(row["ead"]) for row in bank["BankNettingSets"]
+              if row["netting_set_id"].startswith("NS-BANK-ONLY")}
+    runs, results = history_records(portfolio, history_sets(portfolio, figures, rng, closed), context.as_of, rng)
+    contract = csv_contract.load_contract(ROOT)
+
+    def columns(kind: str) -> list[str]:
+        return KEY_COLUMNS if kind == "Key" else [column["name"] for column in contract["files"][kind]["columns"]]
+
+    tables = {"NettingSets": portfolio.netting_sets, "Trades": portfolio.trades,
+              "Counterparties": counterparty_rows(portfolio), **bank, "RunHistory": runs, "ResultsHistory": results}
+    files = {kind: (EXAMPLE_FILES[kind], csv_text(columns(kind), rows)) for kind, rows in tables.items()}
+    run = corep_run(portfolio, figures)
+    problems = check_files(files, context) + history_problems(runs, results) + corep_gaps(run)
+    args.out.mkdir(parents=True, exist_ok=True)
+    for name, text in files.values():
+        (args.out / name).write_bytes(text.encode("utf-8"))
+    ead = counterparty_ead(figures)
+    top = sorted((value for party, value in ead.items()), reverse=True)
+    print("\n".join((
+        f"amounts moved onto the template's FX table: {rebased}",
+        f"added: {len(supplement.added)} netting sets, {len(portfolio.trades) - first_leg} trade legs, "
+        f"{len(portfolio.counterparties) - first_party} counterparties",
+        f"banks of the reporting group: {', '.join(p.counterparty_id for p in group)}",
+        f"history: {len(runs)} RunHistory and {len(results)} ResultsHistory records",
+        f"top 10 counterparties: {sum(top[:10]) / sum(top):.0%} of the EAD",
+        summary(portfolio, bank["BankNettingSets"], bank["BankTrades"]),
+    )))
+    for problem in problems[:50]:
+        print("FINDING", problem)
+    print(f"findings: {len(problems)}")
+    return 1 if problems else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1175,8 +1689,12 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--evidence", type=Path, required=True, help="the evidence CSV of a run of the examples")
     command.add_argument("--seed", type=int, required=True, help="the seed of the draw of the bands")
     command.add_argument("--out", type=Path, required=True, help="the Counterparties file to write")
+    command = commands.add_parser("complete", help="complete the example files for the demonstration (#916)")
+    command.add_argument("--source", type=Path, required=True, help="the folder of the example files of #847")
+    command.add_argument("--seed", type=int, required=True, help="the seed of the completion, recorded in the README")
+    command.add_argument("--out", type=Path, required=True, help="the folder for the completed files")
     args = parser.parse_args(argv)
-    return build(args) if args.command == "build" else set_limits(args)
+    return {"build": build, "limits": set_limits, "complete": complete}[args.command](args)
 
 
 if __name__ == "__main__":

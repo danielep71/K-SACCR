@@ -1,11 +1,14 @@
 # 🧪 Pseudo-real example portfolio
 
 A portfolio of a realistic size and mix for trying K-SACCR and for scale
-tests (#847): 728 netting sets, 18,091 trade legs and 613 counterparties,
-with a bank's figures for the reconciliation that carry typical errors on
-purpose. It was built from a real bank portfolio, which no file here
+tests (#847), completed for the bank demonstration (#916): 735 netting
+sets, 18,159 trade legs and 620 counterparties, with a bank's figures for the
+reconciliation that carry typical errors on purpose, and a history of four
+recorded quarters. It was built from a real bank portfolio, which no file here
 reproduces: every identifier and name is invented, every amount, date and
-price is changed, and synthetic trades fill what the portfolio lacked.
+price is changed, and synthetic trades fill what the portfolio lacked. It runs
+on a workbook made from the template with no manual step, and gives content to
+every report view and to every row of COREP C 34 that the workbook fills.
 
 > [!IMPORTANT]
 > These files are examples, not validation evidence. The bank figures come
@@ -17,19 +20,19 @@ price is changed, and synthetic trades fill what the portfolio lacked.
 
 | File | Imports into | Records | What it holds |
 | --- | --- | --- | --- |
-| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v2) | 613 | Invented counterparties: category, group flag, investment-firm flag of the OFC ones (#873), internal EAD limit, synthetic LEI or national code, country |
-| [`K-SACCR_NettingSets_example.csv`](K-SACCR_NettingSets_example.csv) | `Import_NettingSets` (NettingSets v3) | 728 | Netting sets: margin terms, clearing role, FINREP sector, counterparty ID |
-| [`K-SACCR_Trades_example.csv`](K-SACCR_Trades_example.csv) | `Import_Trades` (Trades v1) | 18,091 | Trade legs: IR swaps, caps and floors leg by leg, swaptions, FX forwards and options, equity, credit, commodity, other risks |
-| [`K-SACCR_BankNettingSets_example.csv`](K-SACCR_BankNettingSets_example.csv) | `BankNettingSets` (v1) | 722 | The bank's EAD, RC, PFE, add-ons and multiplier per netting set |
+| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v2) | 620 | Invented counterparties: category, group flag, investment-firm flag of the OFC ones (#873), internal EAD limit, synthetic LEI or national code, country |
+| [`K-SACCR_NettingSets_example.csv`](K-SACCR_NettingSets_example.csv) | `Import_NettingSets` (NettingSets v3) | 735 | Netting sets: margin terms, clearing role, FINREP sector, counterparty ID |
+| [`K-SACCR_Trades_example.csv`](K-SACCR_Trades_example.csv) | `Import_Trades` (Trades v1) | 18,159 | Trade legs: IR swaps, caps and floors leg by leg, swaptions, FX forwards and options, equity, credit, commodity, other risks, and economic trades in up to five risk categories |
+| [`K-SACCR_BankNettingSets_example.csv`](K-SACCR_BankNettingSets_example.csv) | `BankNettingSets` (v1) | 729 | The bank's EAD, RC, PFE, add-ons and multiplier per netting set |
 | [`K-SACCR_BankTrades_example.csv`](K-SACCR_BankTrades_example.csv) | `BankTrades` (v1) | 4,799 | The bank's trade-level figures for about a quarter of the netting sets |
 | [`K-SACCR_Bank_errors_key.csv`](K-SACCR_Bank_errors_key.csv) | — | 74 | The key of the errors put in the bank's files: where each is and what the bank did |
-| [`K-SACCR_FX_rates_example.csv`](K-SACCR_FX_rates_example.csv) | Params, FX table (by hand) | 21 | The FX table the figures assume: units of each currency per EUR, the template's until #887 changed it to the ECB currencies; copy it onto Params before a run of the example |
+| [`K-SACCR_RunHistory_example.csv`](K-SACCR_RunHistory_example.csv) | `RunHistory` (v1) | 8 | The totals of four recorded runs, the quarters from 2025-09-30 to 2026-06-30, CRR and BCBS (#832) |
+| [`K-SACCR_ResultsHistory_example.csv`](K-SACCR_ResultsHistory_example.csv) | `ResultsHistory` (v1) | 2,677 | The netting sets of those runs, which add up to their totals (#1011) |
 
 All files follow the [CSV contract](../../docs/csv/CSV_CONTRACT.md): UTF-8,
-`;` as delimiter, a point as decimal separator, dates as `yyyy-mm-dd`. The FX
-file has no import: its rates were those of the template's FX table until
-#887 replaced that table with the ECB currencies, so copy them onto Params by
-hand before a run of the example. The key is for the reader, not for the
+`;` as delimiter, a point as decimal separator, dates as `yyyy-mm-dd`. The
+figures assume the FX table of the template, the ECB currencies of #887, so
+nothing is copied onto Params by hand. The key is for the reader, not for the
 workbook.
 
 ## ▶️ How to use them
@@ -37,20 +40,22 @@ workbook.
 On a workbook made from the template, with its reporting date
 (**2026-09-30**) and regime (**CRR**) unchanged:
 
-1. **FX rates:** copy the rates of `K-SACCR_FX_rates_example.csv` into the
-   FX table of `Params`.
 1. **Counterparties:** Import CSV on the `Counterparties` sheet.
 2. **Netting sets and trades:** Import CSV on `Import_NettingSets` and on
    `Import_Trades`, **Validate staging**, then **Commit import**.
 3. **Bank figures:** Import CSV on `BankNettingSets` and on `BankTrades`.
-4. **Run SA-CCR**, then read `Results`, `Reconciliation`,
+4. **History:** **Import RunHistory file...**, then **Import ResultsHistory
+   file...**, in the History group of the K-SACCR tab, in this order: the
+   detail is refused without its totals.
+5. **Run SA-CCR**, then read `Results`, `Reconciliation`,
    `TradeReconciliation` and `ReconSummary`, and compare what they show
-   with the key.
+   with the key; then the views of `Reports`, the `Limits` sheet and the
+   COREP C 34 sheets.
 
 ## 📊 A run of the files
 
-A run of the files on a workbook built from commit `f3de3c8`, in Excel 365 64-bit on Windows
-(owner, 2026-11-30), imported every file without a finding and gave:
+A run of the files of #847, before #916 completed them, on a workbook built from commit `f3de3c8`, in Excel
+365 64-bit on Windows (owner, 2026-11-30), imported every file without a finding and gave:
 
 | Figure | Value |
 | --- | --- |
@@ -66,6 +71,12 @@ Every difference is one of the errors below, and every error but one shows
 The limits were set after this run and are not read by any SA-CCR rule, so
 they leave every figure as it is.
 
+The completion of #916 leaves the figures of that run as they were: it moves
+the amounts in other currencies onto the template's FX table at the same value
+in EUR, and adds seven netting sets of their own counterparties, about 47
+million EUR of EAD by the simplified calculation of the bank figures. A run of
+the completed files will replace this table.
+
 ## 🚦 The counterparty limits
 
 The internal EAD limits of `K-SACCR_Counterparties_example.csv` were set
@@ -75,12 +86,40 @@ limits sheet of #837 shows every status with its thresholds of 80%, 100% and
 
 | Status | Counterparties |
 | --- | --- |
-| `OK` | 379 with a limit used below 80% |
+| `OK` | 386 with a limit used below 80%, the seven counterparties of #916 among them, used from 35% to 65% |
 | `EARLY WARNING` | 20, used from 82% to 97% |
 | `BREACH` | 10, used from 103% to 117% |
 | `ESCALATION` | 5, used from 125% to 160% |
 | Limit of `0` | 1, with an EAD above 0: no new exposure was allowed |
 | `NO LIMIT` | 198 with a blank limit |
+
+## 🗂️ COREP C 34, the report views and the history
+
+The completion of #916 adds what the portfolio of #847 left empty:
+
+- **COREP C 34.** Seven synthetic netting sets, each with its own invented
+  counterparty: economic trades in two, three, four and five risk categories
+  (cross-currency swaps, quanto equity swaps, hedges of structured notes),
+  interest-rate swaps in five more currencies, in gain with one counterparty
+  and in loss with another, FX forwards in loss in the pairs ranked first,
+  credit and commodity hedging sets of both signs, the climatic and other
+  commodity groups, and independent collateral that the reporting bank posts.
+  On the simplified calculation every cell of `C 34.02.a` and of
+  `C 34.03(0001)` that the workbook fills has a value other than zero. Their
+  bank figures carry no error.
+- **Report views.** Three banks become entities of the reporting group, so
+  the row of intragroup banks of the Counterparty type view has content, with
+  corporates and an NBFI of the group as before; the five report categories
+  are all there; the ten largest counterparties hold about two thirds of the
+  EAD, the largest about a fifth.
+- **History.** One recorded run a quarter, from 2025-09-30 to 2026-06-30, so
+  that the Overview shows a change and a trend and the views that compare a
+  previous period have one. Going back a quarter, the total EAD shrinks by
+  about 3% and each netting set by its own draw around it; some netting sets
+  are new in a quarter, and twelve netting sets of earlier quarters are
+  closed by the reporting date, among them the two the bank still reports
+  (`ONLY-IN-BANK`). The netting sets of each run add up to its totals, as the
+  import of a `ResultsHistory` file checks.
 
 ## 🐞 The errors in the bank's files
 
@@ -118,6 +157,7 @@ python tools/example_portfolio.py build --trades TRADES.csv --netting-sets NETTI
 python tools/example_portfolio.py limits --counterparties DIR/K-SACCR_Counterparties_example.csv \
     --netting-sets DIR/K-SACCR_NettingSets_example.csv --evidence EVIDENCE.csv --seed SEED \
     --out DIR/K-SACCR_Counterparties_example.csv
+python tools/example_portfolio.py complete --source DIR --seed 916 --out OUT
 ```
 
 - **Sanitized.** Netting sets, trades and counterparties are numbered in a
@@ -145,15 +185,29 @@ python tools/example_portfolio.py limits --counterparties DIR/K-SACCR_Counterpar
   a run of the workbook on an earlier build of these files agreed with it
   on every netting-set figure and on all but a handful of trade figures.
 
+- **Completed (#916).** `complete` reads the files of #847, as they are at
+  commit `22794f2` with their FX table `K-SACCR_FX_rates_example.csv`, and
+  writes the files of this folder: the amounts in other currencies moved
+  onto the template's FX table at the same value in EUR (the bank's amounts
+  of the `FX-NOT-CONVERTED` trades moved with them), the banks of the group,
+  the netting sets of the section above with their bank figures and limits,
+  and the history. Its seed is **916**; with the files of that commit it
+  gives these files, which Git stores with LF line ends where the script
+  writes CRLF. It refuses a folder that holds a history
+  already, and checks every file against the contract and the template, the
+  history's sums and the COREP cells.
+
 The real files, any mapping from real to invented identifiers and the seed
-are not in the repository, and the script writes no mapping. The seed of
-these files was drawn at random and not kept, so they cannot be rebuilt
-exactly; the script with another seed gives files of the same kind.
+of `build` are not in the repository, and the script writes no mapping. The
+seed of `build` was drawn at random and not kept, so the files of #847 cannot
+be rebuilt exactly; the script with another seed gives files of the same
+kind. `complete` works on those files only, so its seed is no secret.
 
 ## 🎯 Fit for
 
 - **Yes:** trying the workbook on a realistic portfolio, the import and the
   reconciliation at scale, training on the errors a reconciliation finds,
-  performance measurements, the reports.
+  performance measurements, the reports and their history, COREP C 34, a
+  demonstration to a bank.
 - **No:** validating a calculation, comparing with a real bank's figures,
   any statement about the real portfolio.

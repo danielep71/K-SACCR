@@ -101,6 +101,10 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Pseudo-real portfolio completed** (#916): `examples/pseudo-real` runs on the template with no manual step (its amounts moved onto the template's FX table at the same EUR value), and adds three intragroup banks, seven synthetic netting sets for every COREP C 34 row the workbook fills, and RunHistory and ResultsHistory files of four quarters.
+  `tools/example_portfolio.py complete --seed 916` writes them from the files of #847; the bank figures keep their errors and key, the limits every status.
+  Checked on the simplified calculation of the bank figures: the Excel run is the owner's.
+
 - **Desktop settings closer to Params** (#1003): Supervisory Parameters edits the factor, correlation and option volatility of the factor table, within the engine's ranges, and a changed one makes the run WHAT-IF; FX Rates adds a currency with its rate and names the source and price date of the rates; every Settings table copies to and pastes from Excel, each value checked as a typed one.
   The adapter writes the factors beside their keys in `SF_Table` and an added currency below the last row of `FX_Table` (at most 200), refusing a key the table lacks; the run record and its exports list both.
   The source and date stay in the run record: the workbook keeps calling hand-typed rates Manual. Offscreen tests only: the Excel run is the owner's.
