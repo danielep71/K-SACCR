@@ -254,6 +254,13 @@ into `benchmark.log`, which goes into the artifact; its BENCH lines are added to
 summary. The benchmark measures the machine, so it never changes the result of the
 quick check, and neither a pull request nor a smoke check runs it.
 
+A full run also checks the Reports sheet at bank scale (#839), in the same Excel session
+after the sheet review and any benchmark: it loads the pseudo-real portfolio of
+`examples/pseudo-real`, runs it, checks the reconciliations of the views and times each
+view switch (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`, which goes into the
+artifact with a picture of each view). Its STEP, RECON and SWITCH lines are added to the
+summary; a failed reconciliation or switch fails the quick check, the times never do.
+
 The commit is fixed before the wait for Excel: a push that moves the branch while the run
 is queued changes nothing, so a result is never attached to a commit whose workbook was
 not tested, and a re-run of an older run verifies that older commit. The new push has
