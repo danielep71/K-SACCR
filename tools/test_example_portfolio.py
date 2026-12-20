@@ -1,14 +1,17 @@
-"""Tests of tools/example_portfolio.py (#847) on invented bank files."""
+"""Tests of tools/example_portfolio.py (#847, #916) on invented bank files, and of the committed example files."""
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import io
 import random
 import sys
 import tempfile
 import unittest
+from collections import Counter
 from contextlib import redirect_stdout
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,6 +25,7 @@ FILES = {"NettingSets": "K-SACCR_NettingSets_example.csv", "Trades": "K-SACCR_Tr
          "Counterparties": "K-SACCR_Counterparties_example.csv",
          "BankNettingSets": "K-SACCR_BankNettingSets_example.csv",
          "BankTrades": "K-SACCR_BankTrades_example.csv"}
+HISTORY = {"RunHistory": "K-SACCR_RunHistory_example.csv", "ResultsHistory": "K-SACCR_ResultsHistory_example.csv"}
 
 
 def bank_files(folder: Path, margined_all: bool = False) -> tuple[Path, Path]:
@@ -84,7 +88,7 @@ class BuildTests(unittest.TestCase):
             for real in ("BANKNS", "BANKTR", "BANKOPT", "BANKCDS", "BANKBASIS", "REAL-BOOKING-REFERENCE", "REALINDEX",
                          "REALENTITY", "REALLABEL"):
                 self.assertNotIn(real, text)
-            self.assertIn("K-SACCR_FX_rates_example.csv", {p.name for p in out.iterdir()})
+            self.assertNotIn("K-SACCR_FX_rates_example.csv", {p.name for p in out.iterdir()})
 
     def test_portfolio_with_margined_sets_only_builds(self) -> None:
         with tempfile.TemporaryDirectory() as temp:
@@ -117,13 +121,150 @@ class BuildTests(unittest.TestCase):
             self.assertTrue(csv_contract.lei_checksum_ok(value))
 
 
+class CompleteTests(unittest.TestCase):
+    """The completion of #916 on example files built from invented bank files."""
+
+    def complete(self, folder: Path, seed: int, out: str) -> tuple[int, Path, str]:
+        target = folder / out
+        printed = io.StringIO()
+        with redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+            code = ep.main(["complete", "--source", str(folder / "built"), "--seed", str(seed), "--out", str(target)])
+        return code, target, printed.getvalue()
+
+    def built(self, folder: Path) -> Path:
+        ns_path, trade_path = bank_files(folder)
+        with redirect_stdout(io.StringIO()):
+            ep.main(["build", "--trades", str(trade_path), "--netting-sets", str(ns_path), "--seed", "7",
+                     "--out", str(folder / "built")])
+        return folder / "built"
+
+    def test_files_are_valid_and_the_history_adds_up(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            self.built(Path(temp))
+            _, out, printed = self.complete(Path(temp), 3, "out")
+            findings = [line for line in printed.splitlines() if line.startswith("FINDING")]
+            # A small portfolio may leave a COREP cell empty; nothing else is a finding.
+            self.assertEqual([line for line in findings if not line.startswith("FINDING C_34")], [])
+            runs, results = (ep.read_rows(out / HISTORY[kind]) for kind in ("RunHistory", "ResultsHistory"))
+            self.assertEqual(len(runs), 2 * ep.HISTORY_QUARTERS)   # CRR, and BCBS for its BCBS netting set
+            self.assertEqual(ep.history_problems(runs, results), [])
+            self.assertEqual(sorted({row["reference_date"] for row in runs}),
+                             ["2025-09-30", "2025-12-31", "2026-03-31", "2026-06-30"])
+            crr = [float(row["ead"]) for row in runs if row["regime"] == "CRR"]
+            self.assertEqual(crr, sorted(crr))
+            parties = ep.read_rows(out / FILES["Counterparties"])
+            self.assertEqual(sum(1 for p in parties if p["report_category"] == "BANK" and p["intragroup"] == "Y"),
+                             ep.INTRAGROUP_BANKS)
+
+    def test_same_seed_same_files_and_no_second_completion(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            self.built(Path(temp))
+            _, first, _ = self.complete(Path(temp), 3, "a")
+            _, second, _ = self.complete(Path(temp), 3, "b")
+            for name in (*FILES.values(), *HISTORY.values()):
+                self.assertEqual((first / name).read_bytes(), (second / name).read_bytes(), name)
+            with contextlib.redirect_stderr(io.StringIO()):
+                code = ep.main(["complete", "--source", str(first), "--seed", "3", "--out", str(Path(temp) / "c")])
+            self.assertEqual(code, 2)
+
+    def test_amounts_move_onto_the_template_fx_table(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            built = self.built(Path(temp))
+            rate = ep.template_context().rates["USD"]
+            (built / ep.FX_FILE).write_text(ep.csv_text(["currency_code", "currency_description",
+                                                         "units_per_reporting_currency"],
+                                                        [{"currency_code": "EUR", "units_per_reporting_currency": "1"},
+                                                         {"currency_code": "USD",
+                                                          "units_per_reporting_currency": ep.fmt(rate * 1.25, 6)}]),
+                                            encoding="utf-8")
+            before = {row["trade_id"]: row for row in ep.read_rows(built / FILES["Trades"])}
+            _, out, _ = self.complete(Path(temp), 3, "out")
+            after = {row["trade_id"]: row for row in ep.read_rows(out / FILES["Trades"])}
+            moved = [trade_id for trade_id, row in before.items() if row["notional_currency"] == "USD"]
+            self.assertTrue(moved)
+            for trade_id in moved:
+                self.assertAlmostEqual(float(after[trade_id]["notional_amount"]),
+                                       float(before[trade_id]["notional_amount"]) / 1.25, delta=0.01)
+            euro = next(trade_id for trade_id, row in before.items() if (row["notional_currency"] or "EUR") == "EUR")
+            self.assertEqual(after[euro]["notional_amount"], before[euro]["notional_amount"])
+
+    def test_quarter_ends_and_hedging_keys(self) -> None:
+        self.assertEqual(ep.quarter_ends(date(2026, 9, 30), 2), [date(2026, 3, 31), date(2026, 6, 30)])
+        self.assertEqual(ep.quarter_ends(date(2026, 2, 15), 1), [date(2025, 12, 31)])
+        self.assertEqual(ep.hedging_key("IR", "EUR", "EUR"), "IR|EUR|STD")
+        self.assertEqual(ep.hedging_key("IR", "Basis:EUR-6M-3M", "EUR"), "IR|EUR|BASIS")
+        self.assertEqual(ep.hedging_key("FX", "EUR/USD", "USD/EUR"), "FX|EUR/USD|STD")
+        self.assertEqual(ep.hedging_key("CO", "ENERGY", "CRUDE-OIL"), "CO|ENERGY|STD")
+        self.assertEqual(ep.hedging_key("EQ", "EQ", "EQ-1"), "EQ|STD")
+
+    def test_class_add_ons_are_the_sums_of_the_hedging_sets(self) -> None:
+        context = ep.template_context()
+        ns = {**{c: "" for c in ep.netting_set_columns()}, "margined": "N", "clearing_role": "N"}
+        legs = [{**{c: "" for c in ep.trade_columns()}, "trade_id": f"T{i}", "asset_class": asset,
+                 "sub_class": sub, "risk_factor": factor, "instrument": "Linear", "direction": "Long",
+                 "nature": "Standard", "notional_amount": "1000000", "notional_currency": "EUR",
+                 "market_value_amount": "0", "start_date": "2026-09-30", "end_date": "2029-09-30",
+                 "maturity_date": "2029-09-30"}
+                for i, (asset, sub, factor) in enumerate((("IR", "", "EUR"), ("IR", "", "USD"),
+                                                          ("CO", "OIL_GAS", "CRUDE-OIL"), ("CO", "METALS", "GOLD")))]
+        figures = [ep.leg_figures(leg, ns, context, ep.mpor_days(ns)) for leg in legs]
+        sets = ep.hedging_set_add_ons(figures, False)
+        self.assertEqual(set(sets), {("IR", "EUR"), ("IR", "USD"), ("CO", "ENERGY"), ("CO", "METALS")})
+        classes = ep.class_add_ons(figures, False)
+        self.assertAlmostEqual(classes["IR"], sets[("IR", "EUR")] + sets[("IR", "USD")])
+        self.assertAlmostEqual(classes["CO"], sets[("CO", "ENERGY")] + sets[("CO", "METALS")])
+
+
 @unittest.skipUnless((EXAMPLES / FILES["Trades"]).is_file(), "the example files are not in the repository yet")
 class CommittedExamplesTests(unittest.TestCase):
+    portfolio: ep.Portfolio
+    figures: dict[str, ep.SetFigures]
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.portfolio, _ = ep.read_example(EXAMPLES)
+        cls.figures = ep.portfolio_figures(cls.portfolio, ep.template_context())
+
     def test_each_file_is_valid(self) -> None:
         contract = csv_contract.load_contract(ROOT)
-        for kind, name in FILES.items():
+        for kind, name in {**FILES, **HISTORY}.items():
             _, findings = csv_contract.validate((EXAMPLES / name).read_bytes(), kind, contract)
             self.assertEqual(findings, [], f"{name}: {findings[:3]}")
+
+    def test_the_files_run_on_the_template_with_no_manual_step(self) -> None:
+        # No FX table to copy: every currency, factor and date holds against the template's Params (#916).
+        self.assertFalse((EXAMPLES / ep.FX_FILE).exists())
+        files = {kind: (name, (EXAMPLES / name).read_text(encoding="utf-8")) for kind, name in FILES.items()}
+        self.assertEqual(ep.check_files(files, ep.template_context()), [])
+
+    def test_every_filled_corep_cell_has_content(self) -> None:
+        self.assertEqual(ep.corep_gaps(ep.corep_run(self.portfolio, self.figures)), [])
+
+    def test_the_history_adds_up_and_grows(self) -> None:
+        runs, results = (ep.read_rows(EXAMPLES / HISTORY[kind]) for kind in ("RunHistory", "ResultsHistory"))
+        self.assertEqual(ep.history_problems(runs, results), [])
+        # The check of the desktop application, the one of the workbook's import (CORE_Reports.HistoryDetailCheck).
+        sys.path.insert(0, str(ROOT / "desktop"))
+        from ksaccr_app import history
+
+        self.assertEqual(history.detail_problem({"RunHistory": runs, "ResultsHistory": results}), "")
+        crr = [float(row["ead"]) for row in sorted(runs, key=lambda row: row["reference_date"]) if row["regime"] == "CRR"]
+        self.assertEqual(len(crr), ep.HISTORY_QUARTERS)
+        self.assertEqual(crr, sorted(crr))
+        self.assertLess(crr[-1], sum(item.result["ead"] for item in self.figures.values() if item.regime == "CRR"))
+
+    def test_the_report_views_have_content(self) -> None:
+        parties = self.portfolio.counterparties
+        ead = ep.counterparty_ead(self.figures)
+        self.assertEqual({p.category for p in parties}, {"BANK", "NBFI", "CORPORATE", "CCP", "CLEARING_BROKER"})
+        group = [p for p in parties if p.intragroup == "Y" and ead[p.counterparty_id] > 0]
+        self.assertEqual({p.category for p in group}, {"BANK", "NBFI", "CORPORATE"})
+        top = sorted(ead.values(), reverse=True)
+        self.assertGreater(sum(top[:10]) / sum(top), 0.5)
+        statuses = Counter(ep.band_of(ead[p.counterparty_id] / float(p.limit)) for p in parties
+                           if p.limit.strip() and p.limit != "0")
+        self.assertEqual({k: statuses[k] for k in ("EARLY WARNING", "BREACH", "ESCALATION")},
+                         {"EARLY WARNING": 20, "BREACH": 10, "ESCALATION": 5})
 
     def test_netting_sets_name_known_counterparties(self) -> None:
         def ids(name: str, column: str) -> set[str]:
