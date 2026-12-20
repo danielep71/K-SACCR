@@ -382,6 +382,8 @@ Use only the categories needed by a release.
 
 ### Fixed
 
+- **Desktop Run Settings are readable**: the calendar of a date shows every day, a date field shows the whole date,
+  and the fields and labels of the form keep their own width instead of running across the page.
 - **Report changes refuse a previous period whose detail disagrees** (#1035): Counterparty type and Top 10 compare
   only when the ResultsHistory netting sets add up to the RunHistory totals; the desktop labels amounts shown in
   thousands or millions.
