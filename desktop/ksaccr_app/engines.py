@@ -10,7 +10,7 @@ import importlib
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
-from ksaccr_engine.contract import Engine, FxRate, RunRequest
+from ksaccr_engine.contract import Engine, FxRate, RunRequest, SupervisoryFactor
 from ksaccr_engine.excel_engine import ExcelVBAEngine
 
 from .app_settings import (
@@ -18,7 +18,9 @@ from .app_settings import (
     Settings,
     check_workbook,
     default_data_dir,
+    request_factors,
     request_fx,
+    request_fx_details,
     request_holidays,
     request_overrides,
     request_settings,
@@ -82,15 +84,19 @@ def build_excel_engine(settings: Settings, factory: Any = None, tools: Any = Non
 def build_request(settings: Settings, inputs: Mapping[str, Path],
                   run_id: str | None = None) -> tuple[RunRequest | None, str]:
     """The run request of the settings and the input files, or ``None`` with the reason in words: the run
-    settings, every supervisory parameter as the Settings page shows it, and the FX rates and closing days when the
-    user edited them (#950); a table never edited is left as the engine workbook has it. ``inputs`` are the CSV
-    files the portfolio was written to (``Portfolio.write_inputs``)."""
+    settings, every supervisory parameter and factor as the Settings page shows them (#1003), and the FX rates and
+    closing days when the user edited them (#950); a table never edited is left as the engine workbook has it.
+    ``inputs`` are the CSV files the portfolio was written to (``Portfolio.write_inputs``)."""
     missing = [kind for kind in REQUIRED_INPUTS if kind not in inputs]
     if missing:
         return None, "The run lacks the input files of " + " and ".join(missing) + "."
     identifier = run_id or dt.datetime.now().strftime("run-%Y%m%d-%H%M%S")
     rates = request_fx(settings)
+    added, fx_source, fx_price_date = request_fx_details(settings)
     return RunRequest(run_id=identifier, inputs=dict(inputs), settings=request_settings(settings.run),
                       parameter_overrides=request_overrides(settings),
-                      fx_rates=None if rates is None else [FxRate(code, rate) for code, rate in rates],
-                      holidays=request_holidays(settings)), ""
+                      fx_rates=None if rates is None else [FxRate(code, rate, added.get(code, ""))
+                                                           for code, rate in rates],
+                      fx_source=fx_source, fx_price_date=fx_price_date,
+                      holidays=request_holidays(settings),
+                      factors=[SupervisoryFactor(*row) for row in request_factors(settings)]), ""

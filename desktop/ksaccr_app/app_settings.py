@@ -8,7 +8,9 @@ from the template extract ``desktop/preview/demo_params.json``, which a test kee
 Three tables were added within version 1, each optional, so that a file written before them still loads: the
 closing days (``holidays``), the supervisory parameters that differ from the regulatory values (``parameters``,
 which make a run WHAT-IF), and the FX rates (``fx``). A table that was never edited is ``None`` and the engine
-workbook keeps its own; the supervisory parameters are the template's regulatory values unless overridden.
+workbook keeps its own; the supervisory parameters are the template's regulatory values unless overridden. A fourth,
+the supervisory factors that differ from the regulatory table (``factors``, by key, #1003), was added the same way:
+they make a run WHAT-IF like a parameter.
 """
 from __future__ import annotations
 
@@ -46,10 +48,18 @@ INPUT_FILES = (("NettingSets", "netting-sets.csv"), ("Trades", "trades.csv"),
                ("Counterparties", "counterparties.csv"))
 REQUIRED_INPUTS = ("NettingSets", "Trades")
 HOLIDAY_LIMIT = 100      # the rows of the workbook's Holiday_Table (ksaccr_engine.excel_engine.HOLIDAY_ROWS)
+FX_LIMIT = 200           # the currencies the engine reads from FX_Table (ksaccr_engine.excel_engine.FX_ROWS)
+# The sources a user can name for their FX rates (#1003): the two of the workbook's Download prices and Manual,
+# as CORE_Config names them; any other text is kept as typed. They describe the rates, they never change one.
+FX_SOURCES = ("Manual", "ECB reference rate", "Closing price")
 WHAT_IF, REGULATORY = "WHAT-IF", "REGULATORY"
 # Parameters that the engine treats as conventions, not compared with the regulatory set
 # (CORE_Engine.ClassifyRun): a different value is sent to the engine but does not make a run WHAT-IF.
 CONVENTIONS = ("IRBucketOffset",)
+# The values of a supervisory-factor row that can be changed (#1003), with the range the engine workbook accepts
+# (CORE_Engine.LoadSFTable, SF-RANGE): the factor and the correlation from 0 to 1, the option volatility from 0 to 5.
+FACTOR_FIELDS = (("factor", 0.0, 1.0), ("correlation", 0.0, 1.0), ("option_volatility", 0.0, 5.0))
+FACTOR_NAMES = {"factor": "factor", "correlation": "correlation", "option_volatility": "option volatility"}
 
 
 @dataclass
@@ -86,10 +96,15 @@ class ClosingDay:
 @dataclass
 class FxSettings:
     """The FX table the user edited: units of each currency per one unit of ``base``, the reporting currency they
-    were quoted against. A run on another reporting currency rebases them (``request_fx``)."""
+    were quoted against. A run on another reporting currency rebases them (``request_fx``). ``added`` names the
+    currencies beyond the template's, code to description; ``source`` and ``price_date`` (yyyy-mm-dd, or empty) say
+    where the rates come from (#1003)."""
 
     base: str = "EUR"
     rates: dict[str, float] = field(default_factory=dict)
+    added: dict[str, str] = field(default_factory=dict)
+    source: str = FX_SOURCES[0]
+    price_date: str = ""
 
 
 @dataclass
@@ -98,6 +113,7 @@ class Settings:
     run: RunSettings = field(default_factory=RunSettings)
     holidays: list[ClosingDay] | None = None    # None: the engine workbook's own table of closing days
     parameters: dict[str, Any] = field(default_factory=dict)   # supervisory values off the regulatory set
+    factors: dict[str, dict[str, float]] = field(default_factory=dict)   # factor values off the table, by key
     fx: FxSettings | None = None                # None: the engine workbook's own FX table
 
 
@@ -195,14 +211,41 @@ def same_value(value: Any, regulatory: Any) -> bool:
         return False
 
 
+def factor_value(text: Any, name: str) -> float:
+    """A factor value typed or saved: a number within the range the engine workbook accepts for ``name``. Raises
+    ValueError, with the reason in words, for anything else."""
+    low, high = next((low, high) for field_name, low, high in FACTOR_FIELDS if field_name == name)
+    if isinstance(text, bool):
+        raise ValueError("must be a number")
+    try:
+        number = float(str(text).strip().replace(",", "."))
+    except ValueError:
+        raise ValueError("must be a number") from None
+    if not math.isfinite(number) or not low <= number <= high:
+        raise ValueError(f"must be a number from {low:g} to {high:g}")
+    return number
+
+
 def deviations(settings: Settings) -> dict[str, Any]:
     """The overrides that make a run WHAT-IF: every one but the conventions, as the workbook compares them."""
     return {code: value for code, value in settings.parameters.items() if code not in CONVENTIONS}
 
 
+def factor_deviations(settings: Settings, params: dict[str, Any] | None = None) -> list[tuple[str, str, float, Any]]:
+    """The factor values off the regulatory table, in the table's order: key, value name, value, regulatory value."""
+    result = []
+    for row in template_factors(params):
+        for name, _low, _high in FACTOR_FIELDS:
+            value = settings.factors.get(str(row["key"]), {}).get(name)
+            if value is not None:
+                result.append((str(row["key"]), name, value, row.get(name)))
+    return result
+
+
 def parameter_state(settings: Settings) -> str:
-    """WHAT-IF when a supervisory parameter differs from the regulatory set, as the workbook calls the run."""
-    return WHAT_IF if deviations(settings) else REGULATORY
+    """WHAT-IF when a supervisory parameter or factor differs from the regulatory set, as the workbook calls the
+    run."""
+    return WHAT_IF if deviations(settings) or any(settings.factors.values()) else REGULATORY
 
 
 def is_iso_date(text: Any) -> bool:
@@ -274,6 +317,7 @@ def clean_settings(data: Any, currencies: tuple[str, ...] | None = None) -> tupl
     _clean_limits(run_raw, run, notes)
     result.holidays = clean_holidays(data.get("holidays"), notes)
     result.parameters = clean_parameters(data.get("parameters"), notes)
+    result.factors = clean_factors(data.get("factors"), notes)
     result.fx = clean_fx(data.get("fx"), notes, allowed_ccy)
     return result, notes
 
@@ -325,9 +369,52 @@ def clean_parameters(raw: Any, notes: list[str], params: dict[str, Any] | None =
     return result
 
 
+def clean_factors(raw: Any, notes: list[str], params: dict[str, Any] | None = None) -> dict[str, dict[str, float]]:
+    """The saved factor values that differ from the template's regulatory table, by key and value name. A value
+    the regulatory row leaves blank (the correlation of a row without one) cannot be set."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        notes.append("factors: not an object; the regulatory table is used.")
+        return {}
+    regulatory = {str(row["key"]): row for row in template_factors(params)}
+    names = [name for name, _low, _high in FACTOR_FIELDS]
+    result: dict[str, dict[str, float]] = {}
+    for key, values in raw.items():
+        if key not in regulatory:
+            notes.append(f"factors: {key!r} is not a key of the supervisory-factor table; it is ignored.")
+            continue
+        if not isinstance(values, dict):
+            notes.append(f"factors: {key} is not an object; the regulatory values are used.")
+            continue
+        for name, text in values.items():
+            if name not in names or regulatory[key].get(name) is None:
+                notes.append(f"factors: {key} has no {name!r} that can be changed; it is ignored.")
+                continue
+            try:
+                value = factor_value(text, name)
+            except ValueError as error:
+                notes.append(f"factors: {key} {FACTOR_NAMES[name]} {text!r} {error}; the regulatory value is used.")
+                continue
+            if not same_value(value, regulatory[key][name]):
+                result.setdefault(key, {})[name] = value
+    return result
+
+
+def currency_problem(code: str, known: Any) -> str:
+    """Why ``code`` cannot be added to an FX table that holds ``known``, or "" when it can: three capital letters,
+    as an ISO 4217 code and the CSV contract's currency are, not already in the table."""
+    if not re.fullmatch(r"[A-Z]{3}", code):
+        return f"{code!r} is not a currency code of three capital letters (ISO 4217)."
+    if code in known:
+        return f"{code} is already in the FX table."
+    return ""
+
+
 def clean_fx(raw: Any, notes: list[str], currencies: tuple[str, ...], params: dict[str, Any] | None = None
              ) -> FxSettings | None:
-    """The saved FX table: the template's currencies only, each rate greater than zero, the base at 1."""
+    """The saved FX table: the template's currencies and the ones the user added, each rate greater than zero, the
+    base at 1, with the source and the price date of the rates."""
     if raw is None:
         return None
     if not isinstance(raw, dict) or not isinstance(raw.get("rates"), dict):
@@ -339,6 +426,21 @@ def clean_fx(raw: Any, notes: list[str], currencies: tuple[str, ...], params: di
                      "is used.")
         return None
     known = {row["code"] for row in template_fx(params)} or set(currencies)
+    added: dict[str, str] = {}
+    raw_added = raw.get("added", {})
+    if not isinstance(raw_added, dict):
+        notes.append("fx: the added currencies are not an object; they are ignored.")
+        raw_added = {}
+    for code, description in raw_added.items():
+        problem = currency_problem(str(code), known | set(added))
+        if problem:
+            notes.append(f"fx: {problem} It is not added.")
+            continue
+        if len(known) + len(added) >= FX_LIMIT:
+            notes.append(f"fx: {code} is beyond the {FX_LIMIT} currencies the engine reads; it is not added.")
+            continue
+        added[str(code)] = description.strip() if isinstance(description, str) else ""
+    known |= set(added)
     rates: dict[str, float] = {}
     for code, value in raw["rates"].items():
         if code not in known:
@@ -350,7 +452,19 @@ def clean_fx(raw: Any, notes: list[str], currencies: tuple[str, ...], params: di
             continue
         rates[code] = float(rate)
     rates[base] = 1.0
-    return FxSettings(base, rates)
+    for code in [code for code in added if code not in rates]:
+        notes.append(f"fx: the added currency {code} has no rate; it is not added.")
+        del added[code]
+    source = raw.get("source", FX_SOURCES[0])
+    if not isinstance(source, str) or not source.strip():
+        if "source" in raw:
+            notes.append(f"fx: the source {source!r} is not a text; {FX_SOURCES[0]} is used.")
+        source = FX_SOURCES[0]
+    price_date = raw.get("price_date", "")
+    if price_date != "" and not is_iso_date(price_date):
+        notes.append(f"fx: the price date {price_date!r} is not a date yyyy-mm-dd; it is left empty.")
+        price_date = ""
+    return FxSettings(base, rates, added, source.strip(), str(price_date))
 
 
 def load_settings(path: Path, currencies: tuple[str, ...] | None = None) -> tuple[Settings, list[str]]:
@@ -379,6 +493,7 @@ def save_settings(path: Path, settings: Settings) -> None:
                 "run": asdict(settings.run),
                 "holidays": None if settings.holidays is None else [asdict(day) for day in settings.holidays],
                 "parameters": dict(settings.parameters),
+                "factors": {key: dict(values) for key, values in settings.factors.items() if values},
                 "fx": None if settings.fx is None else asdict(settings.fx)}
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -460,6 +575,30 @@ def request_overrides(settings: Settings, params: dict[str, Any] | None = None) 
     values = {str(row["code"]): row.get("value") for row in template_parameters(params)}
     values.update(settings.parameters)
     return values
+
+
+def request_factors(settings: Settings, params: dict[str, Any] | None = None
+                    ) -> list[tuple[str, float | None, float | None, float | None]]:
+    """Every row of the supervisory-factor table the page shows, by key: factor, correlation and option volatility,
+    the regulatory value or the user's; None where the regulatory row leaves the value blank, so that the engine
+    keeps its cell. The whole table is sent, as the parameters are, so that Restore regulatory values restores the
+    engine workbook's table too."""
+    rows = []
+    for row in template_factors(params):
+        key = str(row["key"])
+        values = [settings.factors.get(key, {}).get(name, row.get(name)) for name, _low, _high in FACTOR_FIELDS]
+        factor, correlation, volatility = (None if value is None else float(value) for value in values)
+        rows.append((key, factor, correlation, volatility))
+    return rows
+
+
+def request_fx_details(settings: Settings) -> tuple[dict[str, str], str, dt.date | None]:
+    """What goes with the user's rates (#1003): the description of each added currency, the source of the rates and
+    their price date; empty when the run keeps the engine workbook's own table."""
+    if request_fx(settings) is None or settings.fx is None:
+        return {}, "", None
+    day = dt.date.fromisoformat(settings.fx.price_date) if is_iso_date(settings.fx.price_date) else None
+    return dict(settings.fx.added), settings.fx.source, day
 
 
 def request_fx(settings: Settings) -> list[tuple[str, float]] | None:

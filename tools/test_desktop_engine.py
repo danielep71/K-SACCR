@@ -35,6 +35,7 @@ from ksaccr_engine.contract import (  # noqa: E402
     FxRate,
     RunProgress,
     RunRequest,
+    SupervisoryFactor,
 )
 from ksaccr_engine.excel_engine import (  # noqa: E402
     ExcelVBAEngine,
@@ -99,6 +100,12 @@ class FakeHost:
         self.values: dict[str, Any] = {}
         self.blocks: dict[str, list[list[Any]]] = {
             "FX_Table": [["EUR", "Euro", 1.0], ["USD", "US dollar", 1.1], ["GBP", "Pound", 0.85], [None, None, None]],
+            # The supervisory-factor table below its header SF_Key: key, class, category, factor, correlation, option
+            # volatility; IR has no correlation, and CR_AAA is listed twice with the same values, as the workbook
+            # accepts.
+            "SF_Table": [["IR", "IR", None, 0.005, None, 0.5], ["CR_AAA", "CR", "AAA", 0.0038, 0.5, 1.0],
+                         ["EQ_SINGLE", "EQ", "SINGLE", 0.32, 0.5, 1.2], ["CR_AAA", "CR", "AAA", 0.0038, 0.5, 1.0],
+                         [None, None, None, None, None, None]],
             # The parameter list from its header cell, then the first row without a code, then another table.
             "Params_Code": [["Code", "Description", "Value", "Reference"],
                             ["AsOfDate", "Reporting date", 46295.0, None],
@@ -675,8 +682,9 @@ class RunTest(EngineTest):
         self.assertEqual((host.calls[first], host.calls[last]), (("events", (False,)), ("events", (True,))))
         writes = [i for i, name in enumerate(names) if name in ("set", "write")]
         self.assertTrue(writes and all(first < i < last for i in writes), host.calls)
-        # Turned on again when a write is refused.
+        # Turned on again when a write is refused: here a currency added to a full FX table.
         engine, host = self.engine()
+        host.blocks["FX_Table"] = [[f"C{i:02d}", "", 1.0] for i in range(excel_engine.FX_ROWS)]
         with self.assertRaises(EngineError):
             engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)
         self.assertEqual([args for name, args in host.calls if name == "events"], [(False,), (True,)])
@@ -764,18 +772,90 @@ class RunTest(EngineTest):
             self.assertEqual(caught.exception.code, "INPUT-REJECTED")
         self.assertEqual(host.calls, [])
 
-    def test_fx_rates_update_only_the_rate_column_and_refuse_a_new_currency(self) -> None:
+    def test_fx_rates_update_only_the_rate_column(self) -> None:
         engine, host = self.engine()
         engine.run(self.request(fx_rates=[FxRate("usd", 1.25)]), timeout_s=30)
         name, row_offset, column_offset, rows = host.written[0]
         self.assertEqual((name, row_offset, column_offset), ("FX_Table", 1, 2))
         self.assertEqual(rows, [[1.0], [1.25], [0.85]])
+        self.assertEqual(len([entry for entry in host.written if entry[0] == "FX_Table"]), 1)
+
+    def test_a_new_currency_is_added_below_the_last_row_of_the_fx_table(self) -> None:
+        # #1003: code, description and rate on the first free row, the rates of the others beside their codes
         engine, host = self.engine()
+        engine.run(self.request(fx_rates=[FxRate("USD", 1.2), FxRate("jpy", 160.0, " Japanese yen "),
+                                          FxRate("NOK", 11.5)]), timeout_s=30)
+        written = [entry for entry in host.written if entry[0] == "FX_Table"]
+        self.assertEqual([entry[1:3] for entry in written], [(1, 2), (4, 0)])
+        self.assertEqual(written[0][3], [[1.0], [1.2], [0.85]])
+        self.assertEqual(written[1][3], [["JPY", "Japanese yen", 160.0], ["NOK", None, 11.5]])
+
+    def test_a_currency_beyond_the_rows_the_engine_reads_is_refused(self) -> None:
+        engine, host = self.engine()
+        host.blocks["FX_Table"] = [[f"C{i:02d}", "", 1.0] for i in range(excel_engine.FX_ROWS - 1)]
+        engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)    # the last row is free
+        engine, host = self.engine()
+        host.blocks["FX_Table"] = [[f"C{i:02d}", "", 1.0] for i in range(excel_engine.FX_ROWS)]
         with self.assertRaises(EngineError) as caught:
             engine.run(self.request(fx_rates=[FxRate("JPY", 160.0)]), timeout_s=30)
         self.assertEqual(caught.exception.code, "INPUT-REJECTED")
-        with self.assertRaises(EngineError):
-            self.engine()[0].run(self.request(fx_rates=[FxRate("USD", 0.0)]), timeout_s=30)
+        self.assertIn(f"at most {excel_engine.FX_ROWS}", caught.exception.message)
+        self.assertEqual([entry for entry in host.written if entry[0] == "FX_Table"], [])
+
+    def test_a_bad_fx_rate_is_refused_before_excel_starts(self) -> None:
+        for rates in ([FxRate("USD", 0.0)], [FxRate("USD", float("nan"))], [FxRate("US", 1.0)],
+                      [FxRate("U1D", 1.0)], [FxRate("USD", 1.1), FxRate("usd", 1.2)], [FxRate("USD", True)]):
+            engine, host = self.engine()
+            with self.assertRaises(EngineError) as caught:
+                engine.run(self.request(fx_rates=rates), timeout_s=30)
+            self.assertEqual(caught.exception.code, "INPUT-REJECTED", rates)
+            self.assertEqual(host.calls, [], rates)
+
+    def test_factors_update_only_their_values_beside_their_key(self) -> None:
+        # #1003: the factor, correlation and option volatility go beside the key, on every row of a key listed
+        # twice; a value of None leaves its cell, and a row not named keeps its values.
+        engine, host = self.engine()
+        engine.run(self.request(factors=[SupervisoryFactor("ir", 0.006, None, 0.55),
+                                         SupervisoryFactor("CR_AAA", 0.004, 0.45, None)]), timeout_s=30)
+        written = [entry for entry in host.written if entry[0] == "SF_Table"]
+        self.assertEqual(len(written), 1)
+        name, row_offset, column_offset, rows = written[0]
+        self.assertEqual((name, row_offset, column_offset), ("SF_Table", 1, 3))
+        self.assertEqual(rows, [[0.006, None, 0.55], [0.004, 0.45, 1.0], [0.32, 0.5, 1.2], [0.004, 0.45, 1.0]])
+        # Written with the workbook's events off, as the other settings are.
+        calls = [call for call in host.calls if call[0] in ("events", "write")]
+        self.assertEqual(calls[0], ("events", (False,)))
+        self.assertEqual(calls[-1], ("events", (True,)))
+        # Without factors the table is not touched.
+        engine, host = self.engine()
+        engine.run(self.request(), timeout_s=30)
+        self.assertEqual([entry for entry in host.written if entry[0] == "SF_Table"], [])
+
+    def test_a_factor_key_the_table_does_not_hold_is_refused(self) -> None:
+        engine, host = self.engine()
+        with self.assertRaises(EngineError) as caught:
+            engine.run(self.request(factors=[SupervisoryFactor("CO_NEW", 0.2, 0.4, 0.7)]), timeout_s=30)
+        self.assertEqual(caught.exception.code, "INPUT-REJECTED")
+        self.assertIn("CO_NEW", caught.exception.message)
+        self.assertEqual([entry for entry in host.written if entry[0] == "SF_Table"], [])
+
+    def test_a_factor_out_of_the_workbook_s_range_is_refused_before_excel_starts(self) -> None:
+        cases = [[SupervisoryFactor("IR", 1.5)], [SupervisoryFactor("IR", -0.1)],
+                 [SupervisoryFactor("CR_AAA", None, 1.2)], [SupervisoryFactor("IR", None, None, 5.5)],
+                 [SupervisoryFactor("IR", float("nan"))], [SupervisoryFactor("IR", True)],
+                 [SupervisoryFactor("", 0.005)], [SupervisoryFactor("IR", 0.005), SupervisoryFactor("ir", 0.006)]]
+        for factors in cases:
+            engine, host = self.engine()
+            with self.assertRaises(EngineError) as caught:
+                engine.run(self.request(factors=factors), timeout_s=30)
+            self.assertEqual(caught.exception.code, "INPUT-REJECTED", factors)
+            self.assertEqual(host.calls, [], factors)
+        # The bounds themselves are accepted.
+        engine, host = self.engine()
+        engine.run(self.request(factors=[SupervisoryFactor("IR", 1.0, None, 5.0),
+                                         SupervisoryFactor("CR_AAA", 0.0, 0.0)]), timeout_s=30)
+        self.assertEqual([entry[3] for entry in host.written if entry[0] == "SF_Table"],
+                         [[[1.0, None, 5.0], [0.0, 0.0, 1.0], [0.32, 0.5, 1.2], [0.0, 0.0, 1.0]]])
 
     def test_holidays_are_written_sorted_and_padded(self) -> None:
         engine, host = self.engine()
