@@ -102,7 +102,7 @@ the last recorded period. Its block is D:O.
 | K21 | `Reports_OverviewNote` | What the change compares, or that no earlier period is recorded |
 | K25:O34 | `Reports_OverviewHistory` | Up to ten rows: reference date, EAD, RC, PFE and source (`RECORDED`, `IMPORTED` or `THIS RUN`) |
 | D16:J23 | — | The line chart `rptOverview_Trend`, *EAD, RC and PFE by reference date*, of the rows of the history filled |
-| D24:J34 | — | The bar chart `rptOverview_CounterpartyType`, *EAD by counterparty type* (#835): the EAD of each row of the [Counterparty type](#-counterparty-type) table but *of which: intragroup* and the total |
+| D24:J34 | — | The bar chart `rptOverview_CounterpartyType`, *EAD by counterparty type* (#835): the EAD of each row of the [Counterparty type](#-counterparty-type) table but *of which: intragroup* and the total; its axis shows the amounts in millions (100M), which stay readable at bank scale (#839) |
 | K36:O37 | — | The table *Exposure concentration* (#836): its title and header (Concentration, Count, EAD, Share) |
 | M38:O41 | `Reports_OverviewConcentration` | The largest counterparty, the top 3, 5 and 10 of the [Top 10](#-top-10): how many counterparties, their EAD and their share of the total EAD |
 
@@ -415,6 +415,27 @@ selection; an edited input shows it **OUT OF DATE**.
   margined set with and without the cap, the counterparty filter, an unknown
   selection, a set with and without rows on ResultsHistory, a selection on the
   protected sheet that leaves the results current, and Clear outputs.
+- `TEST_ReportViews` checks the views as one piece (#839). Case
+  `views-sequence`, with every view filled after a run and an earlier period,
+  clicks Overview, Top 10, Netting set, Counterparty type, Limits and Overview,
+  each followed by a repeated click; after each the view has its columns,
+  widths, shapes and tab, the bar is in place, both blocks of the navigation
+  bar are in column A with links to sheets that exist, no chart leaves its
+  block or overlaps another, and no figure of any view changes. Case
+  `views-reconcile` holds, in the regime of the Overview, the Overview to the
+  TOTAL row of `Results`, the counterparty types and the Top 10 with the other
+  counterparties and the netting sets not ranked to the Overview, the Limits
+  view to the `Limits` sheet, whose amounts add up to the Overview's EAD, and
+  the Netting set view of the largest netting set to its `Results` row. Case
+  `views-empty` runs with `Counterparties`, `RunHistory` and `ResultsHistory`
+  empty, then without limits: each view says what is missing and shows no
+  figure it does not have.
+- The full quick check (`tools/Verify-SACCR-Branch.ps1 -Quick`) then loads the
+  pseudo-real portfolio of `examples/pseudo-real` into the workbook of the
+  check, runs it, checks the same reconciliations and times each click of the
+  sequence (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`), and
+  pictures each view, `NN-Reports-View-scale.png`. The times depend on the
+  machine; they are recorded, not held to a limit.
 - `TEST_ReportViews` (#834) checks the Overview after a run against
   `Results`, the Dashboard and `RunHistory` with no row, one row and several,
   after Record run and an import, Clear outputs, a failed run and an edited

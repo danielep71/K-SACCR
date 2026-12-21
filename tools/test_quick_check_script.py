@@ -152,14 +152,16 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
             (bundle / "verify-summary.txt").write_text("log at D:\\runner\\x\n", encoding="utf-8")
             (bundle / "summary.log").write_text("RESULT=PASS\n", encoding="utf-8")
             (bundle / "benchmark.log").write_text("BENCH case=bench-1000; legs=1000\n", encoding="utf-8")
+            (bundle / "reports-scale.log").write_text("SWITCH=Overview; seconds=0.1; PASS\n", encoding="utf-8")
             picture = bytes(range(256))
             (bundle / "sheets" / "01-Home-run.png").write_bytes(picture)
             destination = Path(folder) / "artifact"
             body = (f"$map = @{{ 'D:\\runner' = '<runner>' }}\n"
                     f"Copy-QuickArtifacts -Bundle '{bundle}' -Destination '{destination}' -Replacements $map")
-            self.assertEqual(run(body), "4")
+            self.assertEqual(run(body), "5")
             copied = sorted(str(p.relative_to(destination)).replace("\\", "/") for p in destination.rglob("*") if p.is_file())
-            self.assertEqual(copied, ["benchmark.log", "sheets/01-Home-run.png", "summary.log", "verify-summary.txt"])
+            self.assertEqual(copied, ["benchmark.log", "reports-scale.log", "sheets/01-Home-run.png", "summary.log",
+                                      "verify-summary.txt"])
             self.assertEqual((destination / "sheets" / "01-Home-run.png").read_bytes(), picture)
             self.assertEqual((destination / "verify-summary.txt").read_text(encoding="utf-8"), "log at <runner>\\x\n")
 

@@ -17,6 +17,7 @@ from PySide6.QtCore import QDate, QEvent, QObject, Qt
 from PySide6.QtGui import QGuiApplication, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCalendarWidget,
     QCheckBox,
     QComboBox,
     QDateEdit,
@@ -38,6 +39,13 @@ from PySide6.QtWidgets import (
 )
 
 LIMIT_LABELS = ("early warning", "breach", "escalation")
+# The width of every field of Run Settings, so that the form does not run across the page (owner, 2026-12-20).
+FIELD_WIDTH = 220
+# The width of the labels of Run Settings, so that each stays on one line (owner, 2026-12-20).
+LABEL_WIDTH = 190
+# A date field shows a whole yyyy-MM-dd date beside its arrow, and its calendar every day (owner, 2026-12-20).
+DATE_FIELD_WIDTH = 150
+CALENDAR_SIZE = (320, 230)
 DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 MACRO_LABELS = {cfg.MACRO_TRUST_CENTER: "Follow Excel's Trust Center (recommended)",
                 cfg.MACRO_SESSION_LOW: "Allow the macros in this Excel session only"}
@@ -60,6 +68,27 @@ def _label(text: str, name: str = "") -> QLabel:
     if name:
         widget.setObjectName(name)
     widget.setWordWrap(True)
+    return widget
+
+
+def _date_edit(text: str, accessible: str) -> QDateEdit:
+    """A yyyy-MM-dd date field with a calendar, wide enough for the whole date, whose calendar shows each day and
+    no week numbers."""
+    field = QDateEdit(QDate.fromString(text, "yyyy-MM-dd"))
+    field.setCalendarPopup(True)
+    field.setDisplayFormat("yyyy-MM-dd")
+    field.setAccessibleName(accessible)
+    field.setMinimumWidth(max(DATE_FIELD_WIDTH, field.fontMetrics().horizontalAdvance("0000-00-00") + 56))
+    calendar = field.calendarWidget()
+    calendar.setVerticalHeaderFormat(QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader)
+    calendar.setMinimumSize(*CALENDAR_SIZE)
+    return field
+
+
+def _form_label(text: str) -> QLabel:
+    """A label of the Run Settings form, at the width that keeps it on one line."""
+    widget = _label(text, "formlabel")
+    widget.setMinimumWidth(LABEL_WIDTH)
     return widget
 
 
@@ -196,10 +225,8 @@ class RunSettingsPage(QWidget):
         self.on_change = on_change
         run = settings.run
         form = QFormLayout()
-        self.date = QDateEdit(QDate.fromString(run.as_of, "yyyy-MM-dd"))
-        self.date.setCalendarPopup(True)
-        self.date.setDisplayFormat("yyyy-MM-dd")
-        self.date.setAccessibleName("Reporting date")
+        form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.FieldsStayAtSizeHint)
+        self.date = _date_edit(run.as_of, "Reporting date")
         self.currency = _combo(currencies or cfg.currency_choices(), run.reporting_ccy, "Reporting currency")
         self.regime = _combo(cfg.REGIMES, run.regime, "Default regime")
         self.daycount = _combo(cfg.DAYCOUNTS, run.daycount, "Day-count numerator")
@@ -208,7 +235,8 @@ class RunSettingsPage(QWidget):
         for name, widget in (("Reporting date", self.date), ("Reporting currency", self.currency),
                              ("Default regime", self.regime), ("Day-count numerator", self.daycount),
                              ("Days of the year", self.year), ("Bank holidays", self.calendar)):
-            form.addRow(_label(name, "formlabel"), widget)
+            widget.setFixedWidth(FIELD_WIDTH)
+            form.addRow(_form_label(name), widget)
         self.days: list[QCheckBox] = []
         weekend = QHBoxLayout()
         for index, name in enumerate(DAY_NAMES):
@@ -219,7 +247,7 @@ class RunSettingsPage(QWidget):
             weekend.addWidget(box)
             self.days.append(box)
         weekend.addStretch(1)
-        form.addRow(_label("Weekend", "formlabel"), weekend)
+        form.addRow(_form_label("Weekend"), weekend)
         # The levels of the internal limits (#837): utilisation in percent, as the Limits page shows it (#1014).
         self.limits: list[QDoubleSpinBox] = []
         for name, label in zip(cfg.LIMIT_NAMES, LIMIT_LABELS):
@@ -230,8 +258,9 @@ class RunSettingsPage(QWidget):
             spin.setSuffix(" %")
             spin.setValue(getattr(run, name) * 100)
             spin.setAccessibleName(f"Limit level: {label}")
+            spin.setFixedWidth(FIELD_WIDTH)
             spin.valueChanged.connect(lambda _v: self._limits_changed())
-            form.addRow(_label(f"Limit: {label}", "formlabel"), spin)
+            form.addRow(_form_label(f"Limit: {label}"), spin)
             self.limits.append(spin)
         self.note = _label("", "note")
         self.date.dateChanged.connect(lambda _d: self._changed())
@@ -261,10 +290,7 @@ class RunSettingsPage(QWidget):
         self.days_unused = _label("", "warn")
         self.days_table = _table(("Date", "Description"), "Table of closing days")
         self.days_table.setMinimumHeight(180)
-        self.day_date = QDateEdit(QDate.fromString(self.settings.run.as_of, "yyyy-MM-dd"))
-        self.day_date.setCalendarPopup(True)
-        self.day_date.setDisplayFormat("yyyy-MM-dd")
-        self.day_date.setAccessibleName("Closing day to add")
+        self.day_date = _date_edit(self.settings.run.as_of, "Closing day to add")
         self.day_text = QLineEdit()
         self.day_text.setAccessibleName("Description of the closing day")
         self.day_text.setPlaceholderText("Description (optional)")
