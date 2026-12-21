@@ -37,10 +37,17 @@ Attribute VB_Name = "TEST_ReportViews"
 '   the drop-down lists, an unknown selection, the previous periods of a
 '   set with and without rows on ResultsHistory, a selection written on
 '   the protected sheet that leaves the results current, and the view
-'   emptied by Clear outputs with the selection kept.
+'   emptied by Clear outputs with the selection kept. The views as one
+'   piece (#839): a sequence of clicks and repeated clicks with figures in
+'   every view, after each the layout, the charts, the navigation bar and
+'   the figures unchanged; the reconciliations of the views with one
+'   another, Results and the Limits sheet; and each view with its sources
+'   empty. RunAtScale runs the reconciliations and times the clicks on the
+'   pseudo-real portfolio, for the quick check.
 '
 ' PUBLIC SURFACE
-'   RunReportViewTests is the entry point. Option Private Module keeps it out
+'   RunReportViewTests is the entry point; RunAtScale is called by
+'   TEST_Suite.ReportsAtScale (#839). Option Private Module keeps them out
 '   of the external workbook automation API.
 '
 ' DEPENDENCIES
@@ -50,7 +57,9 @@ Attribute VB_Name = "TEST_ReportViews"
 '   ReportCounterpartyType, ReportCounterpartyTypeChange, ReportTop10 and
 '   ReportTop10Change, and CORE_Reports.LimitsFigures, for the cases without a sheet; CORE_Util and CORE_Config for the sheets,
 '   columns and names. The expected figures are read from Results, the
-'   Dashboard and the rows the suite writes on RunHistory.
+'   Dashboard and the rows the suite writes on RunHistory. RunAtScale also
+'   uses the silent imports, ValidateStaging_Silent, CommitStaging_Silent
+'   and TEST_Suite.Say.
 '
 ' WORKSHEET SAFETY
 '   As TEST_CaseRunner: inputs and outputs are rewritten during the run and
@@ -58,12 +67,14 @@ Attribute VB_Name = "TEST_ReportViews"
 '   writes together (#1011), are emptied before the first case and after
 '   the last (#1017). The Counterparty type and Top 10 cases keep the
 '   first rows of Counterparties and put them back (#835, #836). Use a development workbook.
+'   RunAtScale replaces the inputs, the bank figures and the histories: it
+'   is meant for the workbook of a quick check, closed without saving.
 '
 ' USAGE
 '   Run TEST_ReportViews.RunReportViewTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-20
 '
 ' AUTHOR
 '   Daniele Penza
@@ -79,8 +90,8 @@ Attribute VB_Name = "TEST_ReportViews"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
-        Private Const CASES       As Long = 20                'Cases in a complete run
-        Private Const CHECKS      As Long = 119               'Checks in a complete run
+        Private Const CASES       As Long = 23                'Cases in a complete run
+        Private Const CHECKS      As Long = 150               'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
@@ -90,6 +101,9 @@ Attribute VB_Name = "TEST_ReportViews"
         Private Const NV_RS_ALPHA         As Long = 19        'Results: alpha (#838)
         Private Const NV_RS_EAD_MARGINED  As Long = 20        'Results: EAD on the margined basis (#838)
         Private Const NV_RS_CAP_AMOUNT    As Long = 21        'Results: EAD on the unmargined basis, the cap (#838)
+        Private Const RECONCILIATIONS As String = "overview|type|top10|limits-summary|limits-ranking|limits-total|netting-set"    'Of the views (#839)
+        Private Const SHAPE_LINK      As Long = 1             'Hyperlink.Type of a shape's link, msoHyperlinkShape (#839)
+        Private Const SCALE_FILES     As String = "Counterparties|NettingSets|Trades|BankNettingSets|BankTrades|RunHistory|ResultsHistory"    'Pseudo-real files (#839)
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -108,7 +122,7 @@ Public Sub RunReportViewTests()
 '   Run every case and report through TEST_CaseRunner.
 '
 ' UPDATED
-'   2026-12-17
+'   2026-12-20
 '==============================================================================
 '
     Dim ErrNumber   As Long      'Error of an unexpected failure
@@ -138,6 +152,9 @@ Public Sub RunReportViewTests()
         CaseLimitsFigures
         CaseLimitsRun
         CaseNettingSetView
+        CaseViewSequence
+        CaseViewReconcile
+        CaseViewEmpty
 
         ClearHistory
         M_Main.gTestFault = ""
@@ -1780,6 +1797,240 @@ Private Sub CaseNettingSetView()
 End Sub
 
 
+Private Sub CaseViewSequence()
+'
+'==============================================================================
+'                              CaseViewSequence
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The views of the Reports sheet as one piece (#839), on the demonstration
+'   portfolio with a recorded earlier period, so that the five views hold
+'   figures: from the Limits view, the clicks Overview, Top 10, Netting
+'   set, Counterparty type, Limits and Overview, each followed by a
+'   repeated click. After each click the view is shown with its columns,
+'   widths, shapes and tab, the bar is in place, the navigation bar is in
+'   column A with links to sheets that exist, no chart leaves its block or
+'   overlaps another, and no figure of any view has changed; a repeated
+'   click changes nothing and keeps the selection. 15 checks.
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+    Dim Result     As String     'Result line of a call
+    Dim Sheet      As Worksheet  'Reports
+    Dim StartSheet As Object     'The sheet active before the case
+    Dim Regime     As String     'Regime of the Overview
+    Dim Snapshot   As String     'Every figure of the five views after the runs
+    Dim Clicks     As Variant    'The views clicked, in order
+    Dim ClickIndex As Long       'Each click
+    Dim View       As String     'The view clicked
+    Dim Detail     As String     'The first difference
+    Dim Before     As String     'The selection before a repeated click
+
+        TEST_CaseRunner.BeginCase "views-sequence", "CRR", VALUATION, "EUR"
+        TEST_CaseRunner.LoadSavedInputs
+        ClearHistory
+        Set StartSheet = ActiveSheet
+        Set Sheet = GetSheet(SH_REPORTS)
+        ChooseInView Sheet, vbNullString, vbNullString
+
+    'A run recorded, moved a quarter back, and a second run: every view compares a previous period
+        Result = M_Main.RunSACCR_Silent()
+        Detail = M_Main.RecordRun_Silent(True)
+        MoveHistory 3
+        Result = M_Main.RunSACCR_Silent()
+        Regime = OverviewRegime()
+        ChooseInView Sheet, vbNullString, LargestSet(Regime)
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK" And _
+            Left$(Detail, 16) = "RESULT=RECORDED;" And Len(Regime) > 0, Result & "; " & Detail, CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "filled", Len(FilledDetail(Sheet)) = 0, FilledDetail(Sheet), CLASS_TAG
+        Snapshot = BlocksText(Sheet)
+
+    'From the Limits view, each click and its repeat
+        Sheet.Activate
+        Result = M_Main.ShowReportView_Silent("Limits")
+        Clicks = Split("Overview|Top10|NettingSet|CounterpartyType|Limits|Overview", "|")
+        For ClickIndex = LBound(Clicks) To UBound(Clicks)
+            View = Clicks(ClickIndex)
+            Result = M_Main.ShowReportView_Silent(View)
+            Detail = ClickDetail(Sheet, View, Result, "RESULT=SHOWN; view=" & View, Snapshot)
+            If Len(Detail) = 0 And ActiveCell.Address <> Sheet.Range(REPORT_BLOCK_PREFIX & View).Cells(1, 1).Address Then
+                Detail = "selection " & ActiveCell.Address
+            End If
+            TEST_CaseRunner.ExpectTrue "click-" & (ClickIndex + 1) & "-" & LCase$(View), Len(Detail) = 0, Detail, CLASS_TAG
+        'The repeated click keeps the selection the user moved
+            Sheet.Range(REPORT_BLOCK_PREFIX & View).Cells(3, 2).Select
+            Before = ActiveCell.Address
+            Result = M_Main.ShowReportView_Silent(View)
+            Detail = ClickDetail(Sheet, View, Result, "RESULT=UNCHANGED; view=" & View, Snapshot)
+            If Len(Detail) = 0 And ActiveCell.Address <> Before Then Detail = "selection moved to " & ActiveCell.Address
+            TEST_CaseRunner.ExpectTrue "repeat-" & (ClickIndex + 1) & "-" & LCase$(View), Len(Detail) = 0, Detail, CLASS_TAG
+        Next ClickIndex
+
+    'The sheet is still protected, and the template's view is put back
+        TEST_CaseRunner.ExpectTrue "protected", Sheet.ProtectContents And M_Main.ReportViewShown() = "Overview", _
+            "protected " & CStr(Sheet.ProtectContents) & ", view " & M_Main.ReportViewShown(), CLASS_TAG
+        StartSheet.Activate
+        ChooseInView Sheet, vbNullString, vbNullString
+        ClearHistory
+
+End Sub
+
+
+Private Sub CaseViewReconcile()
+'
+'==============================================================================
+'                              CaseViewReconcile
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The figures of the views agree with one another (#839), on the
+'   demonstration portfolio, in the regime of the Overview: the Overview
+'   against the TOTAL row of Results; the counterparty types, and the Top
+'   10 with the other counterparties and the netting sets not ranked,
+'   against the Overview; the summary and the ranking of the Limits view
+'   against the Limits sheet, whose amounts add up to the Overview's EAD;
+'   the Netting set view of the largest netting set against its Results
+'   row. The same reconciliations run on the pseudo-real portfolio in
+'   RunAtScale. 8 checks.
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Reports
+    Dim ReconNames As Variant    'The reconciliations
+    Dim Index      As Long       'Each of them
+    Dim Detail     As String     'Its first difference
+
+        TEST_CaseRunner.BeginCase "views-reconcile", "CRR", VALUATION, "EUR"
+        TEST_CaseRunner.LoadSavedInputs
+        ClearHistory
+        Set Sheet = GetSheet(SH_REPORTS)
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK" And Len(OverviewRegime()) > 0, Result, CLASS_TAG
+        ReconNames = Split(RECONCILIATIONS, "|")
+        For Index = LBound(ReconNames) To UBound(ReconNames)
+            Detail = ReconcileDetail(Sheet, CStr(ReconNames(Index)))
+            TEST_CaseRunner.ExpectTrue CStr(ReconNames(Index)), Len(Detail) = 0, Detail, CLASS_TAG
+        Next Index
+        ChooseInView Sheet, vbNullString, vbNullString
+
+End Sub
+
+
+Private Sub CaseViewEmpty()
+'
+'==============================================================================
+'                                CaseViewEmpty
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Each view states what is missing and shows no simulated figure (#839),
+'   after a run of the demonstration portfolio with Counterparties,
+'   RunHistory and ResultsHistory empty and no netting set chosen: the
+'   Overview has no previous period and no trend, every netting set of the
+'   Counterparty type view is not classified, the Top 10 ranks nobody,
+'   the Limits view has no counterparty with a limit and the Limits sheet
+'   no row, and the Netting set view asks for a netting set. Then, with
+'   the counterparties back but no limit, the Limits view says that no
+'   counterparty has a limit. 8 checks.
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Reports
+    Dim Figures    As Range      'Reports_CounterpartyTypeFigures
+    Dim Summary    As Range      'Reports_Top10Summary
+    Dim Place      As Long       'Row of a table
+    Dim Filled     As Boolean    'A category row holds a figure other than zero
+    Dim Info       As String     'The line under the title of the Limits view
+    Dim Counts     As Variant    'The summary of the Limits sheet
+
+        TEST_CaseRunner.BeginCase "views-empty", "CRR", VALUATION, "EUR"
+        TEST_CaseRunner.LoadSavedInputs
+        SaveCounterparties
+        CounterpartyRows().ClearContents
+        ClearHistory
+        Set Sheet = GetSheet(SH_REPORTS)
+        ChooseInView Sheet, vbNullString, vbNullString
+        Result = M_Main.RunSACCR_Silent()
+        CalculateNettingView Sheet
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK", Result, CLASS_TAG
+
+    'Overview: the current figures, no previous period and no trend
+        TEST_CaseRunner.ExpectTrue "overview", _
+            SafeStr(Sheet.Range(NM_OV_NOTE).Value2) = "No earlier CRR run is recorded on RunHistory: " & _
+                "no change and no trend are shown." And _
+            Application.WorksheetFunction.CountA(Sheet.Range(NM_OV_FIGURES).Columns(2)) = 0 And _
+            Len(FiguresDetail(TotalFigures(RG_CRR), 1)) = 0 And RowsEmpty(2), _
+            SafeStr(Sheet.Range(NM_OV_NOTE).Value2) & "; " & PointText(2), CLASS_TAG
+
+    'Counterparty type: every netting set not classified, no category row filled, no previous EAD
+        Set Figures = Sheet.Range(NM_CT_FIGURES)
+        For Place = CT_ROW_BANK To CT_ROW_BROKER
+            If ToDbl(Figures.Cells(Place, 3).Value2, 0#) <> 0# Then Filled = True
+        Next Place
+        TEST_CaseRunner.ExpectTrue "counterparty-type", Not Filled And _
+            InStr(1, SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2), " not classified: ", vbBinaryCompare) > 0 And _
+            Near(ToDbl(Figures.Cells(CT_ROW_UNCLASSIFIED, 3).Value2, -1#), ToDbl(Figures.Cells(CT_ROW_TOTAL, 3).Value2, -2#)) And _
+            SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2) = CT_PREVIOUS_LABEL And _
+            Application.WorksheetFunction.CountA(Figures.Columns(5)) = 0 And _
+            SafeStr(Sheet.Range(NM_CT_NOTE).Value2) = "No earlier CRR run is recorded on RunHistory: no change is shown.", _
+            SafeStr(Sheet.Range(NM_CT_COVERAGE).Value2) & "; " & SafeStr(Sheet.Range(NM_CT_NOTE).Value2), CLASS_TAG
+
+    'Top 10: nobody ranked, every netting set unranked, no previous EAD and rank
+        Set Summary = Sheet.Range(NM_T10_SUMMARY)
+        TEST_CaseRunner.ExpectTrue "top10", _
+            InStr(1, SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2), _
+                "No netting set names a counterparty on Counterparties: none is ranked.", vbBinaryCompare) = 1 And _
+            Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_RANKING)) = 0 And _
+            Application.WorksheetFunction.CountA(Sheet.Range(NM_T10_CHANGES)) = 0 And _
+            Near(ToDbl(Summary.Cells(T10_SUM_UNRANKED, 1).Value2, -1#), ToDbl(Summary.Cells(T10_SUM_TOTAL, 1).Value2, -2#)) And _
+            SafeStr(Sheet.Range(NM_T10_NOTE).Value2) = "No earlier CRR run is recorded on RunHistory: " & _
+                "no previous EAD and rank are shown.", _
+            SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2) & "; " & SafeStr(Sheet.Range(NM_T10_NOTE).Value2), CLASS_TAG
+
+    'Limits: no counterparty, no status, the Limits sheet without a row
+        Info = SafeStr(Sheet.Range(NM_LMR_INFO).Value2)
+        Counts = GetSheet(SH_LIMITS).Range(NM_LM_COUNTS).Value2
+        Filled = False
+        For Place = LM_SUM_OK To LM_SUM_INCOMPLETE
+            If ToDbl(Counts(1, Place), 0#) <> 0# Then Filled = True
+        Next Place
+        TEST_CaseRunner.ExpectTrue "limits", Not Filled And _
+            InStr(1, Info, "No counterparty has a limit with a status.", vbBinaryCompare) > 0 And _
+            Application.WorksheetFunction.CountA(Sheet.Range(NM_LMR_RANKING)) = 0 And _
+            IsEmpty(TableCell(GetSheet(SH_LIMITS), OutputFirstRow(SH_LIMITS), LM_ID).Value2), Info, CLASS_TAG
+
+    'Netting set: nothing chosen, nothing shown
+        TEST_CaseRunner.ExpectTrue "netting-set", _
+            Left$(SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), 21) = "Select a netting set " And ViewIsBlank(Sheet), _
+            SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2), CLASS_TAG
+
+    'The counterparties back without their limits: each has the status NO LIMIT, none is in the view
+        CounterpartyRows().Value2 = mSavedCpty
+        CounterpartyRows().Columns(CP_LIMIT).ClearContents
+        Result = M_Main.RunSACCR_Silent()
+        Info = SafeStr(Sheet.Range(NM_LMR_INFO).Value2)
+        Counts = GetSheet(SH_LIMITS).Range(NM_LM_COUNTS).Value2
+        TEST_CaseRunner.ExpectTrue "no-limit", Left$(Result, 9) = "RESULT=OK" And _
+            InStr(1, Info, "No counterparty has a limit with a status.", vbBinaryCompare) > 0 And _
+            ToDbl(Counts(1, LM_SUM_NO_LIMIT), 0#) > 0# And ToDbl(Counts(1, LM_SUM_OK), -1#) = 0# And _
+            Application.WorksheetFunction.CountA(Sheet.Range(NM_LMR_RANKING)) = 0, _
+            Result & "; " & Info, CLASS_TAG
+
+    'The other views are as with the counterparties of the demonstration
+        TEST_CaseRunner.ExpectTrue "restored", _
+            InStr(1, SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2), "none is ranked", vbBinaryCompare) = 0, _
+            SafeStr(Sheet.Range(NM_T10_COVERAGE).Value2), CLASS_TAG
+        RestoreCounterparties
+
+End Sub
+
+
 Private Sub ChooseInView( _
     ByVal Sheet As Worksheet, _
     ByVal Cpty As String, _
@@ -1988,6 +2239,870 @@ Private Function LimitRowOf( _
             If SafeStr(Table(RowIndex, LM_ID)) = CptyId Then
                 LimitRowOf = RowIndex
                 Exit Function
+            End If
+        Next RowIndex
+
+End Function
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                                AT SCALE
+'
+'------------------------------------------------------------------------------
+'
+
+Public Function RunAtScale( _
+    ByVal DataFolder As String) _
+    As String
+'
+'==============================================================================
+'                                 RunAtScale
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Reports sheet at bank scale (#839): load the pseudo-real portfolio
+'   of examples\pseudo-real (counterparties, netting sets and trades
+'   through the staging sheets, the bank's figures, RunHistory and
+'   ResultsHistory), run it, check the reconciliations of the views and
+'   time each view switch of the click sequence of CaseViewSequence.
+'
+' WHY THIS EXISTS
+'   The suites run on the small demonstration portfolio; the views must
+'   also hold, and switch in a usable time, on a portfolio of a bank's
+'   size. The timings depend on the machine, so the quick check on the
+'   self-hosted runner records them.
+'
+' INPUTS
+'   DataFolder
+'     The folder of the eight K-SACCR_*_example.csv files
+'
+' RETURNS
+'   "RESULT=PASS; reconciliations=R; switches=S; slowest_switch_seconds=X;
+'   failures=F" when every step loaded, the run completed, every
+'   reconciliation held, every click showed its view and every repeat left
+'   it, and Excel's calculation, screen updating and events are as before;
+'   "RESULT=FAIL; ..." otherwise; "RESULT=REFUSED; reason=..." when a file
+'   is missing, before anything is changed.
+'
+' BEHAVIOR
+'   - Prints, through TEST_Suite.Say, a STEP line for each load and the
+'     run with its result and seconds, a SCALE line with the counts of the
+'     run, a RECON line per reconciliation, a SWITCH line per click with
+'     the seconds of the click and of its repeat, and the RESULT line
+'   - Replaces the inputs, the bank figures and the histories of the
+'     workbook, and leaves the largest netting set chosen on the Netting
+'     set view, for the picture the quick check takes of it: it is meant
+'     for the workbook of a quick check, which is closed without saving
+'
+' ERROR POLICY
+'   An error stops the steps; it is counted as a failure and printed in a
+'   FAILURE line, and Excel's state is still compared.
+'
+' DEPENDENCIES
+'   M_Main's silent imports, ValidateStaging_Silent, CommitStaging_Silent,
+'   RunSACCR_Silent and ShowReportView_Silent; ReconcileDetail and
+'   ClickDetail; TEST_Suite.Say.
+'
+' NOTES
+'   TEST_Suite.ReportsAtScale calls it into reports-scale.log, and
+'   tools\Verify-SACCR-Branch.ps1 -Quick calls that after the sheet review.
+'
+' UPDATED
+'   2026-12-21
+'==============================================================================
+'
+    Dim Base        As String     'DataFolder with one path separator at its end
+    Dim Steps       As Variant    'Kind|file|macro|expected start of the result
+    Dim StepIndex   As Long       'Each step
+    Dim Parts       As Variant    'Its fields
+    Dim Result      As String     'What a macro returned
+    Dim Started     As Double     'Timer at the start of a step
+    Dim Seconds     As Double     'Seconds a step took
+    Dim Failures    As Long       'Steps, reconciliations and switches that failed
+    Dim Sheet       As Worksheet  'Reports
+    Dim ReconNames  As Variant    'The reconciliations
+    Dim Detail      As String     'A first difference
+    Dim Clicks      As Variant    'The views clicked
+    Dim ClickIndex  As Long       'Each click
+    Dim View        As String     'The view clicked
+    Dim Snapshot    As String     'Every figure of the views before the clicks
+    Dim Repeat      As Double     'Seconds of the repeated click
+    Dim Slowest     As Double     'The slowest click
+    Dim Switches    As Long       'Clicks made
+    Dim Checked     As Long       'Reconciliations made
+    Dim SavedCalc   As Long       'Application.Calculation before
+    Dim SavedScreen As Boolean    'Application.ScreenUpdating before
+    Dim SavedEvents As Boolean    'Application.EnableEvents before
+
+    'Refuse a folder without the eight files, before anything is changed
+        Base = DataFolder
+        If Right$(Base, 1) <> Application.PathSeparator Then Base = Base & Application.PathSeparator
+        For Each Parts In Split(SCALE_FILES, "|")
+            If Len(Dir$(Base & "K-SACCR_" & Parts & "_example.csv")) = 0 Then
+                RunAtScale = "RESULT=REFUSED; reason=missing K-SACCR_" & Parts & "_example.csv in " & DataFolder
+                TEST_Suite.Say RunAtScale
+                Exit Function
+            End If
+        Next Parts
+        SavedCalc = Application.Calculation
+        SavedScreen = Application.ScreenUpdating
+        SavedEvents = Application.EnableEvents
+        On Error GoTo Failed
+
+    'Load every file and run, timing each step
+        Steps = Array("Counterparties|ImportBankCsv|RESULT=LOADED;", "NettingSets|ImportCsv|RESULT=LOADED;", _
+                      "Trades|ImportCsv|RESULT=LOADED;", "|ValidateStaging|RESULT=VALID;", _
+                      "|CommitStaging|RESULT=COMMITTED;", "BankNettingSets|ImportBankCsv|RESULT=LOADED;", _
+                      "BankTrades|ImportBankCsv|RESULT=LOADED;", "RunHistory|ImportRunHistory|RESULT=LOADED;", _
+                      "ResultsHistory|ImportResultsHistory|RESULT=LOADED;", "|RunSACCR|RESULT=OK;")
+        For StepIndex = LBound(Steps) To UBound(Steps)
+            Parts = Split(Steps(StepIndex), "|")
+            Started = Timer
+            Select Case Parts(1)
+                Case "ImportBankCsv"
+                    Result = M_Main.ImportBankCsv_Silent(CStr(Parts(0)), ScaleFile(Base, CStr(Parts(0))), True)
+                Case "ImportCsv"
+                    Result = M_Main.ImportCsv_Silent(CStr(Parts(0)), ScaleFile(Base, CStr(Parts(0))), True)
+                Case "ValidateStaging"
+                    Result = M_Main.ValidateStaging_Silent()
+                Case "CommitStaging"
+                    Result = M_Main.CommitStaging_Silent()
+                Case "ImportRunHistory"
+                    Result = M_Main.ImportRunHistory_Silent(ScaleFile(Base, CStr(Parts(0))), True)
+                Case "ImportResultsHistory"
+                    Result = M_Main.ImportResultsHistory_Silent(ScaleFile(Base, CStr(Parts(0))), True)
+                Case Else
+                    Result = M_Main.RunSACCR_Silent()
+            End Select
+            Seconds = SecondsSince(Started)
+            TEST_Suite.Say "STEP=" & Parts(1) & IIf(Len(Parts(0)) > 0, " " & Parts(0), vbNullString) & _
+                           "; seconds=" & SecondsText(Seconds) & "; " & ShortResult(Result)
+            If Left$(Result, Len(Parts(2))) <> Parts(2) Then
+                Failures = Failures + 1
+                TEST_Suite.Say "FAILURE=step " & Parts(1) & " " & Parts(0) & ": " & ShortResult(Result)
+                GoTo Finish
+            End If
+        Next StepIndex
+        Set Sheet = GetSheet(SH_REPORTS)
+        TEST_Suite.Say "SCALE=" & ScaleText(Result)
+
+    'The reconciliations of the views
+        ReconNames = Split(RECONCILIATIONS, "|")
+        For StepIndex = LBound(ReconNames) To UBound(ReconNames)
+            Detail = ReconcileDetail(Sheet, CStr(ReconNames(StepIndex)))
+            Checked = Checked + 1
+            If Len(Detail) = 0 Then
+                TEST_Suite.Say "RECON=" & ReconNames(StepIndex) & "; PASS"
+            Else
+                Failures = Failures + 1
+                TEST_Suite.Say "RECON=" & ReconNames(StepIndex) & "; FAIL; " & Detail
+            End If
+        Next StepIndex
+        Detail = FilledDetail(Sheet)
+        TEST_Suite.Say "RECON=filled; " & IIf(Len(Detail) = 0, "PASS", "FAIL; " & Detail)
+        Checked = Checked + 1
+        If Len(Detail) > 0 Then Failures = Failures + 1
+
+    'Each click of the sequence and its repeat, timed, from the Limits view
+        ChooseInView Sheet, vbNullString, LargestSet(OverviewRegime())
+        Snapshot = BlocksText(Sheet)
+        Sheet.Activate
+        Result = M_Main.ShowReportView_Silent("Limits")
+        Clicks = Split("Overview|Top10|NettingSet|CounterpartyType|Limits|Overview", "|")
+        For ClickIndex = LBound(Clicks) To UBound(Clicks)
+            View = Clicks(ClickIndex)
+            Started = Timer
+            Result = M_Main.ShowReportView_Silent(View)
+            Seconds = SecondsSince(Started)
+            Detail = ClickDetail(Sheet, View, Result, "RESULT=SHOWN; view=" & View, Snapshot)
+            Started = Timer
+            Result = M_Main.ShowReportView_Silent(View)
+            Repeat = SecondsSince(Started)
+            If Len(Detail) = 0 Then Detail = ClickDetail(Sheet, View, Result, "RESULT=UNCHANGED; view=" & View, Snapshot)
+            Switches = Switches + 1
+            If Seconds > Slowest Then Slowest = Seconds
+            TEST_Suite.Say "SWITCH=" & View & "; seconds=" & SecondsText(Seconds) & "; repeat_seconds=" & _
+                           SecondsText(Repeat) & "; " & IIf(Len(Detail) = 0, "PASS", "FAIL; " & Detail)
+            If Len(Detail) > 0 Then Failures = Failures + 1
+        Next ClickIndex
+        GoTo Finish
+
+Failed:
+        Failures = Failures + 1
+        TEST_Suite.Say "FAILURE=unexpected error " & Err.Number & ": " & Err.Description
+        Resume Finish
+
+Finish:
+    'Excel as it was; the largest netting set stays chosen for the picture of its view
+        If Application.Calculation <> SavedCalc Or Application.ScreenUpdating <> SavedScreen Or _
+           Application.EnableEvents <> SavedEvents Then
+            Failures = Failures + 1
+            TEST_Suite.Say "FAILURE=Excel's state changed: calculation " & Application.Calculation & _
+                           ", screen updating " & Application.ScreenUpdating & ", events " & Application.EnableEvents
+        End If
+        RunAtScale = "RESULT=" & IIf(Failures = 0, "PASS", "FAIL") & "; reconciliations=" & Checked & _
+                     "; switches=" & Switches & "; slowest_switch_seconds=" & SecondsText(Slowest) & _
+                     "; failures=" & Failures
+        TEST_Suite.Say RunAtScale
+
+End Function
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                             VIEWS AS ONE PIECE
+'
+'------------------------------------------------------------------------------
+'
+
+Private Function ReconcileDetail( _
+    ByVal Sheet As Worksheet, _
+    ByVal Reconciliation As String) _
+    As String
+'
+'==============================================================================
+'                               ReconcileDetail
+'------------------------------------------------------------------------------
+' PURPOSE
+'   One reconciliation of the views after a run (#839), in the regime of
+'   the Overview; "" when it holds, else the first difference:
+'     overview: EAD, RC and PFE against the regime's TOTAL row of Results
+'     type: the rows of the Counterparty type view, banks to not
+'       classified, add up to its total, which is the Overview's EAD, RC
+'       and PFE
+'     top10: the Top 10, the other counterparties and the netting sets
+'       not ranked add up to the total, which is the Overview's EAD, and
+'       the ranking adds up to the Top 10
+'     limits-summary: the summary of the Limits view is that of the
+'       Limits sheet
+'     limits-ranking: the rows of the Limits view are the first rows of
+'       the Limits sheet with a limit and a status
+'     limits-total: the amounts of the Limits sheet add up to the
+'       Overview's EAD
+'     netting-set: the Netting set view of the largest VALID netting set
+'       is its row of Results
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+    Dim Regime      As String     'Regime of the Overview
+    Dim Overview    As Range      'Reports_OverviewFigures
+    Dim Figures     As Range      'A table of a view
+    Dim Measure     As Long       'RC, PFE, EAD of the Counterparty type table
+    Dim Place       As Long       'Row of a table
+    Dim Total       As Double     'A sum
+    Dim Wanted      As Variant    'The Overview's row of each measure
+    Dim Limits      As Worksheet  'The Limits sheet
+    Dim FirstRow    As Long       'Its first data row
+    Dim RowIndex    As Long       'Its row
+    Dim Shown       As Long       'Rows of the Limits view compared
+    Dim SetId       As String     'The largest netting set
+
+        Regime = OverviewRegime()
+        If Len(Regime) = 0 Then
+            ReconcileDetail = "the Overview holds no run"
+            Exit Function
+        End If
+        Set Overview = Sheet.Range(NM_OV_FIGURES)
+        Select Case Reconciliation
+            Case "overview"
+                ReconcileDetail = FiguresDetail(TotalFigures(Regime), 1)
+            Case "type"
+                Set Figures = Sheet.Range(NM_CT_FIGURES)
+                Wanted = Array(2, 3, 1)
+                For Measure = 1 To 3
+                    Total = 0#
+                    For Place = CT_ROW_BANK To CT_ROW_UNCLASSIFIED
+                        If Place <> CT_ROW_INTRAGROUP Then Total = Total + ToDbl(Figures.Cells(Place, Measure).Value2, 0#)
+                    Next Place
+                    If Not Near(Total, ToDbl(Figures.Cells(CT_ROW_TOTAL, Measure).Value2, -1E+300)) Or _
+                       Not Near(Total, ToDbl(Overview.Cells(Wanted(Measure - 1), 1).Value2, -1E+300)) Then
+                        ReconcileDetail = Choose(Measure, "RC", "PFE", "EAD") & ": rows " & CStr(Total) & ", total " & _
+                            SafeStr(Figures.Cells(CT_ROW_TOTAL, Measure).Value2) & ", Overview " & _
+                            SafeStr(Overview.Cells(Wanted(Measure - 1), 1).Value2)
+                        Exit Function
+                    End If
+                Next Measure
+            Case "top10"
+                Set Figures = Sheet.Range(NM_T10_SUMMARY)
+                Total = ToDbl(Figures.Cells(T10_SUM_TOP, 1).Value2, 0#) + ToDbl(Figures.Cells(T10_SUM_OTHERS, 1).Value2, 0#) + _
+                        ToDbl(Figures.Cells(T10_SUM_UNRANKED, 1).Value2, 0#)
+                If Not Near(Total, ToDbl(Figures.Cells(T10_SUM_TOTAL, 1).Value2, -1E+300)) Or _
+                   Not Near(Total, ToDbl(Overview.Cells(1, 1).Value2, -1E+300)) Then
+                    ReconcileDetail = "summary " & CStr(Total) & ", total " & SafeStr(Figures.Cells(T10_SUM_TOTAL, 1).Value2) & _
+                                      ", Overview " & SafeStr(Overview.Cells(1, 1).Value2)
+                    Exit Function
+                End If
+                Total = 0#
+                For Place = 1 To T10_ROWS
+                    Total = Total + ToDbl(Sheet.Range(NM_T10_RANKING).Cells(Place, 5).Value2, 0#)
+                Next Place
+                If Not Near(Total, ToDbl(Figures.Cells(T10_SUM_TOP, 1).Value2, -1E+300)) Then
+                    ReconcileDetail = "ranking " & CStr(Total) & ", Top 10 " & SafeStr(Figures.Cells(T10_SUM_TOP, 1).Value2)
+                End If
+            Case "limits-summary"
+                Set Limits = GetSheet(SH_LIMITS)
+                For Place = 1 To LMR_SUMMARY_ROWS
+                    If ToDbl(Sheet.Range(NM_LMR_SUMMARY).Cells(Place, 1).Value2, -1#) <> _
+                       ToDbl(Limits.Range(NM_LM_COUNTS).Cells(1, Place).Value2, -2#) Or _
+                       Not Near(ToDbl(Sheet.Range(NM_LMR_SUMMARY).Cells(Place, 2).Value2, -1E+300), _
+                                ToDbl(Limits.Range(NM_LM_AMOUNTS).Cells(1, Place).Value2, 1E+300)) Then
+                        ReconcileDetail = "item " & Place & ": " & SafeStr(Sheet.Range(NM_LMR_SUMMARY).Cells(Place, 1).Value2) & _
+                                          " against " & SafeStr(Limits.Range(NM_LM_COUNTS).Cells(1, Place).Value2)
+                        Exit Function
+                    End If
+                Next Place
+            Case "limits-ranking"
+                Set Limits = GetSheet(SH_LIMITS)
+                Set Figures = Sheet.Range(NM_LMR_RANKING)
+                FirstRow = OutputFirstRow(SH_LIMITS)
+                For RowIndex = FirstRow To LastDataRow(Limits, FirstRow, LM_ID)
+                    If Shown = LMR_ROWS Then Exit For
+                    If Len(SafeStr(TableCell(Limits, RowIndex, LM_STATUS).Value2)) > 0 And _
+                       SafeStr(TableCell(Limits, RowIndex, LM_STATUS).Value2) <> LS_NO_LIMIT Then
+                        Shown = Shown + 1
+                        If SafeStr(Figures.Cells(Shown, 3).Value2) <> SafeStr(TableCell(Limits, RowIndex, LM_ID).Value2) Or _
+                           SafeStr(Figures.Cells(Shown, 9).Value2) <> SafeStr(TableCell(Limits, RowIndex, LM_STATUS).Value2) Or _
+                           Not Near(ToDbl(Figures.Cells(Shown, 5).Value2, -1E+300), _
+                                    ToDbl(TableCell(Limits, RowIndex, LM_EAD).Value2, 1E+300)) Or _
+                           Not Near(ToDbl(Figures.Cells(Shown, 6).Value2, -1E+300), _
+                                    ToDbl(TableCell(Limits, RowIndex, LM_LIMIT).Value2, 1E+300)) Then
+                            ReconcileDetail = "row " & Shown & ": " & SafeStr(Figures.Cells(Shown, 3).Value2) & " " & _
+                                              SafeStr(Figures.Cells(Shown, 9).Value2) & " against " & _
+                                              SafeStr(TableCell(Limits, RowIndex, LM_ID).Value2) & " " & _
+                                              SafeStr(TableCell(Limits, RowIndex, LM_STATUS).Value2)
+                            Exit Function
+                        End If
+                    End If
+                Next RowIndex
+                If Shown < LMR_ROWS Then
+                    If Application.WorksheetFunction.CountA(Figures.Rows(Shown + 1).Resize(LMR_ROWS - Shown)) > 0 Then
+                        ReconcileDetail = "rows after the " & Shown & " counterparties with a limit are filled"
+                    End If
+                End If
+            Case "limits-total"
+                Set Limits = GetSheet(SH_LIMITS)
+                For Place = 1 To LM_SUMMARY_ITEMS
+                    Total = Total + ToDbl(Limits.Range(NM_LM_AMOUNTS).Cells(1, Place).Value2, 0#)
+                Next Place
+                If Not Near(Total, ToDbl(Overview.Cells(1, 1).Value2, -1E+300)) Then
+                    ReconcileDetail = "amounts " & CStr(Total) & ", Overview " & SafeStr(Overview.Cells(1, 1).Value2)
+                End If
+            Case "netting-set"
+                SetId = LargestSet(Regime)
+                If Len(SetId) = 0 Then
+                    ReconcileDetail = "no VALID " & Regime & " netting set"
+                    Exit Function
+                End If
+                ChooseInView Sheet, vbNullString, SetId
+                ReconcileDetail = ViewMismatch(Sheet, ResultRowOf(UTxt(SetId), Regime))
+                If Len(ReconcileDetail) > 0 Then ReconcileDetail = SetId & ": " & ReconcileDetail
+            Case Else
+                ReconcileDetail = "unknown reconciliation " & Reconciliation
+        End Select
+
+End Function
+
+
+Private Function ClickDetail( _
+    ByVal Sheet As Worksheet, _
+    ByVal View As String, _
+    ByVal Result As String, _
+    ByVal Expected As String, _
+    ByVal Snapshot As String) _
+    As String
+'
+'==============================================================================
+'                                 ClickDetail
+'------------------------------------------------------------------------------
+' PURPOSE
+'   "" when a click on a tab of the Reports sheet left it as it should
+'   (#839), else the first difference: the result expected; the view read
+'   from the sheet; its columns, widths, shapes and tab (LayoutDetail); its
+'   charts inside the block and apart (ChartLayoutDetail); the navigation
+'   bar (NavigationDetail); and the figures of the five views as they were.
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+        Select Case True
+            Case Result <> Expected
+                ClickDetail = "result " & Result
+            Case M_Main.ReportViewShown() <> View
+                ClickDetail = "the sheet reads as " & M_Main.ReportViewShown()
+            Case Else
+                ClickDetail = LayoutDetail(Sheet, View)
+                If Len(ClickDetail) = 0 Then ClickDetail = ChartLayoutDetail(Sheet, View)
+                If Len(ClickDetail) = 0 Then ClickDetail = NavigationDetail(Sheet)
+                If Len(ClickDetail) = 0 And BlocksText(Sheet) <> Snapshot Then ClickDetail = "a figure of a view changed"
+        End Select
+
+End Function
+
+
+Private Function LayoutDetail( _
+    ByVal Sheet As Worksheet, _
+    ByVal View As String) _
+    As String
+'
+'==============================================================================
+'                                LayoutDetail
+'------------------------------------------------------------------------------
+' PURPOSE
+'   "" when the view's block alone is shown with the widths of
+'   M_Main.ReportViewWidths, columns A to C are visible, the shapes of each
+'   block follow their view, the view's tab alone is highlighted and the
+'   bar is visible (#833, #839); else the first difference.
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+    Dim Views       As Variant    'The names of REPORT_VIEWS
+    Dim ViewIndex   As Long       'Each block
+    Dim Block       As Range      'A block
+    Dim ColumnIndex As Long       'Each column of a block
+    Dim Widths      As Variant    'The view's widths
+    Dim Item        As Shape      'Each shape of the sheet
+    Dim ViewTab     As Shape      'A tab of the bar
+    Dim Active      As Boolean    'The block or tab is the view's
+
+        Views = Split(REPORT_VIEWS, "|")
+        Widths = Split(M_Main.ReportViewWidths(View), "|")
+        For ViewIndex = LBound(Views) To UBound(Views)
+            Set Block = Sheet.Range(REPORT_BLOCK_PREFIX & Views(ViewIndex))
+            Active = (Views(ViewIndex) = View)
+            For ColumnIndex = 1 To Block.Columns.Count
+                If Block.Columns(ColumnIndex).EntireColumn.Hidden = Active Then
+                    LayoutDetail = Views(ViewIndex) & ": column " & ColumnIndex & IIf(Active, " hidden", " shown")
+                    Exit Function
+                End If
+                If Active Then
+                    If Abs(Block.Columns(ColumnIndex).ColumnWidth - Val(Widths(LBound(Widths) + ColumnIndex - 1))) > 0.01 Then
+                        LayoutDetail = View & ": column " & ColumnIndex & " width " & Block.Columns(ColumnIndex).ColumnWidth
+                        Exit Function
+                    End If
+                End If
+            Next ColumnIndex
+            For Each Item In Sheet.Shapes
+                If InStr(1, Item.Name, REPORT_SHAPE_PREFIX & Views(ViewIndex) & "_", vbBinaryCompare) = 1 Then
+                    If (Item.Visible = msoTrue) <> Active Then
+                        LayoutDetail = Item.Name & IIf(Active, " hidden", " shown")
+                        Exit Function
+                    End If
+                End If
+            Next Item
+            Set ViewTab = Sheet.Shapes(REPORT_BAR).GroupItems(REPORT_TAB_PREFIX & Views(ViewIndex))
+            If ViewTab.Fill.ForeColor.RGB <> IIf(Active, REPORT_TAB_ACTIVE_FILL, REPORT_TAB_FILL) Then
+                LayoutDetail = "tab " & Views(ViewIndex) & " fill " & ViewTab.Fill.ForeColor.RGB
+                Exit Function
+            End If
+        Next ViewIndex
+        If Sheet.Columns(1).Hidden Or Sheet.Columns(2).Hidden Or Sheet.Columns(3).Hidden Then
+            LayoutDetail = "a column of A to C is hidden"
+        ElseIf Sheet.Shapes(REPORT_BAR).Visible <> msoTrue Then
+            LayoutDetail = "the bar is hidden"
+        End If
+
+End Function
+
+
+Private Function ChartLayoutDetail( _
+    ByVal Sheet As Worksheet, _
+    ByVal View As String) _
+    As String
+'
+'==============================================================================
+'                              ChartLayoutDetail
+'------------------------------------------------------------------------------
+' PURPOSE
+'   "" when every visible chart of the view lies inside its block and
+'   overlaps no other visible chart (#839), within half a point; else the
+'   first that does not.
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+    Dim Block       As Range        'The view's block
+    Dim Charts      As Collection   'The visible charts of the view
+    Dim Holder      As Object       'A chart of the sheet, a ChartObject
+    Dim First       As Long         'A chart of the view
+    Dim Second      As Long         'Another one
+    Dim One         As Object       'The first
+    Dim Other       As Object       'The second
+
+        Set Block = Sheet.Range(REPORT_BLOCK_PREFIX & View)
+        Set Charts = New Collection
+        For Each Holder In Sheet.ChartObjects
+            If Holder.Visible And InStr(1, Holder.Name, REPORT_SHAPE_PREFIX & View & "_", vbBinaryCompare) = 1 Then
+                If Holder.Left < Block.Left - 0.5 Or Holder.Top < Block.Top - 0.5 Or _
+                   Holder.Left + Holder.Width > Block.Left + Block.Width + 0.5 Or _
+                   Holder.Top + Holder.Height > Block.Top + Block.Height + 0.5 Then
+                    ChartLayoutDetail = Holder.Name & " leaves the block " & Block.Address(False, False)
+                    Exit Function
+                End If
+                Charts.Add Holder
+            End If
+        Next Holder
+        For First = 1 To Charts.Count - 1
+            For Second = First + 1 To Charts.Count
+                Set One = Charts(First)
+                Set Other = Charts(Second)
+                If One.Left + One.Width > Other.Left + 0.5 And Other.Left + Other.Width > One.Left + 0.5 And _
+                   One.Top + One.Height > Other.Top + 0.5 And Other.Top + Other.Height > One.Top + 0.5 Then
+                    ChartLayoutDetail = One.Name & " overlaps " & Other.Name
+                    Exit Function
+                End If
+            Next Second
+        Next First
+
+End Function
+
+
+Private Function NavigationDetail( _
+    ByVal Sheet As Worksheet) _
+    As String
+'
+'==============================================================================
+'                              NavigationDetail
+'------------------------------------------------------------------------------
+' PURPOSE
+'   "" when the navigation bar of the sheet works (#839): both its blocks
+'   are visible, in column A and not empty, column A is shown, and each
+'   link of a shape names a sheet of the workbook; else the first
+'   difference.
+'
+' UPDATED
+'   2026-12-20
+'==============================================================================
+'
+    Dim Groups      As Variant    'The two blocks of the bar
+    Dim Index       As Long       'Each of them
+    Dim Bar         As Shape      'A block
+    Dim Link        As Object     'A link of the sheet, a Hyperlink
+    Dim Target      As String     'The sheet it names
+    Dim Links       As Long       'Links of shapes
+
+        Groups = Array(NAV_GROUP_TOP, NAV_GROUP_REST)
+        For Index = 0 To 1
+            Set Bar = Sheet.Shapes(CStr(Groups(Index)))
+            If Bar.Visible <> msoTrue Or Bar.Width <= 0 Or Bar.TopLeftCell.Column <> 1 Then
+                NavigationDetail = Groups(Index) & ": visible " & Bar.Visible & ", width " & Bar.Width & _
+                                   ", column " & Bar.TopLeftCell.Column
+                Exit Function
+            End If
+        Next Index
+        If Sheet.Columns(1).Hidden Then
+            NavigationDetail = "column A is hidden"
+            Exit Function
+        End If
+        For Each Link In Sheet.Hyperlinks
+            If Link.Type = SHAPE_LINK Then
+                Links = Links + 1
+                Target = Link.SubAddress
+                If InStr(1, Target, "!", vbBinaryCompare) > 0 Then Target = Left$(Target, InStr(1, Target, "!", vbBinaryCompare) - 1)
+                Target = Replace(Target, "'", vbNullString)
+                If Not SheetExists(Target) Then
+                    NavigationDetail = "a link of the bar names " & Link.SubAddress
+                    Exit Function
+                End If
+            End If
+        Next Link
+        If Links = 0 Then NavigationDetail = "the bar has no link"
+
+End Function
+
+
+Private Function FilledDetail( _
+    ByVal Sheet As Worksheet) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   "" when the five views hold figures and a previous period (#839): the
+'   Overview a previous EAD and two points of its trend, the Counterparty
+'   type view a previous date, the Top 10 a ranked counterparty and a
+'   previous date, the Limits view its line and summary, and the Netting
+'   set view the netting set chosen; else the first that does not.
+'==============================================================================
+'
+        Select Case True
+            Case Len(SafeStr(Sheet.Range(NM_OV_FIGURES).Cells(1, 2).Value2)) = 0 Or RowsEmpty(2)
+                FilledDetail = "overview: " & SafeStr(Sheet.Range(NM_OV_NOTE).Value2)
+            Case SafeStr(Sheet.Range(NM_CT_PREVIOUS).Value2) = CT_PREVIOUS_LABEL
+                FilledDetail = "counterparty type: " & SafeStr(Sheet.Range(NM_CT_NOTE).Value2)
+            Case Len(SafeStr(Sheet.Range(NM_T10_RANKING).Cells(1, 3).Value2)) = 0 Or _
+                 SafeStr(Sheet.Range(NM_T10_PREVIOUS).Value2) = T10_PREVIOUS_LABEL
+                FilledDetail = "top 10: " & SafeStr(Sheet.Range(NM_T10_NOTE).Value2)
+            Case Application.WorksheetFunction.CountA(Sheet.Range(NM_LMR_SUMMARY)) = 0 Or _
+                 SafeStr(Sheet.Range(NM_LMR_INFO).Value2) = OV_NO_RESULTS
+                FilledDetail = "limits: " & SafeStr(Sheet.Range(NM_LMR_INFO).Value2)
+            Case ViewIsBlank(Sheet)
+                FilledDetail = "netting set: " & SafeStr(Sheet.Range(NM_NV_MESSAGE).Value2)
+            Case Else
+                FilledDetail = vbNullString
+        End Select
+
+End Function
+
+
+Private Function BlocksText( _
+    ByVal Sheet As Worksheet) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   Every value of the five blocks of the Reports sheet as one text, to
+'   compare before and after the clicks (#839).
+'==============================================================================
+'
+    Dim Views       As Variant    'The names of REPORT_VIEWS
+    Dim ViewIndex   As Long       'Each block
+    Dim Values      As Variant    'Its values
+    Dim RowIndex    As Long       'Row of the block
+    Dim ColumnIndex As Long       'Column of the block
+    Dim Parts()     As String     'The values as text
+    Dim Written     As Long       'Values written
+
+        Views = Split(REPORT_VIEWS, "|")
+        For ViewIndex = LBound(Views) To UBound(Views)
+            Values = Sheet.Range(REPORT_BLOCK_PREFIX & Views(ViewIndex)).Value2
+            ReDim Parts(1 To (UBound(Values, 1) * UBound(Values, 2)))
+            Written = 0
+            For RowIndex = 1 To UBound(Values, 1)
+                For ColumnIndex = 1 To UBound(Values, 2)
+                    Written = Written + 1
+                    Parts(Written) = SafeStr(Values(RowIndex, ColumnIndex))
+                Next ColumnIndex
+            Next RowIndex
+            BlocksText = BlocksText & Views(ViewIndex) & ":" & Join(Parts, "|") & vbLf
+        Next ViewIndex
+
+End Function
+
+
+Private Function OverviewRegime() As String
+'
+'==============================================================================
+' PURPOSE
+'   The regime of the Overview's figures, from the hidden name of its run,
+'   ="CRR|46295" (#834); "" when the view holds no figures.
+'==============================================================================
+'
+    Dim Text   As String    'The name's formula
+        On Error Resume Next
+        Text = ThisWorkbook.Names(NM_OV_RUN).RefersTo
+        On Error GoTo 0
+        If Len(Text) > 3 And Left$(Text, 2) = "=""" And InStr(1, Text, "|", vbBinaryCompare) > 3 Then
+            OverviewRegime = Mid$(Text, 3, InStr(1, Text, "|", vbBinaryCompare) - 3)
+        End If
+
+End Function
+
+
+Private Function LargestSet( _
+    ByVal Regime As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The ID, as written on Results, of the VALID netting set of a regime with
+'   the largest EAD (#839); "" when the regime has none.
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'Results
+    Dim FirstRow   As Long         'Its first data row
+    Dim LastRow    As Long         'Its last
+    Dim Block      As Variant      'Its rows
+    Dim RowIndex   As Long         'Row of Rows
+    Dim Largest    As Double       'The largest EAD so far
+        Set Sheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RESULTS)
+        LastRow = LastDataRow(Sheet, FirstRow, RS_ID)
+        If LastRow < FirstRow Then Exit Function
+        Block = TableRange(Sheet, FirstRow, 1, LastRow, RS_NCOLS).Value2
+        For RowIndex = 1 To UBound(Block, 1)
+            If UTxt(Block(RowIndex, RS_REGIME)) = Regime And UTxt(Block(RowIndex, RS_STATUS_COL)) = "VALID" And _
+               Left$(UTxt(Block(RowIndex, RS_ID)), 6) <> "TOTAL " Then
+                If Len(LargestSet) = 0 Or ToDbl(Block(RowIndex, RS_EAD), 0#) > Largest Then
+                    LargestSet = SafeStr(Block(RowIndex, RS_ID))
+                    Largest = ToDbl(Block(RowIndex, RS_EAD), 0#)
+                End If
+            End If
+        Next RowIndex
+
+End Function
+
+
+Private Sub MoveHistory( _
+    ByVal Months As Long)
+'
+'==============================================================================
+' PURPOSE
+'   Move every row of RunHistory and ResultsHistory to the month end some
+'   months before its reference date (#839), so that a run of the same
+'   date finds an earlier period.
+'==============================================================================
+'
+    Dim HistorySheets As Variant    'The two history sheets
+    Dim DateColumns As Variant      'Their date column
+    Dim Index       As Long         'Each sheet
+    Dim Sheet       As Worksheet    'One of them
+    Dim RowIndex    As Long         'Its row
+    Dim Serial      As Double       'A reference date
+        HistorySheets = Array(SH_RUN_HISTORY, SH_RESULTS_HISTORY)
+        DateColumns = Array(RH_DATE, HD_DATE)
+        For Index = 0 To 1
+            Set Sheet = GetSheet(CStr(HistorySheets(Index)))
+            For RowIndex = OutputFirstRow(CStr(HistorySheets(Index))) To UsedLastRow(Sheet)
+                Serial = ToDbl(TableCell(Sheet, RowIndex, CLng(DateColumns(Index))).Value2, 0#)
+                If Serial > 0# Then
+                    TableCell(Sheet, RowIndex, CLng(DateColumns(Index))).Value2 = _
+                        CDbl(DateSerial(Year(Serial), Month(Serial) - Months + 1, 0))
+                End If
+            Next RowIndex
+        Next Index
+
+End Sub
+
+
+Private Function SheetExists( _
+    ByVal SheetName As String) _
+    As Boolean
+'
+'==============================================================================
+' PURPOSE
+'   True when the workbook has a sheet of that name.
+'==============================================================================
+'
+    Dim Item   As Object    'A sheet
+        For Each Item In ThisWorkbook.Sheets
+            If StrComp(Item.Name, SheetName, vbTextCompare) = 0 Then
+                SheetExists = True
+                Exit Function
+            End If
+        Next Item
+
+End Function
+
+
+Private Function ScaleFile( _
+    ByVal Base As String, _
+    ByVal Kind As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The pseudo-real file of a kind in a folder (#839).
+'==============================================================================
+'
+        ScaleFile = Base & "K-SACCR_" & Kind & "_example.csv"
+
+End Function
+
+
+Private Function SecondsSince( _
+    ByVal Started As Double) _
+    As Double
+'
+'==============================================================================
+' PURPOSE
+'   The seconds since a value of Timer, across midnight.
+'==============================================================================
+'
+        SecondsSince = Timer - Started
+        If SecondsSince < 0# Then SecondsSince = SecondsSince + 86400#
+
+End Function
+
+
+Private Function SecondsText( _
+    ByVal Seconds As Double) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   Seconds to three decimals with a point, whatever the locale.
+'==============================================================================
+'
+        SecondsText = Trim$(Str$(Round(Seconds, 3)))
+        If Left$(SecondsText, 1) = "." Then SecondsText = "0" & SecondsText
+
+End Function
+
+
+Private Function ShortResult( _
+    ByVal Result As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   A result line without its file path, which names the runner's folder.
+'==============================================================================
+'
+    Dim Place   As Long    'Where "; file=" starts
+        Place = InStr(1, Result, "; file=", vbBinaryCompare)
+        If Place > 0 Then
+            ShortResult = Left$(Result, Place - 1)
+        Else
+            ShortResult = Result
+        End If
+
+End Function
+
+
+Private Function ScaleText( _
+    ByVal Result As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The counts of a run's result line that say its scale (#839): the
+'   netting sets of Results, the legs and the totals.
+'==============================================================================
+'
+    Dim Fields   As Variant    'The fields of the result line
+    Dim Index    As Long       'Each of them
+    Dim Wanted   As Variant    'The fields kept
+    Dim Kept     As Variant    'One of them
+        Fields = Split(Result, "; ")
+        Wanted = Array("errors=", "warnings=", "trades_used=", "economic_trades_used=", "incomplete=", _
+                       "total_ead_crr=", "total_ead_bcbs=")
+        For Index = LBound(Fields) To UBound(Fields)
+            For Each Kept In Wanted
+                If Left$(Fields(Index), Len(Kept)) = Kept Then ScaleText = ScaleText & Fields(Index) & "; "
+            Next Kept
+        Next Index
+        ScaleText = ScaleText & "nettingsets=" & ResultSets()
+
+End Function
+
+
+Private Function ResultSets() As Long
+'
+'==============================================================================
+' PURPOSE
+'   The netting sets on Results, TOTAL rows not counted.
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'Results
+    Dim FirstRow   As Long         'Its first data row
+    Dim LastRow    As Long         'Its last
+    Dim Ids        As Variant      'The IDs
+    Dim RowIndex   As Long         'Row of Ids
+        Set Sheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RESULTS)
+        LastRow = LastDataRow(Sheet, FirstRow, RS_ID)
+        If LastRow <= FirstRow Then Exit Function
+        Ids = TableRange(Sheet, FirstRow, RS_ID, LastRow, RS_ID).Value2
+        For RowIndex = 1 To UBound(Ids, 1)
+            If Len(SafeStr(Ids(RowIndex, 1))) > 0 And Left$(UTxt(Ids(RowIndex, 1)), 6) <> "TOTAL " Then
+                ResultSets = ResultSets + 1
             End If
         Next RowIndex
 

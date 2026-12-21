@@ -12,6 +12,11 @@ opened, after Test_RunAll:
    sheet again and takes a second picture, NN-Sheet-run.png.
 In both states Reports is also pictured in each of its views,
 NN-Reports-View-State.png, through its navigation routine (#833).
+Invoke-ReportsAtScale, called after it, loads the pseudo-real portfolio of
+examples\pseudo-real through TEST_Suite.ReportsAtScale, which checks the
+reconciliations of the views and times each view switch into
+BUNDLE\reports-scale.log, and pictures each view, NN-Reports-View-scale.png
+(#839).
 The checks, against docs\workbook\sheet-style.json and the roles of
 docs\workbook\protection.json, are: every cell of the used range has the
 style's font and vertical alignment; no cell displays ####; no cell holds a
@@ -543,4 +548,73 @@ function Invoke-SheetReview {
     [System.IO.File]::WriteAllText((Join-Path $Bundle "sheet-review.txt"),
                                    (($report -join "`r`n") + "`r`n"), (New-Object System.Text.UTF8Encoding($false)))
     return $report[$report.Count - 1]
+}
+
+function Invoke-ReportsAtScale {
+    # The Reports sheet at bank scale (#839), in the Excel session of the sheet
+    # review and after it: TEST_Suite.ReportsAtScale loads the pseudo-real
+    # portfolio, runs it, checks the reconciliations of the views and times
+    # each view switch, into BUNDLE\reports-scale.log; then each view is
+    # pictured, NN-Reports-View-scale.png. Returns the RESULT line of the VBA
+    # with the count of pictures, RESULT=FAIL when a picture stayed empty, or
+    # "not run; ..." when the branch has no pseudo-real files.
+    param($Excel, $Workbook, [string]$Bundle, [string]$RepoRoot, [string]$Sha)
+    $data = Join-Path $RepoRoot "examples\pseudo-real"
+    if (-not (Test-Path -LiteralPath $data -PathType Container)) {
+        return "not run; this branch has no examples\pseudo-real"
+    }
+    $qualified = "'" + $Workbook.Name + "'!"
+    $outcome = [string]$Excel.Run($qualified + "TEST_Suite.ReportsAtScale", $Bundle, $Sha, $data)
+    if (-not ($outcome.StartsWith("RESULT=PASS;") -or $outcome.StartsWith("RESULT=FAIL;"))) {
+        return $outcome
+    }
+    $folder = Join-Path $Bundle "sheets"
+    New-Item -ItemType Directory -Path $folder -Force | Out-Null
+    $pictureBook = $null
+    $views = $null
+    try {
+        # As in Invoke-SheetReview: the run left Excel a refresh of the K-SACCR
+        # tab to do once idle, and with the picture workbook already active it
+        # stopped on "Cannot run the macro 'RibbonGetEnabled'" (#773).
+        [void]$Workbook.Activate()
+        Start-Sleep -Seconds $IdleSecondsBeforePictures
+        $pictureBook = $Excel.Workbooks.Add()
+        $reports = $Workbook.Worksheets.Item("Reports")
+        # The Netting set view is pictured with the netting set RunAtScale left chosen, not the prompt to choose one.
+        $chosen = [string]$Workbook.Names.Item("Reports_NettingSetId").RefersToRange.Cells.Item(1, 1).Value2
+        if ([string]::IsNullOrWhiteSpace($chosen)) {
+            $outcome = $outcome -replace '^RESULT=PASS;', 'RESULT=FAIL;'
+            $outcome += "; no netting set chosen for the picture of the Netting set view"
+        }
+        $views = Save-ReportViewPictures $Excel $Workbook $reports "scale" ([int]$reports.Index) `
+            $pictureBook.Worksheets.Item(1) $folder
+    }
+    catch {
+        $outcome = $outcome -replace '^RESULT=PASS;', 'RESULT=FAIL;'
+        $outcome += "; pictures stopped: " + $_.Exception.Message
+    }
+    finally {
+        if ($null -ne $pictureBook) {
+            try {
+                [void]$pictureBook.Close($false)
+            }
+            catch {
+            }
+        }
+        try {
+            [void]$Workbook.Activate()
+        }
+        catch {
+        }
+    }
+    if ($null -ne $views) {
+        $log = Join-Path $Bundle "reports-scale.log"
+        $text = (@($views.Details | ForEach-Object { "PICTURE=" + $_.Trim() }) -join "`r`n") + "`r`n"
+        [System.IO.File]::AppendAllText($log, $text, (New-Object System.Text.UTF8Encoding($false)))
+        if ($views.Failed -gt 0) {
+            $outcome = $outcome -replace '^RESULT=PASS;', 'RESULT=FAIL;'
+        }
+        $outcome += "; pictures=" + $views.Pictures + "/" + $script:reportViews.Count
+    }
+    return $outcome
 }

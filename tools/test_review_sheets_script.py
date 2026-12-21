@@ -124,6 +124,22 @@ $found -join "`n"
 class ReviewScriptTextTests(unittest.TestCase):
     """Checks of the script's text that need no PowerShell."""
 
+    def test_the_netting_set_view_at_scale_is_pictured_with_its_selection(self) -> None:
+        # RunAtScale (#839) leaves the largest netting set chosen, and the scale step
+        # fails when none is chosen, so its picture of the Netting set view shows
+        # figures and not the prompt to choose one.
+        text = SCRIPT.read_text(encoding="utf-8")
+        body = text[text.index("function Invoke-ReportsAtScale {"):]
+        body = body[:body.index("\n}")]
+        self.assertIn('$Workbook.Names.Item("Reports_NettingSetId")', body)
+        self.assertLess(body.index('Names.Item("Reports_NettingSetId")'), body.index("Save-ReportViewPictures"))
+        self.assertIn("no netting set chosen", body)
+        module = (SCRIPT.parents[1] / "tests" / "modules" / "TEST_ReportViews.bas").read_text(encoding="cp1252")
+        scale = module[module.index("Public Function RunAtScale("):]
+        scale = scale[:scale.index("\nEnd Function")]
+        self.assertNotIn("ChooseInView GetSheet(SH_REPORTS), vbNullString, vbNullString", scale)
+        self.assertIn("ChooseInView Sheet, vbNullString, LargestSet(OverviewRegime())", scale)
+
     def test_a_sheet_with_a_print_area_is_pictured_by_it(self) -> None:
         # The Cover (#1038) prints A1:DP58 but holds values only up to column P:
         # the content bound alone cut its picture at P.

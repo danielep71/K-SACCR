@@ -90,6 +90,14 @@ class ReportCounterpartyTypeTests(overview.ReportsTemplateCase):
                 assert visible is not None
                 self.assertEqual(visible.attrib["val"], "0")  # the Overview's chart reads hidden columns
 
+    def test_the_overview_chart_labels_its_amounts_in_millions(self) -> None:
+        # At bank scale the full amounts on the axis ran into each other (#839): it shows 100M, 200M, ...
+        axes = list(self.chart(reports.constant("OV_TYPE_CHART")).iter(C + "valAx"))
+        self.assertEqual(len(axes), 1)
+        number_format = axes[0].find(C + "numFmt")
+        assert number_format is not None
+        self.assertEqual(number_format.attrib, {"formatCode": '#,##0,,"M"', "sourceLinked": "0"})
+
     def test_the_status_cell_holds_the_formula_of_the_dashboard(self) -> None:
         reference = reports.constant("CT_STATUS_CELL")
         formula = self.cells[reference].find(MAIN + "f")

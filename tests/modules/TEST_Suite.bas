@@ -23,7 +23,8 @@ Attribute VB_Name = "TEST_Suite"
 '   the open log file. Certify, CertificationReady and
 '   CertificationReferences are called by tools\Certify-SACCR.ps1 through
 '   Application.Run, Verify by tools\Verify-SACCR-Branch.ps1 -Quick and
-'   Smoke by tools\Verify-SACCR-Branch.ps1 -Smoke.
+'   Smoke by tools\Verify-SACCR-Branch.ps1 -Smoke; Benchmark and
+'   ReportsAtScale (#839) by -Quick after the sheet review.
 '   Option Private Module keeps them out of the external workbook
 '   automation API.
 '
@@ -32,7 +33,8 @@ Attribute VB_Name = "TEST_Suite"
 '   TEST_InputValidation, TEST_Aggregation, TEST_Invariants,
 '   TEST_Reconcile, TEST_CsvReader, TEST_Import and TEST_FormulaRandom, with TEST_CaseRunner
 '   for TEST_Cases, TEST_InputValidation, TEST_Aggregation and
-'   TEST_Invariants, and TEST_Kit, the lifecycle every suite shares
+'   TEST_Invariants, TEST_ReportViews.RunAtScale for ReportsAtScale,
+'   and TEST_Kit, the lifecycle every suite shares
 '   (#536), which prints through Say;
 '   M_Main.gQuietLog, set while a suite runs, so that the macros'
 '   silent-mode messages are not printed either.
@@ -57,7 +59,7 @@ Attribute VB_Name = "TEST_Suite"
 '   which calls Verify.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-20
 '
 ' AUTHOR
 '   Daniele Penza
@@ -499,6 +501,116 @@ Public Function Benchmark( _
         mLogPath = vbNullString
     'Say that it ran, and how many lines were lost
         Benchmark = "RESULT=DONE; logs=1; write_errors=" & mLogErrors
+
+End Function
+
+
+Public Function ReportsAtScale( _
+    ByVal Folder As String, _
+    ByVal Candidate As String, _
+    ByVal DataFolder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                RUN THE REPORTS AT SCALE INTO REPORTS-SCALE.LOG
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Runs TEST_ReportViews.RunAtScale once, into reports-scale.log in
+'   Folder, with the line CANDIDATE=Candidate first
+'
+' WHY THIS EXISTS
+'   The views of the Reports sheet must hold on a portfolio of a bank's
+'   size, and their switch times depend on the machine (#839); the quick
+'   check on the self-hosted runner runs them on the pseudo-real portfolio,
+'   and its STEP, RECON and SWITCH lines reach the artifact through this
+'   log
+'
+' INPUTS
+'   Folder
+'     The folder of the quick check; it must exist
+'
+'   Candidate
+'     The full lowercase SHA of the commit the workbook was built from
+'
+'   DataFolder
+'     The folder of the pseudo-real files, examples\pseudo-real
+'
+' RETURNS
+'   The RESULT line of TEST_ReportViews.RunAtScale, "RESULT=PASS; ..." or
+'   "RESULT=FAIL; ...", followed by "; write_errors=N", the count of lines
+'   that could not be written; "RESULT=REFUSED; reason=..." when the
+'   candidate is not a full lowercase SHA, a folder does not exist or
+'   reports-scale.log exists already
+'
+' BEHAVIOR
+'   - Refuses, writing nothing, as described under RETURNS
+'   - Writes every line RunAtScale prints to the Immediate window and to
+'     the log
+'
+' ERROR POLICY
+'   RunAtScale contains its own errors and reports them in its RESULT
+'   line; a line that cannot be written is counted
+'
+' DEPENDENCIES
+'   IsCandidate, FolderExists, FileExists, WriteLogLine,
+'   TEST_ReportViews.RunAtScale
+'
+' NOTES
+'   tools\Verify-SACCR-Branch.ps1 -Quick calls it through Application.Run,
+'   after the sheet review. It replaces the inputs of the workbook, which
+'   the quick check closes without saving
+'
+' UPDATED
+'   2026-12-20
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Suite.ReportsAtScale"
+    Const LOG_NAME      As String = "reports-scale.log"
+
+    Dim Base            As String    'Folder with one path separator at its end
+    Dim Outcome         As String    'The RESULT line of RunAtScale
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'Refuse a candidate that is not a full lowercase SHA
+        If Not IsCandidate(Candidate) Then
+            ReportsAtScale = "RESULT=REFUSED; reason=the candidate is not a full lowercase commit SHA"
+            Exit Function
+        End If
+    'Refuse a folder that does not exist
+        Base = Folder
+        If VBA.Right$(Base, 1) <> Application.PathSeparator Then
+            Base = Base & Application.PathSeparator
+        End If
+        If Not FolderExists(Base) Then
+            ReportsAtScale = "RESULT=REFUSED; reason=the folder does not exist: " & Folder
+            Exit Function
+        End If
+        If Not FolderExists(DataFolder) Then
+            ReportsAtScale = "RESULT=REFUSED; reason=the data folder does not exist: " & DataFolder
+            Exit Function
+        End If
+    'Refuse to write over an earlier log
+        If FileExists(Base & LOG_NAME) Then
+            ReportsAtScale = "RESULT=REFUSED; reason=a log exists already: " & LOG_NAME
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' RUN THE REPORTS AT SCALE
+'------------------------------------------------------------------------------
+    'Every line RunAtScale prints goes to the log while it runs
+        mLogErrors = 0
+        mLogPath = Base & LOG_NAME
+        WriteLogLine "CANDIDATE=" & Candidate
+        Outcome = TEST_ReportViews.RunAtScale(DataFolder)
+        mLogPath = vbNullString
+    'Its result, and how many lines were lost
+        ReportsAtScale = Outcome & "; write_errors=" & mLogErrors
 
 End Function
 

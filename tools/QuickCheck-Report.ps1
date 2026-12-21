@@ -174,12 +174,13 @@ function New-QuickReport {
 
 function Get-QuickArtifactFiles {
     # The files of a bundle that go into the artifact: the text results, the
-    # benchmark's log when one ran (#771), the sheet pictures and the
-    # documentation screenshots (#616), never the workbooks.
+    # benchmark's log when one ran (#771), the log of the reports at scale
+    # (#839), the sheet pictures and the documentation screenshots (#616),
+    # never the workbooks.
     param([string]$Bundle)
     $found = New-Object System.Collections.Generic.List[object]
     foreach ($name in @("verify-summary.txt", "verify.log", "summary.log", "sheet-review.txt", "protection-checks.txt",
-                       "benchmark.log", "screenshots.txt")) {
+                       "benchmark.log", "reports-scale.log", "screenshots.txt")) {
         $path = Join-Path $Bundle $name
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             $found.Add([pscustomobject]@{ Source = $path; Relative = $name; Text = $true })

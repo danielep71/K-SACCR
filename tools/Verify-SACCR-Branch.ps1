@@ -28,7 +28,11 @@ For the branch of a pull request, with one command on the Windows host:
    of the demonstration portfolio, a second picture, and in both states the
    checks of tools\Review-SACCR-Sheets.ps1 against
    docs\workbook\sheet-style.json, into sheet-review.txt and the folder
-   sheets; and runs the 14 protection checks with
+   sheets; then, in the same Excel session, the reports at scale (#839):
+   the pseudo-real portfolio of examples\pseudo-real loaded and run, the
+   reconciliations of the Reports views and the time of each view switch,
+   through TEST_Suite.ReportsAtScale into reports-scale.log, and a picture
+   of each view; and runs the 14 protection checks with
    tools\Check-SACCR-Protection.ps1 -Unattended. No prompt is shown; a step
    that would need one stops the run. A compile error opens a dialog in the
    VBE, which the compile command waits on: a watchdog closes the Excel of
@@ -65,11 +69,13 @@ For the branch of a pull request, with one command on the Windows host:
    while the run waited. -Branch then only names the branch in the summary;
 4. writes verify-summary.txt in the bundle and prints it: the branch, the
    commit, the mode, the duration, the Test_RunAll summary, the sheet review
-   (quick run), the 14 protection checks and the result.
+   and the reports at scale (quick run), the 14 protection checks and the
+   result.
 Without -Quick the exit code is that of Certify-SACCR.ps1: 0 only when the
 bundle validates and the 14 protection checks pass. With -Quick it is 0 only
 when the project compiled, Test_RunAll printed RESULT=PASS, the sheet review
-passed and the 14 protection checks pass. The script never pushes and never changes the macro
+passed, the reports at scale passed (a branch without them, or without the
+pseudo-real files, is not held to them) and the 14 protection checks pass. The script never pushes and never changes the macro
 setting or the access to the VBA project. Checks a person makes by eye, such
 as the Ribbon's labels, stay with the person. A quick run needs the branch to
 carry TEST_Suite.Verify and the -Unattended switch of
@@ -278,9 +284,11 @@ function Invoke-QuickRun {
     $script:compileLine = "Compile: NOT RUN"
     $script:reviewLine = "Sheet review: NOT RUN"
     $script:benchmarkLine = "Benchmark: NOT RUN"
+    $script:scaleLine = "Reports at scale: NOT RUN"
     $script:screenshotLine = "Screenshots: NOT RUN"
     if ($Smoke) {
         $script:reviewLine = "Sheet review: not run (smoke check)"
+        $script:scaleLine = "Reports at scale: not run (smoke check)"
         Write-Log "K-SACCR smoke verification of ${Sha}: a pull-request check, not a release certification"
     }
     else {
@@ -494,6 +502,38 @@ function Invoke-QuickRun {
             }
             Write-Log $script:benchmarkLine
         }
+
+        # The reports at scale (#839), after the sheet review and the benchmark, in their session: the pseudo-real
+        # portfolio loaded and run, the reconciliations of the views and the time of each view switch.
+        if (-not $Smoke) {
+            $abandonedBefore = [KSaccr.ExcelBusyRetry]::Abandoned
+            if (Get-Command Invoke-ReportsAtScale -ErrorAction SilentlyContinue) {
+                Write-Log "Running the reports at scale: TEST_Suite.ReportsAtScale, into reports-scale.log"
+                try {
+                    $script:scaleLine = "Reports at scale: " + (Invoke-ReportsAtScale -Excel $excel -Workbook $workbook `
+                        -Bundle $Bundle -RepoRoot $RepoRoot -Sha $Sha)
+                }
+                catch {
+                    $suiteSource = Get-FileText (Join-Path $RepoRoot "tests\modules\TEST_Suite.bas")
+                    if ($suiteSource -match 'Public Function ReportsAtScale\(') {
+                        $script:scaleLine = "Reports at scale: RESULT=FAIL; stopped: " + $_.Exception.Message
+                    }
+                    else {
+                        $script:scaleLine = "Reports at scale: not run; the branch predates TEST_Suite.ReportsAtScale"
+                    }
+                }
+            }
+            else {
+                $script:scaleLine = "Reports at scale: not run; this branch's sheet review has no Invoke-ReportsAtScale"
+            }
+            Write-Log $script:scaleLine
+            # As after the sheet review: the calls Excel kept busy, and what kept it so.
+            Write-Log (Get-ExcelBusyRetrySummary)
+            if ([KSaccr.ExcelBusyRetry]::Abandoned -gt $abandonedBefore) {
+                Write-Log (Get-ExcelWindowsSummary $script:excelProcess)
+                Write-Log (Save-ExcelDialogPictures $script:excelProcess (Join-Path $Bundle "sheets"))
+            }
+        }
     }
     catch {
         Write-Log ("Stopped: " + $_.Exception.Message)
@@ -559,6 +599,9 @@ function Invoke-QuickRun {
     $summaryPassed = (Get-FileText (Join-Path $Bundle "summary.log")) -match '(?m)^RESULT=PASS; suites='
     Write-Log "Finished at $((Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz'))"
     $reviewPassed = $script:reviewLine.StartsWith("Sheet review: RESULT=PASS;")
+    # A branch without the reports at scale, or without the pseudo-real files, is not held to them (#839).
+    $scalePassed = $script:scaleLine.StartsWith("Reports at scale: RESULT=PASS;") -or
+        $script:scaleLine.StartsWith("Reports at scale: not run;")
     if ($Smoke) {
         $screenshotsPassed = (-not $Screenshots) -or $script:screenshotLine.StartsWith("Screenshots: RESULT=PASS;")
         if ($suitesRan -and $summaryPassed -and $screenshotsPassed) {
@@ -566,7 +609,7 @@ function Invoke-QuickRun {
         }
         return 1
     }
-    if ($suitesRan -and $summaryPassed -and $reviewPassed -and $protectionCode -eq 0) {
+    if ($suitesRan -and $summaryPassed -and $reviewPassed -and $scalePassed -and $protectionCode -eq 0) {
         return 0
     }
     return 1
@@ -693,7 +736,8 @@ if ($Smoke) {
 }
 elseif ($Quick) {
     $title = "K-SACCR branch verification (quick): a pull-request check, not a release certification"
-    $resultLine = "Result: " + $verdict + " (quick run; compile, Test_RunAll, the sheet review and the 14 protection checks)"
+    $resultLine = "Result: " + $verdict + " (quick run; compile, Test_RunAll, the sheet review, the reports at scale " +
+        "and the 14 protection checks)"
 }
 $lines = @(
     $title,
@@ -717,7 +761,7 @@ if ($Smoke) {
 }
 else {
     if ($Quick) {
-        $lines += @($script:compileLine, $script:reviewLine)
+        $lines += @($script:compileLine, $script:reviewLine, $script:scaleLine)
     }
     $lines += @(
         "",
@@ -733,6 +777,11 @@ if ($Quick -and -not $Smoke) {
     $review = Get-FileText (Join-Path $bundle "sheet-review.txt")
     $failing = @($review -split "\r?\n" | Where-Object { $_ -match 'FAIL' -or $_ -match '^  [a-z]+: [0-9]' -or $_ -match '^  (gridlines|tab):' })
     $lines += @("", "Sheet review (sheet-review.txt; pictures in the folder sheets):") + $failing
+    # The steps, reconciliations, switch times and pictures of the reports at scale (#839).
+    $scale = Get-FileText (Join-Path $bundle "reports-scale.log")
+    $scaleSteps = @($scale -split "\r?\n" | Where-Object { $_ -match '^(STEP|SCALE|RECON|SWITCH|PICTURE|RESULT=|FAILURE)' })
+    $lines += @("", "Reports at scale (reports-scale.log; pictures NN-Reports-View-scale.png):", $script:scaleLine) +
+        $scaleSteps
     if (-not [string]::IsNullOrWhiteSpace($BenchmarkSizes)) {
         # The BENCH lines, any failure, and the benchmark's own RESULT line.
         $bench = Get-FileText (Join-Path $bundle "benchmark.log")
