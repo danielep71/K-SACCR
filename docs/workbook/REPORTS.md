@@ -102,7 +102,7 @@ the last recorded period. Its block is D:O.
 | K21 | `Reports_OverviewNote` | What the change compares, or that no earlier period is recorded |
 | K25:O34 | `Reports_OverviewHistory` | Up to ten rows: reference date, EAD, RC, PFE and source (`RECORDED`, `IMPORTED` or `THIS RUN`) |
 | D16:J23 | — | The line chart `rptOverview_Trend`, *EAD, RC and PFE by reference date*, of the rows of the history filled |
-| D24:J34 | — | The bar chart `rptOverview_CounterpartyType`, *EAD by counterparty type* (#835): the EAD of each row of the [Counterparty type](#-counterparty-type) table but *of which: intragroup* and the total |
+| D24:J34 | — | The bar chart `rptOverview_CounterpartyType`, *EAD by counterparty type* (#835): the EAD of each row of the [Counterparty type](#-counterparty-type) table but *of which: intragroup* and the total; its axis shows the amounts in millions (100M), which stay readable at bank scale (#839) |
 | K36:O37 | — | The table *Exposure concentration* (#836): its title and header (Concentration, Count, EAD, Share) |
 | M38:O41 | `Reports_OverviewConcentration` | The largest counterparty, the top 3, 5 and 10 of the [Top 10](#-top-10): how many counterparties, their EAD and their share of the total EAD |
 
