@@ -580,6 +580,12 @@ function Invoke-ReportsAtScale {
         Start-Sleep -Seconds $IdleSecondsBeforePictures
         $pictureBook = $Excel.Workbooks.Add()
         $reports = $Workbook.Worksheets.Item("Reports")
+        # The Netting set view is pictured with the netting set RunAtScale left chosen, not the prompt to choose one.
+        $chosen = [string]$Workbook.Names.Item("Reports_NettingSetId").RefersToRange.Cells.Item(1, 1).Value2
+        if ([string]::IsNullOrWhiteSpace($chosen)) {
+            $outcome = $outcome -replace '^RESULT=PASS;', 'RESULT=FAIL;'
+            $outcome += "; no netting set chosen for the picture of the Netting set view"
+        }
         $views = Save-ReportViewPictures $Excel $Workbook $reports "scale" ([int]$reports.Index) `
             $pictureBook.Worksheets.Item(1) $folder
     }

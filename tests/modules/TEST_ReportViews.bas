@@ -2291,8 +2291,9 @@ Public Function RunAtScale( _
 '     run, a RECON line per reconciliation, a SWITCH line per click with
 '     the seconds of the click and of its repeat, and the RESULT line
 '   - Replaces the inputs, the bank figures and the histories of the
-'     workbook: it is meant for the workbook of a quick check, which is
-'     closed without saving
+'     workbook, and leaves the largest netting set chosen on the Netting
+'     set view, for the picture the quick check takes of it: it is meant
+'     for the workbook of a quick check, which is closed without saving
 '
 ' ERROR POLICY
 '   An error stops the steps; it is counted as a failure and printed in a
@@ -2308,7 +2309,7 @@ Public Function RunAtScale( _
 '   tools\Verify-SACCR-Branch.ps1 -Quick calls that after the sheet review.
 '
 ' UPDATED
-'   2026-12-20
+'   2026-12-21
 '==============================================================================
 '
     Dim Base        As String     'DataFolder with one path separator at its end
@@ -2433,10 +2434,7 @@ Failed:
         Resume Finish
 
 Finish:
-        On Error Resume Next
-        ChooseInView GetSheet(SH_REPORTS), vbNullString, vbNullString
-        On Error GoTo 0
-    'Excel as it was
+    'Excel as it was; the largest netting set stays chosen for the picture of its view
         If Application.Calculation <> SavedCalc Or Application.ScreenUpdating <> SavedScreen Or _
            Application.EnableEvents <> SavedEvents Then
             Failures = Failures + 1
