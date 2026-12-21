@@ -51,6 +51,8 @@ QTableView, QTreeWidget, QListWidget#log {{ background: {t.card_bg}; border: 1px
     border-radius: 6px; gridline-color: {t.border}; selection-background-color: {t.selection_bg};
     selection-color: {t.text}; alternate-background-color: {t.row_alt_bg}; }}
 QTableView::item {{ padding: 4px 10px; }}
+QCalendarWidget QTableView {{ border: none; border-radius: 0; }}
+QCalendarWidget QTableView::item {{ padding: 0; }}
 QHeaderView::section {{ background: {t.header_bg}; color: {t.header_text}; border: none; padding: 7px;
     font-weight: 700; }}
 QPushButton {{ background: {t.card_bg}; border: 1px solid {t.header_bg}; color: {t.header_bg};
