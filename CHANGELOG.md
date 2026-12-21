@@ -103,6 +103,7 @@ Use only the categories needed by a release.
 
 - **Reports views checked as one piece** (#839): `TEST_ReportViews` clicks every view in sequence with repeats once all five are filled, checking layout, charts, navigation bar and figures; reconciles the views with one another, `Results` and `Limits`; and checks each view with its sources empty.
   The full quick check then loads the pseudo-real portfolio, runs the same reconciliations and records the time of each view switch in `reports-scale.log`, with a picture of each view.
+  The Overview's chart *EAD by counterparty type* now labels its axis in millions, readable at bank scale.
 
 - **Pseudo-real portfolio completed** (#916): `examples/pseudo-real` runs on the template with no manual step (its amounts moved onto the template's FX table at the same EUR value), and adds three intragroup banks, seven synthetic netting sets for every COREP C 34 row the workbook fills, and RunHistory and ResultsHistory files of four quarters.
   `tools/example_portfolio.py complete --seed 916` writes them from the files of #847; the bank figures keep their errors and key, the limits every status.
