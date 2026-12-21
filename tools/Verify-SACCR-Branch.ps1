@@ -506,6 +506,7 @@ function Invoke-QuickRun {
         # The reports at scale (#839), after the sheet review and the benchmark, in their session: the pseudo-real
         # portfolio loaded and run, the reconciliations of the views and the time of each view switch.
         if (-not $Smoke) {
+            $abandonedBefore = [KSaccr.ExcelBusyRetry]::Abandoned
             if (Get-Command Invoke-ReportsAtScale -ErrorAction SilentlyContinue) {
                 Write-Log "Running the reports at scale: TEST_Suite.ReportsAtScale, into reports-scale.log"
                 try {
@@ -526,6 +527,12 @@ function Invoke-QuickRun {
                 $script:scaleLine = "Reports at scale: not run; this branch's sheet review has no Invoke-ReportsAtScale"
             }
             Write-Log $script:scaleLine
+            # As after the sheet review: the calls Excel kept busy, and what kept it so.
+            Write-Log (Get-ExcelBusyRetrySummary)
+            if ([KSaccr.ExcelBusyRetry]::Abandoned -gt $abandonedBefore) {
+                Write-Log (Get-ExcelWindowsSummary $script:excelProcess)
+                Write-Log (Save-ExcelDialogPictures $script:excelProcess (Join-Path $Bundle "sheets"))
+            }
         }
     }
     catch {

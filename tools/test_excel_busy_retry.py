@@ -55,9 +55,10 @@ class ScriptsRegisterTheFilter(unittest.TestCase):
         self.assertIn("Write-Log (Get-ExcelBusyRetrySummary)", text)
         self.assertIn("$script:excelProcess = Get-ExcelProcessId $excel", text)
         self.assertLess(text.index("$script:excelProcess = 0"), text.index(CREATES_EXCEL))
-        # When a call is abandoned, and when the workbook cannot be closed, the log
-        # names the windows Excel shows, a dialog with its text.
-        self.assertEqual(text.count("Write-Log (Get-ExcelWindowsSummary $script:excelProcess)"), 2)
+        # When a call is abandoned, in the sheet review or the reports at scale (#839),
+        # and when the workbook cannot be closed, the log names the windows Excel
+        # shows, a dialog with its text.
+        self.assertEqual(text.count("Write-Log (Get-ExcelWindowsSummary $script:excelProcess)"), 3)
         # A dialog's text cannot be read, so it is pictured into the artifact's sheets folder.
         self.assertIn('Write-Log (Save-ExcelDialogPictures $script:excelProcess (Join-Path $Bundle "sheets"))', text)
 
@@ -80,12 +81,18 @@ class ScriptsRegisterTheFilter(unittest.TestCase):
                     self.assertNotIn("Enable-ExcelDialogPictures", path.read_text(encoding="utf-8-sig"))
 
     def test_the_review_lets_excel_idle_on_its_workbook_before_the_picture_workbook(self) -> None:
+        # Each picture workbook, of the sheet review and of the reports at scale (#839),
+        # is created only after its function has activated the workbook and let Excel idle.
         text = (TOOLS / "Review-SACCR-Sheets.ps1").read_text(encoding="utf-8-sig")
-        activate = text.index("[void]$Workbook.Activate()")
-        idle = text.index("Start-Sleep -Seconds $IdleSecondsBeforePictures")
-        add = text.index("$pictureBook = $Excel.Workbooks.Add()")
-        self.assertLess(activate, idle)
-        self.assertLess(idle, add)
+        adds = [match.start() for match in re.finditer(re.escape("$pictureBook = $Excel.Workbooks.Add()"), text)]
+        self.assertEqual(len(adds), 2)
+        for add in adds:
+            with self.subTest(position=add):
+                body = text[text.rindex("\nfunction ", 0, add):add]
+                activate = body.rfind("[void]$Workbook.Activate()")
+                idle = body.rfind("Start-Sleep -Seconds $IdleSecondsBeforePictures")
+                self.assertGreaterEqual(activate, 0)
+                self.assertLess(activate, idle)
         self.assertIn("$IdleSecondsBeforePictures = 2", text)
 
     def test_the_filter_retries_only_retry_later_within_its_limit(self) -> None:

@@ -573,7 +573,11 @@ function Invoke-ReportsAtScale {
     $pictureBook = $null
     $views = $null
     try {
+        # As in Invoke-SheetReview: the run left Excel a refresh of the K-SACCR
+        # tab to do once idle, and with the picture workbook already active it
+        # stopped on "Cannot run the macro 'RibbonGetEnabled'" (#773).
         [void]$Workbook.Activate()
+        Start-Sleep -Seconds $IdleSecondsBeforePictures
         $pictureBook = $Excel.Workbooks.Add()
         $reports = $Workbook.Worksheets.Item("Reports")
         $views = Save-ReportViewPictures $Excel $Workbook $reports "scale" ([int]$reports.Index) `
