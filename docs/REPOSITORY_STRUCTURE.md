@@ -47,7 +47,7 @@ docs/               contracts, architecture, governance, evidence record
   licenses/         notices for files adapted from software under other licenses
   assets/           images and diagrams of the documentation, with their sources
     screenshots/    pictures of a quick Excel run, named after its commit
-  excel-runs/       dated records of full quick Excel runs (not certifications)
+  excel-runs/       dated records of quick Excel runs and phase benchmarks (not certifications)
   release-audits/   dated reports of the maintenance audit before a release
   corep/            COREP C 34 layouts, the mapping of their cells and its specification (#666)
   csv/              CSV input contract, its specification and blank templates

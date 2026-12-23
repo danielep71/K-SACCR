@@ -324,11 +324,11 @@ Attribute VB_Name = "M_Main"
         Public gTestEcbAnswer  As String  'Test seam: the answer of the ECB with gTestFault = "ecb-answer" (#745)
         Private mRunning    As Boolean    'True while an operation is in progress
     'The phase clock of the benchmark (#917): with gPhaseClock set,
-    'ExecuteOperation writes the seconds of each of its phases to
-    'gPhaseTimes, "phase=seconds" separated by "; ", for the last operation
+    'ExecuteOperation writes the milliseconds of each of its phases to
+    'gPhaseTimes, "phase=milliseconds" separated by "; ", for the last operation
     'only. Off, it costs a test of a Boolean per phase.
         Public gPhaseClock  As Boolean    'Test seam: record the phases of each operation in gPhaseTimes
-        Public gPhaseTimes  As String     'Test seam: the phases of the last operation and their seconds
+        Public gPhaseTimes  As String     'Test seam: the phases of the last operation and their milliseconds
         Private mPhaseStart As Double     'Timer at the start of the current phase
     'The lookup of closing prices in progress (#721): the formulas are in the
     'scratch column and the prices are awaited. Excel hands a request of
