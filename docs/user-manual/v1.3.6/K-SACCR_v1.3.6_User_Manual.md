@@ -1565,7 +1565,7 @@ The Dashboard is a summary for reading, not a source: the figures behind it are 
 
 The `Reports` sheet, after the `Dashboard`, holds the reports of the last run, one view at a time. Nothing on it is an input: it is protected like the other output sheets, and its figures come from `Results`, `Counterparties`, `RunHistory` and `ResultsHistory`. It is not part of the evidence CSV or of the formatted run report.
 
-![The Reports sheet after a run of the example portfolio, on the Overview view: the three figures of the run, the chart of the history and the table of changes. With no earlier run of the regime recorded on RunHistory, the table shows no change and no trend, and says so under it.](assets/reports_overview.png){width=98%}
+![The Reports sheet on the Overview view, after two earlier quarters and a run of the example portfolio were recorded: the three figures of the run with their change, the chart of the three quarters, EAD by counterparty type, the table of changes against the previous quarter, the history of the totals and the exposure concentration.](assets/reports_overview.png){width=98%}
 
 
 \Needspace{9\baselineskip}
@@ -1663,9 +1663,9 @@ The Top 10 view ranks the counterparties of the Overview's run by EAD and shows 
 
 A run replaces every output of the one before. Two output sheets keep the runs you choose to keep, so that periods can be compared: `RunHistory`, the totals of each recorded run, and `ResultsHistory`, its netting sets. Nothing on them is typed: **Record run** writes them from the current results, and an import of their CSV files loads them. A run, **Validate inputs** and **Clear outputs** leave both as they are. Neither is part of the evidence CSV or of the formatted run report.
 
-![RunHistory before any run is recorded: the help text under the title and the eleven columns of the sheet, from the reference date to the source file.](assets/runhistory.png){width=98%}
+![RunHistory after three runs were recorded, one for each quarter: one row for each reference date and regime, with EAD, RC, PFE, the netting sets and trade legs, the input fingerprint, the time of recording and the source.](assets/runhistory.png){width=98%}
 
-![ResultsHistory before any run is recorded: the eighteen columns of the sheet, from the reference date to the source file. Each recorded run adds one row for each regime and netting set, with RC, PFE, EAD and the six add-ons.](assets/resultshistory.png){width=98%}
+![ResultsHistory after the same records: each recorded run adds one row for each regime and netting set, with the counterparty, its category, RC, PFE, EAD and the six add-ons.](assets/resultshistory.png){width=98%}
 
 
 \Needspace{9\baselineskip}

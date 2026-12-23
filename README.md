@@ -243,8 +243,16 @@ The manual import order, references and troubleshooting are in
 ## 3. Run
 
 The template ships with a demonstration portfolio: the five CRE99 examples and
-further illustrative netting sets. The workbook opens on `Home`, which gives
-the steps of a run and a link to every sheet:
+further illustrative netting sets. The workbook opens on its `Cover`: the
+version, the reporting date, the last run and links to the main sheets (#1038):
+
+<p align="center">
+  <img width="90%"
+       alt="Cover sheet after a run of the demonstration portfolio: the version, the reporting date and currency, the default regime, the last run with its CRR EAD and netting sets, links to Home, the Dashboard, Reports and README, the Entity and Classification lines, and a blue mosaic on the right"
+       src="docs/assets/SACCR_Cover.png">
+</p>
+
+`Home` gives the steps of a run and a link to every sheet:
 
 <p align="center">
   <img width="100%"
@@ -547,6 +555,59 @@ The Dashboard gives the last run in one page, each regime apart:
 
 </details>
 
+Reports gives the last run one view at a time, behind a bar of five tabs. With
+earlier periods recorded on RunHistory and ResultsHistory by **Record run**,
+each view compares the run with the previous period:
+
+<p align="center">
+  <img width="90%"
+       alt="Reports sheet on the Overview view after two earlier quarters and the current one are recorded: the total EAD, RC and PFE of the CRR netting sets with their change, the chart of the three quarters, EAD by counterparty type, the change against the previous period, the history of the totals and the exposure concentration"
+       src="docs/assets/SACCR_Reports_Overview.png">
+</p>
+
+<details>
+<summary><b>Reports</b>: the Counterparty type, Top 10, Limits and Netting set views, and the two history sheets</summary>
+
+<br>
+
+<p align="center">
+  <img width="90%"
+       alt="Reports sheet on the Counterparty type view: the share of EAD per counterparty type in a bar chart, and per type RC, PFE, EAD, share and the change against the previous quarter, with the intragroup part of the banks"
+       src="docs/assets/SACCR_Reports_CounterpartyType.png">
+</p>
+
+<p align="center">
+  <img width="90%"
+       alt="Reports sheet on the Top 10 view: the EAD of the ten largest counterparties, their share and the EAD of the others, a chart of share and cumulative share, and the ranking with the previous EAD, rank and change"
+       src="docs/assets/SACCR_Reports_Top10.png">
+</p>
+
+<p align="center">
+  <img width="90%"
+       alt="Reports sheet on the Limits view: the counts of escalation, breach and early warning, the counterparties per status, and the counterparties with a limit, ranked by utilisation"
+       src="docs/assets/SACCR_Reports_Limits.png">
+</p>
+
+<p align="center">
+  <img width="90%"
+       alt="Reports sheet on the Netting set view for NS-GAMMA: RC, PFE and EAD, the add-on by asset class, the margin and cap, the previous periods from ResultsHistory, and the exposure calculation recomputed against the engine with a difference of zero"
+       src="docs/assets/SACCR_Reports_NettingSet.png">
+</p>
+
+<p align="center">
+  <img width="100%"
+       alt="RunHistory sheet after three recorded quarters: per reference date and regime, the EAD, RC, PFE, netting sets, trade legs, input fingerprint, time of recording and source"
+       src="docs/assets/SACCR_RunHistory.png">
+</p>
+
+<p align="center">
+  <img width="100%"
+       alt="ResultsHistory sheet after the same records: per reference date, regime and netting set, the counterparty, its category, intragroup and margined flags, RC, PFE, EAD and the six add-ons"
+       src="docs/assets/SACCR_ResultsHistory.png">
+</p>
+
+</details>
+
 Results after a run of the demonstration portfolio: the run summary and
 stale-result indicator, RC and the add-ons per asset class, then the
 multiplier, PFE, EAD, the cap for margined netting sets and the status, with a
@@ -575,8 +636,25 @@ netting set whose EAD is withheld as a result:
 
 <p align="center">
   <img width="100%"
-       alt="Checks sheet after the demonstration run: six ERROR lines, four for the three trades excluded, with their Trades row and reason, and two for the netting sets whose EAD is withheld"
+       alt="Checks sheet after the demonstration run: six ERROR lines, four for the three trades excluded, with their Trades row and reason, and two for the netting sets whose EAD is withheld, and INFO lines on the counterparties: one that no netting set names, the summary of the references between the input sheets, and a limit of zero"
        src="docs/assets/SACCR_Checks.png">
+</p>
+
+Limits compares the EAD of each counterparty with its internal limit on
+Counterparties, at the three levels of Params:
+
+<p align="center">
+  <img width="100%"
+       alt="Limits sheet after the demonstration run: the count and EAD per status, then each counterparty with its category, netting sets, EAD, limit, utilisation, headroom and status; Delta Industries is EARLY WARNING, with a limit of zero"
+       src="docs/assets/SACCR_Limits.png">
+</p>
+
+A run also fills the COREP C 34 sheets, laid out as the EBA templates:
+
+<p align="center">
+  <img width="100%"
+       alt="COREP sheet C 34.02.a, z-axis 0001, all CCR exposures: the SA-CCR row filled by the run with the number of counterparties and transactions, notional amounts, market values, margins, RC, PFE and exposure values; the cells of the other methods wait for their issues"
+       src="docs/assets/SACCR_Corep_C34_02a.png">
 </p>
 
 <details>
@@ -636,7 +714,7 @@ netting set whose EAD is withheld as a result:
 </details>
 
 <details>
-<summary><b>Input sheets</b>: the README guide, NettingSets, Trades and Params with its supervisory-factor table (yellow cells are inputs)</summary>
+<summary><b>Input sheets</b>: the README guide, Counterparties, NettingSets, Trades and Params with its supervisory-factor table (yellow cells are inputs)</summary>
 
 <br>
 
@@ -644,6 +722,12 @@ netting set whose EAD is withheld as a result:
   <img width="100%"
        alt="README sheet in the workbook: the seven How to use steps (enable macros, parameters, netting sets, trades, run, review, regime) and the sign and input conventions for direction, sub-class, risk factor, notional, dates, nature and options"
        src="docs/assets/SACCR_README_sheet.png">
+</p>
+
+<p align="center">
+  <img width="100%"
+       alt="Counterparties sheet: one row per counterparty with its name, report category, intragroup and investment-firm flags, internal EAD limit, LEI, national code, country and comment"
+       src="docs/assets/SACCR_Counterparties.png">
 </p>
 
 <p align="center">
