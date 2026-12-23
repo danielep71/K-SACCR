@@ -172,7 +172,8 @@ class ReportOverviewTests(ReportsTemplateCase):
     def test_every_operation_empties_the_view_and_a_completed_run_writes_it(self) -> None:
         main = MAIN_MODULE.read_text(encoding="cp1252")
         self.assertRegex(main, r"\n\s+ClearDashboard\r?\n\s+ClearReportOverview\r?\n")
-        self.assertRegex(main, r"\n\s+WriteDashboard\r?\n\s+WriteReportOverview\r?\n")
+        # The phase clock of the benchmark (#917) may mark the end of the Dashboard between the two.
+        self.assertRegex(main, r"\n\s+WriteDashboard\r?\n(\s+MarkPhase \"dashboard\"\r?\n)?\s+WriteReportOverview\r?\n")
         body = main[main.index("Private Sub WriteHistories("):]
         body = body[:body.index("\nEnd Sub")]
         self.assertGreaterEqual(body.count("RefreshReportOverview"), 2)  # after the write and on the error path
