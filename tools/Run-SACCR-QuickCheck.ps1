@@ -29,7 +29,8 @@ replaces the maintainer's verification and is not release evidence.
 The environment supplies the event (EVENT_NAME, HEAD_REPO, REPOSITORY, PR_NUMBER,
 RUN_URL, ARTIFACT_NAME) and GITHUB_TOKEN; nothing from the event is put into a
 command line. A run started by hand supplies CHECK_MODE, full or smoke (#801)
-or screenshots (#616: the smoke check, then the documentation screenshots),
+or screenshots (#616: the smoke check, then the documentation screenshots)
+or benchmark (#917: the smoke check, then the phase benchmark),
 and may supply BENCHMARK_SIZES: a full quick check then runs the benchmark too
 (-BenchmarkSizes of Verify-SACCR-Branch.ps1, #771), which checks the sizes; a
 pull request never does.
@@ -107,6 +108,10 @@ if ($checkMode -eq "smoke") {
 elseif ($checkMode -eq "screenshots") {
     # The smoke check, then the documentation screenshots (#616).
     $modeSwitch = "-Screenshots"
+}
+elseif ($checkMode -eq "benchmark") {
+    # The smoke check, then the phase benchmark on the pseudo-real portfolio and the size ladder (#917).
+    $modeSwitch = "-Benchmark"
 }
 Write-Host "Check: $checkMode"
 $verifyArguments = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $verify, "-Branch", $Branch, $modeSwitch,

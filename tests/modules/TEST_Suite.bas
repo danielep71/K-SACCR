@@ -24,7 +24,8 @@ Attribute VB_Name = "TEST_Suite"
 '   CertificationReferences are called by tools\Certify-SACCR.ps1 through
 '   Application.Run, Verify by tools\Verify-SACCR-Branch.ps1 -Quick and
 '   Smoke by tools\Verify-SACCR-Branch.ps1 -Smoke; Benchmark and
-'   ReportsAtScale (#839) by -Quick after the sheet review.
+'   ReportsAtScale (#839) by -Quick after the sheet review; Phases by
+'   -Benchmark, once per portfolio (#917).
 '   Option Private Module keeps them out of the external workbook
 '   automation API.
 '
@@ -34,6 +35,7 @@ Attribute VB_Name = "TEST_Suite"
 '   TEST_Reconcile, TEST_CsvReader, TEST_Import and TEST_FormulaRandom, with TEST_CaseRunner
 '   for TEST_Cases, TEST_InputValidation, TEST_Aggregation and
 '   TEST_Invariants, TEST_ReportViews.RunAtScale for ReportsAtScale,
+'   TEST_Benchmark.MeasurePhases for Phases,
 '   and TEST_Kit, the lifecycle every suite shares
 '   (#536), which prints through Say;
 '   M_Main.gQuietLog, set while a suite runs, so that the macros'
@@ -611,6 +613,129 @@ Public Function ReportsAtScale( _
         mLogPath = vbNullString
     'Its result, and how many lines were lost
         ReportsAtScale = Outcome & "; write_errors=" & mLogErrors
+
+End Function
+
+
+Public Function Phases( _
+    ByVal Folder As String, _
+    ByVal Candidate As String, _
+    ByVal DataFolder As String, _
+    ByVal Label As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                TIME THE PHASES OF ONE PORTFOLIO INTO ITS LOG
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Runs TEST_Benchmark.MeasurePhases once on the portfolio of DataFolder,
+'   into phases-Label.log in Folder, with the line CANDIDATE=Candidate
+'   first
+'
+' WHY THIS EXISTS
+'   The time of each phase of the workbook on a portfolio of a bank's size
+'   depends on the machine (#917); the benchmark mode of the quick check
+'   runs it on the self-hosted runner, once per portfolio and each in its
+'   own Excel session, and its STEP, PHASES and SCALE lines reach the
+'   artifact through this log
+'
+' INPUTS
+'   Folder
+'     The folder of the quick check; it must exist
+'
+'   Candidate
+'     The full lowercase SHA of the commit the workbook was built from
+'
+'   DataFolder
+'     The folder of the portfolio's K-SACCR_<file>_example.csv files
+'
+'   Label
+'     The name of the portfolio, 1 to 20 letters, digits or hyphens, such
+'     as pseudo-real or 10000
+'
+' RETURNS
+'   The RESULT line of TEST_Benchmark.MeasurePhases, "RESULT=PASS; ..."
+'   or "RESULT=FAIL; ...", followed by "; write_errors=N", the count of
+'   lines that could not be written; "RESULT=REFUSED; reason=..." when
+'   the candidate is not a full lowercase SHA, the label is not one, a
+'   folder does not exist or the log exists already
+'
+' BEHAVIOR
+'   - Refuses, writing nothing, as described under RETURNS
+'   - Writes every line MeasurePhases prints to the Immediate window and
+'     to the log
+'
+' ERROR POLICY
+'   MeasurePhases contains its own errors and reports them in its RESULT
+'   line; a line that cannot be written is counted
+'
+' DEPENDENCIES
+'   IsCandidate, FolderExists, FileExists, WriteLogLine,
+'   TEST_Benchmark.MeasurePhases
+'
+' NOTES
+'   tools\Verify-SACCR-Branch.ps1 -Benchmark calls it through
+'   Application.Run and reads the memory of the Excel process after it. It
+'   replaces the inputs of the workbook, which the benchmark closes
+'   without saving
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Suite.Phases"
+
+    Dim Base            As String    'Folder with one path separator at its end
+    Dim LogName         As String    'phases-Label.log
+    Dim Outcome         As String    'The RESULT line of MeasurePhases
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'Refuse a candidate that is not a full lowercase SHA, and a label that
+    'is not a short name
+        If Not IsCandidate(Candidate) Then
+            Phases = "RESULT=REFUSED; reason=the candidate is not a full lowercase commit SHA"
+            Exit Function
+        End If
+        If VBA.Len(Label) = 0 Or VBA.Len(Label) > 20 Or Label Like "*[!A-Za-z0-9-]*" Then
+            Phases = "RESULT=REFUSED; reason=the label is not 1 to 20 letters, digits or hyphens"
+            Exit Function
+        End If
+    'Refuse a folder that does not exist
+        Base = Folder
+        If VBA.Right$(Base, 1) <> Application.PathSeparator Then
+            Base = Base & Application.PathSeparator
+        End If
+        If Not FolderExists(Base) Then
+            Phases = "RESULT=REFUSED; reason=the folder does not exist: " & Folder
+            Exit Function
+        End If
+        If Not FolderExists(DataFolder) Then
+            Phases = "RESULT=REFUSED; reason=the data folder does not exist: " & DataFolder
+            Exit Function
+        End If
+    'Refuse to write over an earlier log
+        LogName = "phases-" & Label & ".log"
+        If FileExists(Base & LogName) Then
+            Phases = "RESULT=REFUSED; reason=a log exists already: " & LogName
+            Exit Function
+        End If
+
+'------------------------------------------------------------------------------
+' TIME THE PHASES
+'------------------------------------------------------------------------------
+    'Every line MeasurePhases prints goes to the log while it runs
+        mLogErrors = 0
+        mLogPath = Base & LogName
+        WriteLogLine "CANDIDATE=" & Candidate
+        Outcome = TEST_Benchmark.MeasurePhases(DataFolder, Label, Base)
+        mLogPath = vbNullString
+    'Its result, and how many lines were lost
+        Phases = Outcome & "; write_errors=" & mLogErrors
 
 End Function
 

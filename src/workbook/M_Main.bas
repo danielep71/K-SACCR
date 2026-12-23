@@ -323,6 +323,13 @@ Attribute VB_Name = "M_Main"
         Public gKeepProtection As String  'Test seam: sheets, between bars, ProtectWorkbook leaves as they are
         Public gTestEcbAnswer  As String  'Test seam: the answer of the ECB with gTestFault = "ecb-answer" (#745)
         Private mRunning    As Boolean    'True while an operation is in progress
+    'The phase clock of the benchmark (#917): with gPhaseClock set,
+    'ExecuteOperation writes the seconds of each of its phases to
+    'gPhaseTimes, "phase=seconds" separated by "; ", for the last operation
+    'only. Off, it costs a test of a Boolean per phase.
+        Public gPhaseClock  As Boolean    'Test seam: record the phases of each operation in gPhaseTimes
+        Public gPhaseTimes  As String     'Test seam: the phases of the last operation and their seconds
+        Private mPhaseStart As Double     'Timer at the start of the current phase
     'The lookup of closing prices in progress (#721): the formulas are in the
     'scratch column and the prices are awaited. Excel hands a request of
     'STOCKHISTORY back only when no macro runs, so the button writes the
@@ -21931,6 +21938,7 @@ Private Function ExecuteOperation( _
             Exit Function
         End If
         mRunning = True
+        StartPhaseClock
         ProtectWorkbook
         On Error GoTo ErrorHandler
 
@@ -21997,6 +22005,7 @@ Private Function ExecuteOperation( _
                           "and the previous results are no longer reported as current."
             End If
         End If
+        MarkPhase "prepare"
 
 '------------------------------------------------------------------------------
 ' RUN THE OPERATION
@@ -22010,22 +22019,30 @@ Private Function ExecuteOperation( _
             Case OP_RUN
                 ProgressShow 0, STEPS, vbNullString, ENGINE_STEPS
                 Completed = CORE_Engine.Calculate(True, ProgressSink())
+                MarkPhase "calculation"
                 If Completed Then
                     ProgressShow ENGINE_STEPS, STEPS, "reconciling"
                     mReconState = ReconcileAfterRun(RECON_NS)
                     mTradeReconState = ReconcileAfterRun(RECON_TR)
+                    MarkPhase "reconciliation"
                     ProgressShow ENGINE_STEPS + 1, STEPS, "writing the Dashboard and the COREP sheets"
                     WriteDashboard
+                    MarkPhase "dashboard"
                     WriteReportOverview
+                    MarkPhase "reports"
                     WriteLimits
+                    MarkPhase "limits"
                     WriteCorep
+                    MarkPhase "corep"
                     RememberRunOutputs
+                    MarkPhase "fingerprint"
                 Else
                     ClearReconciliation "Reconciliation not run: the SA-CCR run stopped; see the Checks sheet."
                 End If
             Case OP_VALIDATE
                 ProgressShow 0, 1, vbNullString
                 Completed = CORE_Engine.Calculate(False, ProgressSink())
+                MarkPhase "validation"
             Case OP_CLEAR
                 ClearAllOutputs
                 Completed = True
@@ -22049,6 +22066,7 @@ CleanUp:
             RefreshResultsStatus
             CleanupDetails = RestoreSettings(SavedCalculation, SavedEvents, SavedScreen)
         End If
+        MarkPhase "finish"
         mRunning = False
         If ErrorNumber <> 0 Then
             ReportFailure ErrorNumber, ErrorSource, ErrorDescription, CleanupDetails
@@ -22068,6 +22086,81 @@ ErrorHandler:
         Resume CleanUp
 
 End Function
+
+
+Private Sub StartPhaseClock()
+'
+'------------------------------------------------------------------------------
+'                    START THE PHASE CLOCK OF AN OPERATION
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Empties gPhaseTimes and starts the first phase of an operation, when
+'   the benchmark asked for the phase clock (gPhaseClock, #917)
+'
+' WHY THIS EXISTS
+'   The benchmark times the phases of Run SA-CCR from the outside of the
+'   operation, which has no other way to see them
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' START
+'------------------------------------------------------------------------------
+    'Nothing unless the clock was asked for
+        If Not gPhaseClock Then Exit Sub
+    'Forget the previous operation's phases and start the first one
+        gPhaseTimes = VBA.vbNullString
+        mPhaseStart = VBA.Timer
+
+End Sub
+
+
+Private Sub MarkPhase( _
+    ByVal Phase As String)
+'
+'------------------------------------------------------------------------------
+'                         END A PHASE OF AN OPERATION
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Adds "Phase=milliseconds" to gPhaseTimes for the phase that ends now,
+'   and starts the next one, when the phase clock is on (#917)
+'
+' INPUTS
+'   Phase
+'     The name of the phase that ends, such as "calculation"
+'
+' NOTES
+'   Whole milliseconds, so that the text does not depend on the decimal
+'   separator of the machine. Timer starts again from 0 at midnight: a
+'   negative difference gets a day added
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Ended           As Double    'Timer at the end of the phase
+    Dim Milliseconds    As Double    'Length of the phase
+
+'------------------------------------------------------------------------------
+' RECORD THE PHASE
+'------------------------------------------------------------------------------
+    'Nothing unless the clock was asked for
+        If Not gPhaseClock Then Exit Sub
+    'The length of the phase, across midnight too
+        Ended = VBA.Timer
+        Milliseconds = (Ended - mPhaseStart) * 1000#
+        If Milliseconds < 0# Then Milliseconds = Milliseconds + 86400000#
+    'Add it to the list and start the next phase
+        If VBA.Len(gPhaseTimes) > 0 Then gPhaseTimes = gPhaseTimes & "; "
+        gPhaseTimes = gPhaseTimes & Phase & "=" & VBA.Format$(VBA.Round(Milliseconds, 0), "0")
+        mPhaseStart = Ended
+
+End Sub
 
 
 Private Sub RefreshResultsStatus()

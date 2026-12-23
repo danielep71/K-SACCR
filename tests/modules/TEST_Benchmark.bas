@@ -31,10 +31,12 @@ Attribute VB_Name = "TEST_Benchmark"
 ' PUBLIC SURFACE
 '   RunBenchmark is the entry point for the engine; RunCsvBenchmark times
 '   the CSV reader on synthetic files of up to the contract's record limit
-'   and beyond (#207). Option Private Module keeps both out of
-'   the external workbook automation API. Neither is a test suite:
-'   Test_RunAll does not run it and the Excel evidence policy does not list
-'   it, because its timings depend on the machine.
+'   and beyond (#207); MeasurePhases times every phase of the workbook on
+'   one portfolio read from CSV files, the pseudo-real one or one of the
+'   size ladder (#917), for TEST_Suite.Phases. Option Private Module keeps
+'   them out of the external workbook automation API. None is a test
+'   suite: Test_RunAll does not run them and the Excel evidence policy does
+'   not list them, because their timings depend on the machine.
 '
 ' DEPENDENCIES
 '   TEST_CaseRunner saves the inputs, starts each case, records the checks
@@ -1532,5 +1534,426 @@ Private Function CsvRecord( _
         Else
             CsvRecord = "NS-" & Index & ";Counterparty " & Index & ";Y;N;1;N;N;;0;0;0;0;;;;;;;"
         End If
+
+End Function
+
+
+'
+'------------------------------------------------------------------------------
+'
+'                            PHASES OF THE WORKBOOK
+'
+'------------------------------------------------------------------------------
+'
+
+Public Function MeasurePhases( _
+    ByVal DataFolder As String, _
+    ByVal Label As String, _
+    ByVal OutputFolder As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'               TIME EACH PHASE OF THE WORKBOOK ON ONE PORTFOLIO
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Times every phase a user goes through on one portfolio (#917): the CSV
+'   imports, the staging checks, Validate inputs, Run SA-CCR and its own
+'   phases, each view of the Reports sheet, Record run, the exports and a
+'   second run in the same session, and checks that each leaves Excel's
+'   calculation mode, screen updating and events as they were
+'
+' WHY THIS EXISTS
+'   A bank asks how long a run takes on a portfolio of its size; the
+'   pseudo-real portfolio and the size ladder cut from it answer, on the
+'   self-hosted runner, through TEST_Suite.Phases
+'
+' INPUTS
+'   DataFolder
+'     The folder of the K-SACCR_<file>_example.csv files: Counterparties,
+'     NettingSets and Trades are needed; BankNettingSets, BankTrades,
+'     RunHistory and ResultsHistory are imported when they are there
+'
+'   Label
+'     The name of the portfolio in the log, such as "pseudo-real" or
+'     "1000"
+'
+'   OutputFolder
+'     The folder the exports are written to; they are deleted once timed
+'
+' RETURNS
+'   "RESULT=PASS; label=L; legs=N; results_rows=S; run_seconds=X;
+'   second_run_seconds=Y; total_seconds=Z; failures=0" when every step
+'   gave its expected result and left Excel's state as it was;
+'   "RESULT=FAIL; ..." with the same fields otherwise; "RESULT=REFUSED;
+'   reason=..." when a needed file is missing, before anything is changed
+'
+' BEHAVIOR
+'   - Prints, through TEST_Suite.Say, a STEP line per step with its
+'     seconds and result, a PHASES line after each operation with the
+'     milliseconds of its phases (M_Main.gPhaseClock), a SCALE line with
+'     the counts of the run and the RESULT line
+'   - Stops at the first step whose result is not the expected one
+'   - Replaces the inputs, the bank figures and the histories of the
+'     workbook: it is meant for the workbook of a quick check, which is
+'     closed without saving
+'
+' ERROR POLICY
+'   An unexpected error stops the steps and is counted as a failure in a
+'   FAILURE line; the phase clock is switched off and the exports deleted
+'   in every case
+'
+' DEPENDENCIES
+'   M_Main's silent imports, staging, operations, views, record and
+'   exports; M_Main.gPhaseClock and gPhaseTimes; TEST_Suite.Say
+'
+' NOTES
+'   The seconds are wall-clock seconds of VBA's Timer, so they include
+'   what Excel does between two macros of a step; the memory of the Excel
+'   process is read from outside by tools\Verify-SACCR-Branch.ps1
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "TEST_Benchmark.MeasurePhases"
+    Const NEEDED_FILES  As String = "Counterparties|NettingSets|Trades"
+    Const STEP_LIST     As String = "Counterparties:ImportBank|NettingSets:ImportStaging|" & _
+        "Trades:ImportStaging|:ValidateStaging|:CommitStaging|BankNettingSets:ImportBank|" & _
+        "BankTrades:ImportBank|RunHistory:ImportRunHistory|ResultsHistory:ImportResultsHistory|" & _
+        ":ValidateInputs|:Run|Limits:View|Overview:View|CounterpartyType:View|Top10:View|" & _
+        "NettingSet:View|:RecordRun|evidence.csv:ExportEvidence|report.xlsx:ExportReport|" & _
+        "resultshistory.csv:ExportResultsHistory|:SecondRun"
+
+    Dim Base            As String     'DataFolder with one path separator at its end
+    Dim OutBase         As String     'OutputFolder with one path separator at its end
+    Dim FileKind        As Variant    'Each needed file
+    Dim Steps           As Variant    'The steps, "argument:macro"
+    Dim StepIndex       As Long       'Each step
+    Dim StepParts       As Variant    'Its argument and its macro
+    Dim Argument        As String     'The file, view or export of the step
+    Dim Macro           As String     'What the step runs
+    Dim StepName        As String     'The step in the log
+    Dim Expected        As String     'The start of the result it must give
+    Dim Result          As String     'What the macro returned
+    Dim OutFile         As String     'The file an export writes
+    Dim Written         As String     'The exports written, between bars
+    Dim Started         As Double     'Timer at the start of a step
+    Dim Seconds         As Double     'Seconds of a step
+    Dim TotalSeconds    As Double     'Seconds of every step
+    Dim RunSeconds      As Double     'Seconds of the first run
+    Dim SecondSeconds   As Double     'Seconds of the second run
+    Dim LegsUsed        As String     'Legs the first run used
+    Dim SetCount        As String     'Rows the first run wrote on Results
+    Dim LastId          As String     'ID of the last Results row
+    Dim Failures        As Long       'Steps that failed or changed Excel's state
+    Dim SavedCalc       As Long       'Application.Calculation before
+    Dim SavedScreen     As Boolean    'Application.ScreenUpdating before
+    Dim SavedEvents     As Boolean    'Application.EnableEvents before
+    Dim Cleanup         As Variant    'Each export to delete
+    Dim ErrorText       As String     'An unexpected error
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'Refuse a folder without the files every portfolio needs, changing nothing
+        Base = DataFolder
+        If VBA.Right$(Base, 1) <> Application.PathSeparator Then Base = Base & Application.PathSeparator
+        OutBase = OutputFolder
+        If VBA.Right$(OutBase, 1) <> Application.PathSeparator Then OutBase = OutBase & Application.PathSeparator
+        For Each FileKind In VBA.Split(NEEDED_FILES, "|")
+            If VBA.Len(VBA.Dir$(PhaseFile(Base, CStr(FileKind)))) = 0 Then
+                MeasurePhases = "RESULT=REFUSED; reason=missing K-SACCR_" & FileKind & _
+                    "_example.csv in " & DataFolder
+                TEST_Suite.Say MeasurePhases
+                Exit Function
+            End If
+        Next FileKind
+
+'------------------------------------------------------------------------------
+' START THE CLOCK
+'------------------------------------------------------------------------------
+    'Excel's state before the first step, and the phase clock of the operations
+        SavedCalc = Application.Calculation
+        SavedScreen = Application.ScreenUpdating
+        SavedEvents = Application.EnableEvents
+        M_Main.gPhaseClock = True
+        Written = "|"
+        TEST_Suite.Say "PORTFOLIO=" & Label & "; folder=" & DataFolder
+        On Error GoTo Failed
+
+'------------------------------------------------------------------------------
+' RUN THE STEPS
+'------------------------------------------------------------------------------
+    'Each step in the order a user takes them, timed; a file that is not
+    'there is a step the portfolio does not have
+        Steps = VBA.Split(STEP_LIST, "|")
+        For StepIndex = LBound(Steps) To UBound(Steps)
+            StepParts = VBA.Split(Steps(StepIndex), ":")
+            Argument = StepParts(0)
+            Macro = StepParts(1)
+            StepName = Macro & VBA.IIf(VBA.Len(Argument) > 0, " " & Argument, vbNullString)
+            If VBA.Left$(Macro, 6) = "Import" Then
+                If VBA.Len(VBA.Dir$(PhaseFile(Base, Argument))) = 0 Then GoTo NextStep
+            End If
+            M_Main.gPhaseTimes = vbNullString
+            Started = VBA.Timer
+            Select Case Macro
+                Case "ImportBank"
+                    Expected = "RESULT=LOADED;"
+                    Result = M_Main.ImportBankCsv_Silent(Argument, PhaseFile(Base, Argument), True)
+                Case "ImportStaging"
+                    Expected = "RESULT=LOADED;"
+                    Result = M_Main.ImportCsv_Silent(Argument, PhaseFile(Base, Argument), True)
+                Case "ImportRunHistory"
+                    Expected = "RESULT=LOADED;"
+                    Result = M_Main.ImportRunHistory_Silent(PhaseFile(Base, Argument), True)
+                Case "ImportResultsHistory"
+                    Expected = "RESULT=LOADED;"
+                    Result = M_Main.ImportResultsHistory_Silent(PhaseFile(Base, Argument), True)
+                Case "ValidateStaging"
+                    Expected = "RESULT=VALID;"
+                    Result = M_Main.ValidateStaging_Silent()
+                Case "CommitStaging"
+                    Expected = "RESULT=COMMITTED;"
+                    Result = M_Main.CommitStaging_Silent()
+                Case "ValidateInputs"
+                    Expected = "RESULT=OK;"
+                    Result = M_Main.ValidateInputs_Silent()
+                Case "Run", "SecondRun"
+                    Expected = "RESULT=OK;"
+                    Result = M_Main.RunSACCR_Silent()
+                Case "View"
+                    Expected = "RESULT="
+                    Result = M_Main.ShowReportView_Silent(Argument)
+                    If VBA.Left$(Result, 13) <> "RESULT=SHOWN;" And VBA.Left$(Result, 17) <> "RESULT=UNCHANGED;" Then
+                        Expected = "RESULT=SHOWN;"
+                    End If
+                Case "RecordRun"
+                    Expected = "RESULT=RECORDED;"
+                    Result = M_Main.RecordRun_Silent(True)
+                Case "ExportEvidence", "ExportReport", "ExportResultsHistory"
+                    Expected = "RESULT=OK;"
+                    OutFile = OutBase & "bench-" & Label & "-" & Argument
+                    Written = Written & OutFile & "|"
+                    Select Case Macro
+                        Case "ExportEvidence"
+                            Result = M_Main.ExportEvidence_Silent(OutFile)
+                        Case "ExportReport"
+                            Result = M_Main.ExportReport_Silent(OutFile)
+                        Case Else
+                            Result = M_Main.ExportResultsHistory_Silent(OutFile)
+                    End Select
+                    If VBA.Len(VBA.Dir$(OutFile)) > 0 Then Result = Result & "; bytes=" & VBA.FileLen(OutFile)
+                Case Else
+                    Err.Raise vbObjectError + 917, PROC_NAME, "Unknown step " & Macro
+            End Select
+            Seconds = SecondsSince(Started)
+            TotalSeconds = TotalSeconds + Seconds
+    'The step's line, and the phases of an operation
+            TEST_Suite.Say "STEP=" & StepName & "; seconds=" & PhaseSeconds(Seconds) & "; " & PhaseResult(Result)
+            If VBA.Len(M_Main.gPhaseTimes) > 0 Then
+                TEST_Suite.Say "PHASES=" & StepName & "; " & M_Main.gPhaseTimes
+            End If
+            Select Case Macro
+                Case "Run"
+                    RunSeconds = Seconds
+                    LegsUsed = ResultField(Result, "trades_used")
+                    SetCount = CStr(OutputRows(SH_RESULTS, RS_ID, LastId))
+                    TEST_Suite.Say "SCALE=" & Label & "; legs_used=" & LegsUsed & "; legs_read=" & _
+                        ResultField(Result, "trades_read") & "; economic_trades_used=" & _
+                        ResultField(Result, "economic_trades_used") & "; results_rows=" & SetCount & _
+                        "; errors=" & ResultField(Result, "errors") & "; warnings=" & _
+                        ResultField(Result, "warnings") & "; incomplete=" & ResultField(Result, "incomplete") & _
+                        "; reconciliation=" & ResultField(Result, "reconciliation") & "; trade_reconciliation=" & _
+                        ResultField(Result, "trade_reconciliation")
+                Case "SecondRun"
+                    SecondSeconds = Seconds
+                Case Else
+            End Select
+    'Stop at a result that is not the expected one
+            If VBA.Left$(Result, VBA.Len(Expected)) <> Expected Then
+                Failures = Failures + 1
+                TEST_Suite.Say "FAILURE=step " & StepName & ": " & PhaseResult(Result)
+                GoTo Finish
+            End If
+    'Each step leaves Excel's state as it found it
+            If Application.Calculation <> SavedCalc Or Application.ScreenUpdating <> SavedScreen Or _
+                Application.EnableEvents <> SavedEvents Then
+                Failures = Failures + 1
+                TEST_Suite.Say "FAILURE=step " & StepName & " changed Excel's state: calculation " & _
+                    Application.Calculation & ", screen updating " & Application.ScreenUpdating & ", events " & _
+                    Application.EnableEvents
+                GoTo Finish
+            End If
+NextStep:
+        Next StepIndex
+        GoTo Finish
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+Finish:
+    'The clock off, the exports deleted, Excel's state compared
+        On Error Resume Next
+        M_Main.gPhaseClock = False
+        M_Main.gPhaseTimes = vbNullString
+        For Each Cleanup In VBA.Split(Written, "|")
+            If VBA.Len(Cleanup) > 0 Then
+                If VBA.Len(VBA.Dir$(CStr(Cleanup))) > 0 Then VBA.Kill CStr(Cleanup)
+            End If
+        Next Cleanup
+        On Error GoTo 0
+        If Application.Calculation <> SavedCalc Or Application.ScreenUpdating <> SavedScreen Or _
+            Application.EnableEvents <> SavedEvents Then
+            Failures = Failures + 1
+            TEST_Suite.Say "FAILURE=Excel's state changed: calculation " & Application.Calculation & _
+                ", screen updating " & Application.ScreenUpdating & ", events " & Application.EnableEvents
+        End If
+    'The result line
+        MeasurePhases = "RESULT=" & VBA.IIf(Failures = 0, "PASS", "FAIL") & "; label=" & Label & "; legs=" & _
+            LegsUsed & "; results_rows=" & SetCount & "; run_seconds=" & PhaseSeconds(RunSeconds) & _
+            "; second_run_seconds=" & PhaseSeconds(SecondSeconds) & "; total_seconds=" & _
+            PhaseSeconds(TotalSeconds) & "; failures=" & Failures
+        TEST_Suite.Say MeasurePhases
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+    'Capture the error, count it and go on to the cleanup
+        ErrorText = "unexpected error " & Err.Number & " in " & StepName & ": " & Err.Description
+        Failures = Failures + 1
+        TEST_Suite.Say "FAILURE=" & ErrorText
+        Resume Finish
+
+End Function
+
+
+Private Function PhaseFile( _
+    ByVal Base As String, _
+    ByVal Kind As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                        THE FILE OF ONE KIND OF RECORD
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The path of K-SACCR_<Kind>_example.csv in Base, the names of the
+'   pseudo-real files and of tools\benchmark_portfolio.py (#917)
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' BUILD THE PATH
+'------------------------------------------------------------------------------
+    'Base ends with a separator
+        PhaseFile = Base & "K-SACCR_" & Kind & "_example.csv"
+
+End Function
+
+
+Private Function PhaseSeconds( _
+    ByVal Seconds As Double) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                     SECONDS WITH A POINT, ON ANY MACHINE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Seconds to three decimals with a point as separator, whatever the
+'   decimal separator of the machine, for the log (#917)
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' FORMAT
+'------------------------------------------------------------------------------
+    'Str$ always writes a point; add the zero it leaves out before it
+        PhaseSeconds = VBA.Trim$(VBA.Str$(VBA.Round(Seconds, 3)))
+        If VBA.Left$(PhaseSeconds, 1) = "." Then PhaseSeconds = "0" & PhaseSeconds
+
+End Function
+
+
+Private Function PhaseResult( _
+    ByVal Result As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                        A RESULT LINE WITHOUT ITS FILE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The result line of a macro without its "; file=..." field and what
+'   follows it, keeping a "; bytes=" field added after it, so that the log
+'   names no folder of the machine (#917)
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim FilePlace   As Long    'Where "; file=" starts
+    Dim BytesPlace  As Long    'Where "; bytes=" starts
+
+'------------------------------------------------------------------------------
+' CUT
+'------------------------------------------------------------------------------
+    'Keep what comes before the file, and the size after it
+        FilePlace = VBA.InStr(1, Result, "; file=", vbBinaryCompare)
+        BytesPlace = VBA.InStr(1, Result, "; bytes=", vbBinaryCompare)
+        If FilePlace = 0 Then
+            PhaseResult = Result
+        ElseIf BytesPlace > FilePlace Then
+            PhaseResult = VBA.Left$(Result, FilePlace - 1) & VBA.Mid$(Result, BytesPlace)
+        Else
+            PhaseResult = VBA.Left$(Result, FilePlace - 1)
+        End If
+
+End Function
+
+
+Private Function ResultField( _
+    ByVal Result As String, _
+    ByVal FieldName As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                          ONE FIELD OF A RESULT LINE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The value of FieldName in a result line of fields "name=value"
+'   separated by "; "; empty when the line has no such field (#917)
+'
+' UPDATED
+'   2026-12-23
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Fields      As Variant    'The fields of the line
+    Dim FieldIndex  As Long       'Each of them
+
+'------------------------------------------------------------------------------
+' FIND THE FIELD
+'------------------------------------------------------------------------------
+    'The first field with that name
+        Fields = VBA.Split(Result, "; ")
+        For FieldIndex = LBound(Fields) To UBound(Fields)
+            If VBA.Left$(Fields(FieldIndex), VBA.Len(FieldName) + 1) = FieldName & "=" Then
+                ResultField = VBA.Mid$(Fields(FieldIndex), VBA.Len(FieldName) + 2)
+                Exit Function
+            End If
+        Next FieldIndex
 
 End Function
