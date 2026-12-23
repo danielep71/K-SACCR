@@ -36,7 +36,7 @@ corrected (#819, #821).
 | `SACCR_HedgingSets.png`, `SACCR_Buckets.png` | The hedging-set and bucket detail of that run |
 | `SACCR_Checks.png` | The errors of that run: excluded trades and withheld netting sets |
 | `SACCR_Limits.png` | The EAD of each counterparty of that run against its internal limit |
-| `SACCR_Corep_C34_02a.png` | The COREP template C 34.02 of that run, all counterparties |
+| `SACCR_Corep_C34_02a.png` | The COREP template C 34.02, part a, of that run for all CCR exposures, to the exposure value (column 0170) |
 | `SACCR_Reports_Overview.png`, `SACCR_Reports_CounterpartyType.png`, `SACCR_Reports_Top10.png`, `SACCR_Reports_Limits.png`, `SACCR_Reports_NettingSet.png` | The five views of Reports after two earlier quarters and the current one are recorded; the Netting set view on NS-GAMMA |
 | `SACCR_RunHistory.png`, `SACCR_ResultsHistory.png` | The two history sheets after those three records: the totals of each period, then its netting sets |
 | `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png`, `SACCR_ReconSummary.png` | A reconciliation: the bank's EAD for BCBS-EX1, copied from Results (MATCH), 5,300 for BCBS-EX3 (DIFFERENCE), a netting set the calculator does not have (MISSING IN CALCULATOR), and the netting sets not in the bank file; then its summary per measure |

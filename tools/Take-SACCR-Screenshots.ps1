@@ -69,7 +69,7 @@ function Get-ScreenshotPlan {
         @{ State = "run"; File = "SACCR_Results_EAD"; Sheet = "Results"; First = 1; Last = 0; Column = "AD"; Hide = "E:S" },
         @{ State = "run"; File = "SACCR_Checks"; Sheet = "Checks"; First = 1; Last = 0; Column = "J"; Hide = "" },
         @{ State = "run"; File = "SACCR_Limits"; Sheet = "Limits"; First = 1; Last = 0; Column = "N"; Hide = "" },
-        @{ State = "run"; File = "SACCR_Corep_C34_02a"; Sheet = "C_34.02.a(0001)"; First = 1; Last = 0; Column = "AC"; Hide = "" },
+        @{ State = "run"; File = "SACCR_Corep_C34_02a"; Sheet = "C_34.02.a(0001)"; First = 1; Last = 0; Column = "U"; Hide = "" },
         @{ State = "run"; File = "SACCR_TradeCalc_Inputs"; Sheet = "TradeCalc"; First = 1; Last = 34; Column = "P"; Hide = "" },
         @{ State = "run"; File = "SACCR_TradeCalc_AddOns"; Sheet = "TradeCalc"; First = 1; Last = 34; Column = "AA"; Hide = "E:P" },
         @{ State = "run"; File = "SACCR_HedgingSets"; Sheet = "HedgingSets"; First = 1; Last = 34; Column = "P"; Hide = "" },
