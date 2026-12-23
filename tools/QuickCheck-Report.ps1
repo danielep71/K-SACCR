@@ -32,10 +32,11 @@ function Test-QuickRunAllowed {
 
 function Get-QuickCheckMode {
     # The check a run makes (#801): "smoke" on a pull request, and on a run by
-    # hand unless its mode is "full" or "screenshots" (#616); the full quick
-    # check and the screenshots run only by hand.
+    # hand unless its mode is "full", "screenshots" (#616) or "benchmark"
+    # (#917); the full quick check, the screenshots and the benchmark run only
+    # by hand.
     param([string]$EventName, [string]$Mode)
-    if ($EventName -eq "workflow_dispatch" -and ($Mode -eq "full" -or $Mode -eq "screenshots")) {
+    if ($EventName -eq "workflow_dispatch" -and ($Mode -eq "full" -or $Mode -eq "screenshots" -or $Mode -eq "benchmark")) {
         return $Mode
     }
     return "smoke"
@@ -69,10 +70,14 @@ function Hide-QuickPaths {
 
 function Get-QuickMode {
     # The mode of a run, from its summary: "smoke", "screenshots" (the smoke
-    # check followed by the documentation screenshots, #616) or "full".
+    # check followed by the documentation screenshots, #616), "benchmark" (the
+    # smoke check followed by the phase benchmark, #917) or "full".
     param([string]$Summary)
     if ($Summary -match '(?m)^Mode: smoke.*documentation screenshots') {
         return "screenshots"
+    }
+    if ($Summary -match '(?m)^Mode: smoke.*phase benchmark') {
+        return "benchmark"
     }
     if ($Summary -match '(?m)^Mode: smoke') {
         return "smoke"
@@ -91,7 +96,7 @@ function Get-QuickMarker {
 function New-QuickReport {
     # The pull-request comment of one run: what it checked, its verdict, the
     # first lines of the summary and the rest folded.
-    # Mode: the mode the runner chose (full, smoke, screenshots); without it, the mode the summary
+    # Mode: the mode the runner chose (full, smoke, screenshots, benchmark); without it, the mode the summary
     # names. A run that wrote no summary keeps the mode it was started in (#828, Codex on #830).
     param([string]$Summary, [string]$Sha, [bool]$Passed, [string]$RunUrl, [string]$ArtifactName, [string]$Mode = "")
     $verdict = "FAIL"
@@ -175,16 +180,21 @@ function New-QuickReport {
 function Get-QuickArtifactFiles {
     # The files of a bundle that go into the artifact: the text results, the
     # benchmark's log when one ran (#771), the log of the reports at scale
-    # (#839), the sheet pictures and the documentation screenshots (#616),
-    # never the workbooks.
+    # (#839), the logs of the phase benchmark (#917), the sheet pictures and
+    # the documentation screenshots (#616), never the workbooks nor the
+    # portfolios the phase benchmark wrote.
     param([string]$Bundle)
     $found = New-Object System.Collections.Generic.List[object]
     foreach ($name in @("verify-summary.txt", "verify.log", "summary.log", "sheet-review.txt", "protection-checks.txt",
-                       "benchmark.log", "reports-scale.log", "screenshots.txt")) {
+                       "benchmark.log", "reports-scale.log", "screenshots.txt", "benchmark-phases.txt")) {
         $path = Join-Path $Bundle $name
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             $found.Add([pscustomobject]@{ Source = $path; Relative = $name; Text = $true })
         }
+    }
+    foreach ($file in @(Get-ChildItem -LiteralPath $Bundle -Filter "phases-*.log" -File -ErrorAction SilentlyContinue |
+                        Sort-Object Name)) {
+        $found.Add([pscustomobject]@{ Source = $file.FullName; Relative = $file.Name; Text = $true })
     }
     foreach ($pictures in @("sheets", "screenshots")) {
         $folder = Join-Path $Bundle $pictures

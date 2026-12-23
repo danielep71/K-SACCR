@@ -101,6 +101,9 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Phase benchmark** (#917): the `benchmark` mode of the Excel quick check times every step a user takes (imports, validation, each phase of Run SA-CCR, Reports views, Record run, exports, a second run) on the pseudo-real portfolio and on 1,000 to 100,000 legs cut from it by `tools/benchmark_portfolio.py`, each in its own Excel, with its peak memory.
+  Times and machine in `docs/excel-runs/2026-12-23-benchmark-6c87a54.md`, against a threshold of 60 s for a run: Run SA-CCR exceeds it from 50,000 legs and the `.xlsx` report from the pseudo-real portfolio (#1054, #1055).
+
 - **Reports views checked as one piece** (#839): `TEST_ReportViews` clicks every view in sequence with repeats once all five are filled, checking layout, charts, navigation bar and figures; reconciles the views with one another, `Results` and `Limits`; and checks each view with its sources empty.
   The full quick check then loads the pseudo-real portfolio, runs the same reconciliations and records the time of each view switch in `reports-scale.log`, with a picture of each view.
   The Overview's chart *EAD by counterparty type* now labels its axis in millions, readable at bank scale.

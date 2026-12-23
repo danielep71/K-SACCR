@@ -47,6 +47,17 @@ For the branch of a pull request, with one command on the Windows host:
    result is PASS only when the smoke check passed and every picture was
    taken. It is started by hand from the Excel quick check workflow, mode
    screenshots;
+   With -Benchmark (#917), the smoke check followed by the phase benchmark:
+   the pseudo-real portfolio and the size ladder of 1,000, 10,000, 50,000
+   and 100,000 legs, cut from it by tools\benchmark_portfolio.py, each in an Excel of its own
+   opened on the workbook the smoke check built. TEST_Suite.Phases times
+   every phase (the imports, the staging checks, Validate inputs, Run SA-CCR
+   and its own phases, the views, Record run, the exports and a second run)
+   into phases-LABEL.log, and the peak memory of each Excel process is read
+   from outside into benchmark-phases.txt. The result is PASS only when the
+   smoke check passed and every step of every portfolio gave its expected
+   result and left Excel's state as it was. It is started by hand from the
+   Excel quick check workflow, mode benchmark;
    With -Smoke, the smoke check of a pull request (#801), in the folder
    saccr-smoke-SHORTSHA: the quick check cut to the build, the Auto_Open,
    the compile and one pass of the harness and the calculation suites
@@ -88,6 +99,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Bra
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Quick
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Smoke
+.EXAMPLE
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Benchmark
 #>
 [CmdletBinding()]
 param(
@@ -99,6 +112,8 @@ param(
     [switch]$Smoke,
     [Parameter(Mandatory = $false)]
     [switch]$Screenshots,
+    [Parameter(Mandatory = $false)]
+    [switch]$Benchmark,
     [Parameter(Mandatory = $false)]
     [string]$Python = "python",
     [Parameter(Mandatory = $false)]
@@ -119,7 +134,8 @@ $ErrorActionPreference = "Stop"
 # The smoke check of a pull request (#801) is the quick check cut to the build, the compile and the
 # calculation suites: -Smoke runs the quick check's steps up to its suites, through TEST_Suite.Smoke.
 # The documentation screenshots (#616) follow the smoke check in its Excel session.
-if ($Screenshots) {
+# The phase benchmark (#917) follows the smoke check too, each portfolio in an Excel of its own.
+if ($Screenshots -or $Benchmark) {
     $Smoke = [switch]$true
 }
 if ($Smoke) {
@@ -154,6 +170,9 @@ $xlAutoOpen = 1
 $compileControlId = 578
 $compileSeconds = 60
 $screenshotSeconds = 600   # the watchdog of the documentation screenshots (#616); seven states with five runs (#1015)
+$phaseSeconds = 1800       # the watchdog of one portfolio of the phase benchmark (#917)
+$benchmarkLadder = @(1000, 10000, 50000, 100000)   # legs of the size ladder (#917): up to the contract's Trades limit
+$script:phaseLine = "Phase benchmark: NOT RUN"
 
 function Invoke-GitRaw {
     # Run git in the checkout; returns its exit code and its output, stdout
@@ -615,6 +634,199 @@ function Invoke-QuickRun {
     return 1
 }
 
+function Get-ExcelMemory {
+    # The memory of an Excel process in MB, read from outside the workbook
+    # (#917: no Windows API in the macros): its working set now and at its
+    # peak, and its peak paged memory, close to the peak of its private
+    # bytes. Peaks are those of the process's whole life, so each portfolio
+    # runs in an Excel of its own.
+    param([uint32]$ProcessId)
+    $process = Get-Process -Id $ProcessId -ErrorAction SilentlyContinue
+    if ($null -eq $process) {
+        return "working_set_mb=?; peak_working_set_mb=?; peak_paged_mb=?"
+    }
+    try {
+        $process.Refresh()
+        return ("working_set_mb={0}; peak_working_set_mb={1}; peak_paged_mb={2}" -f
+            [int]($process.WorkingSet64 / 1MB), [int]($process.PeakWorkingSet64 / 1MB),
+            [int]($process.PeakPagedMemorySize64 / 1MB))
+    }
+    finally {
+        $process.Dispose()
+    }
+}
+
+function Get-BenchmarkHost {
+    # The machine of the phase benchmark (#917), for its record: Excel's version, build and bitness, the
+    # processor, its cores and the memory. No name of the machine or of its user.
+    param($Excel)
+    $parts = @()
+    try {
+        $parts += ("excel_version=" + [string]$Excel.Version + "; excel_build=" + [string]$Excel.Build)
+        $bits = "32"
+        if ([string]$Excel.OperatingSystem -match '64-bit') {
+            $bits = "64"
+        }
+        $parts += ("excel_bits=" + $bits + "; windows=" + [string]$Excel.OperatingSystem)
+    }
+    catch {
+        $parts += "excel=?"
+    }
+    try {
+        $cpu = @(Get-CimInstance -ClassName Win32_Processor -ErrorAction Stop)[0]
+        $system = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop
+        $parts += ("cpu=" + ([string]$cpu.Name).Trim() + "; cores=" + [string]$cpu.NumberOfCores + "; logical=" +
+            [string]$cpu.NumberOfLogicalProcessors + "; memory_gb=" + [int]($system.TotalPhysicalMemory / 1GB))
+    }
+    catch {
+        $parts += "cpu=?"
+    }
+    return ($parts -join "; ")
+}
+
+function Invoke-PhaseBenchmark {
+    # The phase benchmark (#917), after the smoke check: the pseudo-real
+    # portfolio of examples\pseudo-real and the portfolios of the size ladder,
+    # which tools\benchmark_portfolio.py cuts from it, each in an Excel of its
+    # own opened on the workbook the smoke check built, so that the peak
+    # memory of the process is that portfolio's. TEST_Suite.Phases times every
+    # phase into BUNDLE\phases-LABEL.log; this function writes the portfolio
+    # counts, the seconds of each Excel and its memory into
+    # BUNDLE\benchmark-phases.txt. Returns "RESULT=PASS; portfolios=N; ..." when
+    # every portfolio passed, "RESULT=FAIL; ..." otherwise.
+    param([string]$Bundle, [string]$Sha)
+    $workbookPath = Join-Path $Bundle "K-SACCR_Verification.xlsm"
+    $report = Join-Path $Bundle "benchmark-phases.txt"
+    $dataRoot = Join-Path $Bundle "benchmark-data"
+    $generator = Join-Path $RepoRoot "tools\benchmark_portfolio.py"
+    $lines = New-Object System.Collections.Generic.List[string]
+    $lines.Add("CANDIDATE=$Sha")
+    $lines.Add("LADDER=" + ($benchmarkLadder -join ","))
+    $portfolios = @([pscustomobject]@{ Label = "pseudo-real"; Folder = (Join-Path $RepoRoot "examples\pseudo-real");
+                                       Generated = $false })
+    foreach ($legs in $benchmarkLadder) {
+        $portfolios += [pscustomobject]@{ Label = [string]$legs; Folder = (Join-Path $dataRoot ([string]$legs));
+                                          Generated = $true }
+    }
+    $passed = 0
+    $failed = 0
+    $slowestRun = 0.0
+    $hostWritten = $false
+    foreach ($portfolio in $portfolios) {
+        $outcome = ""
+        if ($portfolio.Generated) {
+            $legs = $portfolio.Label
+            Write-Log "Writing the portfolio of $legs legs: tools\benchmark_portfolio.py"
+            $built = @(& {
+                $ErrorActionPreference = "Continue"
+                & $Python $generator --legs $legs --out $portfolio.Folder 2>&1 | ForEach-Object { [string]$_ }
+            })
+            if ($LASTEXITCODE -ne 0) {
+                $outcome = "RESULT=FAIL; the portfolio could not be written: " + (($built -join " ") -replace '\s+', ' ')
+            }
+            else {
+                $lines.Add("PORTFOLIO=" + $portfolio.Label + "; " + ($built -join " "))
+            }
+        }
+        elseif (-not (Test-Path -LiteralPath $portfolio.Folder -PathType Container)) {
+            $outcome = "RESULT=FAIL; this branch has no examples\pseudo-real"
+        }
+        $excel = $null
+        $workbook = $null
+        $processId = [uint32]0
+        $watchJob = $null
+        $watchMarker = Join-Path $Bundle ("phases-" + $portfolio.Label + ".marker")
+        $started = Get-Date
+        if ($outcome -eq "") {
+            try {
+                [void](Register-ExcelBusyRetry)
+                $excel = New-Object -ComObject Excel.Application
+                $excel.Visible = $true
+                $processId = [uint32](Get-ExcelProcessId $excel)
+                $excel.AutomationSecurity = $msoAutomationSecurityLow
+                $workbook = $excel.Workbooks.Open($workbookPath)
+                $qualified = "'" + $workbook.Name + "'!"
+                if ([string]$excel.Run($qualified + "TEST_Suite.CertificationReady") -ne "READY") {
+                    throw "The workbook's macros did not run although they were enabled for this Excel session."
+                }
+                [void]$workbook.RunAutoMacros($xlAutoOpen)
+                if (-not $hostWritten) {
+                    $lines.Add("HOST=" + (Get-BenchmarkHost $excel))
+                    $hostWritten = $true
+                }
+                $lines.Add("OPENED=" + $portfolio.Label + "; " + (Get-ExcelMemory $processId))
+                $watchJob = Start-ScreenshotWatchdog -ProcessId $processId -Seconds $phaseSeconds -Marker $watchMarker `
+                    -Report (Join-Path $Bundle ("phases-" + $portfolio.Label + "-watchdog.txt")) `
+                    -Helper (Join-Path $RepoRoot "tools\Excel-BusyRetry.ps1") -Folder (Join-Path $Bundle "sheets")
+                Write-Log ("Timing the phases of the portfolio " + $portfolio.Label + ": TEST_Suite.Phases")
+                $outcome = [string]$excel.Run($qualified + "TEST_Suite.Phases", $Bundle, $Sha, $portfolio.Folder,
+                                              $portfolio.Label)
+                $lines.Add("MEMORY=" + $portfolio.Label + "; " + (Get-ExcelMemory $processId))
+            }
+            catch {
+                $outcome = "RESULT=FAIL; stopped: " + $_.Exception.Message
+            }
+            finally {
+                $watchOutcome = Stop-CompileWatchdog -Job $watchJob -Marker $watchMarker
+                if ($watchOutcome -eq "closed") {
+                    $outcome = "RESULT=FAIL; Excel closed by the watchdog after $phaseSeconds s"
+                }
+                if ($null -ne $workbook) {
+                    try {
+                        [void]$workbook.Close($false)
+                    }
+                    catch {
+                    }
+                    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($workbook)
+                }
+                if ($null -ne $excel) {
+                    try {
+                        [void]$excel.Quit()
+                    }
+                    catch {
+                    }
+                    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
+                }
+                [GC]::Collect()
+                [GC]::WaitForPendingFinalizers()
+                if (-not (Wait-ExcelExit $processId 60)) {
+                    Write-Log ("Excel (process " + $processId + ") had not exited 60 s after Quit")
+                }
+                Unregister-ExcelBusyRetry
+            }
+        }
+        $seconds = [Math]::Round(((Get-Date) - $started).TotalSeconds, 1)
+        $lines.Add("EXCEL=" + $portfolio.Label + "; session_seconds=" +
+            $seconds.ToString([System.Globalization.CultureInfo]::InvariantCulture) + "; " + $outcome)
+        Write-Log ("Phases of " + $portfolio.Label + ": " + $outcome)
+        if ($outcome.StartsWith("RESULT=PASS;")) {
+            $passed++
+            $match = [regex]::Match($outcome, '; run_seconds=([0-9.]+)')
+            if ($match.Success) {
+                $run = [double]::Parse($match.Groups[1].Value, [System.Globalization.CultureInfo]::InvariantCulture)
+                if ($run -gt $slowestRun) {
+                    $slowestRun = $run
+                }
+            }
+        }
+        else {
+            $failed++
+        }
+        if ($portfolio.Generated -and (Test-Path -LiteralPath $portfolio.Folder)) {
+            Remove-Item -LiteralPath $portfolio.Folder -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+    $verdict = "PASS"
+    if ($failed -gt 0) {
+        $verdict = "FAIL"
+    }
+    $result = ("RESULT={0}; portfolios={1}; passed={2}; failed={3}; slowest_run_seconds={4}" -f $verdict,
+        $portfolios.Count, $passed, $failed, $slowestRun.ToString([System.Globalization.CultureInfo]::InvariantCulture))
+    $lines.Add($result)
+    [System.IO.File]::WriteAllText($report, (($lines -join "`r`n") + "`r`n"), $script:utf8NoBom)
+    return $result
+}
+
 # ----------------------------------------------------------------------------
 # Branch
 # ----------------------------------------------------------------------------
@@ -699,8 +911,30 @@ if ($Quick) {
     if ($Screenshots) {
         $mode = "smoke: the build, the compile and the calculation suites, then the documentation screenshots (#616)"
     }
+    if ($Benchmark) {
+        $mode = "smoke: the build, the compile and the calculation suites, then the phase benchmark (#917)"
+    }
     $quickResult = @(Invoke-QuickRun -Bundle $bundle -Sha $sha)
     $code = [int]$quickResult[-1]
+    # The phase benchmark (#917), on the workbook the smoke check built and only when it passed: a step that
+    # fails, or leaves Excel's state changed, fails the run.
+    if ($Benchmark) {
+        if ($code -eq 0) {
+            try {
+                $script:phaseLine = "Phase benchmark: " + (Invoke-PhaseBenchmark -Bundle $bundle -Sha $sha)
+            }
+            catch {
+                $script:phaseLine = "Phase benchmark: RESULT=FAIL; stopped: " + $_.Exception.Message
+            }
+        }
+        else {
+            $script:phaseLine = "Phase benchmark: not run; the smoke check failed"
+        }
+        Write-Log $script:phaseLine
+        if (-not $script:phaseLine.StartsWith("Phase benchmark: RESULT=PASS;")) {
+            $code = 1
+        }
+    }
 }
 else {
     $mode = "full: Certify-SACCR.ps1"
@@ -733,6 +967,9 @@ if ($Smoke) {
     if ($Screenshots) {
         $resultLine = "Result: " + $verdict + " (smoke run and the documentation screenshots)"
     }
+    if ($Benchmark) {
+        $resultLine = "Result: " + $verdict + " (smoke run and the phase benchmark)"
+    }
 }
 elseif ($Quick) {
     $title = "K-SACCR branch verification (quick): a pull-request check, not a release certification"
@@ -753,10 +990,23 @@ if ($Smoke) {
     if ($Screenshots) {
         $lines += @($script:screenshotLine)
     }
+    if ($Benchmark) {
+        $lines += @($script:phaseLine)
+    }
     $lines += @("", "Suites (summary.log):", (Get-FileText (Join-Path $bundle "summary.log")))
     if ($Screenshots) {
         $lines += @("", "Screenshots (screenshots.txt; pictures in the folder screenshots):",
                     (Get-FileText (Join-Path $bundle "screenshots.txt")))
+    }
+    if ($Benchmark) {
+        # The portfolios, sessions and memory, then the steps and phases of each portfolio (#917).
+        $lines += @("", "Phase benchmark (benchmark-phases.txt and phases-LABEL.log):",
+                    (Get-FileText (Join-Path $bundle "benchmark-phases.txt")))
+        foreach ($phaseLog in @(Get-ChildItem -LiteralPath $bundle -Filter "phases-*.log" -File -ErrorAction SilentlyContinue |
+                                Sort-Object Name)) {
+            $phaseText = Get-FileText $phaseLog.FullName
+            $lines += @("") + @($phaseText -split "\r?\n" | Where-Object { $_ -match '^(PORTFOLIO|STEP|PHASES|SCALE|RESULT=|FAILURE)' })
+        }
     }
 }
 else {

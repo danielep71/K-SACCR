@@ -131,9 +131,11 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'smoke'), "
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode ''), "
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'screenshots'), "
-                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'screenshots')) -join ','")
-        # #616: the documentation screenshots run only by hand, as the full check does.
-        self.assertEqual(run(body), "smoke,smoke,full,smoke,smoke,screenshots,smoke")
+                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'screenshots'), "
+                "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'benchmark'), "
+                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'benchmark')) -join ','")
+        # #616, #917: the documentation screenshots and the phase benchmark run only by hand, as the full check does.
+        self.assertEqual(run(body), "smoke,smoke,full,smoke,smoke,screenshots,smoke,benchmark,smoke")
 
     def test_a_failed_report_says_fail_and_a_long_one_is_cut(self) -> None:
         failed = run("New-QuickReport -Summary 'x' -Sha 'abcdef0' -Passed $false -RunUrl 'u' -ArtifactName ''")
@@ -153,15 +155,20 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
             (bundle / "summary.log").write_text("RESULT=PASS\n", encoding="utf-8")
             (bundle / "benchmark.log").write_text("BENCH case=bench-1000; legs=1000\n", encoding="utf-8")
             (bundle / "reports-scale.log").write_text("SWITCH=Overview; seconds=0.1; PASS\n", encoding="utf-8")
+            (bundle / "benchmark-phases.txt").write_text("MEMORY=1000; peak_working_set_mb=512\n", encoding="utf-8")
+            (bundle / "phases-1000.log").write_text("STEP=Run; seconds=1.2; RESULT=OK\n", encoding="utf-8")
+            (bundle / "benchmark-data" / "1000").mkdir(parents=True)
+            (bundle / "benchmark-data" / "1000" / "K-SACCR_Trades_example.csv").write_text("trade_id\n",
+                                                                                          encoding="utf-8")
             picture = bytes(range(256))
             (bundle / "sheets" / "01-Home-run.png").write_bytes(picture)
             destination = Path(folder) / "artifact"
             body = (f"$map = @{{ 'D:\\runner' = '<runner>' }}\n"
                     f"Copy-QuickArtifacts -Bundle '{bundle}' -Destination '{destination}' -Replacements $map")
-            self.assertEqual(run(body), "5")
+            self.assertEqual(run(body), "7")
             copied = sorted(str(p.relative_to(destination)).replace("\\", "/") for p in destination.rglob("*") if p.is_file())
-            self.assertEqual(copied, ["benchmark.log", "reports-scale.log", "sheets/01-Home-run.png", "summary.log",
-                                      "verify-summary.txt"])
+            self.assertEqual(copied, ["benchmark-phases.txt", "benchmark.log", "phases-1000.log", "reports-scale.log",
+                                      "sheets/01-Home-run.png", "summary.log", "verify-summary.txt"])
             self.assertEqual((destination / "sheets" / "01-Home-run.png").read_bytes(), picture)
             self.assertEqual((destination / "verify-summary.txt").read_text(encoding="utf-8"), "log at <runner>\\x\n")
 
@@ -193,8 +200,9 @@ $comments = @(
 (Get-QuickMode "Mode: quick: a pull-request check")
 (Get-QuickMode "Mode: smoke: a pull-request check of the build")
 (Get-QuickMode "Mode: smoke: the build, the compile and the calculation suites, then the documentation screenshots (#616)")
+(Get-QuickMode "Mode: smoke: the build, the compile and the calculation suites, then the phase benchmark (#917)")
 """
-        self.assertEqual(run(body).splitlines(), ["True", "21", "full", "smoke", "screenshots"])
+        self.assertEqual(run(body).splitlines(), ["True", "21", "full", "smoke", "screenshots", "benchmark"])
 
     def test_a_report_without_a_summary_keeps_the_mode_of_its_run(self) -> None:
         # Codex on #830: a smoke run that stops before writing its summary must not take the marker of a full one.

@@ -44,11 +44,16 @@ class ScriptsRegisterTheFilter(unittest.TestCase):
         for path in scripts:
             text = path.read_text(encoding="utf-8-sig")
             with self.subTest(script=path.name):
-                self.assertEqual(text.count(UNREGISTER), 1)
+                # One removal at the end, or one after each Excel of its own: the phase benchmark of
+                # Verify-SACCR-Branch (#917) opens an Excel per portfolio after the quick run's.
+                self.assertEqual(text.count(UNREGISTER), 2 if path.name == "Verify-SACCR-Branch.ps1" else 1)
                 # Check-SACCR-Protection closes its last Excel through Close-Workbook.
                 last_close = max(text.rfind(".Quit()"), text.rfind("    Close-Workbook\n"))
                 self.assertGreater(last_close, text.index(CREATES_EXCEL))
-                self.assertLess(last_close, text.index(UNREGISTER))
+                self.assertLess(last_close, text.rindex(UNREGISTER))
+                first_close = min(index for index in (text.find(".Quit()"), text.find("    Close-Workbook\n"))
+                                  if index >= 0)
+                self.assertLess(first_close, text.index(UNREGISTER))
 
     def test_the_verify_log_reports_the_retries_and_names_the_windows(self) -> None:
         text = (TOOLS / "Verify-SACCR-Branch.ps1").read_text(encoding="utf-8-sig")

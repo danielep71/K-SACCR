@@ -34,7 +34,7 @@ on:
         required: true
         type: string
       mode:
-        description: full (every suite, the sheet review and the protection checks), smoke (the build, the compile and the calculation suites, as on a pull request; #801) or screenshots (the smoke check, then the documentation screenshots; #616)
+        description: full (every suite, the sheet review and the protection checks), smoke (the build, the compile and the calculation suites, as on a pull request; #801), screenshots (the smoke check, then the documentation screenshots; #616) or benchmark (the smoke check, then the time of each phase on the pseudo-real portfolio and on 1,000 to 100,000 legs; #917)
         required: true
         default: full
         type: choice
@@ -42,6 +42,7 @@ on:
           - full
           - smoke
           - screenshots
+          - benchmark
       benchmark_sizes:
         description: Also run TEST_Benchmark with these legs per scenario, e.g. 1000,10000, in a full check only (empty for none; #771)
         required: false

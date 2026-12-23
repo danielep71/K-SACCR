@@ -208,10 +208,11 @@ carries its result without anyone running the script by hand. It starts:
   repository** that changes `src/`, `tests/`, `docs/workbook/` or the scripts of
   the quick check itself, with the **smoke check** (#801);
 - by hand, from Actions, **Excel quick check**, **Run workflow**, with the branch
-  and the mode: `full`, the default, for the **full quick check**, `smoke`, or
+  and the mode: `full`, the default, for the **full quick check**, `smoke`,
   `screenshots`, the smoke check followed by the documentation screenshots
   (#616), whose pictures go into the artifact
-  ([screenshots](assets/README.md#screenshots)).
+  ([screenshots](assets/README.md#screenshots)), or `benchmark`, the smoke check
+  followed by the phase benchmark (#917, [below](#phase-benchmark)).
 
 The two checks differ in what they run:
 
@@ -253,6 +254,31 @@ check then runs the benchmark too, in the same Excel session after the sheet rev
 into `benchmark.log`, which goes into the artifact; its BENCH lines are added to the
 summary. The benchmark measures the machine, so it never changes the result of the
 quick check, and neither a pull request nor a smoke check runs it.
+
+### Phase benchmark
+
+The mode `benchmark` (`Verify-SACCR-Branch.ps1 -Benchmark`, #917) answers how long
+each step a user takes lasts on a portfolio of a bank's size. After the smoke check
+it opens the workbook the smoke check built once per portfolio, each time in an
+Excel of its own: the pseudo-real portfolio of `examples/pseudo-real`, then the
+size ladder of 1,000, 10,000, 50,000 and 100,000 trade legs, which
+`tools/benchmark_portfolio.py` cuts from it (whole netting sets in an order spread
+over the file, repeated as copies past its 18,159 legs, with the bank figures of
+what it takes; 100,000 is the most a Trades file may hold). `TEST_Suite.Phases`
+then times, into `phases-LABEL.log`: the imports of Counterparties, NettingSets,
+Trades, the bank files and the histories, **Validate staging**, **Commit import**,
+**Validate inputs**, **Run SA-CCR** with its own phases (`prepare`, `calculation`,
+`reconciliation`, `dashboard`, `reports`, `limits`, `corep`, `fingerprint` and
+`finish`, the restoration of Excel's settings; the phase clock `M_Main.gPhaseClock`
+is off outside the benchmark), each view of Reports, **Record run**, the exports of
+the evidence CSV, the report workbook and ResultsHistory, and a second run in the
+same session. The script reads the working set and the peak memory of each Excel
+process from outside the workbook, into `benchmark-phases.txt`; the macros call no
+Windows API. Every step must give its expected result and leave Excel's
+calculation mode, screen updating and events as they were, or the run fails; the
+times never fail it. They are recorded in [`docs/excel-runs`](excel-runs/README.md)
+against the threshold the owner set on 2026-12-23: a run of **Run SA-CCR** under
+60 seconds.
 
 A full run also checks the Reports sheet at bank scale (#839), in the same Excel session
 after the sheet review and any benchmark: it loads the pseudo-real portfolio of
