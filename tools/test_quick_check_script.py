@@ -509,5 +509,56 @@ class SmokeSuitesTests(unittest.TestCase):
                       (TOOLS / "Verify-SACCR-Branch.ps1").read_text(encoding="utf-8-sig"))
 
 
+@unittest.skipUnless(PWSH, "PowerShell 7 (pwsh) is not installed")
+class PhaseBenchmarkVerdict(unittest.TestCase):
+    """A portfolio of the phase benchmark passes only with its whole log written (#917, review of #1057)."""
+
+    @staticmethod
+    def verdict(outcome: str) -> str:
+        # Load Get-PhaseOutcome alone from Verify-SACCR-Branch.ps1, whose top level runs a verification.
+        code = (
+            "$ErrorActionPreference = 'Stop'\n"
+            "$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:VERIFY_SCRIPT, [ref]$null, [ref]$null)\n"
+            "$function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst]"
+            " -and $node.Name -eq 'Get-PhaseOutcome' }, $true)\n"
+            "if ($null -eq $function) { throw 'Get-PhaseOutcome is missing' }\n"
+            ". ([scriptblock]::Create($function.Extent.Text))\n"
+            "Get-PhaseOutcome $env:PHASE_OUTCOME\n")
+        completed = subprocess.run([str(PWSH), "-NoProfile", "-NonInteractive", "-Command", code],
+                                   capture_output=True, text=True, check=False,
+                                   env={**os.environ, "VERIFY_SCRIPT": str(TOOLS / "Verify-SACCR-Branch.ps1"),
+                                        "PHASE_OUTCOME": outcome})
+        if completed.returncode:
+            raise AssertionError(completed.stdout + completed.stderr)
+        return completed.stdout.strip()
+
+    def test_a_pass_with_its_whole_log_stays_a_pass(self) -> None:
+        outcome = "RESULT=PASS; label=1000; legs=1000; run_seconds=5.016; failures=0; write_errors=0"
+        self.assertEqual(self.verdict(outcome), outcome)
+
+    def test_a_pass_whose_log_lost_lines_is_a_failure(self) -> None:
+        verdict = self.verdict("RESULT=PASS; label=1000; legs=1000; run_seconds=5.016; failures=0; write_errors=3")
+        self.assertTrue(verdict.startswith("RESULT=FAIL; label=1000;"), verdict)
+        self.assertIn("write_errors=3", verdict)
+        self.assertIn("phases-1000.log is incomplete", verdict)
+
+    def test_a_pass_without_the_count_of_write_errors_is_a_failure(self) -> None:
+        verdict = self.verdict("RESULT=PASS; label=1000; legs=1000")
+        self.assertTrue(verdict.startswith("RESULT=FAIL;"), verdict)
+
+    def test_a_failure_or_a_refusal_is_kept_as_it_is(self) -> None:
+        for outcome in ("RESULT=FAIL; label=1000; failures=1; write_errors=0", "REFUSED: no Trades file",
+                        "RESULT=FAIL; Excel closed by the watchdog after 1800 s"):
+            with self.subTest(outcome=outcome):
+                self.assertEqual(self.verdict(outcome), outcome)
+
+    def test_the_benchmark_counts_the_verdict_not_the_raw_outcome(self) -> None:
+        text = (TOOLS / "Verify-SACCR-Branch.ps1").read_text(encoding="utf-8-sig")
+        body = text[text.index("function Invoke-PhaseBenchmark {"):]
+        body = body[:body.index("\n}\r\n")] if "\n}\r\n" in body else body[:body.index("\n}\n")]
+        self.assertIn("$outcome = Get-PhaseOutcome $outcome", body)
+        self.assertLess(body.index("$outcome = Get-PhaseOutcome $outcome"), body.index('$lines.Add("EXCEL="'))
+
+
 if __name__ == "__main__":
     unittest.main()

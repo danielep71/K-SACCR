@@ -275,8 +275,9 @@ the evidence CSV, the report workbook and ResultsHistory, and a second run in th
 same session. The script reads the working set and the peak memory of each Excel
 process from outside the workbook, into `benchmark-phases.txt`; the macros call no
 Windows API. Every step must give its expected result and leave Excel's
-calculation mode, screen updating and events as they were, or the run fails; the
-times never fail it. They are recorded in [`docs/excel-runs`](excel-runs/README.md)
+calculation mode, screen updating and events as they were, and the log of each
+portfolio must be written whole (`write_errors=0`), or the run fails; the times
+never fail it. They are recorded in [`docs/excel-runs`](excel-runs/README.md)
 against the threshold the owner set on 2026-12-23: a run of **Run SA-CCR** under
 60 seconds.
 
