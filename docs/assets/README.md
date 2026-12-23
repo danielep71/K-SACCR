@@ -24,8 +24,9 @@ corrected (#819, #821).
 | Image | Shows |
 | --- | --- |
 | `SACCR_Ribbon.png` | The K-SACCR Ribbon tab: its groups and the status of the results and of both staging sheets |
-| `SACCR_Home.png` | The start page the workbook opens on |
-| `SACCR_NettingSets.png`, `SACCR_Trades.png` | The input sheets |
+| `SACCR_Cover.png` | The Cover the workbook opens on, after a run |
+| `SACCR_Home.png` | The start page, with a link to every sheet |
+| `SACCR_Counterparties.png`, `SACCR_NettingSets.png`, `SACCR_Trades.png` | The input sheets |
 | `SACCR_Params.png`, `SACCR_Params_Supervisory.png` | Run parameters, and the supervisory table |
 | `SACCR_Import_NettingSets.png`, `SACCR_Import_Trades.png` | The staging sheets after Import CSV of the example files of the import specification, before Validate staging |
 | `SACCR_README_sheet.png` | The in-workbook guide |
@@ -34,6 +35,10 @@ corrected (#819, #821).
 | `SACCR_TradeCalc_Inputs.png`, `SACCR_TradeCalc_AddOns.png` | Every trade-level quantity of that run: dates, duration, adjusted notional and delta, then maturity factors, effective notionals and add-on |
 | `SACCR_HedgingSets.png`, `SACCR_Buckets.png` | The hedging-set and bucket detail of that run |
 | `SACCR_Checks.png` | The errors of that run: excluded trades and withheld netting sets |
+| `SACCR_Limits.png` | The EAD of each counterparty of that run against its internal limit |
+| `SACCR_Corep_C34_02a.png` | The COREP template C 34.02 of that run, all counterparties |
+| `SACCR_Reports_Overview.png`, `SACCR_Reports_CounterpartyType.png`, `SACCR_Reports_Top10.png`, `SACCR_Reports_Limits.png`, `SACCR_Reports_NettingSet.png` | The five views of Reports after two earlier quarters and the current one are recorded; the Netting set view on NS-GAMMA |
+| `SACCR_RunHistory.png`, `SACCR_ResultsHistory.png` | The two history sheets after those three records: the totals of each period, then its netting sets |
 | `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png`, `SACCR_ReconSummary.png` | A reconciliation: the bank's EAD for BCBS-EX1, copied from Results (MATCH), 5,300 for BCBS-EX3 (DIFFERENCE), a netting set the calculator does not have (MISSING IN CALCULATOR), and the netting sets not in the bank file; then its summary per measure |
 | `SACCR_TestCatalogue.png`, `SACCR_FormulaTest.png` | The reference-test catalogue and the worksheet-function unit tests |
 | `SACCR_Basel_vs_CRR.png` | The first rows of the regime comparison |
