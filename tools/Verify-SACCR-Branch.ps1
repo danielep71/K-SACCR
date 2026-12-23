@@ -684,6 +684,22 @@ function Get-BenchmarkHost {
     return ($parts -join "; ")
 }
 
+function Get-PhaseOutcome {
+    # The verdict of one portfolio of the phase benchmark (#917): TEST_Suite.Phases ends its outcome with
+    # "; write_errors=N", the lines its log could not take. A PASS counts only with the whole log written, so a
+    # PASS with lost lines, or with no count, becomes a FAIL that says why. A FAIL or a refusal is kept as it is.
+    param([string]$Outcome)
+    if (-not $Outcome.StartsWith("RESULT=PASS;")) {
+        return $Outcome
+    }
+    $match = [regex]::Match($Outcome, '; write_errors=([0-9]+)$')
+    if ($match.Success -and [int]$match.Groups[1].Value -eq 0) {
+        return $Outcome
+    }
+    $label = [regex]::Match($Outcome, '; label=([A-Za-z0-9-]+);').Groups[1].Value
+    return ($Outcome -replace '^RESULT=PASS;', 'RESULT=FAIL;') + "; phases-" + $label + ".log is incomplete"
+}
+
 function Invoke-PhaseBenchmark {
     # The phase benchmark (#917), after the smoke check: the pseudo-real
     # portfolio of examples\pseudo-real and the portfolios of the size ladder,
@@ -795,6 +811,7 @@ function Invoke-PhaseBenchmark {
                 Unregister-ExcelBusyRetry
             }
         }
+        $outcome = Get-PhaseOutcome $outcome
         $seconds = [Math]::Round(((Get-Date) - $started).TotalSeconds, 1)
         $lines.Add("EXCEL=" + $portfolio.Label + "; session_seconds=" +
             $seconds.ToString([System.Globalization.CultureInfo]::InvariantCulture) + "; " + $outcome)

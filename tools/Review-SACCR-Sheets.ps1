@@ -550,6 +550,21 @@ function Invoke-SheetReview {
     return $report[$report.Count - 1]
 }
 
+function Get-ScaleOutcome {
+    # The verdict of the reports at scale: TEST_Suite.ReportsAtScale ends its outcome with "; write_errors=N",
+    # the lines reports-scale.log could not take. A PASS counts only with the whole log written, so a PASS with
+    # lost lines, or with no count, becomes a FAIL that says why (review of #1057). Anything else is kept.
+    param([string]$Outcome)
+    if (-not $Outcome.StartsWith("RESULT=PASS;")) {
+        return $Outcome
+    }
+    $match = [regex]::Match($Outcome, '; write_errors=([0-9]+)$')
+    if ($match.Success -and [int]$match.Groups[1].Value -eq 0) {
+        return $Outcome
+    }
+    return ($Outcome -replace '^RESULT=PASS;', 'RESULT=FAIL;') + "; reports-scale.log is incomplete"
+}
+
 function Invoke-ReportsAtScale {
     # The Reports sheet at bank scale (#839), in the Excel session of the sheet
     # review and after it: TEST_Suite.ReportsAtScale loads the pseudo-real
@@ -564,7 +579,7 @@ function Invoke-ReportsAtScale {
         return "not run; this branch has no examples\pseudo-real"
     }
     $qualified = "'" + $Workbook.Name + "'!"
-    $outcome = [string]$Excel.Run($qualified + "TEST_Suite.ReportsAtScale", $Bundle, $Sha, $data)
+    $outcome = Get-ScaleOutcome ([string]$Excel.Run($qualified + "TEST_Suite.ReportsAtScale", $Bundle, $Sha, $data))
     if (-not ($outcome.StartsWith("RESULT=PASS;") -or $outcome.StartsWith("RESULT=FAIL;"))) {
         return $outcome
     }

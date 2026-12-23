@@ -275,8 +275,9 @@ the evidence CSV, the report workbook and ResultsHistory, and a second run in th
 same session. The script reads the working set and the peak memory of each Excel
 process from outside the workbook, into `benchmark-phases.txt`; the macros call no
 Windows API. Every step must give its expected result and leave Excel's
-calculation mode, screen updating and events as they were, or the run fails; the
-times never fail it. They are recorded in [`docs/excel-runs`](excel-runs/README.md)
+calculation mode, screen updating and events as they were, and the log of each
+portfolio must be written whole (`write_errors=0`), or the run fails; the times
+never fail it. They are recorded in [`docs/excel-runs`](excel-runs/README.md)
 against the threshold the owner set on 2026-12-23: a run of **Run SA-CCR** under
 60 seconds.
 
@@ -285,7 +286,8 @@ after the sheet review and any benchmark: it loads the pseudo-real portfolio of
 `examples/pseudo-real`, runs it, checks the reconciliations of the views and times each
 view switch (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`, which goes into the
 artifact with a picture of each view). Its STEP, RECON and SWITCH lines are added to the
-summary; a failed reconciliation or switch fails the quick check, the times never do.
+summary; a failed reconciliation or switch, or a log not written whole
+(`write_errors` above 0), fails the quick check, the times never do.
 
 The commit is fixed before the wait for Excel: a push that moves the branch while the run
 is queued changes nothing, so a result is never attached to a commit whose workbook was
