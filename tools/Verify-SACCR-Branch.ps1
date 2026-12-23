@@ -153,7 +153,7 @@ $msoAutomationSecurityLow = 1
 $xlAutoOpen = 1
 $compileControlId = 578
 $compileSeconds = 60
-$screenshotSeconds = 300   # the watchdog of the documentation screenshots (#616)
+$screenshotSeconds = 600   # the watchdog of the documentation screenshots (#616); seven states with five runs (#1015)
 
 function Invoke-GitRaw {
     # Run git in the checkout; returns its exit code and its output, stdout

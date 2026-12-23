@@ -435,6 +435,8 @@ Use only the categories needed by a release.
 
 - **Documentation aligned with the code** (#1015): commands name a generic checkout, `C:\path\to\K-SACCR`, and `check_local_paths` in `tools/check.py` refuses a workstation or home folder; README and INSTALLATION give the rows each input sheet's validation covers.
   TestCatalogue marks T15, T19, T21, T24, T25 and T28 `Independent` as `tests/` does, with T15 at the R package's figure; a test compares the sheet with `tests/expected`.
+- **Screenshots of the 1.3.6 workbook** (#1015): `docs/assets` and the 1.3.6 manual's pictures retaken by the screenshots mode, which adds Cover, Counterparties, Limits, COREP C 34.02, the five Reports views and the two history sheets after three recorded quarters.
+  `tools/screenshots.py --manual` refreshes the manual's copies from the same run; the README shows the new pictures and that the workbook opens on the Cover.
 - The user manual for 1.3.6, `docs/user-manual/v1.3.6/`, started from the 1.3.5 manual, which stays as
   released. New chapters describe the Reports sheet with its bar of five views and the Overview (#833, #834),
   the four other views as planned (#835 to #838), and the RunHistory and ResultsHistory sheets with Record
