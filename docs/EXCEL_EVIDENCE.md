@@ -286,7 +286,8 @@ after the sheet review and any benchmark: it loads the pseudo-real portfolio of
 `examples/pseudo-real`, runs it, checks the reconciliations of the views and times each
 view switch (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`, which goes into the
 artifact with a picture of each view). Its STEP, RECON and SWITCH lines are added to the
-summary; a failed reconciliation or switch fails the quick check, the times never do.
+summary; a failed reconciliation or switch, or a log not written whole
+(`write_errors` above 0), fails the quick check, the times never do.
 
 The commit is fixed before the wait for Excel: a push that moves the branch while the run
 is queued changes nothing, so a result is never attached to a commit whose workbook was

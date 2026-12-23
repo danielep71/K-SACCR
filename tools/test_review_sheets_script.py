@@ -26,6 +26,20 @@ def run(body: str) -> str:
 
 @unittest.skipUnless(PWSH, "PowerShell 7 (pwsh) is not installed")
 class ReviewScriptTests(unittest.TestCase):
+    def test_reports_at_scale_pass_only_with_the_whole_log(self) -> None:
+        # The reconciliations and switches pass only when reports-scale.log was written whole (review of #1057).
+        whole = "RESULT=PASS; reconciliations=8; switches=6; failures=0; write_errors=0"
+        self.assertEqual(run(f"Get-ScaleOutcome '{whole}'"), whole)
+        lost = run("Get-ScaleOutcome 'RESULT=PASS; reconciliations=8; failures=0; write_errors=2'")
+        self.assertTrue(lost.startswith("RESULT=FAIL; reconciliations=8;"), lost)
+        self.assertTrue(lost.endswith("write_errors=2; reports-scale.log is incomplete"), lost)
+        self.assertTrue(run("Get-ScaleOutcome 'RESULT=PASS; reconciliations=8'").startswith("RESULT=FAIL;"))
+        for kept in ("RESULT=FAIL; reconciliations=7; failures=1; write_errors=0", "not run; no data"):
+            self.assertEqual(run(f"Get-ScaleOutcome '{kept}'"), kept)
+        script = SCRIPT.read_text(encoding="utf-8-sig")
+        body = script[script.index("function Invoke-ReportsAtScale {"):]
+        self.assertLess(body.index("$outcome = Get-ScaleOutcome ("), body.index("$folder = Join-Path $Bundle"))
+
     def test_colors_convert_both_ways(self) -> None:
         self.assertEqual(run("ConvertTo-ExcelColor 'BF9000'"), str(0xBF + 256 * 0x90))
         self.assertEqual(run("ConvertTo-HexColor (ConvertTo-ExcelColor '2E75B6')"), "2E75B6")
