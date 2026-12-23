@@ -12,14 +12,14 @@ them.
 
 The images below show sheets of the workbook built from
 `src/workbook/SACCR_Template.xlsx`, with the demonstration portfolio. They were
-taken in Excel for Windows on 2026-11-27 by
-`tools/Take-SACCR-Screenshots.ps1` (#616), which the
+taken in Excel for Windows on 2026-12-23 by
+`tools/Take-SACCR-Screenshots.ps1` (#616, #1015), which the
 [Excel quick check](../EXCEL_EVIDENCE.md#automatic-quick-check) runs in its mode
-`screenshots` on the self-hosted runner, except `SACCR_Ribbon.png`, taken by hand
-the same day, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. They were taken
-from commit `07b68e3` (run 46035197674); `SACCR_Reconciliation.png` was retaken
-from `bb24522` (run 46039677982), merged as `21fe642`, after the tiles were
-corrected (#819, #821).
+`screenshots` on the self-hosted runner, from commit `e352d97` of the branch
+of #1015 (run 51303840820). Two are older: `SACCR_Ribbon.png`, taken
+by hand on 2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its
+eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The Cover
+shows the version of the development workbook, 1.3.5 until the 1.3.6 release.
 
 | Image | Shows |
 | --- | --- |
@@ -31,10 +31,10 @@ corrected (#819, #821).
 | `SACCR_Import_NettingSets.png`, `SACCR_Import_Trades.png` | The staging sheets after Import CSV of the example files of the import specification, before Validate staging |
 | `SACCR_README_sheet.png` | The in-workbook guide |
 | `SACCR_Dashboard.png`, `SACCR_Dashboard_Charts.png` | The Dashboard after a run: the cards, the run, the key figures and the first table with its chart, then the tables and charts below |
-| `SACCR_Results_AddOns.png`, `SACCR_Results_EAD.png` | Results after a run: RC and add-ons, then PFE, EAD, cap and status |
+| `SACCR_Results_AddOns.png`, `SACCR_Results_EAD.png` | Results after a run: RC and add-ons, then PFE, EAD, the cap and its basis, and EAD pre-CRM |
 | `SACCR_TradeCalc_Inputs.png`, `SACCR_TradeCalc_AddOns.png` | Every trade-level quantity of that run: dates, duration, adjusted notional and delta, then maturity factors, effective notionals and add-on |
 | `SACCR_HedgingSets.png`, `SACCR_Buckets.png` | The hedging-set and bucket detail of that run |
-| `SACCR_Checks.png` | The errors of that run: excluded trades and withheld netting sets |
+| `SACCR_Checks.png` | The lines of that run: excluded trades and withheld netting sets, then information on the counterparties |
 | `SACCR_Limits.png` | The EAD of each counterparty of that run against its internal limit |
 | `SACCR_Corep_C34_02a.png` | The COREP template C 34.02, part a, of that run for all CCR exposures, to the exposure value (column 0170) |
 | `SACCR_Reports_Overview.png`, `SACCR_Reports_CounterpartyType.png`, `SACCR_Reports_Top10.png`, `SACCR_Reports_Limits.png`, `SACCR_Reports_NettingSet.png` | The five views of Reports after two earlier quarters and the current one are recorded; the Netting set view on NS-GAMMA |
@@ -49,14 +49,21 @@ which is empty in the template: the script enters its rows for the
 reconciliation screenshot. The output sheets show a run of that portfolio on
 that day.
 
-- **Method:** the script prepares four states through the workbook's silent
+- **Method:** the script prepares five states through the workbook's silent
   entry points: the template (`ClearOutputs_Silent`), the staged example files
-  (`ImportCsv_Silent`), a run (`RunSACCR_Silent`), and the bank figures with a
-  second run. It pictures each sheet from row 1 to the rows and columns its
-  plan names, hiding the middle columns of the two split sheets (Results,
-  TradeCalc), so that no window, tab, scroll bar or status bar is in the
-  picture. `tools/screenshots.py ARTIFACT/screenshots --write` then writes
-  them here. The Ribbon was taken by hand; the tabs of other add-ins were removed
+  (`ImportCsv_Silent`), a run (`RunSACCR_Silent`), the bank figures with a
+  second run, and the history: the portfolio with every notional and MtM
+  times 0.85, then 0.93, run and recorded (`RecordRun_Silent`) and moved back
+  six and three months, then the portfolio itself run and recorded, so that
+  RunHistory and ResultsHistory hold three quarters and every view of Reports
+  compares the run with the previous one. It pictures each sheet from row 1 to
+  the rows and columns its plan names, hiding the middle columns of the two
+  split sheets (Results, TradeCalc), and each view of Reports through its
+  navigation routine to the end of its block, so that no window, tab, scroll
+  bar or status bar is in the picture.
+  `tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.6 --write`
+  then writes them here and replaces the user manual's copies of the same
+  pictures. The Ribbon was taken by hand; the tabs of other add-ins were removed
   from its tab row, so that only Excel's own tabs and K-SACCR show.
 - **Processing:** reduced to a 256-colour PNG palette without dithering. They
   are not otherwise edited.

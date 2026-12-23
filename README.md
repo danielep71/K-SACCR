@@ -621,7 +621,7 @@ TOTAL row per regime:
 
 <p align="center">
   <img width="100%"
-       alt="Results sheet after a run, right part: aggregate add-on, multiplier, PFE, alpha, margined EAD, unmargined cap, EAD, cap applied and status per netting set; two netting sets are INCOMPLETE because trades were rejected"
+       alt="Results sheet after a run, right part: PFE, alpha, margined EAD, unmargined cap, EAD, cap applied, the basis of the cap and EAD pre-CRM per netting set; the two INCOMPLETE netting sets, whose trades were rejected, are shaded"
        src="docs/assets/SACCR_Results_EAD.png">
 </p>
 

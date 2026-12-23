@@ -1474,7 +1474,7 @@ The implementation handles input domains and exceptional cases; the user should 
 
 **Run summary.** `Results!C4` holds the run summary: the time, the counts, the parameter set (`REGULATORY` or `WHAT-IF`), the input fingerprint, then the day count and the source of the FX rates, for example `| year 365 days, calendar TABLE | FX Manual`. `Results!C5` holds the freshness status.
 
-![The right part of Results after a run of the demonstration portfolio: aggregate add-on, multiplier, PFE, alpha, margined EAD, unmargined cap, EAD, cap applied and status; two netting sets are INCOMPLETE.](assets/results_ead.png){width=98%}
+![The right part of Results after a run of the demonstration portfolio: PFE, alpha, margined EAD, unmargined cap, EAD, cap applied, the basis of the cap (C, RC, unmargined add-on and multiplier) and EAD pre-CRM; the two INCOMPLETE netting sets are shaded, with no figures.](assets/results_ead.png){width=98%}
 
 **Totals:** the workbook creates `TOTAL CRR` and `TOTAL BCBS` as applicable. Each sums the figures of that regime's **VALID sets only** and reports a completeness statement such as “6 of 8 netting set(s) VALID; 2 withheld.” The two regime totals **must not be added together** because they may describe alternate regulatory views of the same trades. The message box and silent result line follow that policy.
 
@@ -1504,7 +1504,7 @@ Each line has eight columns: `Severity`, `Sheet`, `Row`, `Reference`, `Message`,
 
 **One line per violation.** A rejected trade gets one `ERROR` line for each rule it breaks, each with its code, rather than one line that joins every reason; its reason on `TradeCalc` still joins them. The error count of a run counts these lines, so it can be higher than the number of rejected trades; the number of rejected trades and the withheld EADs do not change. Filter `Checks` by `Code`, not by the wording of a message. The result line of `RunSACCR_Silent` lists the distinct ERROR and WARNING codes (see *Noninteractive calculation: RunSACCR_Silent*).
 
-![Checks after a run of the demonstration portfolio: six ERROR lines, four for the three trades excluded and two for the netting sets whose EAD is withheld, each with its origin, code and field.](assets/checks.png){width=98%} After a staging validation, `Checks` shows its findings, each with a link to its staged cell (see *Validate staging*), and no longer the checks of the last run, until **Run SA-CCR** writes them again.
+![Checks after a run of the demonstration portfolio: six ERROR lines, four for the three trades excluded and two for the netting sets whose EAD is withheld, and INFO lines for a counterparty no netting set names, the summary of the references between the input sheets and a limit of zero, each with its origin, code and field.](assets/checks.png){width=98%} After a staging validation, `Checks` shows its findings, each with a link to its staged cell (see *Validate staging*), and no longer the checks of the last run, until **Run SA-CCR** writes them again.
 
 Recommended discipline: export or retain all error/warning rows; connect them to input table row numbers and trade/netting IDs; correct the **source input**; rerun the full calculation; compare fresh fingerprints; and document any consciously accepted warnings. `Checks` is protected and carries filter buttons on its header row; changing it after a maintenance unlock is **not** equivalent to resolving the input cause and also invalidates the integrity guard of the two exports.
 
