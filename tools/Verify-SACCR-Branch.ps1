@@ -656,6 +656,34 @@ function Get-ExcelMemory {
     }
 }
 
+function Get-BenchmarkHost {
+    # The machine of the phase benchmark (#917), for its record: Excel's version, build and bitness, the
+    # processor, its cores and the memory. No name of the machine or of its user.
+    param($Excel)
+    $parts = @()
+    try {
+        $parts += ("excel_version=" + [string]$Excel.Version + "; excel_build=" + [string]$Excel.Build)
+        $bits = "32"
+        if ([string]$Excel.OperatingSystem -match '64-bit') {
+            $bits = "64"
+        }
+        $parts += ("excel_bits=" + $bits + "; windows=" + [string]$Excel.OperatingSystem)
+    }
+    catch {
+        $parts += "excel=?"
+    }
+    try {
+        $cpu = @(Get-CimInstance -ClassName Win32_Processor -ErrorAction Stop)[0]
+        $system = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop
+        $parts += ("cpu=" + ([string]$cpu.Name).Trim() + "; cores=" + [string]$cpu.NumberOfCores + "; logical=" +
+            [string]$cpu.NumberOfLogicalProcessors + "; memory_gb=" + [int]($system.TotalPhysicalMemory / 1GB))
+    }
+    catch {
+        $parts += "cpu=?"
+    }
+    return ($parts -join "; ")
+}
+
 function Invoke-PhaseBenchmark {
     # The phase benchmark (#917), after the smoke check: the pseudo-real
     # portfolio of examples\pseudo-real and the portfolios of the size ladder,
@@ -683,6 +711,7 @@ function Invoke-PhaseBenchmark {
     $passed = 0
     $failed = 0
     $slowestRun = 0.0
+    $hostWritten = $false
     foreach ($portfolio in $portfolios) {
         $outcome = ""
         if ($portfolio.Generated) {
@@ -721,6 +750,10 @@ function Invoke-PhaseBenchmark {
                     throw "The workbook's macros did not run although they were enabled for this Excel session."
                 }
                 [void]$workbook.RunAutoMacros($xlAutoOpen)
+                if (-not $hostWritten) {
+                    $lines.Add("HOST=" + (Get-BenchmarkHost $excel))
+                    $hostWritten = $true
+                }
                 $lines.Add("OPENED=" + $portfolio.Label + "; " + (Get-ExcelMemory $processId))
                 $watchJob = Start-ScreenshotWatchdog -ProcessId $processId -Seconds $phaseSeconds -Marker $watchMarker `
                     -Report (Join-Path $Bundle ("phases-" + $portfolio.Label + "-watchdog.txt")) `
