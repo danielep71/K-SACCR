@@ -115,33 +115,49 @@ function Set-TradeScale {
     # its value in Originals, a table of "row,column" to the value the first
     # call found, so that a later call starts from the template's figures
     # again and a factor of 1 restores them exactly. Returns the legs scaled.
+    # Calculation is manual while it writes: each write to Trades would
+    # otherwise recalculate the names and lists that read its 100,000 rows.
     param($Workbook, [hashtable]$Originals, [double]$Factor)
     $trades = $Workbook.Worksheets.Item("Trades")
     $header = Get-NamedRow $Workbook "Trades_Header"
     [void]$trades.Unprotect()
     $scaled = 0
-    for ($r = $header + 1; $r -le $header + 200; $r++) {
-        if ([string]$trades.Cells.Item($r, 3).Value2 -eq "") {
-            continue
-        }
-        foreach ($column in @(13, 15)) {
-            $key = "{0},{1}" -f $r, $column
-            if (-not $Originals.ContainsKey($key)) {
-                $Originals[$key] = $trades.Cells.Item($r, $column).Value2
+    $calculation = Suspend-Calculation $Workbook
+    try {
+        for ($r = $header + 1; $r -le $header + 200; $r++) {
+            if ([string]$trades.Cells.Item($r, 3).Value2 -eq "") {
+                continue
             }
-            $value = $Originals[$key]
-            if ($value -is [double]) {
-                if ($Factor -eq 1.0) {
-                    $trades.Cells.Item($r, $column).Value2 = [double]$value
+            foreach ($column in @(13, 15)) {
+                $key = "{0},{1}" -f $r, $column
+                if (-not $Originals.ContainsKey($key)) {
+                    $Originals[$key] = $trades.Cells.Item($r, $column).Value2
                 }
-                else {
-                    $trades.Cells.Item($r, $column).Value2 = [double]$value * $Factor
+                $value = $Originals[$key]
+                if ($value -is [double]) {
+                    if ($Factor -eq 1.0) {
+                        $trades.Cells.Item($r, $column).Value2 = [double]$value
+                    }
+                    else {
+                        $trades.Cells.Item($r, $column).Value2 = [double]$value * $Factor
+                    }
                 }
             }
+            $scaled++
         }
-        $scaled++
+    }
+    finally {
+        $Workbook.Application.Calculation = $calculation
     }
     return $scaled
+}
+
+function Suspend-Calculation {
+    # Set calculation to manual; returns the mode to restore.
+    param($Workbook)
+    $mode = $Workbook.Application.Calculation
+    $Workbook.Application.Calculation = -4135   # xlCalculationManual
+    return $mode
 }
 
 function Move-HistoryBack {
@@ -149,19 +165,25 @@ function Move-HistoryBack {
     # Months, to the last day of that month, as TEST_ReportViews.MoveHistory
     # does: a record taken now becomes an earlier period.
     param($Workbook, [int]$Months)
-    foreach ($name in @("RunHistory", "ResultsHistory")) {
-        $sheet = $Workbook.Worksheets.Item($name)
-        $header = Get-NamedRow $Workbook ($name + "_Header")
-        [void]$sheet.Unprotect()
-        $bound = Get-ContentBound $sheet
-        for ($r = $header + 1; $r -le [int]$bound[0]; $r++) {
-            $serial = $sheet.Cells.Item($r, 3).Value2
-            if ($serial -is [double] -and $serial -gt 0) {
-                $day = [DateTime]::FromOADate([double]$serial)
-                $moved = (New-Object DateTime($day.Year, $day.Month, 1)).AddMonths(1 - $Months).AddDays(-1)
-                $sheet.Cells.Item($r, 3).Value2 = [double]$moved.ToOADate()
+    $calculation = Suspend-Calculation $Workbook
+    try {
+        foreach ($name in @("RunHistory", "ResultsHistory")) {
+            $sheet = $Workbook.Worksheets.Item($name)
+            $header = Get-NamedRow $Workbook ($name + "_Header")
+            [void]$sheet.Unprotect()
+            $bound = Get-ContentBound $sheet
+            for ($r = $header + 1; $r -le [int]$bound[0]; $r++) {
+                $serial = $sheet.Cells.Item($r, 3).Value2
+                if ($serial -is [double] -and $serial -gt 0) {
+                    $day = [DateTime]::FromOADate([double]$serial)
+                    $moved = (New-Object DateTime($day.Year, $day.Month, 1)).AddMonths(1 - $Months).AddDays(-1)
+                    $sheet.Cells.Item($r, 3).Value2 = [double]$moved.ToOADate()
+                }
             }
         }
+    }
+    finally {
+        $Workbook.Application.Calculation = $calculation
     }
 }
 
