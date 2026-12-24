@@ -22250,7 +22250,9 @@ Private Sub RecheckStatusFingerprints( _
 ' INPUTS
 '   SavedCalculation
 '     The calculation mode RestoreSettings put back. In manual calculation
-'     nothing was recalculated and nothing is checked
+'     nothing was recalculated and nothing is checked; nor is anything when
+'     no status cell asked for a fingerprint (Validate inputs, Clear
+'     outputs)
 '
 ' ERROR POLICY
 '   Best effort, as RefreshResultsStatus: a fingerprint that cannot be
@@ -22278,6 +22280,7 @@ Private Sub RecheckStatusFingerprints( _
 ' INITIALIZE
 '------------------------------------------------------------------------------
         If SavedCalculation = xlCalculationManual Then Exit Sub
+        If Not CORE_Engine.InputFingerprintHeld() Then Exit Sub
         On Error GoTo Failed
 
 '------------------------------------------------------------------------------

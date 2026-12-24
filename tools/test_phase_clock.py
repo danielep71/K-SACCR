@@ -45,5 +45,13 @@ class PhaseClockTests(unittest.TestCase):
         self.assertEqual(order, sorted(order))
 
 
+    def test_the_recheck_runs_only_when_a_fingerprint_is_held(self) -> None:
+        # Validate inputs and Clear outputs ask for no fingerprint: comparing would compute the
+        # input fingerprint twice for nothing (4.2 s at 100,000 legs, benchmark of e6e904d).
+        body = self.bodies["RecheckStatusFingerprints"]
+        guard = body.index("If Not CORE_Engine.InputFingerprintHeld() Then Exit Sub")
+        self.assertLess(guard, body.index("HeldInputs = CORE_Engine.InputFingerprint()"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -8254,6 +8254,34 @@ Public Sub ReleaseInputFingerprint()
 End Sub
 
 
+Public Function InputFingerprintHeld() As Boolean
+'
+'------------------------------------------------------------------------------
+'                     TELL WHETHER AN INPUT FINGERPRINT IS HELD
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when HoldInputFingerprint is in force and InputFingerprint has
+'   been asked for since, so that a value is held
+'
+' WHY THIS EXISTS
+'   M_Main.RecheckStatusFingerprints compares the held value with the
+'   inputs after the return to automatic calculation; with nothing held,
+'   no status cell read a fingerprint and there is nothing to compare
+'   (#1054)
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Held and computed
+        InputFingerprintHeld = mHoldFingerprint And VBA.Len(mHeldFingerprint) > 0
+
+End Function
+
+
 Private Function HeaderText( _
     ByVal SheetName As String, _
     ByVal ColumnCount As Long) _

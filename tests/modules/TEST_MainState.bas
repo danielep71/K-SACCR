@@ -972,7 +972,8 @@ Private Sub CaseFingerprintHold()
 '   that fails releases it too, so the next edit is seen. An input whose
 '   formula is volatile changes when the run returns Excel to automatic
 '   calculation: Results C5 then says OUT OF DATE, not the value held
-'   before (#1054).
+'   before. InputFingerprintHeld is True only once a value is held
+'   (#1054).
 '
 ' UPDATED
 '   2026-12-24
@@ -996,12 +997,16 @@ Private Sub CaseFingerprintHold()
         Set MtmCell = TableCell(GetSheet(SH_TRADES), TableFirstRow(SH_TRADES), TR_MTM)
         SavedFormula = MtmCell.Formula
 
-    'Held, an edit does not change the fingerprint; released, it does
+    'Held, an edit does not change the fingerprint; released, it does.
+    'A value is held only once the fingerprint has been asked for
         CORE_Engine.HoldInputFingerprint
+        TEST_Kit.Check Not CORE_Engine.InputFingerprintHeld(), "held before any fingerprint was asked for"
         Before = CORE_Engine.InputFingerprint()
+        TEST_Kit.Check CORE_Engine.InputFingerprintHeld(), "not held after the fingerprint was asked for"
         MtmCell.Value = ToDbl(MtmCell.Value, 0#) + 1#
         TEST_Kit.Check CORE_Engine.InputFingerprint() = Before, "held: the fingerprint followed the edit"
         CORE_Engine.ReleaseInputFingerprint
+        TEST_Kit.Check Not CORE_Engine.InputFingerprintHeld(), "still held after the release"
         TEST_Kit.Check CORE_Engine.InputFingerprint() <> Before, "released: the fingerprint missed the edit"
         RestoreCell MtmCell, SavedFormula
 
