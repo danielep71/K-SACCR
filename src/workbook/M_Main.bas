@@ -22086,6 +22086,9 @@ CleanUp:
             MarkPhase "finish-status"
             CleanupDetails = RestoreSettings(SavedCalculation, SavedEvents, SavedScreen)
             ReleaseStatusFingerprints
+    'The return to automatic calculation recalculates what the operation
+    'left dirty: the phase clock times it on its own (#1054)
+            MarkPhase "finish-calculation"
         End If
         MarkPhase "finish"
         mRunning = False
@@ -22381,9 +22384,6 @@ Private Function RestoreSettings( _
     'Every helper runs even when an earlier one failed.
         OneFailure = RestoreCalculation(SavedCalculation)
         Details = AppendDetail(Details, OneFailure)
-    'The return to automatic calculation recalculates what the operation
-    'left dirty: the phase clock of #917 times it on its own (#1054)
-        MarkPhase "finish-calculation"
         OneFailure = RestoreEvents(SavedEvents)
         Details = AppendDetail(Details, OneFailure)
         OneFailure = RestoreScreenUpdating(SavedScreen)
