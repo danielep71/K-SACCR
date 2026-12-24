@@ -22091,6 +22091,9 @@ CleanUp:
             MarkPhase "finish-calculation"
             RecheckStatusFingerprints SavedCalculation
             ReleaseStatusFingerprints
+            gLastRecheck = gLastRecheck & "; released, C5 " & _
+                           TraceStatusCell() & _
+                           "; fp " & CORE_Engine.InputFingerprint()
         End If
         MarkPhase "finish"
         mRunning = False
@@ -22310,6 +22313,9 @@ Private Sub RecheckStatusFingerprints( _
 '------------------------------------------------------------------------------
     'The status cells read the fresh values, still held
         If Changed Then RefreshResultsStatus
+        gLastRecheck = gLastRecheck & "; after refresh, C5 " & _
+                       TraceStatusCell() & _
+                       "; fp " & CORE_Engine.InputFingerprint()
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -22323,6 +22329,26 @@ Failed:
         gLastRecheck = "failed: " & Err.Description
 
 End Sub
+
+
+Private Function TraceStatusCell() As String
+'
+'------------------------------------------------------------------------------
+'                   THE START OF RESULTS C5, FOR THE RECHECK TRACE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The first characters of Results C5, or "?" when it cannot be read; a
+'   diagnostic of gLastRecheck (#1054)
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+        On Error Resume Next
+        TraceStatusCell = "?"
+        TraceStatusCell = VBA.Left$(CStr(GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Value), 14)
+
+End Function
 
 
 Private Function ReconFingerprintOrEmpty( _
@@ -22436,6 +22462,7 @@ Private Sub RefreshResultsStatus()
         End If
 
 Failed:
+        gLastRecheck = gLastRecheck & "; refresh failed: " & Err.Description
 
 End Sub
 
