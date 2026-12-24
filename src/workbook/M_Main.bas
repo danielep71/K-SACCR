@@ -22311,8 +22311,14 @@ Private Sub RecheckStatusFingerprints( _
 '------------------------------------------------------------------------------
 ' REFRESH
 '------------------------------------------------------------------------------
-    'The status cells read the fresh values, still held
-        If Changed Then RefreshResultsStatus
+    'The status cells read the fresh values, still held. Range.Calculate
+    'does nothing in automatic calculation, so it runs in manual; the
+    'return to automatic recalculates them against the held values
+        If Changed Then
+            Application.Calculation = xlCalculationManual
+            RefreshResultsStatus
+            Application.Calculation = SavedCalculation
+        End If
         gLastRecheck = gLastRecheck & "; after refresh, C5 " & _
                        TraceStatusCell() & _
                        "; fp " & CORE_Engine.InputFingerprint()
@@ -22327,6 +22333,8 @@ Private Sub RecheckStatusFingerprints( _
 '------------------------------------------------------------------------------
 Failed:
         gLastRecheck = "failed: " & Err.Description
+        On Error Resume Next
+        Application.Calculation = SavedCalculation
 
 End Sub
 
@@ -22462,7 +22470,7 @@ Private Sub RefreshResultsStatus()
         End If
 
 Failed:
-        gLastRecheck = gLastRecheck & "; refresh failed: " & Err.Description
+        If Err.Number <> 0 Then gLastRecheck = gLastRecheck & "; refresh failed: " & Err.Description
 
 End Sub
 
