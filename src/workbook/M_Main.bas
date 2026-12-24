@@ -22049,7 +22049,9 @@ Private Function ExecuteOperation( _
             Case Else
         End Select
         ReapplyOutputFilters
+        MarkPhase "finish-filters"
         ProgressShow 1, 1, "done"
+        MarkPhase "finish-progress"
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -22064,6 +22066,7 @@ CleanUp:
         On Error GoTo 0
         If StateCaptured Then
             RefreshResultsStatus
+            MarkPhase "finish-status"
             CleanupDetails = RestoreSettings(SavedCalculation, SavedEvents, SavedScreen)
         End If
         MarkPhase "finish"
@@ -22297,6 +22300,9 @@ Private Function RestoreSettings( _
     'Every helper runs even when an earlier one failed.
         OneFailure = RestoreCalculation(SavedCalculation)
         Details = AppendDetail(Details, OneFailure)
+    'The return to automatic calculation recalculates what the operation
+    'left dirty: the phase clock of #917 times it on its own (#1054)
+        MarkPhase "finish-calculation"
         OneFailure = RestoreEvents(SavedEvents)
         Details = AppendDetail(Details, OneFailure)
         OneFailure = RestoreScreenUpdating(SavedScreen)
