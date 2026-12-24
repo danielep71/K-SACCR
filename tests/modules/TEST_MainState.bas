@@ -969,7 +969,10 @@ Private Sub CaseFingerprintHold()
 ' PURPOSE
 '   Held (CORE_Engine.HoldInputFingerprint), the input fingerprint keeps
 '   its first value through an edit; released, it follows the edit. A run
-'   that fails releases it too, so the next edit is seen (#1054).
+'   that fails releases it too, so the next edit is seen. An input whose
+'   formula is volatile changes when the run returns Excel to automatic
+'   calculation: Results C5 then says OUT OF DATE, not the value held
+'   before (#1054).
 '
 ' UPDATED
 '   2026-12-24
@@ -1013,6 +1016,14 @@ Private Sub CaseFingerprintHold()
         Before = CORE_Engine.InputFingerprint()
         MtmCell.Value = ToDbl(MtmCell.Value, 0#) + 1#
         TEST_Kit.Check CORE_Engine.InputFingerprint() <> Before, "after a failed run the fingerprint missed the edit"
+        RestoreCell MtmCell, SavedFormula
+
+    'A volatile input recalculated by the return to automatic calculation
+    'makes the results out of date, in the cell as in ResultsStatus
+        MtmCell.Formula = "=" & VBA.Trim$(VBA.Str$(ToDbl(MtmCell.Value, 0#))) & "+ROUND(RAND()*1000000,0)"
+        Result = M_Main.RunSACCR_Silent()
+        TEST_Kit.Check M_Main.ResultsStatus() = "STALE", "volatile input after a run: " & M_Main.ResultsStatus()
+        CheckStatusCell "OUT OF DATE", "volatile input after a run"
         RestoreCell MtmCell, SavedFormula
         CheckState xlCalculationAutomatic, False, False
         Exit Sub
