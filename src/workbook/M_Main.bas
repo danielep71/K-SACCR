@@ -322,6 +322,7 @@ Attribute VB_Name = "M_Main"
         Public gLastMessage As String     'Test seam: the last message passed to Notify
         Public gKeepProtection As String  'Test seam: sheets, between bars, ProtectWorkbook leaves as they are
         Public gTestEcbAnswer  As String  'Test seam: the answer of the ECB with gTestFault = "ecb-answer" (#745)
+        Public gLastRecheck    As String  'Test seam: what the last recheck of the status fingerprints found (#1054)
         Private mRunning    As Boolean    'True while an operation is in progress
     'The phase clock of the benchmark (#917): with gPhaseClock set,
     'ExecuteOperation writes the milliseconds of each of its phases to
@@ -22279,7 +22280,9 @@ Private Sub RecheckStatusFingerprints( _
 '------------------------------------------------------------------------------
 ' INITIALIZE
 '------------------------------------------------------------------------------
+        gLastRecheck = "manual"
         If SavedCalculation = xlCalculationManual Then Exit Sub
+        gLastRecheck = "nothing held"
         If Not CORE_Engine.InputFingerprintHeld() Then Exit Sub
         On Error GoTo Failed
 
@@ -22298,6 +22301,9 @@ Private Sub RecheckStatusFingerprints( _
                 Changed = (ReconFingerprintOrEmpty(ReconKind) <> HeldRecon(ReconKind))
             End If
         Next ReconKind
+        gLastRecheck = IIf(Changed, "changed", "unchanged") & "; held " & HeldInputs & _
+                       "; fresh " & CORE_Engine.InputFingerprint() & "; state " & _
+                       CStr(Application.CalculationState)
 
 '------------------------------------------------------------------------------
 ' REFRESH
@@ -22314,6 +22320,7 @@ Private Sub RecheckStatusFingerprints( _
 ' ERROR HANDLER
 '------------------------------------------------------------------------------
 Failed:
+        gLastRecheck = "failed: " & Err.Description
 
 End Sub
 

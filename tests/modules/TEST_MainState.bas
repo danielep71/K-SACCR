@@ -988,6 +988,7 @@ Private Sub CaseFingerprintHold()
     Dim MtmCell        As Range      'MtM of the first trade, edited and restored
     Dim SavedFormula   As Variant    'Its formula
     Dim Shown          As String     'Text in Results C5 as the run left it
+    Dim Trace          As String     'What the recheck and the fingerprints said
 
 '------------------------------------------------------------------------------
 ' RUN CASE
@@ -1030,9 +1031,14 @@ Private Sub CaseFingerprintHold()
     'may evaluate the status before the input it reads outside its
     'arguments
         MtmCell.Formula = "=" & VBA.Trim$(VBA.Str$(ToDbl(MtmCell.Value, 0#))) & "+ROUND(RAND()*1000000,0)"
+        M_Main.gLastRecheck = "not run"
         Result = M_Main.RunSACCR_Silent()
         Shown = SafeStr(GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Value)
-        TEST_Kit.Check Left$(Shown, 11) = "OUT OF DATE", "Results C5 after a run with a volatile input: " & Shown
+        Trace = "recheck " & M_Main.gLastRecheck & "; stored " & CORE_Engine.LastRunInputs() & _
+                "; now " & CORE_Engine.InputFingerprint() & "; state " & CStr(Application.CalculationState) & _
+                "; MtM " & SafeStr(MtmCell.Value2)
+        TEST_Kit.Check Left$(Shown, 11) = "OUT OF DATE", "Results C5 after a run with a volatile input: " & Shown & _
+                       " (" & Trace & "; MtM after " & SafeStr(MtmCell.Value2) & ")"
         TEST_Kit.Check M_Main.ResultsStatus() = "STALE", "volatile input after a run: " & M_Main.ResultsStatus()
         RestoreCell MtmCell, SavedFormula
         CheckState xlCalculationAutomatic, False, False
