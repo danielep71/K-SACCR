@@ -36,9 +36,12 @@ class PhaseClockTests(unittest.TestCase):
                                       "finish-calculation", "finish"])
         # The fingerprints are held around the status cells and the return of the settings.
         clean_up = body[body.index("CleanUp:"):]
+        # After the return of automatic calculation, the inputs are compared with the held ones
+        # before the hold ends (a volatile input may have changed, Codex on #1060).
         order = [clean_up.index(step) for step in ("HoldStatusFingerprints", "RefreshResultsStatus",
-                                                   "RestoreSettings(", "ReleaseStatusFingerprints",
-                                                   'MarkPhase "finish-calculation"')]
+                                                   "RestoreSettings(", 'MarkPhase "finish-calculation"',
+                                                   "RecheckStatusFingerprints SavedCalculation",
+                                                   "ReleaseStatusFingerprints")]
         self.assertEqual(order, sorted(order))
 
 

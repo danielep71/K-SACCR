@@ -271,7 +271,9 @@ Trades, the bank files and the histories, **Validate staging**, **Commit import*
 `reconciliation`, `dashboard`, `reports`, `limits`, `corep`, `fingerprint`, then
 the end of the operation in parts: `finish-filters`, `finish-progress`,
 `finish-status` (the status cells), `finish-calculation` (the return of Excel's
-settings, automatic calculation included) and `finish`, what is left (#1054); the
+settings, automatic calculation included) and `finish`, what is left: the
+check that this recalculation moved no input, which recalculates the status
+cells if it did (#1054); the
 phase clock `M_Main.gPhaseClock` is off outside the benchmark), each view of Reports, **Record run**, the exports of
 the evidence CSV, the report workbook and ResultsHistory, and a second run in the
 same session. The script reads the working set and the peak memory of each Excel

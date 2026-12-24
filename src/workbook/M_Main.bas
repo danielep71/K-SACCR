@@ -22085,10 +22085,11 @@ CleanUp:
             RefreshResultsStatus
             MarkPhase "finish-status"
             CleanupDetails = RestoreSettings(SavedCalculation, SavedEvents, SavedScreen)
-            ReleaseStatusFingerprints
     'The return to automatic calculation recalculates what the operation
     'left dirty: the phase clock times it on its own (#1054)
             MarkPhase "finish-calculation"
+            RecheckStatusFingerprints SavedCalculation
+            ReleaseStatusFingerprints
         End If
         MarkPhase "finish"
         mRunning = False
@@ -22207,7 +22208,9 @@ Private Sub HoldStatusFingerprints()
 '
 ' NOTES
 '   ExecuteOperation releases them right after RestoreSettings, so the
-'   next edit is compared with the inputs as they are then
+'   next edit is compared with the inputs as they are then. The return to
+'   automatic calculation can change an input whose formula is volatile:
+'   RecheckStatusFingerprints compares the inputs then with the held ones
 '
 ' UPDATED
 '   2026-12-24
@@ -22223,6 +22226,118 @@ Private Sub HoldStatusFingerprints()
         mHoldStatus = True
 
 End Sub
+
+
+Private Sub RecheckStatusFingerprints( _
+    ByVal SavedCalculation As XlCalculation)
+'
+'------------------------------------------------------------------------------
+'        RECALCULATE THE STATUS CELLS IF THE INPUTS MOVED WHILE HELD
+'------------------------------------------------------------------------------
+' PURPOSE
+'   After RestoreSettings has returned Excel to automatic calculation,
+'   fingerprints the inputs and the bank figures once more and, when one
+'   differs from the value held, recalculates the status cells against the
+'   new values
+'
+' WHY THIS EXISTS
+'   The return to automatic calculation recalculates an input whose formula
+'   is volatile (RAND, NOW, OFFSET...). The status cells recalculated in the
+'   same pass were given the held fingerprint and would say the inputs are
+'   unchanged while the input shown differs from the one the run used
+'   (#1054)
+'
+' INPUTS
+'   SavedCalculation
+'     The calculation mode RestoreSettings put back. In manual calculation
+'     nothing was recalculated and nothing is checked
+'
+' ERROR POLICY
+'   Best effort, as RefreshResultsStatus: a fingerprint that cannot be
+'   computed counts as changed, and an error leaves the statuses to the
+'   next recalculation
+'
+' NOTES
+'   Costs one input fingerprint, and the bank block of each reconciliation
+'   whose status cell asked for one, at the end of an operation in
+'   automatic calculation
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim HeldInputs      As String     'Input fingerprint held during the operation
+    Dim HeldRecon(1 To 2) As String   'Reconciliation fingerprints held, "" if never asked
+    Dim ReconKind       As Long       'RECON_NS or RECON_TR
+    Dim Changed         As Boolean    'True when a fingerprint moved
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+        If SavedCalculation = xlCalculationManual Then Exit Sub
+        On Error GoTo Failed
+
+'------------------------------------------------------------------------------
+' COMPARE
+'------------------------------------------------------------------------------
+    'Keep what the status cells were given, then hold fresh values
+        HeldInputs = CORE_Engine.InputFingerprint()
+        HeldRecon(RECON_NS) = mHeldRecon(RECON_NS)
+        HeldRecon(RECON_TR) = mHeldRecon(RECON_TR)
+        HoldStatusFingerprints
+    'The inputs, then each reconciliation whose status asked for one
+        Changed = (CORE_Engine.InputFingerprint() <> HeldInputs)
+        For ReconKind = RECON_NS To RECON_TR
+            If Not Changed And VBA.Len(HeldRecon(ReconKind)) > 0 Then
+                Changed = (ReconFingerprintOrEmpty(ReconKind) <> HeldRecon(ReconKind))
+            End If
+        Next ReconKind
+
+'------------------------------------------------------------------------------
+' REFRESH
+'------------------------------------------------------------------------------
+    'The status cells read the fresh values, still held
+        If Changed Then RefreshResultsStatus
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+Failed:
+
+End Sub
+
+
+Private Function ReconFingerprintOrEmpty( _
+    ByVal ReconKind As Long) _
+    As String
+'
+'------------------------------------------------------------------------------
+'          FINGERPRINT A RECONCILIATION, OR NOTHING IF IT CANNOT BE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   ReconFingerprint, or an empty text when the bank table or a setting
+'   cannot be located
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' FINGERPRINT
+'------------------------------------------------------------------------------
+    'An error leaves the empty text, which no held value equals
+        On Error Resume Next
+        ReconFingerprintOrEmpty = ReconFingerprint(ReconKind)
+
+End Function
 
 
 Private Sub ReleaseStatusFingerprints()
