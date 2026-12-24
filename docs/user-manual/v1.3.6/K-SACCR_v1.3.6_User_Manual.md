@@ -1474,7 +1474,7 @@ The implementation handles input domains and exceptional cases; the user should 
 
 **Run summary.** `Results!C4` holds the run summary: the time, the counts, the parameter set (`REGULATORY` or `WHAT-IF`), the input fingerprint, then the day count and the source of the FX rates, for example `| year 365 days, calendar TABLE | FX Manual`. `Results!C5` holds the freshness status.
 
-![The right part of Results after a run of the demonstration portfolio: aggregate add-on, multiplier, PFE, alpha, margined EAD, unmargined cap, EAD, cap applied and status; two netting sets are INCOMPLETE.](assets/results_ead.png){width=98%}
+![The right part of Results after a run of the demonstration portfolio: PFE, alpha, margined EAD, unmargined cap, EAD, cap applied, the basis of the cap (C, RC, unmargined add-on and multiplier) and EAD pre-CRM; the two INCOMPLETE netting sets are shaded, with no figures.](assets/results_ead.png){width=98%}
 
 **Totals:** the workbook creates `TOTAL CRR` and `TOTAL BCBS` as applicable. Each sums the figures of that regime's **VALID sets only** and reports a completeness statement such as “6 of 8 netting set(s) VALID; 2 withheld.” The two regime totals **must not be added together** because they may describe alternate regulatory views of the same trades. The message box and silent result line follow that policy.
 
@@ -1504,7 +1504,7 @@ Each line has eight columns: `Severity`, `Sheet`, `Row`, `Reference`, `Message`,
 
 **One line per violation.** A rejected trade gets one `ERROR` line for each rule it breaks, each with its code, rather than one line that joins every reason; its reason on `TradeCalc` still joins them. The error count of a run counts these lines, so it can be higher than the number of rejected trades; the number of rejected trades and the withheld EADs do not change. Filter `Checks` by `Code`, not by the wording of a message. The result line of `RunSACCR_Silent` lists the distinct ERROR and WARNING codes (see *Noninteractive calculation: RunSACCR_Silent*).
 
-![Checks after a run of the demonstration portfolio: six ERROR lines, four for the three trades excluded and two for the netting sets whose EAD is withheld, each with its origin, code and field.](assets/checks.png){width=98%} After a staging validation, `Checks` shows its findings, each with a link to its staged cell (see *Validate staging*), and no longer the checks of the last run, until **Run SA-CCR** writes them again.
+![Checks after a run of the demonstration portfolio: six ERROR lines, four for the three trades excluded and two for the netting sets whose EAD is withheld, and INFO lines for a counterparty no netting set names, the summary of the references between the input sheets and a limit of zero, each with its origin, code and field.](assets/checks.png){width=98%} After a staging validation, `Checks` shows its findings, each with a link to its staged cell (see *Validate staging*), and no longer the checks of the last run, until **Run SA-CCR** writes them again.
 
 Recommended discipline: export or retain all error/warning rows; connect them to input table row numbers and trade/netting IDs; correct the **source input**; rerun the full calculation; compare fresh fingerprints; and document any consciously accepted warnings. `Checks` is protected and carries filter buttons on its header row; changing it after a maintenance unlock is **not** equivalent to resolving the input cause and also invalidates the integrity guard of the two exports.
 
@@ -1565,7 +1565,7 @@ The Dashboard is a summary for reading, not a source: the figures behind it are 
 
 The `Reports` sheet, after the `Dashboard`, holds the reports of the last run, one view at a time. Nothing on it is an input: it is protected like the other output sheets, and its figures come from `Results`, `Counterparties`, `RunHistory` and `ResultsHistory`. It is not part of the evidence CSV or of the formatted run report.
 
-![The Reports sheet after a run of the example portfolio, on the Overview view: the three figures of the run, the chart of the history and the table of changes. With no earlier run of the regime recorded on RunHistory, the table shows no change and no trend, and says so under it.](assets/reports_overview.png){width=98%}
+![The Reports sheet on the Overview view, after two earlier quarters and a run of the example portfolio were recorded: the three figures of the run with their change, the chart of the three quarters, EAD by counterparty type, the table of changes against the previous quarter, the history of the totals and the exposure concentration.](assets/reports_overview.png){width=98%}
 
 
 \Needspace{9\baselineskip}
@@ -1663,9 +1663,9 @@ The Top 10 view ranks the counterparties of the Overview's run by EAD and shows 
 
 A run replaces every output of the one before. Two output sheets keep the runs you choose to keep, so that periods can be compared: `RunHistory`, the totals of each recorded run, and `ResultsHistory`, its netting sets. Nothing on them is typed: **Record run** writes them from the current results, and an import of their CSV files loads them. A run, **Validate inputs** and **Clear outputs** leave both as they are. Neither is part of the evidence CSV or of the formatted run report.
 
-![RunHistory before any run is recorded: the help text under the title and the eleven columns of the sheet, from the reference date to the source file.](assets/runhistory.png){width=98%}
+![RunHistory after three runs were recorded, one for each quarter: one row for each reference date and regime, with EAD, RC, PFE, the netting sets and trade legs, the input fingerprint, the time of recording and the source.](assets/runhistory.png){width=98%}
 
-![ResultsHistory before any run is recorded: the eighteen columns of the sheet, from the reference date to the source file. Each recorded run adds one row for each regime and netting set, with RC, PFE, EAD and the six add-ons.](assets/resultshistory.png){width=98%}
+![ResultsHistory after the same records: each recorded run adds one row for each regime and netting set, with the counterparty, its category, RC, PFE, EAD and the six add-ons.](assets/resultshistory.png){width=98%}
 
 
 \Needspace{9\baselineskip}

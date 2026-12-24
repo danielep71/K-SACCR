@@ -6,7 +6,7 @@ Invoke-DocumentationScreenshots in its own Excel session.
 .DESCRIPTION
 Invoke-DocumentationScreenshots takes the development workbook the run built
 and opened, after the smoke suites, and pictures the sheets of the
-documentation in four states, then two release checks, each prepared through
+documentation in five states and two release checks, each prepared through
 the workbook's own silent entry points:
 1. template: Clear outputs, so that the input sheets show the template's
    content;
@@ -19,10 +19,19 @@ the workbook's own silent entry points:
    BankTrades for the TradeReconciliation check, and a run;
 5. tradefilter: TradeReconciliation filtered to the Notional measure, whose
    tiles then show the measure and its sums (#819, #821);
-6. large: every notional and MtM on Trades times 70 and a run, so that the
+6. history: two earlier quarters recorded on RunHistory and ResultsHistory
+   (every notional and MtM on Trades times 0.85, then times 0.93, a run and
+   Record run each, the records moved back), then a run of the demonstration
+   portfolio recorded as the current quarter, and NS-GAMMA chosen in the
+   Netting set view, for the five views of Reports and the two history
+   sheets (#1015);
+7. large: every notional and MtM on Trades times 70 and a run, so that the
    EAD is about a billion, for the Dashboard cards (#810).
-The pictures of 5 and 6 are named check-*, not SACCR_*: they are release
-checks, which tools\screenshots.py leaves out of docs\assets.
+The pictures of 5 and 7 are named check-*, not SACCR_*: they are release
+checks, which tools\screenshots.py leaves out of docs\assets. A picture of
+a Reports view shows it through the workbook's navigation routine
+(M_Main.ShowReportView_Silent), from row 1 to the last row and column of
+its block.
 Each picture is Range.CopyPicture of rows and columns that the plan below
 names, through the review's Save-SheetPicture (tools\Review-SACCR-Sheets.ps1),
 into BUNDLE\screenshots\NAME.png. A picture that hides columns unprotects
@@ -39,8 +48,11 @@ function Get-ScreenshotPlan {
     # The pictures of the documentation, by state: the file, the sheet, the
     # first and last rows, the last column, and the columns to hide (a range
     # such as "E:S", or "" for none). A last row of 0 is the sheet's content.
+    # An entry with a View pictures that view of Reports (#833) to the last
+    # row and column of its block; its Last and Column are not used.
     return @(
         @{ State = "template"; File = "SACCR_Home"; Sheet = "Home"; First = 1; Last = 0; Column = "S"; Hide = "" },
+        @{ State = "template"; File = "SACCR_Counterparties"; Sheet = "Counterparties"; First = 1; Last = 16; Column = "L"; Hide = "" },
         @{ State = "template"; File = "SACCR_NettingSets"; Sheet = "NettingSets"; First = 1; Last = 26; Column = "T"; Hide = "" },
         @{ State = "template"; File = "SACCR_Trades"; Sheet = "Trades"; First = 1; Last = 34; Column = "R"; Hide = "" },
         @{ State = "template"; File = "SACCR_Params"; Sheet = "Params"; First = 1; Last = 29; Column = "G"; Hide = "" },
@@ -50,11 +62,14 @@ function Get-ScreenshotPlan {
         @{ State = "template"; File = "SACCR_FormulaTest"; Sheet = "FormulaTest"; First = 1; Last = 45; Column = "P"; Hide = "" },
         @{ State = "staging"; File = "SACCR_Import_NettingSets"; Sheet = "Import_NettingSets"; First = 1; Last = 0; Column = "U"; Hide = "" },
         @{ State = "staging"; File = "SACCR_Import_Trades"; Sheet = "Import_Trades"; First = 1; Last = 0; Column = "S"; Hide = "" },
+        @{ State = "run"; File = "SACCR_Cover"; Sheet = "Cover"; First = 1; Last = 58; Column = "DP"; Hide = "" },
         @{ State = "run"; File = "SACCR_Dashboard"; Sheet = "Dashboard"; First = 1; Last = 60; Column = "M"; Hide = "" },
         @{ State = "run"; File = "SACCR_Dashboard_Charts"; Sheet = "Dashboard"; First = 61; Last = 140; Column = "M"; Hide = "" },
         @{ State = "run"; File = "SACCR_Results_AddOns"; Sheet = "Results"; First = 1; Last = 0; Column = "S"; Hide = "" },
         @{ State = "run"; File = "SACCR_Results_EAD"; Sheet = "Results"; First = 1; Last = 0; Column = "AD"; Hide = "E:S" },
         @{ State = "run"; File = "SACCR_Checks"; Sheet = "Checks"; First = 1; Last = 0; Column = "J"; Hide = "" },
+        @{ State = "run"; File = "SACCR_Limits"; Sheet = "Limits"; First = 1; Last = 0; Column = "N"; Hide = "" },
+        @{ State = "run"; File = "SACCR_Corep_C34_02a"; Sheet = "C_34.02.a(0001)"; First = 1; Last = 0; Column = "U"; Hide = "" },
         @{ State = "run"; File = "SACCR_TradeCalc_Inputs"; Sheet = "TradeCalc"; First = 1; Last = 34; Column = "P"; Hide = "" },
         @{ State = "run"; File = "SACCR_TradeCalc_AddOns"; Sheet = "TradeCalc"; First = 1; Last = 34; Column = "AA"; Hide = "E:P" },
         @{ State = "run"; File = "SACCR_HedgingSets"; Sheet = "HedgingSets"; First = 1; Last = 34; Column = "P"; Hide = "" },
@@ -63,6 +78,13 @@ function Get-ScreenshotPlan {
         @{ State = "bank"; File = "SACCR_BankNettingSets"; Sheet = "BankNettingSets"; First = 1; Last = 14; Column = "P"; Hide = "" },
         @{ State = "bank"; File = "SACCR_Reconciliation"; Sheet = "Reconciliation"; First = 1; Last = 0; Column = "N"; Hide = "" },
         @{ State = "bank"; File = "SACCR_ReconSummary"; Sheet = "ReconSummary"; First = 1; Last = 0; Column = "L"; Hide = "" },
+        @{ State = "history"; File = "SACCR_Reports_Overview"; Sheet = "Reports"; First = 1; Last = 0; Column = ""; Hide = ""; View = "Overview" },
+        @{ State = "history"; File = "SACCR_Reports_CounterpartyType"; Sheet = "Reports"; First = 1; Last = 0; Column = ""; Hide = ""; View = "CounterpartyType" },
+        @{ State = "history"; File = "SACCR_Reports_Top10"; Sheet = "Reports"; First = 1; Last = 0; Column = ""; Hide = ""; View = "Top10" },
+        @{ State = "history"; File = "SACCR_Reports_Limits"; Sheet = "Reports"; First = 1; Last = 0; Column = ""; Hide = ""; View = "Limits" },
+        @{ State = "history"; File = "SACCR_Reports_NettingSet"; Sheet = "Reports"; First = 1; Last = 0; Column = ""; Hide = ""; View = "NettingSet" },
+        @{ State = "history"; File = "SACCR_RunHistory"; Sheet = "RunHistory"; First = 1; Last = 0; Column = "M"; Hide = "" },
+        @{ State = "history"; File = "SACCR_ResultsHistory"; Sheet = "ResultsHistory"; First = 1; Last = 30; Column = "U"; Hide = "" },
         # Release checks, not documentation images (their names do not start with SACCR_, so
         # tools\screenshots.py leaves them out): the TradeReconciliation tiles (#819, #821) and the
         # Dashboard cards on a portfolio of about a billion (#810).
@@ -88,16 +110,110 @@ function Get-NamedRow {
     return [int]$Workbook.Names.Item($Name).RefersToRange.Row
 }
 
+function Set-TradeScale {
+    # Every notional and MtM on Trades (columns 13 and 15) set to Factor times
+    # its value in Originals, a table of "row,column" to the value the first
+    # call found, so that a later call starts from the template's figures
+    # again and a factor of 1 restores them exactly. Returns the legs scaled.
+    # Calculation is manual while it writes: each write to Trades would
+    # otherwise recalculate the names and lists that read its 100,000 rows.
+    param($Workbook, [hashtable]$Originals, [double]$Factor)
+    $trades = $Workbook.Worksheets.Item("Trades")
+    $header = Get-NamedRow $Workbook "Trades_Header"
+    [void]$trades.Unprotect()
+    $scaled = 0
+    $calculation = Suspend-Calculation $Workbook
+    try {
+        for ($r = $header + 1; $r -le $header + 200; $r++) {
+            if ([string]$trades.Cells.Item($r, 3).Value2 -eq "") {
+                continue
+            }
+            foreach ($column in @(13, 15)) {
+                $key = "{0},{1}" -f $r, $column
+                if (-not $Originals.ContainsKey($key)) {
+                    $Originals[$key] = $trades.Cells.Item($r, $column).Value2
+                }
+                $value = $Originals[$key]
+                if ($value -is [double]) {
+                    if ($Factor -eq 1.0) {
+                        $trades.Cells.Item($r, $column).Value2 = [double]$value
+                    }
+                    else {
+                        $trades.Cells.Item($r, $column).Value2 = [double]$value * $Factor
+                    }
+                }
+            }
+            $scaled++
+        }
+    }
+    finally {
+        $Workbook.Application.Calculation = $calculation
+    }
+    return $scaled
+}
+
+function Suspend-Calculation {
+    # Set calculation to manual; returns the mode to restore.
+    param($Workbook)
+    $mode = $Workbook.Application.Calculation
+    $Workbook.Application.Calculation = -4135   # xlCalculationManual
+    return $mode
+}
+
+function Move-HistoryBack {
+    # Move every reference date on RunHistory and ResultsHistory back by
+    # Months, to the last day of that month, as TEST_ReportViews.MoveHistory
+    # does: a record taken now becomes an earlier period.
+    param($Workbook, [int]$Months)
+    $calculation = Suspend-Calculation $Workbook
+    try {
+        foreach ($name in @("RunHistory", "ResultsHistory")) {
+            $sheet = $Workbook.Worksheets.Item($name)
+            $header = Get-NamedRow $Workbook ($name + "_Header")
+            [void]$sheet.Unprotect()
+            $bound = Get-ContentBound $sheet
+            for ($r = $header + 1; $r -le [int]$bound[0]; $r++) {
+                $serial = $sheet.Cells.Item($r, 3).Value2
+                if ($serial -is [double] -and $serial -gt 0) {
+                    $day = [DateTime]::FromOADate([double]$serial)
+                    $moved = (New-Object DateTime($day.Year, $day.Month, 1)).AddMonths(1 - $Months).AddDays(-1)
+                    $sheet.Cells.Item($r, 3).Value2 = [double]$moved.ToOADate()
+                }
+            }
+        }
+    }
+    finally {
+        $Workbook.Application.Calculation = $calculation
+    }
+}
+
 function Save-Screenshot {
     # Picture one entry of the plan into Folder; returns a line for the report.
     param($Workbook, $Shot, $PictureSheet, [string]$Folder)
     $sheet = $Workbook.Worksheets.Item($Shot.Sheet)
-    $last = [int]$Shot.Last
-    if ($last -le 0) {
-        $bound = Get-ContentBound $sheet
-        $last = [Math]::Max([int]$bound[0], [int]$Shot.First)
+    $view = ""
+    if ($Shot.ContainsKey("View")) {
+        $view = [string]$Shot.View
     }
-    $column = Get-ColumnNumber $Shot.Column
+    if ($view -ne "") {
+        # The view as a user sees it: the navigation routine hides the columns of the other blocks.
+        $qualified = "'" + $Workbook.Name + "'!"
+        $outcome = [string]$Workbook.Application.Run($qualified + "M_Main.ShowReportView_Silent", $view)
+        if (-not ($outcome.StartsWith("RESULT=SHOWN;") -or $outcome.StartsWith("RESULT=UNCHANGED;"))) {
+            return ("{0} {1}: FAIL, view {2}: {3}" -f $Shot.State, $Shot.File, $view, $outcome)
+        }
+        $block = $Workbook.Names.Item("Reports_" + $view).RefersToRange
+        $last = [int]$block.Row + [int]$block.Rows.Count - 1
+        $column = [int]$block.Column + [int]$block.Columns.Count - 1
+    }
+    else {
+        $last = [int]$Shot.Last
+        if ($last -le 0) {
+            $bound = Get-ContentBound $sheet
+            $last = [Math]::Max([int]$bound[0], [int]$Shot.First)
+        }
+        $column = Get-ColumnNumber $Shot.Column
+    }
     $range = $sheet.Range($sheet.Cells.Item([int]$Shot.First, 1), $sheet.Cells.Item($last, $column))
     $path = Join-Path $Folder ($Shot.File + ".png")
     $hidden = $null
@@ -117,8 +233,9 @@ function Save-Screenshot {
         }
     }
     if ($attempts -gt 0) {
-        return ("{0} {1}: {2} rows {3} to {4}, columns A to {5}{6}" -f $Shot.State, $Shot.File, $Shot.Sheet,
-                $Shot.First, $last, $Shot.Column, $(if ($Shot.Hide) { " without " + $Shot.Hide } else { "" }))
+        return ("{0} {1}: {2}{3} rows {4} to {5}, columns 1 to {6}{7}" -f $Shot.State, $Shot.File, $Shot.Sheet,
+                $(if ($view) { " view " + $view } else { "" }), $Shot.First, $last, $column,
+                $(if ($Shot.Hide) { " without " + $Shot.Hide } else { "" }))
     }
     return ("{0} {1}: FAIL, no picture" -f $Shot.State, $Shot.File)
 }
@@ -239,25 +356,37 @@ function Set-ScreenshotState {
             }
             $ok = $true
         }
+        "history" {
+            # Two earlier quarters and the current one on RunHistory and ResultsHistory, for the Reports
+            # views and the history sheets (#1015): the portfolio times 0.85 recorded and moved back six
+            # months, times 0.93 recorded and moved back three, then the portfolio itself recorded.
+            $ok = $true
+            foreach ($step in @(@(0.85, 3), @(0.93, 3), @(1.0, 0))) {
+                $factor = [double]$step[0]
+                $scaled = Set-TradeScale $Workbook $script:screenshotTradeValues $factor
+                Write-ScreenshotTrace ("history: RunSACCR_Silent, notional and MtM times " + $factor)
+                $outcome = [string]$Excel.Run($qualified + "M_Main.RunSACCR_Silent")
+                $lines.Add(("history: notional and MtM of {0} legs times {1}; RunSACCR_Silent: {2}" -f $scaled,
+                            $factor.ToString([System.Globalization.CultureInfo]::InvariantCulture), $outcome))
+                $ok = $ok -and $outcome.StartsWith("RESULT=OK;")
+                $outcome = [string]$Excel.Run($qualified + "M_Main.RecordRun_Silent", $true)
+                $lines.Add("history: RecordRun_Silent: " + $outcome)
+                $ok = $ok -and $outcome.StartsWith("RESULT=RECORDED;")
+                if ([int]$step[1] -gt 0) {
+                    Move-HistoryBack $Workbook ([int]$step[1])
+                    $lines.Add(("history: records moved back {0} months" -f [int]$step[1]))
+                }
+            }
+            # The Netting set view on a margined netting set, as a user chooses it in the view.
+            $Workbook.Names.Item("Reports_NettingSetId").RefersToRange.Cells.Item(1, 1).Value2 = [string]"NS-GAMMA"
+            $Workbook.Worksheets.Item("Lists").Calculate()
+            $Workbook.Names.Item("Reports_NettingSet").RefersToRange.Calculate()
+            $lines.Add("history: Netting set view on NS-GAMMA")
+        }
         "large" {
             # The demonstration portfolio with every notional and MtM on Trades times 70, so that the EAD is
             # about a billion, for the Dashboard cards (#810).
-            $trades = $Workbook.Worksheets.Item("Trades")
-            $header = Get-NamedRow $Workbook "Trades_Header"
-            [void]$trades.Unprotect()
-            $scaled = 0
-            for ($r = $header + 1; $r -le $header + 200; $r++) {
-                if ([string]$trades.Cells.Item($r, 3).Value2 -eq "") {
-                    continue
-                }
-                foreach ($column in @(13, 15)) {
-                    $value = $trades.Cells.Item($r, $column).Value2
-                    if ($value -is [double]) {
-                        $trades.Cells.Item($r, $column).Value2 = [double]$value * 70.0
-                    }
-                }
-                $scaled++
-            }
+            $scaled = Set-TradeScale $Workbook $script:screenshotTradeValues 70.0
             $lines.Add(("large: notional and MtM of {0} legs times 70" -f $scaled))
             Write-ScreenshotTrace "large: RunSACCR_Silent"
             $outcome = [string]$Excel.Run($qualified + "M_Main.RunSACCR_Silent")
@@ -303,7 +432,8 @@ function Invoke-DocumentationScreenshots {
         [void]$Workbook.Activate()
         $pictureBook = $Excel.Workbooks.Add()
         $pictureSheet = $pictureBook.Worksheets.Item(1)
-        foreach ($state in @("template", "staging", "run", "bank", "tradefilter", "large")) {
+        $script:screenshotTradeValues = @{}
+        foreach ($state in @("template", "staging", "run", "bank", "tradefilter", "history", "large")) {
             [void]$Workbook.Activate()
             Write-ScreenshotTrace ("preparing the state " + $state)
             try {

@@ -79,18 +79,15 @@ manual and updated for the changes of 1.3.6:
   the progress table, the troubleshooting table, the known limitations, the
   checklists, the delivered files, the glossary and the quick-reference card.
 
-Screenshots to retake from the 1.3.6 workbook before the PDF is built, if
-time allows: the K-SACCR tab (eleven groups); new pictures of `Reports` with
-the Overview after a run and a recorded earlier period (the one in the manual
-has no earlier period, so no change and no trend), of `RunHistory` and of
-`ResultsHistory` after **Record run** (the two in the manual show the empty
-sheets); and every screenshot whose navigation
-bar lacks `Reports`, `RunHistory` and `ResultsHistory`, that is all eleven
-above, in particular `Home` (its links), `NettingSets` (Counterparty ID and
-its drop-down), `Params` (`WeekendMask`, the Pair column), `Results` (EAD
-pre-CRM), `Checks` (the `REF-SUMMARY` and `CP-NO-NETTING-SET` lines a run of
-the demonstration portfolio may now write) and the Dashboard; and still the
-pictures of `Counterparties` and of a COREP sheet listed for 1.3.5.
+The screenshots were retaken from the 1.3.6 development workbook on
+2026-12-23 by the screenshots mode of the Excel quick check (#1015), with the
+pictures of `docs/assets`: `Reports` on the Overview after two earlier quarters
+and the current run were recorded, `RunHistory` and `ResultsHistory` after those
+records, and every other picture of this folder with the current navigation
+bar. Still to take by hand: the K-SACCR tab with its eleven groups, which the
+manual does not picture yet. The pictures of `Counterparties`, `Limits`, a
+COREP sheet, the Cover and the four other views of `Reports` are in
+`docs/assets` if a chapter is to show them.
 
 As before, the manual is written for someone who receives only the workbook
 `K-SACCR_1.3.6.xlsm` and `SHA256SUMS.txt`: it does not mention the source

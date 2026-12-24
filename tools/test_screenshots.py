@@ -1,6 +1,7 @@
 """Tests of tools/screenshots.py, the processing of the documentation screenshots (#616)."""
 from __future__ import annotations
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,9 +35,53 @@ class ScreenshotTests(unittest.TestCase):
                 self.assertLessEqual(len(image.getcolors(256) or []), 256)
             self.assertFalse((root / "docs" / "assets" / "busy-dialog-1.png").exists())
 
+    def test_the_manual_copies_of_the_pictures_it_uses_are_refreshed(self) -> None:
+        # One retake serves docs/assets and the manual (#1015): the manual keeps its own copy of a picture
+        # as assets/<name without SACCR_, in lower case>.png, and only the copies it already has change.
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "screenshots"
+            source.mkdir()
+            picture = Image.new("RGB", (30, 10), (10, 120, 200))
+            for name in ("SACCR_Reports_Overview", "SACCR_RunHistory", "SACCR_Cover"):
+                picture.save(source / (name + ".png"))
+            root = Path(folder) / "repo"
+            manual = root / "docs" / "user-manual" / "v9.9.9"
+            (manual / "assets").mkdir(parents=True)
+            Image.new("RGB", (5, 5)).save(manual / "assets" / "reports_overview.png")
+            Image.new("RGB", (5, 5)).save(manual / "assets" / "runhistory.png")
+            self.assertEqual(screenshots.manual_name("SACCR_Import_NettingSets.png"), "import_nettingsets.png")
+            self.assertEqual(screenshots.main([str(source), "--root", str(root), "--manual", str(manual)]), 0)
+            with Image.open(manual / "assets" / "runhistory.png") as image:
+                self.assertEqual(image.size, (5, 5))
+            self.assertEqual(
+                screenshots.main([str(source), "--root", str(root), "--manual", str(manual), "--write"]), 0)
+            for name in ("reports_overview.png", "runhistory.png"):
+                with Image.open(manual / "assets" / name) as image:
+                    self.assertEqual((image.mode, image.size), ("P", (30, 10)))
+            self.assertFalse((manual / "assets" / "cover.png").exists())
+
     def test_a_folder_without_pictures_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(screenshots.main([folder]), 1)
+
+
+class ScreenshotPlanTests(unittest.TestCase):
+    def test_every_documentation_picture_of_the_plan_is_described_and_every_state_is_prepared(self) -> None:
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "tools" / "Take-SACCR-Screenshots.ps1").read_text(encoding="utf-8")
+        entries = re.findall(r'@\{ State = "([a-z]+)"; File = "([A-Za-z0-9_-]+)"', script)
+        self.assertTrue(entries)
+        order = re.search(r'foreach \(\$state in @\(([^)]*)\)\)', script)
+        assert order is not None
+        states = re.findall(r'"([a-z]+)"', order.group(1))
+        for state, _ in entries:
+            self.assertIn(state, states)
+            self.assertIn(f'"{state}" {{', script)
+        readme = (root / "docs" / "assets" / "README.md").read_text(encoding="utf-8")
+        described = set(re.findall(r"`(SACCR_[A-Za-z0-9_]+)\.png`", readme))
+        pictures = {name for _, name in entries if name.startswith(screenshots.PREFIX)}
+        self.assertEqual(sorted(pictures - described), [])
+        self.assertEqual(len(pictures), len([name for _, name in entries if name.startswith(screenshots.PREFIX)]))
 
 
 if __name__ == "__main__":

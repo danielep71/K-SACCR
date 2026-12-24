@@ -131,9 +131,11 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'smoke'), "
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode ''), "
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'screenshots'), "
-                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'screenshots')) -join ','")
-        # #616: the documentation screenshots run only by hand, as the full check does.
-        self.assertEqual(run(body), "smoke,smoke,full,smoke,smoke,screenshots,smoke")
+                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'screenshots'), "
+                "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'benchmark'), "
+                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'benchmark')) -join ','")
+        # #616, #917: the documentation screenshots and the phase benchmark run only by hand, as the full check does.
+        self.assertEqual(run(body), "smoke,smoke,full,smoke,smoke,screenshots,smoke,benchmark,smoke")
 
     def test_a_failed_report_says_fail_and_a_long_one_is_cut(self) -> None:
         failed = run("New-QuickReport -Summary 'x' -Sha 'abcdef0' -Passed $false -RunUrl 'u' -ArtifactName ''")
@@ -153,15 +155,20 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
             (bundle / "summary.log").write_text("RESULT=PASS\n", encoding="utf-8")
             (bundle / "benchmark.log").write_text("BENCH case=bench-1000; legs=1000\n", encoding="utf-8")
             (bundle / "reports-scale.log").write_text("SWITCH=Overview; seconds=0.1; PASS\n", encoding="utf-8")
+            (bundle / "benchmark-phases.txt").write_text("MEMORY=1000; peak_working_set_mb=512\n", encoding="utf-8")
+            (bundle / "phases-1000.log").write_text("STEP=Run; seconds=1.2; RESULT=OK\n", encoding="utf-8")
+            (bundle / "benchmark-data" / "1000").mkdir(parents=True)
+            (bundle / "benchmark-data" / "1000" / "K-SACCR_Trades_example.csv").write_text("trade_id\n",
+                                                                                          encoding="utf-8")
             picture = bytes(range(256))
             (bundle / "sheets" / "01-Home-run.png").write_bytes(picture)
             destination = Path(folder) / "artifact"
             body = (f"$map = @{{ 'D:\\runner' = '<runner>' }}\n"
                     f"Copy-QuickArtifacts -Bundle '{bundle}' -Destination '{destination}' -Replacements $map")
-            self.assertEqual(run(body), "5")
+            self.assertEqual(run(body), "7")
             copied = sorted(str(p.relative_to(destination)).replace("\\", "/") for p in destination.rglob("*") if p.is_file())
-            self.assertEqual(copied, ["benchmark.log", "reports-scale.log", "sheets/01-Home-run.png", "summary.log",
-                                      "verify-summary.txt"])
+            self.assertEqual(copied, ["benchmark-phases.txt", "benchmark.log", "phases-1000.log", "reports-scale.log",
+                                      "sheets/01-Home-run.png", "summary.log", "verify-summary.txt"])
             self.assertEqual((destination / "sheets" / "01-Home-run.png").read_bytes(), picture)
             self.assertEqual((destination / "verify-summary.txt").read_text(encoding="utf-8"), "log at <runner>\\x\n")
 
@@ -193,8 +200,9 @@ $comments = @(
 (Get-QuickMode "Mode: quick: a pull-request check")
 (Get-QuickMode "Mode: smoke: a pull-request check of the build")
 (Get-QuickMode "Mode: smoke: the build, the compile and the calculation suites, then the documentation screenshots (#616)")
+(Get-QuickMode "Mode: smoke: the build, the compile and the calculation suites, then the phase benchmark (#917)")
 """
-        self.assertEqual(run(body).splitlines(), ["True", "21", "full", "smoke", "screenshots"])
+        self.assertEqual(run(body).splitlines(), ["True", "21", "full", "smoke", "screenshots", "benchmark"])
 
     def test_a_report_without_a_summary_keeps_the_mode_of_its_run(self) -> None:
         # Codex on #830: a smoke run that stops before writing its summary must not take the marker of a full one.
@@ -499,6 +507,57 @@ class SmokeSuitesTests(unittest.TestCase):
         self.assertIn("Public Function Smoke(", text)
         self.assertIn('excel.Run($qualified + $entry, $Bundle, $Sha)',
                       (TOOLS / "Verify-SACCR-Branch.ps1").read_text(encoding="utf-8-sig"))
+
+
+@unittest.skipUnless(PWSH, "PowerShell 7 (pwsh) is not installed")
+class PhaseBenchmarkVerdict(unittest.TestCase):
+    """A portfolio of the phase benchmark passes only with its whole log written (#917, review of #1057)."""
+
+    @staticmethod
+    def verdict(outcome: str) -> str:
+        # Load Get-PhaseOutcome alone from Verify-SACCR-Branch.ps1, whose top level runs a verification.
+        code = (
+            "$ErrorActionPreference = 'Stop'\n"
+            "$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:VERIFY_SCRIPT, [ref]$null, [ref]$null)\n"
+            "$function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst]"
+            " -and $node.Name -eq 'Get-PhaseOutcome' }, $true)\n"
+            "if ($null -eq $function) { throw 'Get-PhaseOutcome is missing' }\n"
+            ". ([scriptblock]::Create($function.Extent.Text))\n"
+            "Get-PhaseOutcome $env:PHASE_OUTCOME\n")
+        completed = subprocess.run([str(PWSH), "-NoProfile", "-NonInteractive", "-Command", code],
+                                   capture_output=True, text=True, check=False,
+                                   env={**os.environ, "VERIFY_SCRIPT": str(TOOLS / "Verify-SACCR-Branch.ps1"),
+                                        "PHASE_OUTCOME": outcome})
+        if completed.returncode:
+            raise AssertionError(completed.stdout + completed.stderr)
+        return completed.stdout.strip()
+
+    def test_a_pass_with_its_whole_log_stays_a_pass(self) -> None:
+        outcome = "RESULT=PASS; label=1000; legs=1000; run_seconds=5.016; failures=0; write_errors=0"
+        self.assertEqual(self.verdict(outcome), outcome)
+
+    def test_a_pass_whose_log_lost_lines_is_a_failure(self) -> None:
+        verdict = self.verdict("RESULT=PASS; label=1000; legs=1000; run_seconds=5.016; failures=0; write_errors=3")
+        self.assertTrue(verdict.startswith("RESULT=FAIL; label=1000;"), verdict)
+        self.assertIn("write_errors=3", verdict)
+        self.assertIn("phases-1000.log is incomplete", verdict)
+
+    def test_a_pass_without_the_count_of_write_errors_is_a_failure(self) -> None:
+        verdict = self.verdict("RESULT=PASS; label=1000; legs=1000")
+        self.assertTrue(verdict.startswith("RESULT=FAIL;"), verdict)
+
+    def test_a_failure_or_a_refusal_is_kept_as_it_is(self) -> None:
+        for outcome in ("RESULT=FAIL; label=1000; failures=1; write_errors=0", "REFUSED: no Trades file",
+                        "RESULT=FAIL; Excel closed by the watchdog after 1800 s"):
+            with self.subTest(outcome=outcome):
+                self.assertEqual(self.verdict(outcome), outcome)
+
+    def test_the_benchmark_counts_the_verdict_not_the_raw_outcome(self) -> None:
+        text = (TOOLS / "Verify-SACCR-Branch.ps1").read_text(encoding="utf-8-sig")
+        body = text[text.index("function Invoke-PhaseBenchmark {"):]
+        body = body[:body.index("\n}\r\n")] if "\n}\r\n" in body else body[:body.index("\n}\n")]
+        self.assertIn("$outcome = Get-PhaseOutcome $outcome", body)
+        self.assertLess(body.index("$outcome = Get-PhaseOutcome $outcome"), body.index('$lines.Add("EXCEL="'))
 
 
 if __name__ == "__main__":
