@@ -1026,9 +1026,7 @@ Private Sub CaseFingerprintHold()
 
     'A volatile input recalculated by the return to automatic calculation
     'makes the results out of date, in ResultsStatus as in Results C5 read
-    'as the run left it: CheckStatusCell recalculates, and a recalculation
-    'may evaluate the status before the input it reads outside its
-    'arguments
+    'as the run left it, with no recalculation by the test
         MtmCell.Formula = "=" & VBA.Trim$(VBA.Str$(ToDbl(MtmCell.Value, 0#))) & "+ROUND(RAND()*1000000,0)"
         Result = M_Main.RunSACCR_Silent()
         Shown = SafeStr(GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Value)
