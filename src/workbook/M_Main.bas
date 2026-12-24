@@ -330,6 +330,10 @@ Attribute VB_Name = "M_Main"
         Public gPhaseClock  As Boolean    'Test seam: record the phases of each operation in gPhaseTimes
         Public gPhaseTimes  As String     'Test seam: the phases of the last operation and their milliseconds
         Private mPhaseStart As Double     'Timer at the start of the current phase
+    'The fingerprints held while an operation tidies up (#1054): the status
+    'cells ask for them again and again, and no input can change meanwhile
+        Private mHoldStatus     As Boolean        'True between HoldStatusFingerprints and ReleaseStatusFingerprints
+        Private mHeldRecon(1 To 2) As String      'Reconciliation fingerprint per kind while held; "" until asked for
     'The lookup of closing prices in progress (#721): the formulas are in the
     'scratch column and the prices are awaited. Excel hands a request of
     'STOCKHISTORY back only when no macro runs, so the button writes the
@@ -2874,8 +2878,13 @@ Private Function ReconFingerprint( _
 '   Raises when the bank table or a setting cannot be located, or as
 '   CORE_Engine.InputFingerprint.
 '
+' NOTES
+'   Between HoldStatusFingerprints and ReleaseStatusFingerprints the first
+'   fingerprint of each kind is kept and given to every later caller
+'   (#1054).
+'
 ' UPDATED
-'   2026-10-17
+'   2026-12-24
 '==============================================================================
 '
 
@@ -2890,6 +2899,12 @@ Private Function ReconFingerprint( _
 '------------------------------------------------------------------------------
 ' FINGERPRINT
 '------------------------------------------------------------------------------
+        If mHoldStatus Then
+            If VBA.Len(mHeldRecon(ReconKind)) > 0 Then
+                ReconFingerprint = mHeldRecon(ReconKind)
+                Exit Function
+            End If
+        End If
         HeaderRow = BankHeaderRow(ReconKind)
         If HeaderRow = 0 Then
             Err.Raise ERR_PARAMS_LAYOUT, "M_Main.ReconFingerprint", _
@@ -2906,6 +2921,7 @@ Private Function ReconFingerprint( _
             Parts(2 + i) = CORE_Engine.BlockText(SettingCell.Worksheet, SettingCell.Row, 1, SettingCell.Column - COL_OFFSET, SettingCell.Row)
         Next i
         ReconFingerprint = TextHash(Join(Parts, Chr$(29)))
+        If mHoldStatus Then mHeldRecon(ReconKind) = ReconFingerprint
 
 End Function
 
@@ -22065,9 +22081,11 @@ Private Function ExecuteOperation( _
 CleanUp:
         On Error GoTo 0
         If StateCaptured Then
+            HoldStatusFingerprints
             RefreshResultsStatus
             MarkPhase "finish-status"
             CleanupDetails = RestoreSettings(SavedCalculation, SavedEvents, SavedScreen)
+            ReleaseStatusFingerprints
         End If
         MarkPhase "finish"
         mRunning = False
@@ -22162,6 +22180,69 @@ Private Sub MarkPhase( _
         If VBA.Len(gPhaseTimes) > 0 Then gPhaseTimes = gPhaseTimes & "; "
         gPhaseTimes = gPhaseTimes & Phase & "=" & VBA.Format$(VBA.Round(Milliseconds, 0), "0")
         mPhaseStart = Ended
+
+End Sub
+
+
+Private Sub HoldStatusFingerprints()
+'
+'------------------------------------------------------------------------------
+'               HOLD THE FINGERPRINTS THE STATUS CELLS COMPARE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Holds the input fingerprint (CORE_Engine.HoldInputFingerprint) and the
+'   two reconciliation fingerprints, so that each is computed once while
+'   the operation recalculates its status cells and restores automatic
+'   calculation
+'
+' WHY THIS EXISTS
+'   The 18 status cells each computed the fingerprint of every input, once
+'   in RefreshResultsStatus and once more when Excel returned to automatic
+'   calculation: 80 s of the 156 s of Run SA-CCR on 100,000 legs (#1054).
+'   Nothing can change the inputs or the bank figures between the two:
+'   the user cannot edit while the macro runs
+'
+' NOTES
+'   ExecuteOperation releases them right after RestoreSettings, so the
+'   next edit is compared with the inputs as they are then
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' HOLD
+'------------------------------------------------------------------------------
+    'The first fingerprint of each kind asked for is computed afresh
+        CORE_Engine.HoldInputFingerprint
+        mHeldRecon(RECON_NS) = VBA.vbNullString
+        mHeldRecon(RECON_TR) = VBA.vbNullString
+        mHoldStatus = True
+
+End Sub
+
+
+Private Sub ReleaseStatusFingerprints()
+'
+'------------------------------------------------------------------------------
+'                  RELEASE THE FINGERPRINTS OF THE STATUS CELLS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Ends HoldStatusFingerprints: every later fingerprint is computed from
+'   the workbook as it is then
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RELEASE
+'------------------------------------------------------------------------------
+    'Forget the held values
+        mHoldStatus = False
+        mHeldRecon(RECON_NS) = VBA.vbNullString
+        mHeldRecon(RECON_TR) = VBA.vbNullString
+        CORE_Engine.ReleaseInputFingerprint
 
 End Sub
 

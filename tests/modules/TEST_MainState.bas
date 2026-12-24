@@ -105,7 +105,7 @@ Attribute VB_Name = "TEST_MainState"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES   As Long = 52   'Cases in a complete run
+        Private Const EXPECTED_CASES   As Long = 53   'Cases in a complete run
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -226,6 +226,7 @@ Public Sub RunMainStateTests()
         CaseProtectedOutput SH_BUCKETS, SH_RESULTS
         CaseProtectedOutput SH_TRADECALC, SH_RESULTS, True
         CaseStaleResults
+        CaseFingerprintHold
         CaseEditedOutput
         CaseStaleParams False
         CaseStaleParams True
@@ -955,6 +956,74 @@ Private Sub CaseStaleResults()
 '------------------------------------------------------------------------------
 Unexpected:
         TEST_Kit.Fail "results.stale-after-input-change", "unexpected error " & Err.Number & ": " & Err.Description
+        RestoreCell MtmCell, SavedFormula
+
+End Sub
+
+
+Private Sub CaseFingerprintHold()
+'
+'------------------------------------------------------------------------------
+'          THE INPUT FINGERPRINT IS HELD ONLY WHILE AN OPERATION ENDS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Held (CORE_Engine.HoldInputFingerprint), the input fingerprint keeps
+'   its first value through an edit; released, it follows the edit. A run
+'   that fails releases it too, so the next edit is seen (#1054).
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Result         As String     'Result line of the failed run
+    Dim ErrorNumber    As Long       'Error raised by the failed run
+    Dim Before         As String     'Fingerprint before an edit
+    Dim MtmCell        As Range      'MtM of the first trade, edited and restored
+    Dim SavedFormula   As Variant    'Its formula
+
+'------------------------------------------------------------------------------
+' RUN CASE
+'------------------------------------------------------------------------------
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "fingerprint.held-while-an-operation-ends"
+        SetState xlCalculationAutomatic, False, False
+        Set MtmCell = TableCell(GetSheet(SH_TRADES), TableFirstRow(SH_TRADES), TR_MTM)
+        SavedFormula = MtmCell.Formula
+
+    'Held, an edit does not change the fingerprint; released, it does
+        CORE_Engine.HoldInputFingerprint
+        Before = CORE_Engine.InputFingerprint()
+        MtmCell.Value = ToDbl(MtmCell.Value, 0#) + 1#
+        TEST_Kit.Check CORE_Engine.InputFingerprint() = Before, "held: the fingerprint followed the edit"
+        CORE_Engine.ReleaseInputFingerprint
+        TEST_Kit.Check CORE_Engine.InputFingerprint() <> Before, "released: the fingerprint missed the edit"
+        RestoreCell MtmCell, SavedFormula
+
+    'A run that fails releases it as well
+        M_Main.gTestFault = "operation"
+        On Error Resume Next
+        Result = M_Main.RunSACCR_Silent()
+        ErrorNumber = Err.Number
+        On Error GoTo Unexpected
+        M_Main.gTestFault = ""
+        TEST_Kit.Check ErrorNumber = ERR_INJECTED_FAULT, "expected the injected error, got " & ErrorNumber
+        Before = CORE_Engine.InputFingerprint()
+        MtmCell.Value = ToDbl(MtmCell.Value, 0#) + 1#
+        TEST_Kit.Check CORE_Engine.InputFingerprint() <> Before, "after a failed run the fingerprint missed the edit"
+        RestoreCell MtmCell, SavedFormula
+        CheckState xlCalculationAutomatic, False, False
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' HANDLE UNEXPECTED ERROR
+'------------------------------------------------------------------------------
+Unexpected:
+        TEST_Kit.Fail "fingerprint.held-while-an-operation-ends", "unexpected error " & Err.Number & ": " & Err.Description
+        M_Main.gTestFault = ""
+        CORE_Engine.ReleaseInputFingerprint
         RestoreCell MtmCell, SavedFormula
 
 End Sub
