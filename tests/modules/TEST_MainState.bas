@@ -987,6 +987,7 @@ Private Sub CaseFingerprintHold()
     Dim Before         As String     'Fingerprint before an edit
     Dim MtmCell        As Range      'MtM of the first trade, edited and restored
     Dim SavedFormula   As Variant    'Its formula
+    Dim Shown          As String     'Text in Results C5 as the run left it
 
 '------------------------------------------------------------------------------
 ' RUN CASE
@@ -1024,11 +1025,15 @@ Private Sub CaseFingerprintHold()
         RestoreCell MtmCell, SavedFormula
 
     'A volatile input recalculated by the return to automatic calculation
-    'makes the results out of date, in the cell as in ResultsStatus
+    'makes the results out of date, in ResultsStatus as in Results C5 read
+    'as the run left it: CheckStatusCell recalculates, and a recalculation
+    'may evaluate the status before the input it reads outside its
+    'arguments
         MtmCell.Formula = "=" & VBA.Trim$(VBA.Str$(ToDbl(MtmCell.Value, 0#))) & "+ROUND(RAND()*1000000,0)"
         Result = M_Main.RunSACCR_Silent()
+        Shown = SafeStr(GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Value)
+        TEST_Kit.Check Left$(Shown, 11) = "OUT OF DATE", "Results C5 after a run with a volatile input: " & Shown
         TEST_Kit.Check M_Main.ResultsStatus() = "STALE", "volatile input after a run: " & M_Main.ResultsStatus()
-        CheckStatusCell "OUT OF DATE", "volatile input after a run"
         RestoreCell MtmCell, SavedFormula
         CheckState xlCalculationAutomatic, False, False
         Exit Sub
