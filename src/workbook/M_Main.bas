@@ -322,7 +322,6 @@ Attribute VB_Name = "M_Main"
         Public gLastMessage As String     'Test seam: the last message passed to Notify
         Public gKeepProtection As String  'Test seam: sheets, between bars, ProtectWorkbook leaves as they are
         Public gTestEcbAnswer  As String  'Test seam: the answer of the ECB with gTestFault = "ecb-answer" (#745)
-        Public gLastRecheck    As String  'Test seam: what the last recheck of the status fingerprints found (#1054)
         Private mRunning    As Boolean    'True while an operation is in progress
     'The phase clock of the benchmark (#917): with gPhaseClock set,
     'ExecuteOperation writes the milliseconds of each of its phases to
@@ -22091,9 +22090,6 @@ CleanUp:
             MarkPhase "finish-calculation"
             RecheckStatusFingerprints SavedCalculation
             ReleaseStatusFingerprints
-            gLastRecheck = gLastRecheck & "; released, C5 " & _
-                           TraceStatusCell() & _
-                           "; fp " & CORE_Engine.InputFingerprint()
         End If
         MarkPhase "finish"
         mRunning = False
@@ -22261,12 +22257,17 @@ Private Sub RecheckStatusFingerprints( _
 ' ERROR POLICY
 '   Best effort, as RefreshResultsStatus: a fingerprint that cannot be
 '   computed counts as changed, and an error leaves the statuses to the
-'   next recalculation
+'   next recalculation; the calculation mode is put back after an error
 '
 ' NOTES
 '   Costs one input fingerprint, and the bank block of each reconciliation
 '   whose status cell asked for one, at the end of an operation in
 '   automatic calculation
+'
+'   The refresh runs in manual calculation: back in automatic calculation,
+'   Range.Calculate left Results C5 as it was (traced on the runner); the
+'   return to automatic then recalculates the status cells once more,
+'   still against the fresh values held
 '
 ' UPDATED
 '   2026-12-24
@@ -22283,9 +22284,7 @@ Private Sub RecheckStatusFingerprints( _
 '------------------------------------------------------------------------------
 ' INITIALIZE
 '------------------------------------------------------------------------------
-        gLastRecheck = "manual"
         If SavedCalculation = xlCalculationManual Then Exit Sub
-        gLastRecheck = "nothing held"
         If Not CORE_Engine.InputFingerprintHeld() Then Exit Sub
         On Error GoTo Failed
 
@@ -22304,9 +22303,6 @@ Private Sub RecheckStatusFingerprints( _
                 Changed = (ReconFingerprintOrEmpty(ReconKind) <> HeldRecon(ReconKind))
             End If
         Next ReconKind
-        gLastRecheck = IIf(Changed, "changed", "unchanged") & "; held " & HeldInputs & _
-                       "; fresh " & CORE_Engine.InputFingerprint() & "; state " & _
-                       CStr(Application.CalculationState)
 
 '------------------------------------------------------------------------------
 ' REFRESH
@@ -22319,9 +22315,6 @@ Private Sub RecheckStatusFingerprints( _
             RefreshResultsStatus
             Application.Calculation = SavedCalculation
         End If
-        gLastRecheck = gLastRecheck & "; after refresh, C5 " & _
-                       TraceStatusCell() & _
-                       "; fp " & CORE_Engine.InputFingerprint()
 
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
@@ -22332,31 +22325,10 @@ Private Sub RecheckStatusFingerprints( _
 ' ERROR HANDLER
 '------------------------------------------------------------------------------
 Failed:
-        gLastRecheck = "failed: " & Err.Description
         On Error Resume Next
         Application.Calculation = SavedCalculation
 
 End Sub
-
-
-Private Function TraceStatusCell() As String
-'
-'------------------------------------------------------------------------------
-'                   THE START OF RESULTS C5, FOR THE RECHECK TRACE
-'------------------------------------------------------------------------------
-' PURPOSE
-'   The first characters of Results C5, or "?" when it cannot be read; a
-'   diagnostic of gLastRecheck (#1054)
-'
-' UPDATED
-'   2026-12-24
-'------------------------------------------------------------------------------
-
-        On Error Resume Next
-        TraceStatusCell = "?"
-        TraceStatusCell = VBA.Left$(CStr(GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Value), 14)
-
-End Function
 
 
 Private Function ReconFingerprintOrEmpty( _
@@ -22470,7 +22442,6 @@ Private Sub RefreshResultsStatus()
         End If
 
 Failed:
-        If Err.Number <> 0 Then gLastRecheck = gLastRecheck & "; refresh failed: " & Err.Description
 
 End Sub
 

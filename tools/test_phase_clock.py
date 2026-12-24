@@ -52,6 +52,19 @@ class PhaseClockTests(unittest.TestCase):
         guard = body.index("If Not CORE_Engine.InputFingerprintHeld() Then Exit Sub")
         self.assertLess(guard, body.index("HeldInputs = CORE_Engine.InputFingerprint()"))
 
+    def test_the_recheck_refreshes_the_status_cells_in_manual_calculation(self) -> None:
+        # Back in automatic calculation, Range.Calculate left Results C5 with the stale held
+        # fingerprint (traced on the runner, full quick check of 559e351): the refresh runs in
+        # manual calculation and automatic calculation returns after it.
+        body = self.bodies["RecheckStatusFingerprints"]
+        branch = body[body.index("If Changed Then"):]
+        order = [branch.index(step) for step in ("Application.Calculation = xlCalculationManual",
+                                                 "RefreshResultsStatus",
+                                                 "Application.Calculation = SavedCalculation")]
+        self.assertEqual(order, sorted(order))
+        failed = body[body.index("Failed:"):]
+        self.assertIn("Application.Calculation = SavedCalculation", failed)
+
 
 if __name__ == "__main__":
     unittest.main()
