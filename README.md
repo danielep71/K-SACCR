@@ -177,7 +177,7 @@ inspected. This toolkit is the opposite:
 | Worksheet functions | Twelve `SACCR_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, DLL or extra VBA reference, and no COM object but the late-bound `MSXML2.XMLHTTP.6.0` request of **Download prices** ([details](SECURITY.md#runtime-risk-surface)) |
 | Testing | Sixteen Excel suites (665 cases, 3173 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
-| Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)). The whole **Run SA-CCR**, reconciliations, reports and COREP included, takes 17.9 s on the pseudo-real portfolio and 83.6 s at 100,000 legs ([phase benchmark](docs/excel-runs/2026-12-24-benchmark-869e5a9.md)) |
+| Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)). The whole **Run SA-CCR**, reconciliations, reports and COREP included, takes 17.8 s on the pseudo-real portfolio and 90.6 s at 100,000 legs ([phase benchmark](docs/excel-runs/2026-12-24-benchmark-46a301a.md)) |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
 supported, what the user must enter in a given form, and what is out of scope.
@@ -1004,8 +1004,8 @@ and the VBA references are listed in `INSTALLATION.md`.
   [CSV contract](docs/csv/CSV_CONTRACT.md); other dialects, such as Excel's own
   CSV save in a decimal-comma locale, are rejected.
 - **Large portfolios.** 500,000 legs calculated in under two minutes on the
-  supported host; the whole Run SA-CCR takes 83.6 s at 100,000 legs and the
-  `.xlsx` report 335.6 s (#1055). The dropdowns and validation of the input sheets cover rows
+  supported host; the whole Run SA-CCR takes 90.6 s at 100,000 legs and the
+  `.xlsx` report 328.8 s (#1055). The dropdowns and validation of the input sheets cover rows
   5 to 100,004 on `Trades`, 5 to 10,004 on `NettingSets` and 5 to 204 on
   `Counterparties`, and a used range inflated far below the data slows every
   run ([portfolio size](INSTALLATION.md#portfolio-size), #291).
