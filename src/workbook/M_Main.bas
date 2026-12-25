@@ -334,6 +334,10 @@ Attribute VB_Name = "M_Main"
     'cells ask for them again and again, and no input can change meanwhile
         Private mHoldStatus     As Boolean        'True between HoldStatusFingerprints and ReleaseStatusFingerprints
         Private mHeldRecon(1 To 2) As String      'Reconciliation fingerprint per kind while held; "" until asked for
+    'The fingerprints held while a report is exported (#1055): its checks and
+    'its Run sheet ask for the input and the output fingerprints twice
+        Private mHoldOutputs    As Boolean        'True between HoldReportFingerprints and ReleaseReportFingerprints
+        Private mHeldOutputs    As String         'Output fingerprint while held; "" until asked for
     'The lookup of closing prices in progress (#721): the formulas are in the
     'scratch column and the prices are awaited. Excel hands a request of
     'STOCKHISTORY back only when no macro runs, so the button writes the
@@ -3362,8 +3366,9 @@ Public Sub ExportReport()
 '   Nothing
 '
 ' BEHAVIOR
-'   - Holds the input fingerprint until the end, on every exit, so that
-'     the checks and the Run sheet of the report compute it once (#1055)
+'   - Holds the input and output fingerprints until the end, on every
+'     exit, so that the checks and the Run sheet of the report compute
+'     each once (#1055)
 '   - Refuses, with the reason, in the cases of Export evidence and when
 '     the Dashboard was changed after the run (ReportProblem)
 '   - Asks for the file; the extension, .pdf or .xlsx, decides the format
@@ -3376,8 +3381,8 @@ Public Sub ExportReport()
 '
 ' DEPENDENCIES
 '   ReportProblem, ReportFileFormat, WriteReport, DefaultReportName,
-'   ProgressStart, Notify, CORE_Engine.HoldInputFingerprint,
-'   CORE_Engine.ReleaseInputFingerprint
+'   ProgressStart, Notify, HoldReportFingerprints,
+'   ReleaseReportFingerprints
 '
 ' NOTES
 '   Runs from Export report on the K-SACCR Ribbon tab (M_Ribbon), or the
@@ -3405,15 +3410,15 @@ Public Sub ExportReport()
 '------------------------------------------------------------------------------
 ' CHECK THE RUN
 '------------------------------------------------------------------------------
-    'One input fingerprint for the checks and the Run sheet of the report,
-    'which ask for it twice; no input can change while the command and its
+    'One input and one output fingerprint for the checks and the Run sheet
+    'of the report, which ask for them twice; no input can change while the command and its
     'dialog run (#1055)
-        CORE_Engine.HoldInputFingerprint
+        HoldReportFingerprints
     'The report describes the run the evidence CSV would describe, or none
         Problem = ReportProblem()
         If VBA.Len(Problem) > 0 Then
             Notify "Report not exported: " & Problem & ".", vbExclamation
-            CORE_Engine.ReleaseInputFingerprint
+            ReleaseReportFingerprints
             Exit Sub
         End If
 
@@ -3426,13 +3431,13 @@ Public Sub ExportReport()
                                                                "Excel workbooks (*.xlsx), *.xlsx", _
                                                    Title:="Export report")
         If VarType(ChosenFile) = vbBoolean Then
-            CORE_Engine.ReleaseInputFingerprint
+            ReleaseReportFingerprints
             Exit Sub
         End If
         FileFormat = ReportFileFormat(CStr(ChosenFile))
         If VBA.Len(FileFormat) = 0 Then
             Notify "Report not exported: the file name must end in .pdf or .xlsx.", vbExclamation
-            CORE_Engine.ReleaseInputFingerprint
+            ReleaseReportFingerprints
             Exit Sub
         End If
 
@@ -3450,8 +3455,8 @@ Public Sub ExportReport()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-    'Let the fingerprint go
-        CORE_Engine.ReleaseInputFingerprint
+    'Let the fingerprints go
+        ReleaseReportFingerprints
         Exit Sub
 
 '------------------------------------------------------------------------------
@@ -3461,8 +3466,8 @@ ErrorHandler:
     'Say what failed; WriteReport has put everything back, and the
     'message gives the status bar back
         Notify "Report not exported: " & Err.Description, vbCritical
-    'Let the fingerprint go
-        CORE_Engine.ReleaseInputFingerprint
+    'Let the fingerprints go
+        ReleaseReportFingerprints
 
 End Sub
 
@@ -3493,19 +3498,19 @@ Public Function ExportReport_Silent( _
 '
 ' BEHAVIOR
 '   - Refuses another extension
-'   - Holds the input fingerprint (CORE_Engine.HoldInputFingerprint), so
-'     that the checks and the Run sheet of the report compute it once
-'     (#1055)
+'   - Holds the input and output fingerprints (HoldReportFingerprints),
+'     so that the checks and the Run sheet of the report compute each
+'     once (#1055)
 '   - Refuses the cases of ReportProblem, then calls WriteReport
 '   - Lets the fingerprint go, on failure too
 '
 ' ERROR POLICY
 '   A report that cannot be written raises to the caller, after
-'   WriteReport has put everything back and the fingerprint is let go
+'   WriteReport has put everything back and the fingerprints are let go
 '
 ' DEPENDENCIES
 '   ReportFileFormat, ReportProblem, WriteReport,
-'   CORE_Engine.HoldInputFingerprint, CORE_Engine.ReleaseInputFingerprint
+'   HoldReportFingerprints, ReleaseReportFingerprints
 '
 ' NOTES
 '   None
@@ -3539,9 +3544,9 @@ Public Function ExportReport_Silent( _
 ' INITIALIZE
 '------------------------------------------------------------------------------
         On Error GoTo ErrorHandler
-    'One input fingerprint for the checks and the Run sheet of the report,
-    'which ask for it twice; nothing can change an input in between (#1055)
-        CORE_Engine.HoldInputFingerprint
+    'One input and one output fingerprint for the checks and the Run sheet
+    'of the report, which ask for them twice; nothing can change an input in between (#1055)
+        HoldReportFingerprints
 
 '------------------------------------------------------------------------------
 ' WRITE
@@ -3558,8 +3563,8 @@ Public Function ExportReport_Silent( _
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
-    'Let the fingerprint go
-        CORE_Engine.ReleaseInputFingerprint
+    'Let the fingerprints go
+        ReleaseReportFingerprints
         Exit Function
 
 '------------------------------------------------------------------------------
@@ -3570,8 +3575,8 @@ ErrorHandler:
         ErrorNumber = Err.Number
         ErrorSource = Err.Source
         ErrorText = Err.Description
-    'Let the fingerprint go, then raise the error as it came
-        CORE_Engine.ReleaseInputFingerprint
+    'Let the fingerprints go, then raise the error as it came
+        ReleaseReportFingerprints
         Err.Raise ErrorNumber, ErrorSource, ErrorText
 
 End Function
@@ -7664,13 +7669,14 @@ Private Function OutputFingerprint() As String
 '   Fingerprint what the evidence report copies from the output sheets:
 '   the run summary on Results, the summary of each reconciliation sheet
 '   and the output tables, with the TradeCalc columns Record run counts
-'   the legs from (#832).
+'   the legs from (#832). While a report is exported the first value is
+'   kept and given again (HoldReportFingerprints, #1055).
 '
 ' ERROR POLICY
 '   Raises when a sheet cannot be read.
 '
 ' UPDATED
-'   2026-12-13
+'   2026-12-25
 '==============================================================================
 '
 
@@ -7683,6 +7689,12 @@ Private Function OutputFingerprint() As String
 '------------------------------------------------------------------------------
 ' FINGERPRINT
 '------------------------------------------------------------------------------
+    'The value held for the export, once computed
+        If mHoldOutputs And VBA.Len(mHeldOutputs) > 0 Then
+            OutputFingerprint = mHeldOutputs
+            Exit Function
+        End If
+    'The output sheets as they are
         FingerprintText = CORE_Export.CsvField(GetSheet(SH_RESULTS).Range(RUNINFO_CELL).Value2)
         For kind = RECON_NS To RECON_TR
             If ReconciliationSheetsPresent(kind) Then
@@ -7691,6 +7703,8 @@ Private Function OutputFingerprint() As String
         Next kind
         OutputFingerprint = TextHash(FingerprintText & Chr$(29) & OutputTableLines() & Chr$(29) & _
             TradeCalcLegLines())
+    'Kept for the rest of the export
+        If mHoldOutputs Then mHeldOutputs = OutputFingerprint
 
 End Function
 
@@ -22649,6 +22663,61 @@ Private Sub ReleaseStatusFingerprints()
         mHoldStatus = False
         mHeldRecon(RECON_NS) = VBA.vbNullString
         mHeldRecon(RECON_TR) = VBA.vbNullString
+        CORE_Engine.ReleaseInputFingerprint
+
+End Sub
+
+
+Private Sub HoldReportFingerprints()
+'
+'------------------------------------------------------------------------------
+'                  HOLD THE FINGERPRINTS FOR A REPORT EXPORT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   From now on, the first input fingerprint and the first output
+'   fingerprint asked for are kept and given again, until
+'   ReleaseReportFingerprints
+'
+' WHY THIS EXISTS
+'   The checks of Export report (ReportProblem) and the Run sheet of the
+'   report (ResultsStatus) each fingerprint the inputs and the outputs:
+'   about 30 s of the export at 100,000 legs (benchmarks of #1055).
+'   Nothing the export does changes an input or an output of the workbook
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' HOLD
+'------------------------------------------------------------------------------
+    'The first fingerprint of each kind asked for is computed afresh
+        CORE_Engine.HoldInputFingerprint
+        mHeldOutputs = VBA.vbNullString
+        mHoldOutputs = True
+
+End Sub
+
+
+Private Sub ReleaseReportFingerprints()
+'
+'------------------------------------------------------------------------------
+'                LET GO OF THE FINGERPRINTS OF A REPORT EXPORT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Forgets the fingerprints HoldReportFingerprints kept, so that the next
+'   ones are computed from the sheets as they are
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RELEASE
+'------------------------------------------------------------------------------
+    'Forget the held values
+        mHoldOutputs = False
+        mHeldOutputs = VBA.vbNullString
         CORE_Engine.ReleaseInputFingerprint
 
 End Sub

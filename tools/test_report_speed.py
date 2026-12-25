@@ -40,20 +40,33 @@ class ReportSpeedTests(unittest.TestCase):
         self.assertIn("Const MAX_ADDRESS   As Long = 255", ratios)
         self.assertEqual(len(re.findall(r"\.NumberFormat = RatioFormat", ratios)), 2)
 
-    def test_the_export_holds_the_input_fingerprint_on_every_exit(self) -> None:
-        # The checks and the Run sheet of the report fingerprinted the inputs twice: 17 s at
-        # 100,000 legs. Every way out after the hold lets it go.
+    def test_the_export_holds_the_fingerprints_on_every_exit(self) -> None:
+        # The checks and the Run sheet of the report fingerprinted the inputs and the outputs
+        # twice: 17 s of the Run sheet at 100,000 legs (benchmark of fdab177), 14 s still after
+        # the input fingerprint alone was held (benchmark of 26f681f). Every way out after the
+        # hold lets them go.
         for name in ("ExportReport", "ExportReport_Silent"):
             body = code(self.bodies[name])
-            hold = body.index("CORE_Engine.HoldInputFingerprint")
+            hold = body.index("HoldReportFingerprints")
             self.assertLess(hold, body.index("ReportProblem()"), name)
             lines = body[hold:].splitlines()
             for index, line in enumerate(lines):
                 if re.match(r"\s+Exit (Sub|Function)\s*$", line):
-                    self.assertIn("CORE_Engine.ReleaseInputFingerprint", lines[index - 1], name)
+                    self.assertIn("ReleaseReportFingerprints", lines[index - 1], name)
             handler = body[body.index("ErrorHandler:"):]
-            self.assertIn("CORE_Engine.ReleaseInputFingerprint", handler, name)
+            self.assertIn("ReleaseReportFingerprints", handler, name)
 
+    def test_both_fingerprints_are_held_and_let_go_together(self) -> None:
+        hold = code(self.bodies["HoldReportFingerprints"])
+        release = code(self.bodies["ReleaseReportFingerprints"])
+        self.assertIn("CORE_Engine.HoldInputFingerprint", hold)
+        self.assertIn("mHoldOutputs = True", hold)
+        self.assertIn("CORE_Engine.ReleaseInputFingerprint", release)
+        self.assertIn("mHoldOutputs = False", release)
+        output = code(self.bodies["OutputFingerprint"])
+        # The held value is given before the sheets are read, and kept once computed.
+        self.assertLess(output.index("OutputFingerprint = mHeldOutputs"), output.index("OutputTableLines()"))
+        self.assertIn("If mHoldOutputs Then mHeldOutputs = OutputFingerprint", output)
 
 if __name__ == "__main__":
     unittest.main()
