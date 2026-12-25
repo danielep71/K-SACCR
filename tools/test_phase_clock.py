@@ -1,4 +1,5 @@
-"""The phase clock of Run SA-CCR (#917, #1054) marks phases inside ExecuteOperation only."""
+"""The phase clock of Run SA-CCR (#917, #1054) and of the report (#1055) marks phases only inside
+ExecuteOperation and the report writer, which start the clock themselves."""
 
 from __future__ import annotations
 
@@ -22,12 +23,27 @@ class PhaseClockTests(unittest.TestCase):
     def setUp(self) -> None:
         self.bodies = procedures(MAIN.read_text(encoding="cp1252"))
 
-    def test_only_execute_operation_ends_a_phase(self) -> None:
+    def test_only_the_operation_and_the_report_end_a_phase(self) -> None:
         # A helper that other macros call too, such as RestoreSettings, would write a phase of
         # Run SA-CCR into the benchmark lines of the imports and of Record run.
         callers = sorted(name for name, body in self.bodies.items()
                          if name != "MarkPhase" and re.search(r"^\s+MarkPhase ", body, re.MULTILINE))
-        self.assertEqual(callers, ["ExecuteOperation"])
+        self.assertEqual(callers, ["ExecuteOperation", "FitReportColumns", "WriteReport", "WriteReportTable"])
+
+    def test_the_report_starts_the_clock_and_its_helpers_serve_only_the_report(self) -> None:
+        # The report's phases replace those of the operation before it (#1055): WriteReport starts
+        # the clock before its first phase, and the two helpers that mark phases are called only
+        # by the procedures that write a section of the report.
+        body = self.bodies["WriteReport"]
+        self.assertLess(body.index("StartPhaseClock"), body.index("MarkPhase "))
+        for helper in ("WriteReportTable", "FitReportColumns"):
+            users = sorted(name for name, text in self.bodies.items()
+                           if name != helper and re.search(rf"\b{helper}\b", text.split("\n", 1)[1]))
+            self.assertTrue(users and all(name.startswith("WriteReport") for name in users), (helper, users))
+
+    def test_the_report_times_the_save_close_and_replace(self) -> None:
+        marks = re.findall(r'^\s+MarkPhase "([\w-]+)"', self.bodies["WriteReport"], re.MULTILINE)
+        self.assertEqual(marks, ["open", "charts", "gridlines", "save", "close", "replace"])
 
     def test_the_end_of_an_operation_is_timed_in_parts(self) -> None:
         body = self.bodies["ExecuteOperation"]

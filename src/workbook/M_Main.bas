@@ -324,9 +324,9 @@ Attribute VB_Name = "M_Main"
         Public gTestEcbAnswer  As String  'Test seam: the answer of the ECB with gTestFault = "ecb-answer" (#745)
         Private mRunning    As Boolean    'True while an operation is in progress
     'The phase clock of the benchmark (#917): with gPhaseClock set,
-    'ExecuteOperation writes the milliseconds of each of its phases to
-    'gPhaseTimes, "phase=milliseconds" separated by "; ", for the last operation
-    'only. Off, it costs a test of a Boolean per phase.
+    'ExecuteOperation and WriteReport (#1055) write the milliseconds of each
+    'of their phases to gPhaseTimes, "phase=milliseconds" separated by "; ",
+    'for the last operation only. Off, it costs a test of a Boolean per phase.
         Public gPhaseClock  As Boolean    'Test seam: record the phases of each operation in gPhaseTimes
         Public gPhaseTimes  As String     'Test seam: the phases of the last operation and their milliseconds
         Private mPhaseStart As Double     'Timer at the start of the current phase
@@ -3685,9 +3685,13 @@ Private Function WriteReport( _
 ' NOTES
 '   gTestFault "report-save" raises before the file is saved, and
 '   "report-replace" while the older file is replaced
+'   With the phase clock of the benchmark on (gPhaseClock), the export
+'   records its phases in gPhaseTimes: open, each table's read, cells,
+'   ratios, autofit, wrap and rows, then gridlines, save, close and
+'   replace (#1055)
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -3748,6 +3752,8 @@ Private Function WriteReport( _
         Application.ScreenUpdating = False
         Application.DisplayAlerts = False
         Application.EnableEvents = False
+    'Start the phase clock of the benchmark, if it was asked for (#1055)
+        StartPhaseClock
 
 '------------------------------------------------------------------------------
 ' BUILD THE REPORT
@@ -3759,6 +3765,7 @@ Private Function WriteReport( _
     'The font and the vertical alignment of the workbook's sheets
         ReportBook.Styles("Normal").Font.Name = RPT_FONT
         ReportBook.Styles("Normal").VerticalAlignment = xlCenter
+        MarkPhase "open"
     'One sheet per section, in the order of report.json; the pages of a
     'PDF are set up as each sheet is written
         Footer = "K-SACCR report - run " & ReportRunTime() & " - inputs " & CORE_Engine.LastRunInputs() & _
@@ -3786,6 +3793,7 @@ Private Function WriteReport( _
             Set ReportSheet = AddReportSheet(ReportBook, "Charts")
             ChartCount = WriteReportCharts(ReportSheet, ChartZoom)
             SetupProblems = SetupProblems & ApplyReportPageSetup(ReportSheet, Footer, 0, ChartZoom)
+            MarkPhase "charts"
         End If
         Step = Step + 1
         ProgressShow Step, Steps, "Totals"
@@ -3824,6 +3832,7 @@ Private Function WriteReport( _
         Step = Step + 1
         ProgressShow Step, Steps, IIf(AsPdf, "saving the PDF", "saving the workbook")
         HideReportGridlines ReportBook
+        MarkPhase "gridlines"
         NewPath = ReportSiblingPath(FilePath)
         If AsPdf Then
             ReportBook.ExportAsFixedFormat Type:=xlTypePDF, Filename:=NewPath, Quality:=xlQualityStandard, _
@@ -3832,10 +3841,13 @@ Private Function WriteReport( _
         Else
             ReportBook.SaveAs Filename:=NewPath, FileFormat:=xlOpenXMLWorkbook
         End If
+        MarkPhase "save"
         ReportBook.Close SaveChanges:=False
         Set ReportBook = Nothing
+        MarkPhase "close"
         ReplaceReportFile NewPath, FilePath
         NewPath = vbNullString
+        MarkPhase "replace"
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
@@ -4144,7 +4156,7 @@ Private Function WriteReportTable( _
 '   take no longer than a few
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4166,6 +4178,8 @@ Private Function WriteReportTable( _
 '------------------------------------------------------------------------------
 ' WRITE THE TITLE AND THE HEADERS
 '------------------------------------------------------------------------------
+    'The time spent before the table, reading and ordering its rows (#1055)
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-read"
     'The title, its notes, then the headers as text
         ReportSheet.Cells(TopRow, 1).Value2 = Title
         ReportSheet.Cells(TopRow, 1).Font.Bold = True
@@ -4237,6 +4251,7 @@ Private Function WriteReportTable( _
             End If
         Next c
         Block.Value2 = Values
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-cells"
     'In the XLSX a figure of a measure that is not an amount is a ratio
         If Not AsPdf And MeasureColumn > 0 Then
             For c = 1 To ColumnCount
@@ -4249,6 +4264,7 @@ Private Function WriteReportTable( _
                     Next i
                 End If
             Next c
+            MarkPhase VBA.LCase$(ReportSheet.Name) & "-ratios"
         End If
 
 End Function
@@ -6035,7 +6051,7 @@ Private Sub FitReportColumns( _
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -6052,6 +6068,7 @@ Private Sub FitReportColumns( _
 '------------------------------------------------------------------------------
     'Fit, then cap and wrap
         ReportSheet.UsedRange.Columns.AutoFit
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-autofit"
         For Each UsedColumn In ReportSheet.UsedRange.Columns
             If UsedColumn.ColumnWidth > MAX_WIDTH Then
                 UsedColumn.ColumnWidth = MAX_WIDTH
@@ -6067,9 +6084,11 @@ Private Sub FitReportColumns( _
                 End If
             End If
         Next UsedColumn
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-wrap"
     'Rows as high as their wrapped text
         If AnyCapped Then
             ReportSheet.UsedRange.Rows.AutoFit
+            MarkPhase VBA.LCase$(ReportSheet.Name) & "-rows"
         End If
 
 End Sub
@@ -22123,11 +22142,12 @@ Private Sub StartPhaseClock()
 '   the benchmark asked for the phase clock (gPhaseClock, #917)
 '
 ' WHY THIS EXISTS
-'   The benchmark times the phases of Run SA-CCR from the outside of the
-'   operation, which has no other way to see them
+'   The benchmark times the phases of Run SA-CCR and of the report
+'   (#1055) from the outside of the operation, which has no other way to
+'   see them
 '
 ' UPDATED
-'   2026-12-23
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
