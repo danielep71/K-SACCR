@@ -275,7 +275,10 @@ settings, automatic calculation included) and `finish`, what is left: the
 check that this recalculation moved no input, which recalculates the status
 cells if it did (#1054); the
 phase clock `M_Main.gPhaseClock` is off outside the benchmark), each view of Reports, **Record run**, the exports of
-the evidence CSV, the report workbook and ResultsHistory, and a second run in the
+the evidence CSV, the report workbook (with the phases of `WriteReport` on a
+`PHASES=ExportReport` line: the new workbook, each sheet's figures, cells,
+ratio formats, widths, wrapped column A and row heights, the save, the close
+and the replacement, #1055) and ResultsHistory, and a second run in the
 same session. The script reads the working set and the peak memory of each Excel
 process from outside the workbook, into `benchmark-phases.txt`; the macros call no
 Windows API. Every step must give its expected result and leave Excel's

@@ -1005,7 +1005,7 @@ and the VBA references are listed in `INSTALLATION.md`.
   CSV save in a decimal-comma locale, are rejected.
 - **Large portfolios.** 500,000 legs calculated in under two minutes on the
   supported host; the whole Run SA-CCR takes 90.6 s at 100,000 legs and the
-  `.xlsx` report 328.8 s (#1055). The dropdowns and validation of the input sheets cover rows
+  `.xlsx` report 47.5 s (#1055). The dropdowns and validation of the input sheets cover rows
   5 to 100,004 on `Trades`, 5 to 10,004 on `NettingSets` and 5 to 204 on
   `Counterparties`, and a used range inflated far below the data slows every
   run ([portfolio size](INSTALLATION.md#portfolio-size), #291).

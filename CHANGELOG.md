@@ -371,6 +371,9 @@ Use only the categories needed by a release.
 
 ### Changed
 
+- **Export report writes an `.xlsx` in under a minute at bank scale** (#1055): column A is wrapped and the ratio format set over ranges of rows rather than cell by cell, and the input and output fingerprints are computed once for the export.
+  At 100,000 legs the export goes from 344 s to 48 s, on the pseudo-real portfolio from 66 s to 10 s (`docs/excel-runs/2026-12-25-benchmark-d6f5e99.md`); same sheets, values and formats.
+
 - **Run SA-CCR ends in seconds at bank scale** (#1054): the 18 status cells no longer fingerprint every input twice at the end of an operation; the fingerprints are computed once, checked again after Excel recalculates (a volatile input may have moved) and then released.
   At 100,000 legs the end of a run goes from 80 s to 9 s and the run from 160 s to 91 s (`docs/excel-runs/2026-12-24-benchmark-46a301a.md`); same results and statuses.
 
