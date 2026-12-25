@@ -390,7 +390,6 @@ Private Sub CheckReconciliationReport()
     Dim FilePath        As String       'The report
     Dim Report          As Workbook     'The report, opened read-only
     Dim ReconSheet      As Worksheet    'Its TradeReconciliation sheet
-    Dim HeaderText      As String       'First header of TradeReconciliation
     Dim HeaderRow       As Long         'Header row on the report sheet
     Dim Expected        As String       'Format a measure cell must have
     Dim RatioRows       As Long         'Rows of a ratio measure
@@ -441,13 +440,13 @@ Private Sub CheckReconciliationReport()
             CLASS_TAG
 
     'Each data row: the ratio format on the measure columns of a ratio
-    'measure, the amount format on the others
+    'measure, the amount format on the others; the title and the notes hold
+    'column A alone, so the headers are the first row with more values
         If Not ReconSheet Is Nothing Then
             mStep = "trade reconciliation: formats"
-            HeaderText = SafeStr(GetSheet(SH_TRADE_RECON).Cells(OutputFirstRow(SH_TRADE_RECON) - 1, 1).Value2)
             For i = 1 To ReconSheet.UsedRange.Row + ReconSheet.UsedRange.Rows.Count - 1
                 If HeaderRow = 0 Then
-                    If SafeStr(ReconSheet.Cells(i, 1).Value2) = HeaderText Then HeaderRow = i
+                    If Application.WorksheetFunction.CountA(ReconSheet.Rows(i)) > 1 Then HeaderRow = i
                 ElseIf Application.WorksheetFunction.CountA(ReconSheet.Rows(i)) > 0 Then
                     If CORE_Export.ReportMeasureKind(SafeStr(ReconSheet.Cells(i, 6).Value2), TRADE_RATIOS) = _
                             "ratio" Then
