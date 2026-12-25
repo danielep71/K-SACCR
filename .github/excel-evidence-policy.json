@@ -81,8 +81,8 @@
     },
     {
       "entry_point": "TEST_Report.RunReportTests",
-      "cases": 5,
-      "checks": {"32-bit": 56, "64-bit": 56}
+      "cases": 6,
+      "checks": {"32-bit": 61, "64-bit": 61}
     },
     {
       "entry_point": "TEST_ReportViews.RunReportViewTests",

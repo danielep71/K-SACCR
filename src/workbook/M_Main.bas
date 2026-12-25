@@ -3362,6 +3362,8 @@ Public Sub ExportReport()
 '   Nothing
 '
 ' BEHAVIOR
+'   - Holds the input fingerprint until the end, on every exit, so that
+'     the checks and the Run sheet of the report compute it once (#1055)
 '   - Refuses, with the reason, in the cases of Export evidence and when
 '     the Dashboard was changed after the run (ReportProblem)
 '   - Asks for the file; the extension, .pdf or .xlsx, decides the format
@@ -3374,14 +3376,15 @@ Public Sub ExportReport()
 '
 ' DEPENDENCIES
 '   ReportProblem, ReportFileFormat, WriteReport, DefaultReportName,
-'   ProgressStart, Notify
+'   ProgressStart, Notify, CORE_Engine.HoldInputFingerprint,
+'   CORE_Engine.ReleaseInputFingerprint
 '
 ' NOTES
 '   Runs from Export report on the K-SACCR Ribbon tab (M_Ribbon), or the
 '   Macros dialog
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -3402,10 +3405,15 @@ Public Sub ExportReport()
 '------------------------------------------------------------------------------
 ' CHECK THE RUN
 '------------------------------------------------------------------------------
+    'One input fingerprint for the checks and the Run sheet of the report,
+    'which ask for it twice; no input can change while the command and its
+    'dialog run (#1055)
+        CORE_Engine.HoldInputFingerprint
     'The report describes the run the evidence CSV would describe, or none
         Problem = ReportProblem()
         If VBA.Len(Problem) > 0 Then
             Notify "Report not exported: " & Problem & ".", vbExclamation
+            CORE_Engine.ReleaseInputFingerprint
             Exit Sub
         End If
 
@@ -3418,11 +3426,13 @@ Public Sub ExportReport()
                                                                "Excel workbooks (*.xlsx), *.xlsx", _
                                                    Title:="Export report")
         If VarType(ChosenFile) = vbBoolean Then
+            CORE_Engine.ReleaseInputFingerprint
             Exit Sub
         End If
         FileFormat = ReportFileFormat(CStr(ChosenFile))
         If VBA.Len(FileFormat) = 0 Then
             Notify "Report not exported: the file name must end in .pdf or .xlsx.", vbExclamation
+            CORE_Engine.ReleaseInputFingerprint
             Exit Sub
         End If
 
@@ -3440,6 +3450,8 @@ Public Sub ExportReport()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Let the fingerprint go
+        CORE_Engine.ReleaseInputFingerprint
         Exit Sub
 
 '------------------------------------------------------------------------------
@@ -3449,6 +3461,8 @@ ErrorHandler:
     'Say what failed; WriteReport has put everything back, and the
     'message gives the status bar back
         Notify "Report not exported: " & Err.Description, vbCritical
+    'Let the fingerprint go
+        CORE_Engine.ReleaseInputFingerprint
 
 End Sub
 
@@ -3478,21 +3492,26 @@ Public Function ExportReport_Silent( _
 '   file=..." or "RESULT=REFUSED; reason=..."
 '
 ' BEHAVIOR
-'   Refuses another extension and the cases of ReportProblem, then
-'   calls WriteReport
+'   - Refuses another extension
+'   - Holds the input fingerprint (CORE_Engine.HoldInputFingerprint), so
+'     that the checks and the Run sheet of the report compute it once
+'     (#1055)
+'   - Refuses the cases of ReportProblem, then calls WriteReport
+'   - Lets the fingerprint go, on failure too
 '
 ' ERROR POLICY
 '   A report that cannot be written raises to the caller, after
-'   WriteReport has put everything back
+'   WriteReport has put everything back and the fingerprint is let go
 '
 ' DEPENDENCIES
-'   ReportFileFormat, ReportProblem, WriteReport
+'   ReportFileFormat, ReportProblem, WriteReport,
+'   CORE_Engine.HoldInputFingerprint, CORE_Engine.ReleaseInputFingerprint
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -3502,6 +3521,9 @@ Public Function ExportReport_Silent( _
 
     Dim FileFormat      As String    'PDF or XLSX; "" for another extension
     Dim Problem         As String    'Why the report cannot be written; "" when it can
+    Dim ErrorNumber     As Long      'Number of the error raised
+    Dim ErrorSource     As String    'Its source
+    Dim ErrorText       As String    'Its description
 
 '------------------------------------------------------------------------------
 ' VALIDATE INPUTS
@@ -3512,19 +3534,45 @@ Public Function ExportReport_Silent( _
             ExportReport_Silent = "RESULT=REFUSED; reason=the file name must end in .pdf or .xlsx"
             Exit Function
         End If
-    'The run the evidence CSV would describe, or none
-        Problem = ReportProblem()
-        If VBA.Len(Problem) > 0 Then
-            ExportReport_Silent = "RESULT=REFUSED; reason=" & Problem
-            Exit Function
-        End If
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+        On Error GoTo ErrorHandler
+    'One input fingerprint for the checks and the Run sheet of the report,
+    'which ask for it twice; nothing can change an input in between (#1055)
+        CORE_Engine.HoldInputFingerprint
 
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'WriteReport raises to the caller
-        ExportReport_Silent = "RESULT=OK; format=" & FileFormat & "; " & _
-                              WriteReport(FilePath, FileFormat = "PDF") & "; file=" & FilePath
+    'The run the evidence CSV would describe, or none; WriteReport raises
+        Problem = ReportProblem()
+        If VBA.Len(Problem) > 0 Then
+            ExportReport_Silent = "RESULT=REFUSED; reason=" & Problem
+        Else
+            ExportReport_Silent = "RESULT=OK; format=" & FileFormat & "; " & _
+                                  WriteReport(FilePath, FileFormat = "PDF") & "; file=" & FilePath
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Let the fingerprint go
+        CORE_Engine.ReleaseInputFingerprint
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Capture the error
+        ErrorNumber = Err.Number
+        ErrorSource = Err.Source
+        ErrorText = Err.Description
+    'Let the fingerprint go, then raise the error as it came
+        CORE_Engine.ReleaseInputFingerprint
+        Err.Raise ErrorNumber, ErrorSource, ErrorText
 
 End Function
 
@@ -4149,7 +4197,7 @@ Private Function WriteReportTable( _
 '
 ' DEPENDENCIES
 '   CORE_Export.ReportCellText, CORE_Export.ReportMeasureKind,
-'   ReportNumberFormat, ReportSafeValue
+'   ReportNumberFormat, ReportSafeValue, FormatReportRatios, MarkPhase
 '
 ' NOTES
 '   The whole block is written in one assignment, so thousands of rows
@@ -4174,6 +4222,7 @@ Private Function WriteReportTable( _
     Dim i              As Long       'Row of data
     Dim c              As Long       'Column
     Dim NoteIndex      As Long       'Note
+    Dim IsRatio()      As Boolean    'The measure of a row is a ratio
 
 '------------------------------------------------------------------------------
 ' WRITE THE TITLE AND THE HEADERS
@@ -4252,18 +4301,15 @@ Private Function WriteReportTable( _
         Next c
         Block.Value2 = Values
         MarkPhase VBA.LCase$(ReportSheet.Name) & "-cells"
-    'In the XLSX a figure of a measure that is not an amount is a ratio
+    'In the XLSX a figure of a measure that is not an amount is a ratio:
+    'the measure of a row decides it for every measure column of the row
         If Not AsPdf And MeasureColumn > 0 Then
-            For c = 1 To ColumnCount
-                If CStr(Kinds(LBound(Kinds) + c - 1)) = "measure" Then
-                    For i = 1 To RowCount
-                        If CORE_Export.ReportMeasureKind(CORE_Export.ReportCellText("text", _
-                               Data(RowBase + i, ColumnBase + MeasureColumn)), RatioMeasures) = "ratio" Then
-                            Block.Cells(i, c).NumberFormat = ReportNumberFormat("ratio")
-                        End If
-                    Next i
-                End If
-            Next c
+            ReDim IsRatio(1 To RowCount)
+            For i = 1 To RowCount
+                IsRatio(i) = (CORE_Export.ReportMeasureKind(CORE_Export.ReportCellText("text", _
+                                  Data(RowBase + i, ColumnBase + MeasureColumn)), RatioMeasures) = "ratio")
+            Next i
+            FormatReportRatios Block, Kinds, IsRatio
             MarkPhase VBA.LCase$(ReportSheet.Name) & "-ratios"
         End If
 
@@ -6039,13 +6085,14 @@ Private Sub FitReportColumns( _
 '   - AutoFit, then a cap of 60 on a wider column
 '   - A capped column wraps its cells, except a title or a note: a cell of
 '     column A alone on its row, which overflows to the right as it is
+'     (WrapReportFirstColumn)
 '   - The rows are then fitted to their wrapped text
 '
 ' ERROR POLICY
 '   Raises an error of Excel
 '
 ' DEPENDENCIES
-'   None
+'   WrapReportFirstColumn, MarkPhase
 '
 ' NOTES
 '   None
@@ -6060,7 +6107,6 @@ Private Sub FitReportColumns( _
     Const MAX_WIDTH   As Double = 60#    'Characters
 
     Dim UsedColumn    As Range           'A used column
-    Dim ColumnCell    As Range           'A cell of a capped column
     Dim AnyCapped     As Boolean         'A column was narrowed
 
 '------------------------------------------------------------------------------
@@ -6076,11 +6122,7 @@ Private Sub FitReportColumns( _
                 If UsedColumn.Column > 1 Then
                     UsedColumn.WrapText = True
                 Else
-                    For Each ColumnCell In UsedColumn.Cells
-                        If Application.WorksheetFunction.CountA(ColumnCell.EntireRow) > 1 Then
-                            ColumnCell.WrapText = True
-                        End If
-                    Next ColumnCell
+                    WrapReportFirstColumn ReportSheet.UsedRange
                 End If
             End If
         Next UsedColumn
@@ -6090,6 +6132,217 @@ Private Sub FitReportColumns( _
             ReportSheet.UsedRange.Rows.AutoFit
             MarkPhase VBA.LCase$(ReportSheet.Name) & "-rows"
         End If
+
+End Sub
+
+
+Private Sub WrapReportFirstColumn( _
+    ByVal UsedArea As Range)
+'
+'------------------------------------------------------------------------------
+'               WRAP THE CELLS OF COLUMN A THAT SHARE THEIR ROW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Wraps the text of each cell of column A of a report sheet whose row
+'   holds more than one value, and leaves a title or a note, alone on its
+'   row, to overflow to the right
+'
+' WHY THIS EXISTS
+'   Asking Excel to count the values of each entire row, one cell at a
+'   time, took 160 s for the 100,000 legs of the trade reconciliation
+'   (benchmark of #1055): the values are read once and the rows that wrap
+'   are wrapped in blocks
+'
+' INPUTS
+'   UsedArea
+'     The used range of the sheet; it starts in column A, where the title
+'     of the first table is
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Reads the values of the used range in one call
+'   - A row wraps when more than one of its cells holds a value, as
+'     WorksheetFunction.CountA of the entire row counted it: the used
+'     range holds every value of the sheet
+'   - Each run of consecutive rows that wrap gets WrapText in one call
+'
+' ERROR POLICY
+'   Raises an error of Excel
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   A used range of one column has no row with two values
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Values          As Variant    'The values of the used range
+    Dim RowCount        As Long       'Its rows
+    Dim ColumnCount     As Long       'Its columns
+    Dim Filled          As Long       'Values of a row
+    Dim RunStart        As Long       'First row of the current run; 0 for none
+    Dim RowIndex        As Long       'Row of the used range
+    Dim ColumnIndex     As Long       'Column of the used range
+
+'------------------------------------------------------------------------------
+' WRAP
+'------------------------------------------------------------------------------
+    'One column cannot hold two values on a row
+        ColumnCount = UsedArea.Columns.Count
+        If ColumnCount < 2 Then Exit Sub
+        RowCount = UsedArea.Rows.Count
+        Values = UsedArea.Value2
+    'Count the values of each row, and wrap each run of rows with more
+    'than one; the row after the last closes the last run
+        For RowIndex = 1 To RowCount + 1
+            Filled = 0
+            If RowIndex <= RowCount Then
+                For ColumnIndex = 1 To ColumnCount
+                    If Not IsEmpty(Values(RowIndex, ColumnIndex)) Then Filled = Filled + 1
+                Next ColumnIndex
+            End If
+            If Filled > 1 Then
+                If RunStart = 0 Then RunStart = RowIndex
+            ElseIf RunStart > 0 Then
+                UsedArea.Cells(RunStart, 1).Resize(RowIndex - RunStart, 1).WrapText = True
+                RunStart = 0
+            End If
+        Next RowIndex
+
+End Sub
+
+
+Private Sub FormatReportRatios( _
+    ByVal Block As Range, _
+    ByVal Kinds As Variant, _
+    ByRef IsRatio() As Boolean)
+'
+'------------------------------------------------------------------------------
+'              GIVE THE RATIO FORMAT TO THE RATIO ROWS OF A TABLE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Gives the number format of a ratio to the measure columns of each row
+'   of a reconciliation table whose measure is a ratio
+'
+' WHY THIS EXISTS
+'   One call to Excel per cell took 99 s for the 100,000 legs of the trade
+'   reconciliation (benchmark of #1055): the cells of consecutive ratio
+'   rows and adjacent measure columns are formatted as one area, and up to
+'   255 characters of areas in one call
+'
+' INPUTS
+'   Block
+'     The data cells of the table
+'   Kinds
+'     The kind of each column; "measure" marks the measure columns
+'   IsRatio
+'     For each row of Block, True when its measure is a ratio
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Groups adjacent measure columns into spans
+'   - Groups consecutive ratio rows into runs
+'   - Gives each run of each span the ratio format, joining the areas into
+'     addresses of at most 255 characters, the limit of Range
+'
+' ERROR POLICY
+'   Raises an error of Excel
+'
+' DEPENDENCIES
+'   ReportNumberFormat
+'
+' NOTES
+'   The same cells get the same format as when each cell was formatted
+'   alone
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const MAX_ADDRESS   As Long = 255         'Longest address Range takes
+
+    Dim ReportSheet     As Worksheet          'The sheet of the table
+    Dim RatioFormat     As String             'The number format of a ratio
+    Dim ColumnCount     As Long               'Columns of the table
+    Dim RowCount        As Long               'Rows of the table
+    Dim SpanFirst()     As String             'First column letter of each span
+    Dim SpanLast()      As String             'Last column letter of each span
+    Dim SpanCount       As Long               'Spans of measure columns
+    Dim IsMeasure       As Boolean            'The column is a measure column
+    Dim WasMeasure      As Boolean            'The column before it was
+    Dim Areas           As String             'Addresses waiting for one call
+    Dim Area            As String             'Address of one run of one span
+    Dim InRun           As Boolean            'The row is a ratio row
+    Dim RunStart        As Long               'First row of the current run; 0 for none
+    Dim FirstRow        As Long               'Sheet row of the first row of a run
+    Dim LastRow         As Long               'Sheet row of its last row
+    Dim ColumnIndex     As Long               'Column of the table
+    Dim RowIndex        As Long               'Row of the table
+    Dim SpanIndex       As Long               'Span
+
+'------------------------------------------------------------------------------
+' FIND THE SPANS OF MEASURE COLUMNS
+'------------------------------------------------------------------------------
+    'The column letters of each span of adjacent measure columns
+        Set ReportSheet = Block.Worksheet
+        RatioFormat = ReportNumberFormat("ratio")
+        ColumnCount = Block.Columns.Count
+        RowCount = Block.Rows.Count
+        ReDim SpanFirst(1 To ColumnCount)
+        ReDim SpanLast(1 To ColumnCount)
+        For ColumnIndex = 1 To ColumnCount
+            IsMeasure = (CStr(Kinds(LBound(Kinds) + ColumnIndex - 1)) = "measure")
+            If IsMeasure Then
+                If Not WasMeasure Then
+                    SpanCount = SpanCount + 1
+                    SpanFirst(SpanCount) = VBA.Split(Block.Cells(1, ColumnIndex).Address(True, False), "$")(0)
+                End If
+                SpanLast(SpanCount) = VBA.Split(Block.Cells(1, ColumnIndex).Address(True, False), "$")(0)
+            End If
+            WasMeasure = IsMeasure
+        Next ColumnIndex
+        If SpanCount = 0 Then Exit Sub
+
+'------------------------------------------------------------------------------
+' FORMAT THE RUNS OF RATIO ROWS
+'------------------------------------------------------------------------------
+    'Each run of consecutive ratio rows, in every span; the row after the
+    'last closes the last run
+        For RowIndex = 1 To RowCount + 1
+            InRun = False
+            If RowIndex <= RowCount Then InRun = IsRatio(RowIndex)
+            If InRun Then
+                If RunStart = 0 Then RunStart = RowIndex
+            ElseIf RunStart > 0 Then
+                FirstRow = Block.Row + RunStart - 1
+                LastRow = Block.Row + RowIndex - 2
+                For SpanIndex = 1 To SpanCount
+                    Area = SpanFirst(SpanIndex) & FirstRow & ":" & SpanLast(SpanIndex) & LastRow
+                    If VBA.Len(Areas) + VBA.Len(Area) + 1 > MAX_ADDRESS Then
+                        ReportSheet.Range(Areas).NumberFormat = RatioFormat
+                        Areas = VBA.vbNullString
+                    End If
+                    If VBA.Len(Areas) > 0 Then Areas = Areas & ","
+                    Areas = Areas & Area
+                Next SpanIndex
+                RunStart = 0
+            End If
+        Next RowIndex
+    'The areas left
+        If VBA.Len(Areas) > 0 Then ReportSheet.Range(Areas).NumberFormat = RatioFormat
 
 End Sub
 
