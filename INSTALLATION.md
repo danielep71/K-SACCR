@@ -116,7 +116,12 @@ set was `VALID` at each size.
   writing all its outputs (TradeCalc, Buckets, HedgingSets, Results, Checks
   and the run information). They do not include what **Run SA-CCR** does
   around it, such as the reconciliation against bank figures, nor the
-  evidence export. Their time on large portfolios has not been measured.
+  evidence export. Those whole steps are timed by the phase benchmark (#917):
+  on 2026-12-24, on the supported host, **Run SA-CCR** took 3.1 s at 1,000
+  legs, 17.8 s on the pseudo-real portfolio (18,159 legs), 44.6 s at 50,000
+  and 90.6 s at 100,000 legs, with Excel peaking at 3.5 GB; the import, the
+  exports and Record run are timed too
+  ([record](docs/excel-runs/2026-12-24-benchmark-46a301a.md)).
 - The template's dropdowns, input validation and highlight of a repeated ID
   cover rows 5 to 100,004 on `Trades` and 5 to 10,004 on `NettingSets` (the
   limits of their CSV files), and rows 5 to 204 on `Counterparties`. The input

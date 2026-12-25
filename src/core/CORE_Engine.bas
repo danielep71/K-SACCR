@@ -366,6 +366,10 @@ Attribute VB_Name = "CORE_Engine"
         Private mIncomplete   As Long            'Netting sets whose EAD was withheld
         Private mParamError   As Boolean         'A parameter was present but not usable
         Private mRunInputs    As String          'Input fingerprint of this run; "" unless it completed
+    'The input fingerprint held while an operation tidies up (#1054): the
+    'status cells all ask for it, and the inputs cannot change in between
+        Private mHoldFingerprint As Boolean      'True between HoldInputFingerprint and ReleaseInputFingerprint
+        Private mHeldFingerprint As String       'The fingerprint computed while held; "" until asked for
         Private mRunClass     As String          'RUN_REGULATORY or RUN_WHATIF; "" until classified
         Private mEconRead     As Long            'Economic trades read: groups of legs (#38)
         Private mEconUsed     As Long            'Economic trades whose legs were all used
@@ -8156,10 +8160,11 @@ Public Function InputFingerprint() As String
 '   (CORE_Util)
 '
 ' NOTES
-'   None
+'   Between HoldInputFingerprint and ReleaseInputFingerprint the first
+'   fingerprint is kept and given to every later caller (#1054)
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-24
 '==============================================================================
 '
 
@@ -8173,6 +8178,10 @@ Public Function InputFingerprint() As String
 '------------------------------------------------------------------------------
     'The run stops in a 1904 workbook (#185), and a renamed header stops
     'it too (#35), so both are part of what the results depend on.
+        If mHoldFingerprint And VBA.Len(mHeldFingerprint) > 0 Then
+            InputFingerprint = mHeldFingerprint
+            Exit Function
+        End If
         Parts(1) = FP_FORMAT & "|1904=" & IIf(ThisWorkbook.Date1904, "1", "0")
         Parts(2) = HeaderText(SH_NS, NS_NCOLS)
         Parts(3) = BlockText(GetSheet(SH_NS), TableFirstRow(SH_NS), NS_NCOLS)
@@ -8182,6 +8191,93 @@ Public Function InputFingerprint() As String
         Parts(7) = HeaderText(SH_CPTY, CP_COMMENT - 1)
         Parts(8) = BlockText(GetSheet(SH_CPTY), TableFirstRow(SH_CPTY), CP_COMMENT - 1)
         InputFingerprint = TextHash(Join(Parts, Chr$(29)))
+    'Held, the next callers get this one
+        If mHoldFingerprint Then mHeldFingerprint = InputFingerprint
+
+End Function
+
+
+Public Sub HoldInputFingerprint()
+'
+'------------------------------------------------------------------------------
+'                   HOLD THE INPUT FINGERPRINT FOR A WHILE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Makes InputFingerprint compute once and give the same value to every
+'   later caller, until ReleaseInputFingerprint
+'
+' WHY THIS EXISTS
+'   At the end of an operation the 18 status cells of the workbook each
+'   ask for the fingerprint, twice: when they are recalculated and when
+'   Excel returns to automatic calculation. On a portfolio of 100,000
+'   legs each fingerprint takes about 2 s, so the end of a run took 80 s
+'   (#1054). No input can change while the operation tidies up
+'
+' NOTES
+'   Only M_Main.ExecuteOperation holds it, and releases it in the same
+'   clean-up, on success and after an error
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' HOLD
+'------------------------------------------------------------------------------
+    'The first fingerprint asked for is computed afresh
+        mHoldFingerprint = True
+        mHeldFingerprint = VBA.vbNullString
+
+End Sub
+
+
+Public Sub ReleaseInputFingerprint()
+'
+'------------------------------------------------------------------------------
+'                        RELEASE THE INPUT FINGERPRINT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Ends HoldInputFingerprint: every later InputFingerprint is computed
+'   from the inputs as they are then
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RELEASE
+'------------------------------------------------------------------------------
+    'Forget the held value
+        mHoldFingerprint = False
+        mHeldFingerprint = VBA.vbNullString
+
+End Sub
+
+
+Public Function InputFingerprintHeld() As Boolean
+'
+'------------------------------------------------------------------------------
+'                     TELL WHETHER AN INPUT FINGERPRINT IS HELD
+'------------------------------------------------------------------------------
+' PURPOSE
+'   True when HoldInputFingerprint is in force and InputFingerprint has
+'   been asked for since, so that a value is held
+'
+' WHY THIS EXISTS
+'   M_Main.RecheckStatusFingerprints compares the held value with the
+'   inputs after the return to automatic calculation; with nothing held,
+'   no status cell read a fingerprint and there is nothing to compare
+'   (#1054)
+'
+' UPDATED
+'   2026-12-24
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RETURN VALUE
+'------------------------------------------------------------------------------
+    'Held and computed
+        InputFingerprintHeld = mHoldFingerprint And VBA.Len(mHeldFingerprint) > 0
 
 End Function
 

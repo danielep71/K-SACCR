@@ -371,6 +371,9 @@ Use only the categories needed by a release.
 
 ### Changed
 
+- **Run SA-CCR ends in seconds at bank scale** (#1054): the 18 status cells no longer fingerprint every input twice at the end of an operation; the fingerprints are computed once, checked again after Excel recalculates (a volatile input may have moved) and then released.
+  At 100,000 legs the end of a run goes from 80 s to 9 s and the run from 160 s to 91 s (`docs/excel-runs/2026-12-24-benchmark-46a301a.md`); same results and statuses.
+
 - `NS-NO-TRADES` gives the netting set's row on its sheet, and an INVALID
   netting set that no trade leg names now has the line too, so that the
   summary counts every such set (#864). `TEST_InputValidation` covers the

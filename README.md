@@ -13,7 +13,7 @@
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
 [![Release](https://img.shields.io/badge/Release-1.3.5-2ea44f?style=for-the-badge)](#status)
 [![Excel suites](https://img.shields.io/badge/Excel_suites-16%2F16_PASS-2ea44f?style=for-the-badge)](#validation)
-[![Regression](https://img.shields.io/badge/Regression-664_cases_%C2%B7_3161_checks-2ea44f?style=for-the-badge)](#test-suites)
+[![Regression](https://img.shields.io/badge/Regression-665_cases_%C2%B7_3173_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
 
@@ -176,8 +176,8 @@ inspected. This toolkit is the opposite:
 | Evidence export | One CSV file per run, refused while anything is out of date ([how](#3-run)) |
 | Worksheet functions | Twelve `SACCR_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, DLL or extra VBA reference, and no COM object but the late-bound `MSXML2.XMLHTTP.6.0` request of **Download prices** ([details](SECURITY.md#runtime-risk-surface)) |
-| Testing | Sixteen Excel suites (664 cases, 3161 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
-| Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)) |
+| Testing | Sixteen Excel suites (665 cases, 3173 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
+| Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)). The whole **Run SA-CCR**, reconciliations, reports and COREP included, takes 17.8 s on the pseudo-real portfolio and 90.6 s at 100,000 legs ([phase benchmark](docs/excel-runs/2026-12-24-benchmark-46a301a.md)) |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
 supported, what the user must enter in a given form, and what is out of scope.
@@ -431,7 +431,7 @@ quick run of `feat/834-report-overview` at 9a72925 on 2026-12-16:
 SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Harness          completeness=COMPLETE; cases=4; assertions=6; failures=0; cleanup=PASS  (0,0 s)
   PASS  TEST_Formulas         cases=12; checks=149; failures=0; restore=PASS  (0,1 s)
-  PASS  TEST_MainState        cases=52; checks=827; failures=0; restore=PASS  (27,8 s)
+  PASS  TEST_MainState        cases=53; checks=839; failures=0; restore=PASS  (27,8 s)
   PASS  TEST_Cases            cases=41; checks=261; failures=0; restore=PASS  (7,4 s)
   PASS  TEST_InputValidation  cases=221; checks=421; failures=0; restore=PASS  (28,4 s)
   PASS  TEST_Aggregation      cases=12; checks=15; failures=0; restore=PASS  (3,3 s)
@@ -872,7 +872,7 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | --- | --- | ---: | ---: |
 | `TEST_Harness` | Worksheet-function regression with a completeness and cleanup verdict | 4 | 6 |
 | `TEST_Formulas` | Domain and Excel-error contract of every worksheet function, and the engine's calendar against `SACCR_BusinessDays` | 12 | 149 |
-| `TEST_MainState` | Excel state, stale-result detection, failure paths of the workbook macros, the output-table names, the workbook protection, Restore regulatory parameters, the Ribbon's states, the navigation bar toggle, the refusal of a dirty workbook and Download prices from both sources and the rebase of the FX table and the filter buttons of the output sheets, and the text hash that every fingerprint uses, and the lambda format of the commodity rows of TradeCalc, and the text of the progress indicator and when it is written, and the views of the Reports sheet (#833) | 52 | 827 |
+| `TEST_MainState` | Excel state, stale-result detection, failure paths of the workbook macros, the output-table names, the workbook protection, Restore regulatory parameters, the Ribbon's states, the navigation bar toggle, the refusal of a dirty workbook and Download prices from both sources and the rebase of the FX table and the filter buttons of the output sheets, and the text hash that every fingerprint uses, and the lambda format of the commodity rows of TradeCalc, and the text of the progress indicator and when it is written, and the views of the Reports sheet (#833) | 53 | 839 |
 | `TEST_Cases` | The numerical cases, generated from `tests/fixtures/` and `tests/expected/` | 41 | 261 |
 | `TEST_InputValidation` | Rejection of malformed inputs and the input conventions, FX conversion in several currencies included, and the counterparty input (#831, #863, #873), the COREP C 34 run checks (#903, #873) and the references between the input sheets with their drop-downs (#864) | 221 | 421 |
 | `TEST_Aggregation` | Row-order independence, offsets and a mixed clearing population | 12 | 15 |
@@ -886,7 +886,7 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_Report` | The formatted run report: the text a PDF writes for amounts, ratios, counts and dates, the examples of `docs/workbook/report.json`, whatever the regional settings; a reconciled figure in the format of its measure; a value in the format of its cell; Checks by code; the refusals of Export evidence, a Dashboard changed after the run and a recalculation that never finishes; an XLSX read back from its file with its sheets in order, values only, no link and no macro, and the figures of the run; a PDF with the Dashboard's charts; a failure before the save, during the replacement and on a read-only file, each leaving the older report as it was; the results still current afterwards | 5 | 56 |
 | `TEST_ReportViews` | The Overview of the Reports sheet (#834): the EAD, RC and PFE of the default regime's TOTAL row of Results, or of the first TOTAL row, equal to the Dashboard's key figures; no change and no trend without an earlier period on RunHistory; the change, as an amount and a share, and the history against one row and against twelve rows among a duplicate date, another regime and rows of the same and of a later date, with the chart reading only the rows filled; Record run and an import refreshing it; Clear outputs, a failed run and an import without results leaving no figure; an edited input showing it out of date; `CORE_Engine.ReportOverview` on a previous total of zero, rows without a valid date and a history too short; no row left on RunHistory or ResultsHistory after the suite. The Counterparty type view (#835): RC, PFE, EAD and share of each counterparty type against the netting sets of Results and the Overview's total, with an intragroup bank, a bank without the flag, three netting sets not classified (no counterparty ID, an unknown ID, no category), an empty category and a second regime; both charts reading the table; the change against ResultsHistory with and without the previous period's netting sets, refreshed by Record run, each netting set in its recorded category; the status out of date; `CORE_Engine.ReportCounterpartyType` and `ReportCounterpartyTypeChange` without a sheet. The Top 10 view (#836): the counterparties ranked by EAD against the netting sets of Results, one with two netting sets, a tie ordered by identifier, a netting set without a counterparty ID and one with an unknown ID, a second regime, fewer than ten counterparties; the shares, the summary against the Overview's EAD, the Overview's table Exposure concentration and the chart; the previous EAD and rank with and without the previous period's netting sets on ResultsHistory, refreshed by Record run; the status out of date; `CORE_Engine.ReportTop10` and `ReportTop10Change` without a sheet. The Limits sheet and view (#837): each status at, just above and just below its level, a limit of zero, no limit, a limit that is not usable, netting sets that are not VALID, the order of the rows, the summary, netting sets with no ID or an unknown one, levels that are not valid, the lines on Checks, the table and cards of the Reports view, and both emptied by Clear outputs. The views as one piece (#839): a sequence of clicks and repeated clicks with every view filled, after each the view's columns, widths, shapes and tab, the bar, the navigation bar, no chart outside its block or over another and no figure changed; the reconciliations of the views with one another, Results and the Limits sheet; each view stating what is missing with Counterparties, the limits and both histories empty | 23 | 150 |
 | `TEST_Buttons` | The sheet buttons (#928): no Help button on any sheet, the help being on the Ribbon (#988), the command buttons of each sheet with their macros, all bound to this workbook; the pressed look of every button and its release; simulated clicks, in silent mode, of Clear outputs, of the commands that ask first, which refuse and change nothing, of Validate staging, of the navigation-bar triangles, of the tabs of the Reports sheet (#833), of the FormulaTest buttons, and Sheet help of the Ribbon on every sheet, each leaving the Excel settings as they were; a cell changed during a press keeps the workbook marked as changed (#956) | 11 | 32 |
-| **Total** | | **664** | **3161** |
+| **Total** | | **665** | **3173** |
 
 The harness counts assertions as its checks. The counts are those of 64-bit
 Excel; on 32-bit, `TEST_Formulas` skips two `LongLong` checks (147).
@@ -1004,7 +1004,8 @@ and the VBA references are listed in `INSTALLATION.md`.
   [CSV contract](docs/csv/CSV_CONTRACT.md); other dialects, such as Excel's own
   CSV save in a decimal-comma locale, are rejected.
 - **Large portfolios.** 500,000 legs calculated in under two minutes on the
-  supported host. The dropdowns and validation of the input sheets cover rows
+  supported host; the whole Run SA-CCR takes 90.6 s at 100,000 legs and the
+  `.xlsx` report 328.8 s (#1055). The dropdowns and validation of the input sheets cover rows
   5 to 100,004 on `Trades`, 5 to 10,004 on `NettingSets` and 5 to 204 on
   `Counterparties`, and a used range inflated far below the data slows every
   run ([portfolio size](INSTALLATION.md#portfolio-size), #291).

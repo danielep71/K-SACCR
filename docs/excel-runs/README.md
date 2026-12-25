@@ -19,3 +19,4 @@ run gets its own record. The name is `YYYY-MM-DD-quick-SHORTSHA.md`, or
 | --- | --- | --- | --- | --- |
 | 2026-11-15 | `369abf4` | #707 (#706, #708) | PASS, with the sheet review | [2026-11-15-quick-369abf4.md](2026-11-15-quick-369abf4.md) |
 | 2026-12-23 | `6c87a54` | #917 | PASS; Run SA-CCR from 5.0 s (1,000 legs) to 160.3 s (100,000 legs), threshold 60 s | [2026-12-23-benchmark-6c87a54.md](2026-12-23-benchmark-6c87a54.md) |
+| 2026-12-24 | `46a301a` | #1054 | PASS; Run SA-CCR from 3.1 s (1,000 legs) to 90.6 s (100,000 legs), its end from 80.7 s to 9.4 s, threshold 60 s | [2026-12-24-benchmark-46a301a.md](2026-12-24-benchmark-46a301a.md) |
