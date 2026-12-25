@@ -268,9 +268,13 @@ what it takes; 100,000 is the most a Trades file may hold). `TEST_Suite.Phases`
 then times, into `phases-LABEL.log`: the imports of Counterparties, NettingSets,
 Trades, the bank files and the histories, **Validate staging**, **Commit import**,
 **Validate inputs**, **Run SA-CCR** with its own phases (`prepare`, `calculation`,
-`reconciliation`, `dashboard`, `reports`, `limits`, `corep`, `fingerprint` and
-`finish`, the restoration of Excel's settings; the phase clock `M_Main.gPhaseClock`
-is off outside the benchmark), each view of Reports, **Record run**, the exports of
+`reconciliation`, `dashboard`, `reports`, `limits`, `corep`, `fingerprint`, then
+the end of the operation in parts: `finish-filters`, `finish-progress`,
+`finish-status` (the status cells), `finish-calculation` (the return of Excel's
+settings, automatic calculation included) and `finish`, what is left: the
+check that this recalculation moved no input, which recalculates the status
+cells if it did (#1054); the
+phase clock `M_Main.gPhaseClock` is off outside the benchmark), each view of Reports, **Record run**, the exports of
 the evidence CSV, the report workbook and ResultsHistory, and a second run in the
 same session. The script reads the working set and the peak memory of each Excel
 process from outside the workbook, into `benchmark-phases.txt`; the macros call no
