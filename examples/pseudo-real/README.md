@@ -30,7 +30,7 @@ brokers, 20% NBFIs, 30% corporates and 15% CCPs.
 | [`K-SACCR_BankTrades_example.csv`](K-SACCR_BankTrades_example.csv) | `BankTrades` (v1) | 4,799 | The bank's trade-level figures for about a quarter of the netting sets |
 | [`K-SACCR_Bank_errors_key.csv`](K-SACCR_Bank_errors_key.csv) | — | 74 | The key of the errors put in the bank's files: where each is and what the bank did |
 | [`K-SACCR_RunHistory_example.csv`](K-SACCR_RunHistory_example.csv) | `RunHistory` (v1) | 8 | The totals of four recorded runs, the quarters from 2025-09-30 to 2026-06-30, CRR and BCBS (#832) |
-| [`K-SACCR_ResultsHistory_example.csv`](K-SACCR_ResultsHistory_example.csv) | `ResultsHistory` (v1) | 2,716 | The netting sets of those runs, which add up to their totals (#1011) |
+| [`K-SACCR_ResultsHistory_example.csv`](K-SACCR_ResultsHistory_example.csv) | `ResultsHistory` (v1) | 2,720 | The netting sets of those runs, which add up to their totals (#1011) |
 
 All files follow the [CSV contract](../../docs/csv/CSV_CONTRACT.md): UTF-8,
 `;` as delimiter, a point as decimal separator, dates as `yyyy-mm-dd`. The
@@ -129,7 +129,9 @@ The completion of #916 adds what the portfolio of #847 left empty:
   that changes category keeps its netting sets, EAD and limit, takes an
   invented name of its new category, and its netting sets take its sector;
   no entity of the group, investment firm, counterparty with a cleared
-  netting set or synthetic supplement changes.
+  netting set or synthetic supplement changes. The history is drawn again
+  for the new categories; a netting set with 2% of the EAD or more is in
+  every quarter, so that no category jumps against the previous period.
 - **History.** One recorded run a quarter, from 2025-09-30 to 2026-06-30, so
   that the Overview shows a change and a trend and the views that compare a
   previous period have one. Going back a quarter, the total EAD shrinks by

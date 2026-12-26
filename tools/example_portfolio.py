@@ -1206,6 +1206,9 @@ HISTORY_GROWTH = 0.03
 HISTORY_SPREAD = 0.12
 HISTORY_NEW = 0.04
 HISTORY_CLOSED = 12
+# A netting set with at least this share of the CRR EAD is never new in the history of the rebalanced files: a
+# large exposure that appears in one quarter would make a false jump in its category (#916).
+HISTORY_STEADY = 0.02
 HISTORY_MEASURES = ("rc", "pfe", "ead") + tuple(f"addon_{asset.lower()}" for asset in ASSET_CLASSES)
 # The utilisation of the limit of a counterparty the completion adds, OK on the Limits sheet (#837).
 NEW_LIMIT = (0.35, 0.65)
@@ -1531,10 +1534,11 @@ class HistorySet:
 
 
 def history_sets(portfolio: Portfolio, figures: dict[str, SetFigures], rng: random.Random,
-                 closed_ead: dict[str, float]) -> list[HistorySet]:
+                 closed_ead: dict[str, float], steady: frozenset[str] = frozenset()) -> list[HistorySet]:
     """The netting sets of the quarters before the reporting date: those of the portfolio, each new in a quarter at
-    random, and closed ones modelled on a netting set of the portfolio, the ones of closed_ead with that EAD. The
-    levels of a regime in a quarter are scaled so that its total EAD follows HISTORY_GROWTH."""
+    random except the steady ones, and closed ones modelled on a netting set of the portfolio, the ones of
+    closed_ead with that EAD. The levels of a regime in a quarter are scaled so that its total EAD follows
+    HISTORY_GROWTH."""
     sets = [HistorySet(item.ns, item.regime, len(item.legs), dict(item.result)) for item in figures.values()]
     models = [s for s in sets if s.regime == "CRR" and s.ns["clearing_role"] == "N" and s.base["ead"] > 0]
     numbers = [int(ns["netting_set_id"][3:]) for ns in portfolio.netting_sets if re.fullmatch(r"NS-\d+", ns["netting_set_id"])]
@@ -1550,7 +1554,7 @@ def history_sets(portfolio: Portfolio, figures: dict[str, SetFigures], rng: rand
     for item in sets:
         level = 1.0
         for back in range(1, HISTORY_QUARTERS + 1):
-            if rng.random() < HISTORY_NEW:
+            if rng.random() < HISTORY_NEW and item.ns["netting_set_id"] not in steady:
                 break
             level /= (1 + HISTORY_GROWTH) * math.exp(rng.gauss(0, HISTORY_SPREAD))
             item.level[back] = level
@@ -1803,7 +1807,10 @@ def rebalance(args: argparse.Namespace) -> int:
         bank_record(ns_id, figures[ns_id].regime, figures[ns_id].result) for ns_id in supplement.added])
     closed = {row["netting_set_id"]: number(row["ead"]) for row in bank["BankNettingSets"]
               if row["netting_set_id"].startswith("NS-BANK-ONLY")}
-    runs, results = history_records(portfolio, history_sets(portfolio, figures, rng, closed), context.as_of, rng)
+    whole = sum(category_ead(portfolio, figures).values())
+    steady = frozenset(ns_id for ns_id, item in figures.items()
+                       if item.regime == "CRR" and item.result["ead"] >= HISTORY_STEADY * whole)
+    runs, results = history_records(portfolio, history_sets(portfolio, figures, rng, closed, steady), context.as_of, rng)
     contract = csv_contract.load_contract(ROOT)
 
     def columns(kind: str) -> list[str]:

@@ -290,6 +290,16 @@ class CommittedExamplesTests(unittest.TestCase):
     def test_every_filled_corep_cell_has_content(self) -> None:
         self.assertEqual(ep.corep_gaps(ep.corep_run(self.portfolio, self.figures)), [])
 
+    def test_each_category_moves_little_from_the_last_quarter(self) -> None:
+        # The change against the previous period of the Counterparty type view stays plausible: no large netting set
+        # is new in the history (#916), so no category jumps by a quarter or more.
+        previous: dict[str, float] = Counter()
+        for row in ep.read_rows(EXAMPLES / HISTORY["ResultsHistory"]):
+            if row["regime"] == "CRR" and row["reference_date"] == "2026-06-30":
+                previous[row["report_category"]] += float(row["ead"])
+        for category, ead in ep.category_ead(self.portfolio, self.figures).items():
+            self.assertLess(abs(ead / previous[category] - 1), 0.25, category)
+
     def test_the_history_adds_up_and_grows(self) -> None:
         runs, results = (ep.read_rows(EXAMPLES / HISTORY[kind]) for kind in ("RunHistory", "ResultsHistory"))
         self.assertEqual(ep.history_problems(runs, results), [])
