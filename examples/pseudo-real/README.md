@@ -54,40 +54,42 @@ On a workbook made from the template, with its reporting date
 
 ## 📊 A run of the files
 
-A run of the files of #847, before #916 completed them, on a workbook built from commit `f3de3c8`, in Excel
-365 64-bit on Windows (owner, 2026-11-30), imported every file without a finding and gave:
+The full Excel quick check runs the completed files on a workbook built from the template at every full
+run (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`; `docs/EXCEL_EVIDENCE.md`). Its run of
+2026-12-26 (run 52002813348, commit `a064f5d`, Excel 365 64-bit on Windows) imported every file
+without a finding and with no manual step, and gave:
 
 | Figure | Value |
 | --- | --- |
-| Legs and economic trades used | 18,091 of 18,091; 9,537 of 9,537 |
-| Netting sets | 727 CRR and 1 BCBS, all `VALID` |
-| Total EAD | CRR 634,604,803.19; BCBS 1,557,878.10 (EUR) |
-| Checks | 0 errors, 0 warnings, 9 INFO lines (clearing roles and CCPs) |
-| Reconciliation of netting sets | 7,887 figures compared: 7,704 MATCH, 183 DIFFERENCE; 3 regime mismatches, 8 not in the bank file, 2 missing in the calculator |
-| Reconciliation of trade legs | 49,725 figures compared: 49,696 MATCH, 29 DIFFERENCE; 3 missing in the calculator |
+| Rows imported | 620 counterparties, 735 netting sets, 18,159 legs; 729 bank netting sets, 4,799 bank legs; 8 `RunHistory` and 2,677 `ResultsHistory` rows |
+| Legs and economic trades used | 18,159 of 18,159; 9,589 of 9,589 |
+| Netting sets | 734 CRR and 1 BCBS, none incomplete |
+| Total EAD | CRR 682,009,712.88; BCBS 1,557,878.10 (EUR) |
+| Checks, after Validate inputs and after the run | 0 errors; 15 warnings, the counterparties in breach (10) and escalation (5) of their limit; 30 INFO lines, the 20 early warnings, the limit of zero and 9 lines on clearing roles and CCPs; no reference line (#864) |
+| Reconciliation of netting sets | 7,977 rows: 7,781 MATCH, 183 DIFFERENCE; 3 regime mismatches, 8 not in the bank file, 2 missing in the calculator |
+| Reconciliation of trade legs | 66,085 rows: 49,696 MATCH, 29 DIFFERENCE; 3 missing in the calculator; 13,363 legs not in the bank file and 2,994 figures not applicable |
+| Reports | every view filled, and reconciled with the others, `Results` and `Limits`; the Overview gives the change against 2026-06-30 and the trend of five quarters |
 
 Every difference is one of the errors below, and every error but one shows
-(an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance).
-The limits were set after this run and are not read by any SA-CCR rule, so
-they leave every figure as it is.
-
-The completion of #916 leaves the figures of that run as they were: it moves
-the amounts in other currencies onto the template's FX table at the same value
-in EUR, and adds seven netting sets of their own counterparties, about 47
-million EUR of EAD by the simplified calculation of the bank figures. A run of
-the completed files will replace this table.
+(an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance):
+the differences and missing rows are those of the run of the files of #847
+(owner, 2026-11-30, on commit `f3de3c8`), which the completion of #916 left
+as they were. The seven netting sets it adds are in the bank file with the
+figures of the simplified calculation, and the workbook matches them: the
+77 MATCH figures more than in that run are theirs. The limits are not read
+by any SA-CCR rule, so they leave every figure as it is.
 
 ## 🚦 The counterparty limits
 
 The internal EAD limits of `K-SACCR_Counterparties_example.csv` were set
-from the EAD of that run (`example_portfolio.py limits`), so that the
+from the EAD of the run of the files of #847 (`example_portfolio.py limits`), so that the
 limits sheet of #837 shows every status with its thresholds of 80%, 100% and
 120% of utilisation:
 
 | Status | Counterparties |
 | --- | --- |
 | `OK` | 386 with a limit used below 80%, the seven counterparties of #916 among them, used from 35% to 65% |
-| `EARLY WARNING` | 20, used from 82% to 97% |
+| `EARLY WARNING` | 20, used from 82% to 97%; the workbook's view counts 21, the limit of zero among them |
 | `BREACH` | 10, used from 103% to 117% |
 | `ESCALATION` | 5, used from 125% to 160% |
 | Limit of `0` | 1, with an EAD above 0: no new exposure was allowed |
