@@ -8,7 +8,8 @@ Attribute VB_Name = "TEST_Report"
 '   docs/workbook/report.json, whatever the regional settings; Checks by
 '   code; the refusals of Export evidence and a changed Dashboard; an XLSX
 '   read back from its file, with values only, its sheets in order and the
-'   figures of the run; a
+'   figures of the run; the formats and the wrapped cells of a trade
+'   reconciliation in it (#1055); a
 '   PDF; and the failures that must leave an older report as it was. The
 '   K-SACCR workbook must stay as it is: the results stay current.
 '
@@ -31,7 +32,7 @@ Attribute VB_Name = "TEST_Report"
 '   Run TEST_Report.RunReportTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-25
 '
 ' AUTHOR
 '   Daniele Penza
@@ -47,10 +48,12 @@ Attribute VB_Name = "TEST_Report"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the cases
-        Private Const CASES       As Long = 5                 'Cases in a complete run
-        Private Const CHECKS      As Long = 56                'Checks in a complete run
+        Private Const CASES       As Long = 6                 'Cases in a complete run
+        Private Const CHECKS      As Long = 61                'Checks in a complete run
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const SHEET_ORDER As String = "Run|Dashboard|Totals|Results|Checks*"
+        Private Const TRADE_RATIOS As String = "M|Supervisory duration|Supervisory delta|MF unmargined|" & _
+                                               "MF margined"            'Measures of TradeReconciliation that are ratios
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -83,6 +86,10 @@ Public Sub RunReportTests()
         TEST_CaseRunner.BeginCase "report-xlsx", "CRR", VALUATION, "EUR"
         TEST_CaseRunner.LoadSavedInputs
         CheckWorkbookReport
+
+        TEST_CaseRunner.BeginCase "report-trade-reconciliation", "CRR", VALUATION, "EUR"
+        TEST_CaseRunner.LoadSavedInputs
+        CheckReconciliationReport
 
         TEST_CaseRunner.BeginCase "report-pdf", "CRR", VALUATION, "EUR"
         TEST_CaseRunner.LoadSavedInputs
@@ -351,6 +358,170 @@ Private Sub CheckWorkbookReport()
             InStr(1, "|" & SheetNames & "|", "|Limitations|", vbBinaryCompare) = 0, SheetNames, CLASS_TAG
         Report.Close SaveChanges:=False
         Kill FilePath
+
+End Sub
+
+
+Private Sub CheckReconciliationReport()
+'
+'==============================================================================
+'                          CheckReconciliationReport
+'------------------------------------------------------------------------------
+' PURPOSE
+'   An XLSX report of a run with bank figures for three trade legs, a
+'   notional and a supervisory delta each: on its TradeReconciliation
+'   sheet each measure column has the ratio format on the rows of a ratio
+'   measure and the amount format on the others, and the cells of the
+'   capped column A wrap exactly when their row holds more than one value.
+'   The rules the report followed before its writer was made faster (#1055).
+'   5 checks.
+'
+' ERROR POLICY
+'   The bank rows, the scale and the tolerances it changes, which
+'   TEST_CaseRunner does not restore, are put back on every way out; an
+'   error is then raised again as it came, for RunReportTests to report.
+'
+' UPDATED
+'   2026-12-26
+'==============================================================================
+'
+    Dim BankSheet       As Worksheet    'BankTrades
+    Dim CalcSheet       As Worksheet    'TradeCalc
+    Dim FirstRow        As Long         'First bank row
+    Dim SavedTable      As Variant      'Formulas of the first ten bank rows
+    Dim SavedSettings   As Variant      'Formulas of the scale and the tolerances
+    Dim Legs            As Long         'Legs given bank figures
+    Dim Result          As String       'Result line
+    Dim FilePath        As String       'The report
+    Dim Report          As Workbook     'The report, opened read-only
+    Dim ReconSheet      As Worksheet    'Its TradeReconciliation sheet
+    Dim HeaderRow       As Long         'Header row on the report sheet
+    Dim Expected        As String       'Format a measure cell must have
+    Dim RatioRows       As Long         'Rows of a ratio measure
+    Dim AmountRows      As Long         'Rows of another measure
+    Dim WrongFormats    As Long         'Measure cells with another format
+    Dim WrongWraps      As Long         'Cells of column A wrapped against the rule
+    Dim ColumnCell      As Range        'A cell of column A
+    Dim i               As Long         'Row
+    Dim c               As Long         'Column
+    Dim ErrorNumber     As Long         'Error raised during the case
+    Dim ErrorSource     As String       'Its source
+    Dim ErrorText       As String       'Its description
+
+    'Bank figures for the first three legs of TradeCalc that are OK
+        mStep = "trade reconciliation: bank figures"
+        Set BankSheet = GetSheet(SH_BANK_TR)
+        Set CalcSheet = GetSheet(SH_TRADECALC)
+        FirstRow = NamedRow(NM_BT_HEADER) + 1
+        SavedTable = TableRange(BankSheet, FirstRow, 1, FirstRow + 9, BT_NCOLS).Formula
+        SavedSettings = Array(NamedCell(NM_BT_SCALE).Formula, NamedCell(NM_BT_ABSTOL).Formula, _
+                              NamedCell(NM_BT_RELTOL).Formula)
+    'From here on an error puts the bank figures back before it goes up
+        On Error GoTo RestoreBank
+        TableRange(BankSheet, FirstRow, 1, FirstRow + 9, BT_NCOLS).ClearContents
+        Result = M_Main.RunSACCR_Silent()
+        NamedCell(NM_BT_SCALE).Value = 1
+        NamedCell(NM_BT_ABSTOL).Value = 1
+        NamedCell(NM_BT_RELTOL).Value = 0.0001
+        For i = OutputFirstRow(SH_TRADECALC) To LastDataRow(CalcSheet, OutputFirstRow(SH_TRADECALC), TC_ID)
+            If Legs < 3 And SafeStr(TableCell(CalcSheet, i, TC_STATUS).Value2) = "OK" Then
+                TableCell(BankSheet, FirstRow + Legs, BT_ID).Value = TableCell(CalcSheet, i, TC_ID).Value2
+                TableCell(BankSheet, FirstRow + Legs, BT_NOTIONAL).Value = TableCell(CalcSheet, i, TC_NOTIONAL).Value2
+                TableCell(BankSheet, FirstRow + Legs, BT_NOTIONAL + 5).Value = TableCell(CalcSheet, i, TC_DELTA).Value2
+                Legs = Legs + 1
+            End If
+        Next i
+
+    'The run and its report
+        mStep = "trade reconciliation: run and report"
+        Result = M_Main.RunSACCR_Silent()
+        Application.Calculate
+        FilePath = ReportPath("xlsx")
+        Result = M_Main.ExportReport_Silent(FilePath)
+        TEST_CaseRunner.ExpectTrue "reconciliation-exported", Left$(Result, 9) = "RESULT=OK" And Legs = 3, _
+            Legs & " legs; " & Result, CLASS_TAG
+        If Left$(Result, 9) = "RESULT=OK" Then
+            Set Report = Application.Workbooks.Open(Filename:=FilePath, ReadOnly:=True, UpdateLinks:=0)
+            On Error Resume Next
+            Set ReconSheet = Report.Worksheets("TradeReconciliation")
+            On Error GoTo RestoreBank
+        End If
+        TEST_CaseRunner.ExpectTrue "reconciliation-sheet", Not ReconSheet Is Nothing, "no TradeReconciliation sheet", _
+            CLASS_TAG
+
+    'Each data row: the ratio format on the measure columns of a ratio
+    'measure, the amount format on the others; the title and the notes hold
+    'column A alone, so the headers are the first row with more values
+        If Not ReconSheet Is Nothing Then
+            mStep = "trade reconciliation: formats"
+            For i = 1 To ReconSheet.UsedRange.Row + ReconSheet.UsedRange.Rows.Count - 1
+                If HeaderRow = 0 Then
+                    If Application.WorksheetFunction.CountA(ReconSheet.Rows(i)) > 1 Then HeaderRow = i
+                ElseIf Application.WorksheetFunction.CountA(ReconSheet.Rows(i)) > 0 Then
+                    If CORE_Export.ReportMeasureKind(SafeStr(ReconSheet.Cells(i, 6).Value2), TRADE_RATIOS) = _
+                            "ratio" Then
+                        Expected = "0.000000"
+                        RatioRows = RatioRows + 1
+                    Else
+                        Expected = "#,##0.00"
+                        AmountRows = AmountRows + 1
+                    End If
+                    For c = 7 To 9
+                        If ReconSheet.Cells(i, c).NumberFormat <> Expected Then WrongFormats = WrongFormats + 1
+                    Next c
+                End If
+            Next i
+            TEST_CaseRunner.ExpectTrue "ratio-and-amount-rows", RatioRows > 0 And AmountRows > 0, _
+                RatioRows & " ratio rows, " & AmountRows & " other rows, header row " & HeaderRow, CLASS_TAG
+            TEST_CaseRunner.ExpectTrue "measure-formats", WrongFormats = 0 And HeaderRow > 0, _
+                WrongFormats & " measure cells with another format", CLASS_TAG
+
+    'Column A capped at 60 characters, its cells wrapped when their row
+    'holds more than one value
+            mStep = "trade reconciliation: wrapped cells"
+            For Each ColumnCell In Intersect(ReconSheet.UsedRange, ReconSheet.Columns(1)).Cells
+                If ColumnCell.WrapText <> (Application.WorksheetFunction.CountA(ColumnCell.EntireRow) > 1) Then
+                    WrongWraps = WrongWraps + 1
+                End If
+            Next ColumnCell
+            TEST_CaseRunner.ExpectTrue "column-a-wrap", Abs(ReconSheet.Columns(1).ColumnWidth - 60) < 1 And _
+                WrongWraps = 0, _
+                "width " & ReconSheet.Columns(1).ColumnWidth & ", " & WrongWraps & " cells against the rule", CLASS_TAG
+        Else
+            FailChecks "ratio-and-amount-rows|measure-formats|column-a-wrap", Result
+        End If
+        If Not Report Is Nothing Then Report.Close SaveChanges:=False
+        If Len(Dir$(FilePath, vbHidden)) > 0 Then Kill FilePath
+
+    'The bank figures as they were, and a run without them
+        mStep = "trade reconciliation: restore"
+        TableRange(BankSheet, FirstRow, 1, FirstRow + 9, BT_NCOLS).Formula = SavedTable
+        NamedCell(NM_BT_SCALE).Formula = SavedSettings(0)
+        NamedCell(NM_BT_ABSTOL).Formula = SavedSettings(1)
+        NamedCell(NM_BT_RELTOL).Formula = SavedSettings(2)
+        Result = M_Main.RunSACCR_Silent()
+        Application.Calculate
+        Exit Sub
+
+RestoreBank:
+    'Keep the error, put the report away and the bank figures back
+        ErrorNumber = Err.Number
+        ErrorSource = Err.Source
+        ErrorText = Err.Description
+        On Error Resume Next
+        If Not Report Is Nothing Then Report.Close SaveChanges:=False
+        If Len(FilePath) > 0 Then
+            If Len(Dir$(FilePath, vbHidden)) > 0 Then Kill FilePath
+        End If
+        TableRange(BankSheet, FirstRow, 1, FirstRow + 9, BT_NCOLS).Formula = SavedTable
+        NamedCell(NM_BT_SCALE).Formula = SavedSettings(0)
+        NamedCell(NM_BT_ABSTOL).Formula = SavedSettings(1)
+        NamedCell(NM_BT_RELTOL).Formula = SavedSettings(2)
+        Result = M_Main.RunSACCR_Silent()
+        Application.Calculate
+        On Error GoTo 0
+    'The case fails as it would have
+        Err.Raise ErrorNumber, ErrorSource, ErrorText
 
 End Sub
 
