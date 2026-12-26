@@ -290,11 +290,15 @@ against the threshold the owner set on 2026-12-23: a run of **Run SA-CCR** under
 
 A full run also checks the Reports sheet at bank scale (#839), in the same Excel session
 after the sheet review and any benchmark: it loads the pseudo-real portfolio of
-`examples/pseudo-real`, runs it, checks the reconciliations of the views and times each
-view switch (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`, which goes into the
-artifact with a picture of each view). Its STEP, RECON and SWITCH lines are added to the
-summary; a failed reconciliation or switch, or a log not written whole
-(`write_errors` above 0), fails the quick check, the times never do.
+`examples/pseudo-real`, runs **Validate inputs** and **Run SA-CCR** on it, checks the
+reconciliations of the views and times each view switch (`TEST_Suite.ReportsAtScale`, into
+`reports-scale.log`, which goes into the artifact with a picture of each view). After
+Validate inputs and after the run, a CHECKS line counts the reference lines of `Checks`
+(#864) and its lines by severity; the files hold together, so any reference line fails.
+A BANK line per reconciliation sheet gives its rows by result, and never fails (#916).
+Its STEP, CHECKS, BANK, RECON and SWITCH lines are added to the summary; a failed CHECKS line,
+reconciliation or switch, or a log not written whole (`write_errors` above 0), fails the
+quick check, the times never do.
 
 The commit is fixed before the wait for Excel: a push that moves the branch while the run
 is queued changes nothing, so a result is never attached to a commit whose workbook was

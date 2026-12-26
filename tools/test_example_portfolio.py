@@ -273,6 +273,31 @@ class CommittedExamplesTests(unittest.TestCase):
         self.assertLessEqual(ids(FILES["NettingSets"], "counterparty_id"),
                              ids(FILES["Counterparties"], "counterparty_id"))
 
+    def test_the_references_hold_together_as_the_scale_run_expects(self) -> None:
+        # The quick check's run at scale fails on any reference line on Checks after Validate inputs and after
+        # the run (#864, #916): the Python reference finds no orphan and no unreferenced row in these files, and
+        # the codes the run counts are those of the contract.
+        contract = csv_contract.load_contract(ROOT)
+        tables = {}
+        for kind in ("Counterparties", "NettingSets", "Trades"):
+            with (EXAMPLES / FILES[kind]).open(encoding="utf-8") as handle:
+                tables[kind] = list(csv.DictReader(handle, delimiter=";"))
+        results = csv_contract.check_references(tables, contract)
+        self.assertEqual(len(results), 2)
+        for result in results:
+            self.assertEqual((result.orphans, result.unreferenced), ([], []), result.reference)
+        module = (ROOT / "tests" / "modules" / "TEST_ReportViews.bas").read_text(encoding="cp1252")
+        line = next(line for line in module.splitlines() if "Private Const REFERENCE_CODES" in line)
+        codes = set(line.split('"')[1].split("|"))
+        declared = {"REF-SUMMARY"} | {reference[key] for _, reference in csv_contract.foreign_keys(contract)
+                                      for key in ("orphan_code", "unreferenced_code")}
+        self.assertEqual(codes, declared)
+        scale = module[module.index("Public Function RunAtScale("):]
+        scale = scale[:scale.index("\nEnd Function")]
+        self.assertIn('"|ValidateInputs|RESULT=OK;"', scale)
+        self.assertLess(scale.index('"|ValidateInputs|RESULT=OK;"'), scale.index('"|RunSACCR|RESULT=OK;"'))
+        self.assertIn('If Parts(1) = "ValidateInputs" Or Parts(1) = "RunSACCR" Then', scale)
+
 
 if __name__ == "__main__":
     unittest.main()

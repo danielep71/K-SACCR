@@ -104,6 +104,7 @@ Attribute VB_Name = "TEST_ReportViews"
         Private Const RECONCILIATIONS As String = "overview|type|top10|limits-summary|limits-ranking|limits-total|netting-set"    'Of the views (#839)
         Private Const SHAPE_LINK      As Long = 1             'Hyperlink.Type of a shape's link, msoHyperlinkShape (#839)
         Private Const SCALE_FILES     As String = "Counterparties|NettingSets|Trades|BankNettingSets|BankTrades|RunHistory|ResultsHistory"    'Pseudo-real files (#839)
+        Private Const REFERENCE_CODES As String = "REF-SUMMARY|TR-NETTING-SET|NS-COUNTERPARTY-UNKNOWN|NS-NO-TRADES|CP-NO-NETTING-SET"    'Checks codes of the references between the input sheets (#864)
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -2279,17 +2280,27 @@ Public Function RunAtScale( _
 '
 ' RETURNS
 '   "RESULT=PASS; reconciliations=R; switches=S; slowest_switch_seconds=X;
-'   failures=F" when every step loaded, the run completed, every
-'   reconciliation held, every click showed its view and every repeat left
-'   it, and Excel's calculation, screen updating and events are as before;
+'   failures=F" when every step loaded, Validate inputs and the run
+'   completed with no reference line on Checks, every reconciliation held,
+'   every click showed its view and every repeat left it, and Excel's
+'   calculation, screen updating and events are as before;
 '   "RESULT=FAIL; ..." otherwise; "RESULT=REFUSED; reason=..." when a file
 '   is missing, before anything is changed.
 '
 ' BEHAVIOR
-'   - Prints, through TEST_Suite.Say, a STEP line for each load and the
-'     run with its result and seconds, a SCALE line with the counts of the
-'     run, a RECON line per reconciliation, a SWITCH line per click with
-'     the seconds of the click and of its repeat, and the RESULT line
+'   - Prints, through TEST_Suite.Say, a STEP line for each load, Validate
+'     inputs and the run with its result and seconds, a CHECKS line after
+'     Validate inputs and after the run with the count of each reference
+'     code and of each severity on Checks (#864, #916), a SCALE line with
+'     the counts of the run, a BANK line per reconciliation with the bank's
+'     figures with the rows of each result (#916), a RECON line per
+'     reconciliation of the views, a SWITCH line
+'     per click with the seconds of the click and of its repeat, and the
+'     RESULT line
+'   - The pseudo-real files hold together: the Python reference of the
+'     CSV contract finds no orphan and no unreferenced row in them
+'     (tools/test_example_portfolio.py), so a reference line on Checks is
+'     a failure
 '   - Replaces the inputs, the bank figures and the histories of the
 '     workbook, and leaves the largest netting set chosen on the Netting
 '     set view, for the picture the quick check takes of it: it is meant
@@ -2301,15 +2312,15 @@ Public Function RunAtScale( _
 '
 ' DEPENDENCIES
 '   M_Main's silent imports, ValidateStaging_Silent, CommitStaging_Silent,
-'   RunSACCR_Silent and ShowReportView_Silent; ReconcileDetail and
-'   ClickDetail; TEST_Suite.Say.
+'   ValidateInputs_Silent, RunSACCR_Silent and ShowReportView_Silent;
+'   ChecksLine, BankLine, ReconcileDetail and ClickDetail; TEST_Suite.Say.
 '
 ' NOTES
 '   TEST_Suite.ReportsAtScale calls it into reports-scale.log, and
 '   tools\Verify-SACCR-Branch.ps1 -Quick calls that after the sheet review.
 '
 ' UPDATED
-'   2026-12-21
+'   2026-12-26
 '==============================================================================
 '
     Dim Base        As String     'DataFolder with one path separator at its end
@@ -2331,6 +2342,7 @@ Public Function RunAtScale( _
     Dim Slowest     As Double     'The slowest click
     Dim Switches    As Long       'Clicks made
     Dim Checked     As Long       'Reconciliations made
+    Dim ChecksText  As String     'A CHECKS line
     Dim SavedCalc   As Long       'Application.Calculation before
     Dim SavedScreen As Boolean    'Application.ScreenUpdating before
     Dim SavedEvents As Boolean    'Application.EnableEvents before
@@ -2355,7 +2367,8 @@ Public Function RunAtScale( _
                       "Trades|ImportCsv|RESULT=LOADED;", "|ValidateStaging|RESULT=VALID;", _
                       "|CommitStaging|RESULT=COMMITTED;", "BankNettingSets|ImportBankCsv|RESULT=LOADED;", _
                       "BankTrades|ImportBankCsv|RESULT=LOADED;", "RunHistory|ImportRunHistory|RESULT=LOADED;", _
-                      "ResultsHistory|ImportResultsHistory|RESULT=LOADED;", "|RunSACCR|RESULT=OK;")
+                      "ResultsHistory|ImportResultsHistory|RESULT=LOADED;", "|ValidateInputs|RESULT=OK;", _
+                      "|RunSACCR|RESULT=OK;")
         For StepIndex = LBound(Steps) To UBound(Steps)
             Parts = Split(Steps(StepIndex), "|")
             Started = Timer
@@ -2372,6 +2385,8 @@ Public Function RunAtScale( _
                     Result = M_Main.ImportRunHistory_Silent(ScaleFile(Base, CStr(Parts(0))), True)
                 Case "ImportResultsHistory"
                     Result = M_Main.ImportResultsHistory_Silent(ScaleFile(Base, CStr(Parts(0))), True)
+                Case "ValidateInputs"
+                    Result = M_Main.ValidateInputs_Silent()
                 Case Else
                     Result = M_Main.RunSACCR_Silent()
             End Select
@@ -2383,9 +2398,16 @@ Public Function RunAtScale( _
                 TEST_Suite.Say "FAILURE=step " & Parts(1) & " " & Parts(0) & ": " & ShortResult(Result)
                 GoTo Finish
             End If
+            If Parts(1) = "ValidateInputs" Or Parts(1) = "RunSACCR" Then
+                ChecksText = ChecksLine(IIf(Parts(1) = "RunSACCR", "run", "validate"))
+                TEST_Suite.Say ChecksText
+                If Right$(ChecksText, 4) <> "PASS" Then Failures = Failures + 1
+            End If
         Next StepIndex
         Set Sheet = GetSheet(SH_REPORTS)
         TEST_Suite.Say "SCALE=" & ScaleText(Result)
+        TEST_Suite.Say BankLine("netting-sets", SH_RECON)
+        TEST_Suite.Say BankLine("trade-legs", SH_TRADE_RECON)
 
     'The reconciliations of the views
         ReconNames = Split(RECONCILIATIONS, "|")
@@ -3079,6 +3101,107 @@ Private Function ScaleText( _
             Next Kept
         Next Index
         ScaleText = ScaleText & "nettingsets=" & ResultSets()
+
+End Function
+
+
+Private Function ChecksLine( _
+    ByVal After As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The CHECKS line of RunAtScale after Validate inputs or the run (#864,
+'   #916): "CHECKS=After; " then each code of REFERENCE_CODES with the
+'   count of its lines on Checks, the count of each severity, and PASS
+'   when no reference line is there, FAIL otherwise.
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'Checks
+    Dim FirstRow   As Long         'Its first data row
+    Dim LastRow    As Long         'Its last
+    Dim Lines      As Variant      'Severity to code of every line
+    Dim RowIndex   As Long         'Row of Lines
+    Dim Codes      As Variant      'REFERENCE_CODES
+    Dim CodeIndex  As Long         'Each code
+    Dim Counts()   As Long         'Lines per code
+    Dim Severity   As String       'Severity of a line
+    Dim Errors     As Long         'ERROR lines
+    Dim Warnings   As Long         'WARNING lines
+    Dim Infos      As Long         'INFO lines
+    Dim References As Long         'Reference lines
+        Codes = Split(REFERENCE_CODES, "|")
+        ReDim Counts(LBound(Codes) To UBound(Codes))
+        Set Sheet = GetSheet(SH_CHECKS)
+        FirstRow = OutputFirstRow(SH_CHECKS)
+        LastRow = UsedLastRow(Sheet)
+        If LastRow >= FirstRow Then
+            Lines = TableRange(Sheet, FirstRow, 1, LastRow, CK_CODE_COL).Value2
+            For RowIndex = 1 To UBound(Lines, 1)
+                Severity = SafeStr(Lines(RowIndex, 1))
+                If Severity = SEV_ERROR Then Errors = Errors + 1
+                If Severity = SEV_WARN Then Warnings = Warnings + 1
+                If Severity = SEV_INFO Then Infos = Infos + 1
+                For CodeIndex = LBound(Codes) To UBound(Codes)
+                    If SafeStr(Lines(RowIndex, CK_CODE_COL)) = Codes(CodeIndex) Then
+                        Counts(CodeIndex) = Counts(CodeIndex) + 1
+                        References = References + 1
+                    End If
+                Next CodeIndex
+            Next RowIndex
+        End If
+        ChecksLine = "CHECKS=" & After & "; "
+        For CodeIndex = LBound(Codes) To UBound(Codes)
+            ChecksLine = ChecksLine & Codes(CodeIndex) & "=" & Counts(CodeIndex) & "; "
+        Next CodeIndex
+        ChecksLine = ChecksLine & "errors=" & Errors & "; warnings=" & Warnings & "; infos=" & Infos & "; " & _
+                     IIf(References = 0, "PASS", "FAIL")
+
+End Function
+
+
+Private Function BankLine( _
+    ByVal Label As String, _
+    ByVal SheetName As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   The BANK line of RunAtScale for one reconciliation sheet (#916):
+'   "BANK=Label; rows=N" then each result label of RC_RESULT with its rows,
+'   the labels with no row left out. It records the run; it never fails.
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'The reconciliation sheet
+    Dim FirstRow   As Long         'Its first data row
+    Dim LastRow    As Long         'Its last
+    Dim Results    As Variant      'Its result column
+    Dim RowIndex   As Long         'Row of Results
+    Dim Labels     As Variant      'The result labels, in the order of CORE_Config
+    Dim LabelIndex As Long         'Each label
+    Dim Counts()   As Long         'Rows per label
+    Dim Total      As Long         'Rows with a result
+        Labels = Array(RES_MATCH, RES_DIFF, RES_MISSING, RES_NOTINBANK, RES_DUPLICATE, RES_REGIME, _
+                       RES_WITHHELD, RES_INVALID, RES_EXCLUDED, RES_NA)
+        ReDim Counts(LBound(Labels) To UBound(Labels))
+        Set Sheet = GetSheet(SheetName)
+        FirstRow = OutputFirstRow(SheetName)
+        LastRow = LastDataRow(Sheet, FirstRow, RC_RESULT)
+        If LastRow >= FirstRow Then
+            Results = TableRange(Sheet, FirstRow, RC_RESULT, LastRow, RC_RESULT).Value2
+            For RowIndex = 1 To UBound(Results, 1)
+                For LabelIndex = LBound(Labels) To UBound(Labels)
+                    If SafeStr(Results(RowIndex, 1)) = Labels(LabelIndex) Then
+                        Counts(LabelIndex) = Counts(LabelIndex) + 1
+                        Total = Total + 1
+                    End If
+                Next LabelIndex
+            Next RowIndex
+        End If
+        BankLine = "BANK=" & Label & "; rows=" & Total
+        For LabelIndex = LBound(Labels) To UBound(Labels)
+            If Counts(LabelIndex) > 0 Then BankLine = BankLine & "; " & Labels(LabelIndex) & "=" & Counts(LabelIndex)
+        Next LabelIndex
 
 End Function
 

@@ -1044,9 +1044,9 @@ if ($Quick -and -not $Smoke) {
     $review = Get-FileText (Join-Path $bundle "sheet-review.txt")
     $failing = @($review -split "\r?\n" | Where-Object { $_ -match 'FAIL' -or $_ -match '^  [a-z]+: [0-9]' -or $_ -match '^  (gridlines|tab):' })
     $lines += @("", "Sheet review (sheet-review.txt; pictures in the folder sheets):") + $failing
-    # The steps, reconciliations, switch times and pictures of the reports at scale (#839).
+    # The steps, the Checks counts (#864), the bank reconciliations (#916), reconciliations, switch times and pictures of the reports at scale (#839).
     $scale = Get-FileText (Join-Path $bundle "reports-scale.log")
-    $scaleSteps = @($scale -split "\r?\n" | Where-Object { $_ -match '^(STEP|SCALE|RECON|SWITCH|PICTURE|RESULT=|FAILURE)' })
+    $scaleSteps = @($scale -split "\r?\n" | Where-Object { $_ -match '^(STEP|CHECKS|SCALE|BANK|RECON|SWITCH|PICTURE|RESULT=|FAILURE)' })
     $lines += @("", "Reports at scale (reports-scale.log; pictures NN-Reports-View-scale.png):", $script:scaleLine) +
         $scaleSteps
     if (-not [string]::IsNullOrWhiteSpace($BenchmarkSizes)) {
