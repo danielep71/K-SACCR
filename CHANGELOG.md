@@ -374,6 +374,8 @@ Use only the categories needed by a release.
 - **The quick check's run at scale reads `Checks` and the bank reconciliations** (#864, #916): it runs Validate inputs before the run, fails on any reference line of `Checks` after either, and records the rows of each reconciliation result.
   `examples/pseudo-real/README.md` now gives the run of the completed files.
 
+- **Pseudo-real portfolio rebalanced on the owner's review** (#916): `example_portfolio.py rebalance` gives the profile of a universal bank: about 32% banks (8% of the group), 20% NBFIs, 30% corporates, 15% CCPs and 3% clearing brokers of the CRR EAD; every EAD of the earlier files stays.
+
 - **Export report writes an `.xlsx` in under a minute at bank scale** (#1055): column A is wrapped and the ratio format set over ranges of rows rather than cell by cell, and the input and output fingerprints are computed once for the export.
   At 100,000 legs the export goes from 344 s to 48 s, on the pseudo-real portfolio from 66 s to 10 s (`docs/excel-runs/2026-12-25-benchmark-d6f5e99.md`); same sheets, values and formats.
 

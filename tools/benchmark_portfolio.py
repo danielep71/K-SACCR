@@ -13,7 +13,7 @@ asset classes, margining terms, economic trades and bank figures:
   only of its first rows; the netting set that does not fit whole gives the
   economic trades and single legs that do, so the portfolio has exactly the
   legs asked for and never a part of an economic trade;
-- past the 18,159 legs of the file, the netting sets are taken again, as
+- past the legs of the file (18,181 since #916), the netting sets are taken again, as
   copies whose netting-set, trade and economic-trade IDs end in ``-R2``,
   ``-R3`` and so on; a copy keeps its counterparty;
 - the counterparties are those of the netting sets taken; the bank's netting

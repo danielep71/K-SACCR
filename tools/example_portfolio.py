@@ -1674,9 +1674,13 @@ def complete(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
-# The shares of the CRR EAD the owner asked for on reviewing the completed files (#916, 2026-12-26): far more
-# corporates and CCPs, far fewer NBFIs. The banks and clearing brokers take the rest.
-TARGET_SHARES = {"CCP": 0.20, "CORPORATE": 0.30, "NBFI": 0.05}
+# The shares of the CRR EAD of the owner's review of the completed files (#916, 2026-12-26), the profile of a
+# universal bank: the CCPs and the entities of the group reach theirs, the NBFIs and the banks give up what is
+# above theirs to the corporates, which end near 31%. The corporates stand in for the 6% of the public sector and
+# other counterparties until these categories exist, and the banks with the clearing brokers make about 35%.
+TARGET_SHARES = {"CCP": 0.14, "NBFI": 0.20, "BANK": 0.32, "INTRAGROUP": 0.08}
+# How near a share must come to its target: a counterparty is moved only whole.
+SHARE_TOLERANCE = 0.005
 # The central counterparties the rebalance adds, each with one netting set of cleared swaps; files that hold the
 # first of their netting sets are rebalanced already.
 NEW_CCPS = 3
@@ -1691,6 +1695,13 @@ def category_ead(portfolio: Portfolio, figures: dict[str, SetFigures]) -> dict[s
         if item.regime == "CRR":
             totals[category.get(item.ns["counterparty_id"], "")] += item.result["ead"]
     return totals
+
+
+def intragroup_ead(portfolio: Portfolio, figures: dict[str, SetFigures]) -> float:
+    """The CRR EAD of the banks of the reporting group, the row "of which intragroup" of the view."""
+    group = {p.counterparty_id for p in portfolio.counterparties if p.category == "BANK" and p.intragroup == "Y"}
+    return sum(item.result["ead"] for item in figures.values()
+               if item.regime == "CRR" and item.ns["counterparty_id"] in group)
 
 
 class CcpSupplement(CorepSupplement):
@@ -1716,12 +1727,25 @@ class CcpSupplement(CorepSupplement):
                 return
 
 
+def take_largest(parties: list[Counterparty], ead: dict[str, float], amount: float, tolerance: float) -> list[Counterparty]:
+    """The counterparties, largest EAD first, that add up to the amount within the tolerance without passing it."""
+    chosen: list[Counterparty] = []
+    for party in sorted(parties, key=lambda p: (-ead[p.counterparty_id], p.counterparty_id)):
+        if amount <= tolerance:
+            break
+        if 0 < ead[party.counterparty_id] <= amount:
+            chosen.append(party)
+            amount -= ead[party.counterparty_id]
+    return chosen
+
+
 def reclassify(portfolio: Portfolio, figures: dict[str, SetFigures], rng: random.Random) -> list[tuple[str, str, str]]:
-    """Move the NBFIs with the largest EAD to the corporates until these reach their share, then the largest
-    margined ones to the banks until the NBFIs are down to theirs. Neither an entity of the group, nor an
-    investment firm, nor a client of the clearing member moves, so the views and COREP C 34.06 keep them. Each one
-    moved takes a name of its new category; its EAD and limit stay. The moves, (ID, old name, new category)."""
-    ead = {p: 0.0 for p in (party.counterparty_id for party in portfolio.counterparties)}
+    """Move the NBFIs, then the banks, above their share to the corporates, largest EAD first, and make banks with
+    the largest EAD entities of the group until these reach theirs. Neither an entity of the group, nor an
+    investment firm, nor a counterparty with a cleared netting set, nor one of a synthetic supplement moves, so the
+    views and COREP C 34.06 keep them. Each one moved takes a name of its new category and its netting sets its
+    sector; its EAD and limit stay. The moves, (ID, old name, new category or INTRAGROUP)."""
+    ead = {p.counterparty_id: 0.0 for p in portfolio.counterparties}
     for item in figures.values():
         if item.regime == "CRR":
             ead[item.ns["counterparty_id"]] += item.result["ead"]
@@ -1730,28 +1754,26 @@ def reclassify(portfolio: Portfolio, figures: dict[str, SetFigures], rng: random
         sets[ns["counterparty_id"]].append(ns)
     totals = category_ead(portfolio, figures)
     whole = sum(totals.values())
+    tolerance = SHARE_TOLERANCE * whole
     used = {party.name for party in portfolio.counterparties}
-    candidates = sorted((p for p in portfolio.counterparties
-                         if p.category == "NBFI" and p.intragroup != "Y" and p.investment_firm != "Y"
-                         and all(ns["clearing_role"] == "N" for ns in sets[p.counterparty_id])),
-                        key=lambda p: (-ead[p.counterparty_id], p.counterparty_id))
+
+    def movable(party: Counterparty, category: str) -> bool:
+        return (party.category == category and party.intragroup != "Y" and party.investment_firm != "Y"
+                and not party.comment and all(ns["clearing_role"] == "N" for ns in sets[party.counterparty_id]))
+
     moves: list[tuple[str, str, str]] = []
-    for target in ("CORPORATE", "BANK"):
-        for party in list(candidates):
-            if target == "CORPORATE" and totals["CORPORATE"] >= TARGET_SHARES["CORPORATE"] * whole:
-                break
-            if target == "BANK" and totals["NBFI"] <= TARGET_SHARES["NBFI"] * whole:
-                break
-            if target == "BANK" and not any(ns["margined"] == "Y" for ns in sets[party.counterparty_id]):
-                continue
-            candidates.remove(party)
-            moves.append((party.counterparty_id, party.name, target))
-            totals["NBFI"] -= ead[party.counterparty_id]
-            totals[target] += ead[party.counterparty_id]
-            party.category, party.investment_firm = target, ""
-            party.name = counterparty_name(rng, target, used)
+    for category in ("NBFI", "BANK"):
+        excess = totals[category] - TARGET_SHARES[category] * whole
+        for party in take_largest([p for p in portfolio.counterparties if movable(p, category)], ead, excess, tolerance):
+            moves.append((party.counterparty_id, party.name, "CORPORATE"))
+            party.category, party.investment_firm = "CORPORATE", ""
+            party.name = counterparty_name(rng, "CORPORATE", used)
             for ns in sets[party.counterparty_id]:
-                ns["counterparty"], ns["counterparty_sector"] = party.name, SECTOR[target]
+                ns["counterparty"], ns["counterparty_sector"] = party.name, SECTOR["CORPORATE"]
+    missing = TARGET_SHARES["INTRAGROUP"] * whole - intragroup_ead(portfolio, figures)
+    for party in take_largest([p for p in portfolio.counterparties if movable(p, "BANK")], ead, missing, tolerance):
+        moves.append((party.counterparty_id, party.name, "INTRAGROUP"))
+        party.intragroup, party.comment = "Y", GROUP_COMMENT
     return moves
 
 
@@ -1798,6 +1820,7 @@ def rebalance(args: argparse.Namespace) -> int:
     whole = sum(totals.values())
     print("\n".join((
         f"added: {len(supplement.added)} CCP netting sets, {len(portfolio.counterparties) - first_party} CCPs",
+        f"intragroup banks: {intragroup_ead(portfolio, figures) / sum(category_ead(portfolio, figures).values()):.1%}",
         *(f"moved: {ns_id} {name} -> {target}" for ns_id, name, target in moves),
         "CRR EAD by category: " + ", ".join(f"{k} {v / whole:.1%}" for k, v in sorted(totals.items())),
         f"history: {len(runs)} RunHistory and {len(results)} ResultsHistory records",

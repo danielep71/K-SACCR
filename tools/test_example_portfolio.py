@@ -317,12 +317,15 @@ class CommittedExamplesTests(unittest.TestCase):
                          {"EARLY WARNING": 20, "BREACH": 10, "ESCALATION": 5})
 
     def test_the_shares_of_the_ead_are_those_the_owner_asked_for(self) -> None:
-        # The owner's review of the completed files (#916, 2026-12-26): far more corporates and CCPs, far fewer NBFIs.
+        # The owner's review of the completed files (#916, 2026-12-26): the profile of a universal bank.
         shares = ep.category_ead(self.portfolio, self.figures)
         whole = sum(shares.values())
-        self.assertGreaterEqual(shares["CORPORATE"] / whole, 0.29)
-        self.assertGreaterEqual(shares["CCP"] / whole, 0.19)
-        self.assertLessEqual(shares["NBFI"] / whole, 0.055)
+        self.assertAlmostEqual(shares["BANK"] / whole, ep.TARGET_SHARES["BANK"], delta=0.01)
+        self.assertAlmostEqual(shares["NBFI"] / whole, ep.TARGET_SHARES["NBFI"], delta=0.01)
+        self.assertAlmostEqual(shares["CCP"] / whole, ep.TARGET_SHARES["CCP"], delta=0.01)
+        self.assertAlmostEqual(shares["CORPORATE"] / whole, 0.31, delta=0.015)
+        self.assertAlmostEqual(ep.intragroup_ead(self.portfolio, self.figures) / whole,
+                               ep.TARGET_SHARES["INTRAGROUP"], delta=0.01)
 
     def test_netting_sets_name_known_counterparties(self) -> None:
         def ids(name: str, column: str) -> set[str]:

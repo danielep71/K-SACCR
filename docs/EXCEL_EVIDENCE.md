@@ -263,7 +263,7 @@ it opens the workbook the smoke check built once per portfolio, each time in an
 Excel of its own: the pseudo-real portfolio of `examples/pseudo-real`, then the
 size ladder of 1,000, 10,000, 50,000 and 100,000 trade legs, which
 `tools/benchmark_portfolio.py` cuts from it (whole netting sets in an order spread
-over the file, repeated as copies past its 18,159 legs, with the bank figures of
+over the file, repeated as copies past its 18,181 legs, with the bank figures of
 what it takes; 100,000 is the most a Trades file may hold). `TEST_Suite.Phases`
 then times, into `phases-LABEL.log`: the imports of Counterparties, NettingSets,
 Trades, the bank files and the histories, **Validate staging**, **Commit import**,
