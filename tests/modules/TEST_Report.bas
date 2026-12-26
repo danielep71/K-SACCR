@@ -376,8 +376,13 @@ Private Sub CheckReconciliationReport()
 '   The rules the report followed before its writer was made faster (#1055).
 '   5 checks.
 '
+' ERROR POLICY
+'   The bank rows, the scale and the tolerances it changes, which
+'   TEST_CaseRunner does not restore, are put back on every way out; an
+'   error is then raised again as it came, for RunReportTests to report.
+'
 ' UPDATED
-'   2026-12-25
+'   2026-12-26
 '==============================================================================
 '
     Dim BankSheet       As Worksheet    'BankTrades
@@ -399,6 +404,9 @@ Private Sub CheckReconciliationReport()
     Dim ColumnCell      As Range        'A cell of column A
     Dim i               As Long         'Row
     Dim c               As Long         'Column
+    Dim ErrorNumber     As Long         'Error raised during the case
+    Dim ErrorSource     As String       'Its source
+    Dim ErrorText       As String       'Its description
 
     'Bank figures for the first three legs of TradeCalc that are OK
         mStep = "trade reconciliation: bank figures"
@@ -408,6 +416,8 @@ Private Sub CheckReconciliationReport()
         SavedTable = TableRange(BankSheet, FirstRow, 1, FirstRow + 9, BT_NCOLS).Formula
         SavedSettings = Array(NamedCell(NM_BT_SCALE).Formula, NamedCell(NM_BT_ABSTOL).Formula, _
                               NamedCell(NM_BT_RELTOL).Formula)
+    'From here on an error puts the bank figures back before it goes up
+        On Error GoTo RestoreBank
         TableRange(BankSheet, FirstRow, 1, FirstRow + 9, BT_NCOLS).ClearContents
         Result = M_Main.RunSACCR_Silent()
         NamedCell(NM_BT_SCALE).Value = 1
@@ -434,7 +444,7 @@ Private Sub CheckReconciliationReport()
             Set Report = Application.Workbooks.Open(Filename:=FilePath, ReadOnly:=True, UpdateLinks:=0)
             On Error Resume Next
             Set ReconSheet = Report.Worksheets("TradeReconciliation")
-            On Error GoTo 0
+            On Error GoTo RestoreBank
         End If
         TEST_CaseRunner.ExpectTrue "reconciliation-sheet", Not ReconSheet Is Nothing, "no TradeReconciliation sheet", _
             CLASS_TAG
@@ -491,6 +501,27 @@ Private Sub CheckReconciliationReport()
         NamedCell(NM_BT_RELTOL).Formula = SavedSettings(2)
         Result = M_Main.RunSACCR_Silent()
         Application.Calculate
+        Exit Sub
+
+RestoreBank:
+    'Keep the error, put the report away and the bank figures back
+        ErrorNumber = Err.Number
+        ErrorSource = Err.Source
+        ErrorText = Err.Description
+        On Error Resume Next
+        If Not Report Is Nothing Then Report.Close SaveChanges:=False
+        If Len(FilePath) > 0 Then
+            If Len(Dir$(FilePath, vbHidden)) > 0 Then Kill FilePath
+        End If
+        TableRange(BankSheet, FirstRow, 1, FirstRow + 9, BT_NCOLS).Formula = SavedTable
+        NamedCell(NM_BT_SCALE).Formula = SavedSettings(0)
+        NamedCell(NM_BT_ABSTOL).Formula = SavedSettings(1)
+        NamedCell(NM_BT_RELTOL).Formula = SavedSettings(2)
+        Result = M_Main.RunSACCR_Silent()
+        Application.Calculate
+        On Error GoTo 0
+    'The case fails as it would have
+        Err.Raise ErrorNumber, ErrorSource, ErrorText
 
 End Sub
 
