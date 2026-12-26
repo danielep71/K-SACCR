@@ -9,7 +9,7 @@ import random
 import sys
 import tempfile
 import unittest
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
@@ -293,7 +293,7 @@ class CommittedExamplesTests(unittest.TestCase):
     def test_each_category_moves_little_from_the_last_quarter(self) -> None:
         # The change against the previous period of the Counterparty type view stays plausible: no large netting set
         # is new in the history (#916), so no category jumps by a quarter or more.
-        previous: dict[str, float] = Counter()
+        previous: dict[str, float] = defaultdict(float)
         for row in ep.read_rows(EXAMPLES / HISTORY["ResultsHistory"]):
             if row["regime"] == "CRR" and row["reference_date"] == "2026-06-30":
                 previous[row["report_category"]] += float(row["ead"])
