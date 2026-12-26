@@ -216,6 +216,56 @@ class CompleteTests(unittest.TestCase):
 
 
 @unittest.skipUnless((EXAMPLES / FILES["Trades"]).is_file(), "the example files are not in the repository yet")
+class RebalanceTests(unittest.TestCase):
+    """The rebalance the owner asked for on reviewing the completed files (#916, 2026-12-26), on files built from
+    invented bank files and completed."""
+
+    def run_command(self, *args: str) -> tuple[int, str]:
+        printed = io.StringIO()
+        with redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+            code = ep.main(list(args))
+        return code, printed.getvalue()
+
+    def completed(self, folder: Path) -> Path:
+        ns_path, trade_path = bank_files(folder)
+        self.run_command("build", "--trades", str(trade_path), "--netting-sets", str(ns_path), "--seed", "7",
+                         "--out", str(folder / "built"))
+        self.run_command("complete", "--source", str(folder / "built"), "--seed", "3", "--out", str(folder / "done"))
+        return folder / "done"
+
+    def test_the_ccps_grow_the_moved_parties_keep_their_netting_sets_and_a_second_run_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            done = self.completed(Path(temp))
+            context = ep.template_context()
+            before, _ = ep.read_example(done)
+            old = {ns_id: item.result for ns_id, item in ep.portfolio_figures(before, context).items()}
+            code, printed = self.run_command("rebalance", "--source", str(done), "--seed", "5", "--out", str(Path(temp) / "a"))
+            self.assertEqual([line for line in printed.splitlines()
+                              if line.startswith("FINDING") and not line.startswith("FINDING C_34")], [])
+            after, _ = ep.read_example(Path(temp) / "a")
+            figures = ep.portfolio_figures(after, context)
+            shares = ep.category_ead(after, figures)
+            self.assertGreaterEqual(shares["CCP"], ep.TARGET_SHARES["CCP"] * sum(shares.values()) - 1)
+            self.assertEqual({ns_id: figures[ns_id].result for ns_id in old}, old)
+            parties = {p.counterparty_id: p for p in after.counterparties}
+            for ns in after.netting_sets:
+                if ns["counterparty_id"]:
+                    party = parties[ns["counterparty_id"]]
+                    self.assertEqual((ns["counterparty"], ns["counterparty_sector"]), (party.name, ep.SECTOR[party.category]))
+            self.assertEqual(self.run_command("rebalance", "--source", str(Path(temp) / "a"), "--seed", "5",
+                                              "--out", str(Path(temp) / "b"))[0], 2)
+            self.assertEqual(self.run_command("rebalance", "--source", str(Path(temp) / "built"), "--seed", "5",
+                                              "--out", str(Path(temp) / "c"))[0], 2)
+
+    def test_same_seed_same_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            done = self.completed(Path(temp))
+            for out in ("a", "b"):
+                self.run_command("rebalance", "--source", str(done), "--seed", "5", "--out", str(Path(temp) / out))
+            for name in (*FILES.values(), *HISTORY.values()):
+                self.assertEqual((Path(temp) / "a" / name).read_bytes(), (Path(temp) / "b" / name).read_bytes(), name)
+
+
 class CommittedExamplesTests(unittest.TestCase):
     portfolio: ep.Portfolio
     figures: dict[str, ep.SetFigures]
@@ -265,6 +315,14 @@ class CommittedExamplesTests(unittest.TestCase):
                            if p.limit.strip() and p.limit != "0")
         self.assertEqual({k: statuses[k] for k in ("EARLY WARNING", "BREACH", "ESCALATION")},
                          {"EARLY WARNING": 20, "BREACH": 10, "ESCALATION": 5})
+
+    def test_the_shares_of_the_ead_are_those_the_owner_asked_for(self) -> None:
+        # The owner's review of the completed files (#916, 2026-12-26): far more corporates and CCPs, far fewer NBFIs.
+        shares = ep.category_ead(self.portfolio, self.figures)
+        whole = sum(shares.values())
+        self.assertGreaterEqual(shares["CORPORATE"] / whole, 0.29)
+        self.assertGreaterEqual(shares["CCP"] / whole, 0.19)
+        self.assertLessEqual(shares["NBFI"] / whole, 0.055)
 
     def test_netting_sets_name_known_counterparties(self) -> None:
         def ids(name: str, column: str) -> set[str]:

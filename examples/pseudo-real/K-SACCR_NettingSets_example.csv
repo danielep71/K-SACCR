@@ -18,7 +18,7 @@ NS-00016;Stancroft Bank Ltd;Y;N;1;N;N;;195000;0;0;115000;;;;;;CI;CP-0014
 NS-00017;Talgate Industries Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0015
 NS-00018;Stancroft Bank Ltd;Y;N;1;N;N;;-848213.19;2000000;0;62000;;;;;;CI;CP-0014
 NS-00019;Glenden Services Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0016
-NS-00020;Hollinthorpe Leasing Ltd;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0017
+NS-00020;Oakford Cooperative Bank;N;N;;N;N;;0;0;0;0;;;;;;CI;CP-0017
 NS-00021;Carrmore Textiles Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0018
 NS-00022;Radford Construction Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0019
 NS-00023;Fairthorpe Ceramics Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0020
@@ -117,7 +117,7 @@ NS-00115;Weldale Steel Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0095
 NS-00116;Whitbourne Textiles Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0096
 NS-00117;Norby Construction Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0097
 NS-00118;Yarmore Banking Group Ltd;Y;N;1;N;N;;-4134918.33;0;0;278000;;;;;;CI;CP-0098
-NS-00119;Whithurst Asset Management Ltd;Y;N;1;N;N;;894000;0;0;298000;;;;;;OFC;CP-0099
+NS-00119;Yarwyn Ceramics plc;Y;N;1;N;N;;894000;0;0;298000;;;;;;NFC;CP-0099
 NS-00120;Radwick Engineering plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0100
 NS-00121;Selhurst Cooperative Bank;Y;N;1;N;N;;-10263844.59;0;0;92000;;;;;;CI;CP-0101
 NS-00122;Kesgate Pharmaceuticals plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0102
@@ -301,7 +301,7 @@ NS-00299;Kesfield Services plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0250
 NS-00300;Talbrook Logistics plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0251
 NS-00301;Norstead Textiles Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0252
 NS-00302;Keston Engineering Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0253
-NS-00303;Hollinthorpe Leasing Ltd;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0017
+NS-00303;Oakford Cooperative Bank;N;N;;N;N;;0;0;0;0;;;;;;CI;CP-0017
 NS-00304;Glenbourne Foods Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0254
 NS-00305;Duncombe Bank plc;Y;N;1;N;N;;-411009.89;2000000;0;117000;;;;;;CI;CP-0255
 NS-00306;Wrenwick Foods Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0256
@@ -349,7 +349,7 @@ NS-00347;Wrenfield Construction Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0291
 NS-00348;Welstow Pharmaceuticals Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0278
 NS-00349;Norby Construction Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0097
 NS-00350;Penby Foods plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0292
-NS-00351;Hartfield Insurance Ltd;Y;N;1;N;N;;-12344802.29;0;0;121000;;;;;;OFC;CP-0293
+NS-00351;Fernmere Cooperative Bank;Y;N;1;N;N;;-12344802.29;0;0;121000;;;;;;CI;CP-0293
 NS-00352;Yarmore Industries plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0294
 NS-00353;Radley Pharmaceuticals Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0295
 NS-00354;Talcombe Transport plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0296
@@ -387,7 +387,7 @@ NS-00385;Oakden Savings Bank;Y;N;1;N;N;;-28340303.73;0;0;145000;;;;;;CI;CP-0206
 NS-00386;Selwyn Services Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0322
 NS-00387;Yarmore Banking Group Ltd;Y;N;1;N;N;;-1037897.34;0;0;113000;;;;;;CI;CP-0098
 NS-00388;Yarbrook Transport Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0323
-NS-00389;Hollinthorpe Leasing Ltd;Y;N;1;N;N;;-13911186.42;0;0;200000;;;;;;OFC;CP-0017
+NS-00389;Oakford Cooperative Bank;Y;N;1;N;N;;-13911186.42;0;0;200000;;;;;;CI;CP-0017
 NS-00390;Shelmore Textiles Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0087
 NS-00391;Glengate Energy plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0324
 NS-00392;Keston Holdings plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0325
@@ -403,7 +403,7 @@ NS-00401;Oakvale Engineering plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0333
 NS-00402;Thornmere Leasing plc;Y;N;1;N;N;;-2420000;0;0;146000;;;;;;OFC;CP-0334
 NS-00403;Talley Energy Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0335
 NS-00404;Welmore Ceramics Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0336
-NS-00405;Welton Insurance Ltd;Y;N;1;N;N;;1720000;0;2000000;197000;;;;;;OFC;CP-0337
+NS-00405;Thornbrook Banking Group Ltd;Y;N;1;N;N;;1720000;0;2000000;197000;;;;;;CI;CP-0337
 NS-00406;Carrley Ceramics Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0338
 NS-00407;Northorpe Asset Management plc;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0339
 NS-00408;Dunhurst Capital Ltd;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0340
@@ -472,7 +472,7 @@ NS-00470;Fairwyn Cooperative Bank;Y;N;1;N;N;;0;0;0;162000;;;;;;CI;CP-0145
 NS-00471;Bank of Oakmore;Y;N;1;N;N;;-1046573.79;5000000;0;93000;;;;;;CI;CP-0395
 NS-00472;Fairfield Foods Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0396
 NS-00473;Selden Textiles Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0397
-NS-00474;Yarbourne Leasing Ltd;Y;N;1;N;N;;-10109610;0;0;128000;;;;;;OFC;CP-0398
+NS-00474;Brookhurst Holdings plc;Y;N;1;N;N;;-10109610;0;0;128000;;;;;;NFC;CP-0398
 NS-00475;Rookhurst Holdings Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0399
 NS-00476;Thornley Industries Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0400
 NS-00477;Glendale Engineering plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0401
@@ -508,7 +508,7 @@ NS-00506;Caldstead Industries Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0427
 NS-00507;Yarvale Bank Ltd;Y;N;1;N;N;;-121957.53;0;0;112000;;;;;;CI;CP-0428
 NS-00508;Elmdale Engineering Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0429
 NS-00509;Wrencombe Engineering Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0430
-NS-00510;Fairstow Asset Management Ltd;Y;N;1;N;N;;1797015.79;5000000;0;308000;;;;;;OFC;CP-0431
+NS-00510;Bramhurst Industries Ltd;Y;N;1;N;N;;1797015.79;5000000;0;308000;;;;;;NFC;CP-0431
 NS-00511;Dunmore Cooperative Bank;Y;N;5;N;N;;-38570000;0;0;320000;;;;;;CI;CP-0432
 NS-00512;Whitcroft Properties Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0199
 NS-00513;Shelthorpe Pension Fund;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0433
@@ -537,7 +537,7 @@ NS-00535;Brookcroft Textiles plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0453
 NS-00536;Oakley Savings Bank;Y;N;1;N;N;;10160000;0;0;332000;;;;;;CI;CP-0454
 NS-00537;Shelwick Cooperative Bank;Y;N;1;N;N;;-29150000;0;0;207000;;;;;;CI;CP-0455
 NS-00538;Hartcombe Pension Fund;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0456
-NS-00539;Glenden Leasing plc;Y;N;1;N;N;;-29281808.4;0;0;290000;;;;;;OFC;CP-0457
+NS-00539;Glencombe Ceramics Ltd;Y;N;1;N;N;;-29281808.4;0;0;290000;;;;;;NFC;CP-0457
 NS-00540;Shelton Engineering Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0458
 NS-00541;Norvale Services Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0459
 NS-00542;Stanstead Services Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0460
@@ -553,7 +553,7 @@ NS-00551;Langworth Transport plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0467
 NS-00552;Ashmore Ceramics Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0468
 NS-00553;Thornby Properties Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0469
 NS-00554;Glenfield Cooperative Bank;Y;N;1;N;N;;-7343491.08;0;0;200000;;;;;;CI;CP-0470
-NS-00555;Glenford Capital Ltd;Y;N;1;N;N;;-4401021.82;0;0;300000;;;;;;OFC;CP-0471
+NS-00555;Fairley Cooperative Bank;Y;N;1;N;N;;-4401021.82;0;0;300000;;;;;;CI;CP-0471
 NS-00556;Selwick Pension Fund;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0472
 NS-00557;Thornfield Ceramics Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0473
 NS-00558;Penhurst Engineering plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0474
@@ -614,7 +614,7 @@ NS-00612;Reddale Savings Bank;Y;N;1;N;N;;-495086.66;0;0;167000;;;;;;CI;CP-0516
 NS-00613;Bramden Properties Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0517
 NS-00614;Yarbrook Construction plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0383
 NS-00615;Wrenthorpe Pharmaceuticals Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0229
-NS-00616;Radthorpe Insurance Ltd;Y;N;5;N;N;;0;0;0;82000;;;;;;OFC;CP-0518
+NS-00616;Stanley Savings Bank;Y;N;5;N;N;;0;0;0;82000;;;;;;CI;CP-0518
 NS-00617;Rookford Properties Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0519
 NS-00618;Bank of Yarford;N;N;;N;N;;0;0;0;0;;;;;;CI;CP-0520
 NS-00619;Shelworth Logistics Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0521
@@ -701,7 +701,7 @@ NS-00699;Keswyn Construction plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0587
 NS-00700;Quillwick Energy Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0141
 NS-00701;Carrworth Services Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0588
 NS-00702;Hollinbrook Logistics plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0589
-NS-00703;Hollinthorpe Leasing Ltd;Y;N;1;N;N;;-37188230.17;0;0;303000;;;;;;OFC;CP-0017
+NS-00703;Oakford Cooperative Bank;Y;N;1;N;N;;-37188230.17;0;0;303000;;;;;;CI;CP-0017
 NS-00704;Hartstow Transport Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0590
 NS-00705;Welmere Bank Ltd;Y;N;1;N;N;;-60530000;0;0;361000;;;;;;CI;CP-0415
 NS-00706;Hollinbrook Properties plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0591
@@ -734,3 +734,6 @@ NS-FX-1;Oakthorpe Ceramics Ltd;N;N;;;;;;;;;;;;;;NFC;CP-0617
 NS-CR-3;Quillcroft Asset Management Ltd;Y;N;1;;;;300000;;;100000;;;;;;OFC;CP-0618
 NS-CO-3;Welhurst Ceramics Ltd;N;N;;;;;;;;;;;;;;NFC;CP-0619
 NS-CO-4;Shelbourne Pension Fund;N;N;;;;;;;;;;;;;;OFC;CP-0620
+NS-CCP-4;Larkcroft Clearing House Ltd;Y;CCP;1;;;;-2200000;;;;;;;Y;N;OFC;CP-0621
+NS-CCP-5;Brookworth Clearing House Ltd;Y;CCP;1;;;;2400000;;;;;;;Y;N;OFC;CP-0622
+NS-CCP-6;Brookton Clearing House plc;Y;CCP;1;;;;-200000;;;;;;;Y;N;OFC;CP-0623
