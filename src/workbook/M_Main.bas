@@ -324,9 +324,9 @@ Attribute VB_Name = "M_Main"
         Public gTestEcbAnswer  As String  'Test seam: the answer of the ECB with gTestFault = "ecb-answer" (#745)
         Private mRunning    As Boolean    'True while an operation is in progress
     'The phase clock of the benchmark (#917): with gPhaseClock set,
-    'ExecuteOperation writes the milliseconds of each of its phases to
-    'gPhaseTimes, "phase=milliseconds" separated by "; ", for the last operation
-    'only. Off, it costs a test of a Boolean per phase.
+    'ExecuteOperation and WriteReport (#1055) write the milliseconds of each
+    'of their phases to gPhaseTimes, "phase=milliseconds" separated by "; ",
+    'for the last operation only. Off, it costs a test of a Boolean per phase.
         Public gPhaseClock  As Boolean    'Test seam: record the phases of each operation in gPhaseTimes
         Public gPhaseTimes  As String     'Test seam: the phases of the last operation and their milliseconds
         Private mPhaseStart As Double     'Timer at the start of the current phase
@@ -334,6 +334,10 @@ Attribute VB_Name = "M_Main"
     'cells ask for them again and again, and no input can change meanwhile
         Private mHoldStatus     As Boolean        'True between HoldStatusFingerprints and ReleaseStatusFingerprints
         Private mHeldRecon(1 To 2) As String      'Reconciliation fingerprint per kind while held; "" until asked for
+    'The fingerprints held while a report is exported (#1055): its checks and
+    'its Run sheet ask for the input and the output fingerprints twice
+        Private mHoldOutputs    As Boolean        'True between HoldReportFingerprints and ReleaseReportFingerprints
+        Private mHeldOutputs    As String         'Output fingerprint while held; "" until asked for
     'The lookup of closing prices in progress (#721): the formulas are in the
     'scratch column and the prices are awaited. Excel hands a request of
     'STOCKHISTORY back only when no macro runs, so the button writes the
@@ -3362,6 +3366,9 @@ Public Sub ExportReport()
 '   Nothing
 '
 ' BEHAVIOR
+'   - Holds the input and output fingerprints until the end, on every
+'     exit, so that the checks and the Run sheet of the report compute
+'     each once (#1055)
 '   - Refuses, with the reason, in the cases of Export evidence and when
 '     the Dashboard was changed after the run (ReportProblem)
 '   - Asks for the file; the extension, .pdf or .xlsx, decides the format
@@ -3374,14 +3381,15 @@ Public Sub ExportReport()
 '
 ' DEPENDENCIES
 '   ReportProblem, ReportFileFormat, WriteReport, DefaultReportName,
-'   ProgressStart, Notify
+'   ProgressStart, Notify, HoldReportFingerprints,
+'   ReleaseReportFingerprints
 '
 ' NOTES
 '   Runs from Export report on the K-SACCR Ribbon tab (M_Ribbon), or the
 '   Macros dialog
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -3402,10 +3410,15 @@ Public Sub ExportReport()
 '------------------------------------------------------------------------------
 ' CHECK THE RUN
 '------------------------------------------------------------------------------
+    'One input and one output fingerprint for the checks and the Run sheet
+    'of the report, which ask for them twice; no input can change while the command and its
+    'dialog run (#1055)
+        HoldReportFingerprints
     'The report describes the run the evidence CSV would describe, or none
         Problem = ReportProblem()
         If VBA.Len(Problem) > 0 Then
             Notify "Report not exported: " & Problem & ".", vbExclamation
+            ReleaseReportFingerprints
             Exit Sub
         End If
 
@@ -3418,11 +3431,13 @@ Public Sub ExportReport()
                                                                "Excel workbooks (*.xlsx), *.xlsx", _
                                                    Title:="Export report")
         If VarType(ChosenFile) = vbBoolean Then
+            ReleaseReportFingerprints
             Exit Sub
         End If
         FileFormat = ReportFileFormat(CStr(ChosenFile))
         If VBA.Len(FileFormat) = 0 Then
             Notify "Report not exported: the file name must end in .pdf or .xlsx.", vbExclamation
+            ReleaseReportFingerprints
             Exit Sub
         End If
 
@@ -3440,6 +3455,8 @@ Public Sub ExportReport()
 '------------------------------------------------------------------------------
 ' EXIT PROCEDURE
 '------------------------------------------------------------------------------
+    'Let the fingerprints go
+        ReleaseReportFingerprints
         Exit Sub
 
 '------------------------------------------------------------------------------
@@ -3449,6 +3466,8 @@ ErrorHandler:
     'Say what failed; WriteReport has put everything back, and the
     'message gives the status bar back
         Notify "Report not exported: " & Err.Description, vbCritical
+    'Let the fingerprints go
+        ReleaseReportFingerprints
 
 End Sub
 
@@ -3478,21 +3497,26 @@ Public Function ExportReport_Silent( _
 '   file=..." or "RESULT=REFUSED; reason=..."
 '
 ' BEHAVIOR
-'   Refuses another extension and the cases of ReportProblem, then
-'   calls WriteReport
+'   - Refuses another extension
+'   - Holds the input and output fingerprints (HoldReportFingerprints),
+'     so that the checks and the Run sheet of the report compute each
+'     once (#1055)
+'   - Refuses the cases of ReportProblem, then calls WriteReport
+'   - Lets the fingerprint go, on failure too
 '
 ' ERROR POLICY
 '   A report that cannot be written raises to the caller, after
-'   WriteReport has put everything back
+'   WriteReport has put everything back and the fingerprints are let go
 '
 ' DEPENDENCIES
-'   ReportFileFormat, ReportProblem, WriteReport
+'   ReportFileFormat, ReportProblem, WriteReport,
+'   HoldReportFingerprints, ReleaseReportFingerprints
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -3502,6 +3526,9 @@ Public Function ExportReport_Silent( _
 
     Dim FileFormat      As String    'PDF or XLSX; "" for another extension
     Dim Problem         As String    'Why the report cannot be written; "" when it can
+    Dim ErrorNumber     As Long      'Number of the error raised
+    Dim ErrorSource     As String    'Its source
+    Dim ErrorText       As String    'Its description
 
 '------------------------------------------------------------------------------
 ' VALIDATE INPUTS
@@ -3512,19 +3539,45 @@ Public Function ExportReport_Silent( _
             ExportReport_Silent = "RESULT=REFUSED; reason=the file name must end in .pdf or .xlsx"
             Exit Function
         End If
-    'The run the evidence CSV would describe, or none
-        Problem = ReportProblem()
-        If VBA.Len(Problem) > 0 Then
-            ExportReport_Silent = "RESULT=REFUSED; reason=" & Problem
-            Exit Function
-        End If
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+        On Error GoTo ErrorHandler
+    'One input and one output fingerprint for the checks and the Run sheet
+    'of the report, which ask for them twice; nothing can change an input in between (#1055)
+        HoldReportFingerprints
 
 '------------------------------------------------------------------------------
 ' WRITE
 '------------------------------------------------------------------------------
-    'WriteReport raises to the caller
-        ExportReport_Silent = "RESULT=OK; format=" & FileFormat & "; " & _
-                              WriteReport(FilePath, FileFormat = "PDF") & "; file=" & FilePath
+    'The run the evidence CSV would describe, or none; WriteReport raises
+        Problem = ReportProblem()
+        If VBA.Len(Problem) > 0 Then
+            ExportReport_Silent = "RESULT=REFUSED; reason=" & Problem
+        Else
+            ExportReport_Silent = "RESULT=OK; format=" & FileFormat & "; " & _
+                                  WriteReport(FilePath, FileFormat = "PDF") & "; file=" & FilePath
+        End If
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Let the fingerprints go
+        ReleaseReportFingerprints
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Capture the error
+        ErrorNumber = Err.Number
+        ErrorSource = Err.Source
+        ErrorText = Err.Description
+    'Let the fingerprints go, then raise the error as it came
+        ReleaseReportFingerprints
+        Err.Raise ErrorNumber, ErrorSource, ErrorText
 
 End Function
 
@@ -3685,9 +3738,13 @@ Private Function WriteReport( _
 ' NOTES
 '   gTestFault "report-save" raises before the file is saved, and
 '   "report-replace" while the older file is replaced
+'   With the phase clock of the benchmark on (gPhaseClock), the export
+'   records its phases in gPhaseTimes: open, each table's read, cells,
+'   ratios, autofit, wrap and rows, then gridlines, save, close and
+'   replace (#1055)
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -3748,6 +3805,8 @@ Private Function WriteReport( _
         Application.ScreenUpdating = False
         Application.DisplayAlerts = False
         Application.EnableEvents = False
+    'Start the phase clock of the benchmark, if it was asked for (#1055)
+        StartPhaseClock
 
 '------------------------------------------------------------------------------
 ' BUILD THE REPORT
@@ -3759,6 +3818,7 @@ Private Function WriteReport( _
     'The font and the vertical alignment of the workbook's sheets
         ReportBook.Styles("Normal").Font.Name = RPT_FONT
         ReportBook.Styles("Normal").VerticalAlignment = xlCenter
+        MarkPhase "open"
     'One sheet per section, in the order of report.json; the pages of a
     'PDF are set up as each sheet is written
         Footer = "K-SACCR report - run " & ReportRunTime() & " - inputs " & CORE_Engine.LastRunInputs() & _
@@ -3786,6 +3846,7 @@ Private Function WriteReport( _
             Set ReportSheet = AddReportSheet(ReportBook, "Charts")
             ChartCount = WriteReportCharts(ReportSheet, ChartZoom)
             SetupProblems = SetupProblems & ApplyReportPageSetup(ReportSheet, Footer, 0, ChartZoom)
+            MarkPhase "charts"
         End If
         Step = Step + 1
         ProgressShow Step, Steps, "Totals"
@@ -3824,6 +3885,7 @@ Private Function WriteReport( _
         Step = Step + 1
         ProgressShow Step, Steps, IIf(AsPdf, "saving the PDF", "saving the workbook")
         HideReportGridlines ReportBook
+        MarkPhase "gridlines"
         NewPath = ReportSiblingPath(FilePath)
         If AsPdf Then
             ReportBook.ExportAsFixedFormat Type:=xlTypePDF, Filename:=NewPath, Quality:=xlQualityStandard, _
@@ -3832,10 +3894,13 @@ Private Function WriteReport( _
         Else
             ReportBook.SaveAs Filename:=NewPath, FileFormat:=xlOpenXMLWorkbook
         End If
+        MarkPhase "save"
         ReportBook.Close SaveChanges:=False
         Set ReportBook = Nothing
+        MarkPhase "close"
         ReplaceReportFile NewPath, FilePath
         NewPath = vbNullString
+        MarkPhase "replace"
 
 '------------------------------------------------------------------------------
 ' RETURN VALUE
@@ -4137,14 +4202,14 @@ Private Function WriteReportTable( _
 '
 ' DEPENDENCIES
 '   CORE_Export.ReportCellText, CORE_Export.ReportMeasureKind,
-'   ReportNumberFormat, ReportSafeValue
+'   ReportNumberFormat, ReportSafeValue, FormatReportRatios, MarkPhase
 '
 ' NOTES
 '   The whole block is written in one assignment, so thousands of rows
 '   take no longer than a few
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4162,10 +4227,13 @@ Private Function WriteReportTable( _
     Dim i              As Long       'Row of data
     Dim c              As Long       'Column
     Dim NoteIndex      As Long       'Note
+    Dim IsRatio()      As Boolean    'The measure of a row is a ratio
 
 '------------------------------------------------------------------------------
 ' WRITE THE TITLE AND THE HEADERS
 '------------------------------------------------------------------------------
+    'The time spent before the table, reading and ordering its rows (#1055)
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-read"
     'The title, its notes, then the headers as text
         ReportSheet.Cells(TopRow, 1).Value2 = Title
         ReportSheet.Cells(TopRow, 1).Font.Bold = True
@@ -4237,18 +4305,17 @@ Private Function WriteReportTable( _
             End If
         Next c
         Block.Value2 = Values
-    'In the XLSX a figure of a measure that is not an amount is a ratio
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-cells"
+    'In the XLSX a figure of a measure that is not an amount is a ratio:
+    'the measure of a row decides it for every measure column of the row
         If Not AsPdf And MeasureColumn > 0 Then
-            For c = 1 To ColumnCount
-                If CStr(Kinds(LBound(Kinds) + c - 1)) = "measure" Then
-                    For i = 1 To RowCount
-                        If CORE_Export.ReportMeasureKind(CORE_Export.ReportCellText("text", _
-                               Data(RowBase + i, ColumnBase + MeasureColumn)), RatioMeasures) = "ratio" Then
-                            Block.Cells(i, c).NumberFormat = ReportNumberFormat("ratio")
-                        End If
-                    Next i
-                End If
-            Next c
+            ReDim IsRatio(1 To RowCount)
+            For i = 1 To RowCount
+                IsRatio(i) = (CORE_Export.ReportMeasureKind(CORE_Export.ReportCellText("text", _
+                                  Data(RowBase + i, ColumnBase + MeasureColumn)), RatioMeasures) = "ratio")
+            Next i
+            FormatReportRatios Block, Kinds, IsRatio
+            MarkPhase VBA.LCase$(ReportSheet.Name) & "-ratios"
         End If
 
 End Function
@@ -6023,19 +6090,20 @@ Private Sub FitReportColumns( _
 '   - AutoFit, then a cap of 60 on a wider column
 '   - A capped column wraps its cells, except a title or a note: a cell of
 '     column A alone on its row, which overflows to the right as it is
+'     (WrapReportFirstColumn)
 '   - The rows are then fitted to their wrapped text
 '
 ' ERROR POLICY
 '   Raises an error of Excel
 '
 ' DEPENDENCIES
-'   None
+'   WrapReportFirstColumn, MarkPhase
 '
 ' NOTES
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -6044,7 +6112,6 @@ Private Sub FitReportColumns( _
     Const MAX_WIDTH   As Double = 60#    'Characters
 
     Dim UsedColumn    As Range           'A used column
-    Dim ColumnCell    As Range           'A cell of a capped column
     Dim AnyCapped     As Boolean         'A column was narrowed
 
 '------------------------------------------------------------------------------
@@ -6052,6 +6119,7 @@ Private Sub FitReportColumns( _
 '------------------------------------------------------------------------------
     'Fit, then cap and wrap
         ReportSheet.UsedRange.Columns.AutoFit
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-autofit"
         For Each UsedColumn In ReportSheet.UsedRange.Columns
             If UsedColumn.ColumnWidth > MAX_WIDTH Then
                 UsedColumn.ColumnWidth = MAX_WIDTH
@@ -6059,18 +6127,227 @@ Private Sub FitReportColumns( _
                 If UsedColumn.Column > 1 Then
                     UsedColumn.WrapText = True
                 Else
-                    For Each ColumnCell In UsedColumn.Cells
-                        If Application.WorksheetFunction.CountA(ColumnCell.EntireRow) > 1 Then
-                            ColumnCell.WrapText = True
-                        End If
-                    Next ColumnCell
+                    WrapReportFirstColumn ReportSheet.UsedRange
                 End If
             End If
         Next UsedColumn
+        MarkPhase VBA.LCase$(ReportSheet.Name) & "-wrap"
     'Rows as high as their wrapped text
         If AnyCapped Then
             ReportSheet.UsedRange.Rows.AutoFit
+            MarkPhase VBA.LCase$(ReportSheet.Name) & "-rows"
         End If
+
+End Sub
+
+
+Private Sub WrapReportFirstColumn( _
+    ByVal UsedArea As Range)
+'
+'------------------------------------------------------------------------------
+'               WRAP THE CELLS OF COLUMN A THAT SHARE THEIR ROW
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Wraps the text of each cell of column A of a report sheet whose row
+'   holds more than one value, and leaves a title or a note, alone on its
+'   row, to overflow to the right
+'
+' WHY THIS EXISTS
+'   Asking Excel to count the values of each entire row, one cell at a
+'   time, took 160 s for the 100,000 legs of the trade reconciliation
+'   (benchmark of #1055): the values are read once and the rows that wrap
+'   are wrapped in blocks
+'
+' INPUTS
+'   UsedArea
+'     The used range of the sheet; it starts in column A, where the title
+'     of the first table is
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Reads the values of the used range in one call
+'   - A row wraps when more than one of its cells holds a value, as
+'     WorksheetFunction.CountA of the entire row counted it: the used
+'     range holds every value of the sheet
+'   - Each run of consecutive rows that wrap gets WrapText in one call
+'
+' ERROR POLICY
+'   Raises an error of Excel
+'
+' DEPENDENCIES
+'   None
+'
+' NOTES
+'   A used range of one column has no row with two values
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Values          As Variant    'The values of the used range
+    Dim RowCount        As Long       'Its rows
+    Dim ColumnCount     As Long       'Its columns
+    Dim Filled          As Long       'Values of a row
+    Dim RunStart        As Long       'First row of the current run; 0 for none
+    Dim RowIndex        As Long       'Row of the used range
+    Dim ColumnIndex     As Long       'Column of the used range
+
+'------------------------------------------------------------------------------
+' WRAP
+'------------------------------------------------------------------------------
+    'One column cannot hold two values on a row
+        ColumnCount = UsedArea.Columns.Count
+        If ColumnCount < 2 Then Exit Sub
+        RowCount = UsedArea.Rows.Count
+        Values = UsedArea.Value2
+    'Count the values of each row, and wrap each run of rows with more
+    'than one; the row after the last closes the last run
+        For RowIndex = 1 To RowCount + 1
+            Filled = 0
+            If RowIndex <= RowCount Then
+                For ColumnIndex = 1 To ColumnCount
+                    If Not IsEmpty(Values(RowIndex, ColumnIndex)) Then Filled = Filled + 1
+                Next ColumnIndex
+            End If
+            If Filled > 1 Then
+                If RunStart = 0 Then RunStart = RowIndex
+            ElseIf RunStart > 0 Then
+                UsedArea.Cells(RunStart, 1).Resize(RowIndex - RunStart, 1).WrapText = True
+                RunStart = 0
+            End If
+        Next RowIndex
+
+End Sub
+
+
+Private Sub FormatReportRatios( _
+    ByVal Block As Range, _
+    ByVal Kinds As Variant, _
+    ByRef IsRatio() As Boolean)
+'
+'------------------------------------------------------------------------------
+'              GIVE THE RATIO FORMAT TO THE RATIO ROWS OF A TABLE
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Gives the number format of a ratio to the measure columns of each row
+'   of a reconciliation table whose measure is a ratio
+'
+' WHY THIS EXISTS
+'   One call to Excel per cell took 99 s for the 100,000 legs of the trade
+'   reconciliation (benchmark of #1055): the cells of consecutive ratio
+'   rows and adjacent measure columns are formatted as one area, and up to
+'   255 characters of areas in one call
+'
+' INPUTS
+'   Block
+'     The data cells of the table
+'   Kinds
+'     The kind of each column; "measure" marks the measure columns
+'   IsRatio
+'     For each row of Block, True when its measure is a ratio
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Groups adjacent measure columns into spans
+'   - Groups consecutive ratio rows into runs
+'   - Gives each run of each span the ratio format, joining the areas into
+'     addresses of at most 255 characters, the limit of Range
+'
+' ERROR POLICY
+'   Raises an error of Excel
+'
+' DEPENDENCIES
+'   ReportNumberFormat
+'
+' NOTES
+'   The same cells get the same format as when each cell was formatted
+'   alone
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const MAX_ADDRESS   As Long = 255         'Longest address Range takes
+
+    Dim ReportSheet     As Worksheet          'The sheet of the table
+    Dim RatioFormat     As String             'The number format of a ratio
+    Dim ColumnCount     As Long               'Columns of the table
+    Dim RowCount        As Long               'Rows of the table
+    Dim SpanFirst()     As String             'First column letter of each span
+    Dim SpanLast()      As String             'Last column letter of each span
+    Dim SpanCount       As Long               'Spans of measure columns
+    Dim IsMeasure       As Boolean            'The column is a measure column
+    Dim WasMeasure      As Boolean            'The column before it was
+    Dim Areas           As String             'Addresses waiting for one call
+    Dim Area            As String             'Address of one run of one span
+    Dim InRun           As Boolean            'The row is a ratio row
+    Dim RunStart        As Long               'First row of the current run; 0 for none
+    Dim FirstRow        As Long               'Sheet row of the first row of a run
+    Dim LastRow         As Long               'Sheet row of its last row
+    Dim ColumnIndex     As Long               'Column of the table
+    Dim RowIndex        As Long               'Row of the table
+    Dim SpanIndex       As Long               'Span
+
+'------------------------------------------------------------------------------
+' FIND THE SPANS OF MEASURE COLUMNS
+'------------------------------------------------------------------------------
+    'The column letters of each span of adjacent measure columns
+        Set ReportSheet = Block.Worksheet
+        RatioFormat = ReportNumberFormat("ratio")
+        ColumnCount = Block.Columns.Count
+        RowCount = Block.Rows.Count
+        ReDim SpanFirst(1 To ColumnCount)
+        ReDim SpanLast(1 To ColumnCount)
+        For ColumnIndex = 1 To ColumnCount
+            IsMeasure = (CStr(Kinds(LBound(Kinds) + ColumnIndex - 1)) = "measure")
+            If IsMeasure Then
+                If Not WasMeasure Then
+                    SpanCount = SpanCount + 1
+                    SpanFirst(SpanCount) = VBA.Split(Block.Cells(1, ColumnIndex).Address(True, False), "$")(0)
+                End If
+                SpanLast(SpanCount) = VBA.Split(Block.Cells(1, ColumnIndex).Address(True, False), "$")(0)
+            End If
+            WasMeasure = IsMeasure
+        Next ColumnIndex
+        If SpanCount = 0 Then Exit Sub
+
+'------------------------------------------------------------------------------
+' FORMAT THE RUNS OF RATIO ROWS
+'------------------------------------------------------------------------------
+    'Each run of consecutive ratio rows, in every span; the row after the
+    'last closes the last run
+        For RowIndex = 1 To RowCount + 1
+            InRun = False
+            If RowIndex <= RowCount Then InRun = IsRatio(RowIndex)
+            If InRun Then
+                If RunStart = 0 Then RunStart = RowIndex
+            ElseIf RunStart > 0 Then
+                FirstRow = Block.Row + RunStart - 1
+                LastRow = Block.Row + RowIndex - 2
+                For SpanIndex = 1 To SpanCount
+                    Area = SpanFirst(SpanIndex) & FirstRow & ":" & SpanLast(SpanIndex) & LastRow
+                    If VBA.Len(Areas) + VBA.Len(Area) + 1 > MAX_ADDRESS Then
+                        ReportSheet.Range(Areas).NumberFormat = RatioFormat
+                        Areas = VBA.vbNullString
+                    End If
+                    If VBA.Len(Areas) > 0 Then Areas = Areas & ","
+                    Areas = Areas & Area
+                Next SpanIndex
+                RunStart = 0
+            End If
+        Next RowIndex
+    'The areas left
+        If VBA.Len(Areas) > 0 Then ReportSheet.Range(Areas).NumberFormat = RatioFormat
 
 End Sub
 
@@ -7392,13 +7669,14 @@ Private Function OutputFingerprint() As String
 '   Fingerprint what the evidence report copies from the output sheets:
 '   the run summary on Results, the summary of each reconciliation sheet
 '   and the output tables, with the TradeCalc columns Record run counts
-'   the legs from (#832).
+'   the legs from (#832). While a report is exported the first value is
+'   kept and given again (HoldReportFingerprints, #1055).
 '
 ' ERROR POLICY
 '   Raises when a sheet cannot be read.
 '
 ' UPDATED
-'   2026-12-13
+'   2026-12-25
 '==============================================================================
 '
 
@@ -7411,6 +7689,12 @@ Private Function OutputFingerprint() As String
 '------------------------------------------------------------------------------
 ' FINGERPRINT
 '------------------------------------------------------------------------------
+    'The value held for the export, once computed
+        If mHoldOutputs And VBA.Len(mHeldOutputs) > 0 Then
+            OutputFingerprint = mHeldOutputs
+            Exit Function
+        End If
+    'The output sheets as they are
         FingerprintText = CORE_Export.CsvField(GetSheet(SH_RESULTS).Range(RUNINFO_CELL).Value2)
         For kind = RECON_NS To RECON_TR
             If ReconciliationSheetsPresent(kind) Then
@@ -7419,6 +7703,8 @@ Private Function OutputFingerprint() As String
         Next kind
         OutputFingerprint = TextHash(FingerprintText & Chr$(29) & OutputTableLines() & Chr$(29) & _
             TradeCalcLegLines())
+    'Kept for the rest of the export
+        If mHoldOutputs Then mHeldOutputs = OutputFingerprint
 
 End Function
 
@@ -22123,11 +22409,12 @@ Private Sub StartPhaseClock()
 '   the benchmark asked for the phase clock (gPhaseClock, #917)
 '
 ' WHY THIS EXISTS
-'   The benchmark times the phases of Run SA-CCR from the outside of the
-'   operation, which has no other way to see them
+'   The benchmark times the phases of Run SA-CCR and of the report
+'   (#1055) from the outside of the operation, which has no other way to
+'   see them
 '
 ' UPDATED
-'   2026-12-23
+'   2026-12-25
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -22376,6 +22663,61 @@ Private Sub ReleaseStatusFingerprints()
         mHoldStatus = False
         mHeldRecon(RECON_NS) = VBA.vbNullString
         mHeldRecon(RECON_TR) = VBA.vbNullString
+        CORE_Engine.ReleaseInputFingerprint
+
+End Sub
+
+
+Private Sub HoldReportFingerprints()
+'
+'------------------------------------------------------------------------------
+'                  HOLD THE FINGERPRINTS FOR A REPORT EXPORT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   From now on, the first input fingerprint and the first output
+'   fingerprint asked for are kept and given again, until
+'   ReleaseReportFingerprints
+'
+' WHY THIS EXISTS
+'   The checks of Export report (ReportProblem) and the Run sheet of the
+'   report (ResultsStatus) each fingerprint the inputs and the outputs:
+'   about 30 s of the export at 100,000 legs (benchmarks of #1055).
+'   Nothing the export does changes an input or an output of the workbook
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' HOLD
+'------------------------------------------------------------------------------
+    'The first fingerprint of each kind asked for is computed afresh
+        CORE_Engine.HoldInputFingerprint
+        mHeldOutputs = VBA.vbNullString
+        mHoldOutputs = True
+
+End Sub
+
+
+Private Sub ReleaseReportFingerprints()
+'
+'------------------------------------------------------------------------------
+'                LET GO OF THE FINGERPRINTS OF A REPORT EXPORT
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Forgets the fingerprints HoldReportFingerprints kept, so that the next
+'   ones are computed from the sheets as they are
+'
+' UPDATED
+'   2026-12-25
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' RELEASE
+'------------------------------------------------------------------------------
+    'Forget the held values
+        mHoldOutputs = False
+        mHeldOutputs = VBA.vbNullString
         CORE_Engine.ReleaseInputFingerprint
 
 End Sub
