@@ -57,30 +57,33 @@ On a workbook made from the template, with its reporting date
 
 ## 📊 A run of the files
 
-The full Excel quick check runs the completed files on a workbook built from the template at every full
-run (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`; `docs/EXCEL_EVIDENCE.md`). Its run of
-2026-12-26 (run 52002813348, commit `a064f5d`, Excel 365 64-bit on Windows) imported every file
+The full Excel quick check runs the files on a workbook built from the template at every full run
+(`TEST_Suite.ReportsAtScale`, into `reports-scale.log`; `docs/EXCEL_EVIDENCE.md`). Its run of
+2026-12-26 (run 52015675155, commit `b912d64`, Excel 365 64-bit on Windows) imported every file
 without a finding and with no manual step, and gave:
 
 | Figure | Value |
 | --- | --- |
-| Rows imported | 620 counterparties, 735 netting sets, 18,159 legs; 729 bank netting sets, 4,799 bank legs; 8 `RunHistory` and 2,677 `ResultsHistory` rows |
-| Legs and economic trades used | 18,159 of 18,159; 9,589 of 9,589 |
-| Netting sets | 734 CRR and 1 BCBS, none incomplete |
-| Total EAD | CRR 682,009,712.88; BCBS 1,557,878.10 (EUR) |
-| Checks, after Validate inputs and after the run | 0 errors; 15 warnings, the counterparties in breach (10) and escalation (5) of their limit; 30 INFO lines, the 20 early warnings, the limit of zero and 9 lines on clearing roles and CCPs; no reference line (#864) |
-| Reconciliation of netting sets | 7,977 rows: 7,781 MATCH, 183 DIFFERENCE; 3 regime mismatches, 8 not in the bank file, 2 missing in the calculator |
-| Reconciliation of trade legs | 66,085 rows: 49,696 MATCH, 29 DIFFERENCE; 3 missing in the calculator; 13,363 legs not in the bank file and 2,994 figures not applicable |
+| Rows imported | 623 counterparties, 738 netting sets, 18,181 legs; 732 bank netting sets, 4,799 bank legs; 8 `RunHistory` and 2,720 `ResultsHistory` rows |
+| Legs and economic trades used | 18,181 of 18,181; 9,611 of 9,611 |
+| Netting sets | 737 CRR and 1 BCBS, none incomplete |
+| Total EAD | CRR 752,990,806.78; BCBS 1,557,878.10 (EUR) |
+| EAD by report category | banks 32.2% (of the group 7.7%), NBFIs 20.0%, corporates 30.0%, CCPs 14.6%, clearing brokers 3.1%; each moves by -2% to +5% against 2026-06-30 |
+| Checks, after Validate inputs and after the run | 0 errors; 15 warnings, the counterparties in breach (10) and escalation (5) of their limit; 33 INFO lines, the 20 early warnings, the limit of zero and 12 lines on clearing roles and CCPs; no reference line (#864) |
+| Reconciliation of netting sets | 8,010 rows: 7,814 MATCH, 183 DIFFERENCE; 3 regime mismatches, 8 not in the bank file, 2 missing in the calculator |
+| Reconciliation of trade legs | 66,107 rows: 49,696 MATCH, 29 DIFFERENCE; 3 missing in the calculator; 13,385 legs not in the bank file and 2,994 figures not applicable |
 | Reports | every view filled, and reconciled with the others, `Results` and `Limits`; the Overview gives the change against 2026-06-30 and the trend of five quarters |
 
 Every difference is one of the errors below, and every error but one shows
 (an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance):
 the differences and missing rows are those of the run of the files of #847
-(owner, 2026-11-30, on commit `f3de3c8`), which the completion of #916 left
-as they were. The seven netting sets it adds are in the bank file with the
-figures of the simplified calculation, and the workbook matches them: the
-77 MATCH figures more than in that run are theirs. The limits are not read
-by any SA-CCR rule, so they leave every figure as it is.
+(owner, 2026-11-30, on commit `f3de3c8`), which #916 left as they were. The
+ten netting sets #916 adds are in the bank file with the figures of the
+simplified calculation, and the workbook matches them: the 110 MATCH
+figures more than in that run are theirs. The cleared swaps of the three
+new CCPs are not in the bank's trade file. The limits and the report
+categories are not read by any SA-CCR rule, so they leave every figure as
+it is.
 
 ## 🚦 The counterparty limits
 
