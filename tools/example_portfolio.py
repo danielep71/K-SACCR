@@ -61,6 +61,7 @@ import io
 import math
 import random
 import re
+import shutil
 import sys
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -78,6 +79,8 @@ TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 DATE_COLUMNS = ("start_date", "end_date", "maturity_date", "option_expiry_date", "next_reset_date")
 SYNTHETIC = "Synthetic supplement"
 LEI_PREFIX = "K5ACCR"
+# The office code of the synthetic national codes: no Italian VAT number has it (#916).
+NATIONAL_OFFICE = "000"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
 # Share of the bank's netting sets, and of the economic trades of a large netting set, left out.
@@ -260,8 +263,52 @@ def counterparty_name(rng: random.Random, category: str, used: set[str]) -> str:
             return name
 
 
+def italian_vat_ok(digits: str) -> bool:
+    """True when eleven digits are an Italian VAT number by their check digit."""
+    if len(digits) != 11 or not digits.isdigit():
+        return False
+    total = 0
+    for index, char in enumerate(digits[:10]):
+        value = int(char) * (2 if index % 2 else 1)
+        total += value - 9 if value > 9 else value
+    return (10 - total % 10) % 10 == int(digits[10])
+
+
+def siren_ok(digits: str) -> bool:
+    """True when nine digits are a French SIREN by their Luhn check digit."""
+    if len(digits) != 9 or not digits.isdigit():
+        return False
+    total = 0
+    for index, char in enumerate(reversed(digits)):
+        value = int(char) * (2 if index % 2 else 1)
+        total += value - 9 if value > 9 else value
+    return total % 10 == 0
+
+
+def french_vat_ok(digits: str) -> bool:
+    """True when eleven digits are a French VAT number: a key of two digits, then the SIREN."""
+    if len(digits) != 11 or not digits.isdigit():
+        return False
+    return int(digits[:2]) == (12 + 3 * (int(digits[2:]) % 97)) % 97
+
+
+def unreal_national_code(code: str) -> str:
+    """The national code with digits that no register holds (#916).
+
+    The eighth to tenth digits become 000, an office code no Italian VAT number has, and the last digit
+    the first that fails the Italian VAT number, the French SIREN and the French VAT key. The country
+    and the first seven digits are kept; a code already so made is returned unchanged.
+    """
+    country, stem = code[:2], code[2:9] + NATIONAL_OFFICE
+    for check in "0123456789":
+        digits = stem + check
+        if not (italian_vat_ok(digits) or siren_ok(digits[2:]) or french_vat_ok(digits)):
+            return country + digits
+    raise AssertionError(code)
+
+
 def national_code(rng: random.Random, country: str) -> str:
-    return country + "".join(rng.choice("0123456789") for _ in range(11))
+    return unreal_national_code(country + "".join(rng.choice("0123456789") for _ in range(11)))
 
 
 # ---------------------------------------------------------------------------
@@ -1839,6 +1886,37 @@ def rebalance(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+def recode(args: argparse.Namespace) -> int:
+    """Give the example counterparties national codes that no register holds (#916); the README says how."""
+    source = args.source / EXAMPLE_FILES["Counterparties"]
+    if not source.is_file():
+        print(f"{args.source} holds no {EXAMPLE_FILES['Counterparties']}", file=sys.stderr)
+        return 2
+    rows = read_rows(source)
+    changed = 0
+    for row in rows:
+        if row["national_code"]:
+            code = unreal_national_code(row["national_code"])
+            changed += code != row["national_code"]
+            row["national_code"] = code
+    contract = csv_contract.load_contract(ROOT)
+    columns = [column["name"] for column in contract["files"]["Counterparties"]["columns"]]
+    args.out.mkdir(parents=True, exist_ok=True)
+    for kind, name in EXAMPLE_FILES.items():
+        if kind != "Counterparties" and (args.source / name).is_file() and args.source.resolve() != args.out.resolve():
+            shutil.copyfile(args.source / name, args.out / name)
+    (args.out / EXAMPLE_FILES["Counterparties"]).write_bytes(csv_text(columns, rows).encode("utf-8"))
+    files = {kind: (name, (args.out / name).read_text(encoding="utf-8")) for kind, name in EXAMPLE_FILES.items()
+             if (args.out / name).is_file()}
+    problems = check_files(files, template_context())
+    codes = [row["national_code"] for row in rows if row["national_code"]]
+    print(f"national codes: {len(codes)}, changed {changed}, distinct {len(set(codes))}")
+    for problem in problems[:50]:
+        print("FINDING", problem)
+    print(f"findings: {len(problems)}")
+    return 1 if problems or len(set(codes)) != len(codes) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1862,8 +1940,12 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--source", type=Path, required=True, help="the folder of the completed example files")
     command.add_argument("--seed", type=int, required=True, help="the seed of the rebalance, recorded in the README")
     command.add_argument("--out", type=Path, required=True, help="the folder for the rebalanced files")
+    command = commands.add_parser("recode", help="give the national codes digits no register holds (#916)")
+    command.add_argument("--source", type=Path, required=True, help="the folder of the example files")
+    command.add_argument("--out", type=Path, required=True, help="the folder for the recoded files")
     args = parser.parse_args(argv)
-    return {"build": build, "limits": set_limits, "complete": complete, "rebalance": rebalance}[args.command](args)
+    return {"build": build, "limits": set_limits, "complete": complete, "rebalance": rebalance,
+            "recode": recode}[args.command](args)
 
 
 if __name__ == "__main__":

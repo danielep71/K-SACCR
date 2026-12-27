@@ -266,6 +266,75 @@ class RebalanceTests(unittest.TestCase):
                 self.assertEqual((Path(temp) / "a" / name).read_bytes(), (Path(temp) / "b" / name).read_bytes(), name)
 
 
+class NationalCodeTests(unittest.TestCase):
+    """The synthetic national codes hold digits that no register holds (#916, owner's review of 2026-12-27)."""
+
+    @staticmethod
+    def with_check(stem: str, valid: object) -> str:
+        """The stem completed by the first check digit for which valid(digits) holds."""
+        return next(stem + d for d in "0123456789" if valid(stem + d))  # type: ignore[operator]
+
+    @staticmethod
+    def registered(digits: str) -> bool:
+        return ep.italian_vat_ok(digits) or ep.siren_ok(digits[2:]) or ep.french_vat_ok(digits)
+
+    def test_the_checks_accept_what_they_should_and_refuse_a_wrong_check_digit(self) -> None:
+        italian = self.with_check("1234567890", ep.italian_vat_ok)
+        self.assertTrue(ep.italian_vat_ok(italian))
+        self.assertFalse(ep.italian_vat_ok(italian[:10] + str((int(italian[10]) + 1) % 10)))
+        siren = self.with_check("12345678", ep.siren_ok)
+        self.assertTrue(ep.siren_ok(siren))
+        self.assertFalse(ep.siren_ok(siren[:8] + str((int(siren[8]) + 1) % 10)))
+        key = (12 + 3 * (int(siren) % 97)) % 97
+        self.assertTrue(ep.french_vat_ok(f"{key:02d}{siren}"))
+        self.assertFalse(ep.french_vat_ok(f"{(key + 1) % 97:02d}{siren}"))
+        for wrong in ("", "1234", "1234567890A", "123456789012"):
+            self.assertFalse(ep.italian_vat_ok(wrong) or ep.french_vat_ok(wrong) or ep.siren_ok(wrong[:9] + "X"))
+
+    def test_a_code_valid_in_a_register_becomes_one_that_no_register_holds(self) -> None:
+        italian = self.with_check("5125107089", ep.italian_vat_ok)
+        code = ep.unreal_national_code("IT" + italian)
+        self.assertEqual((code[:2], code[2:9], code[9:12]), ("IT", italian[:7], ep.NATIONAL_OFFICE))
+        self.assertFalse(self.registered(code[2:]))
+        self.assertEqual(ep.unreal_national_code(code), code)
+
+    def test_no_drawn_code_is_valid_in_a_register_and_the_draw_is_unchanged(self) -> None:
+        for seed in range(500):
+            drawn, plain = random.Random(seed), random.Random(seed)
+            code = ep.national_code(drawn, "FR")
+            [plain.choice("0123456789") for _ in range(11)]
+            self.assertFalse(self.registered(code[2:]), code)
+            self.assertEqual(code[9:12], ep.NATIONAL_OFFICE)
+            self.assertEqual(drawn.random(), plain.random())  # the other draws of build and complete do not move
+
+    def test_recode_changes_only_the_national_codes_and_a_second_run_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            source, first, second = Path(temp) / "source", Path(temp) / "first", Path(temp) / "second"
+            source.mkdir()
+            for name in ep.EXAMPLE_FILES.values():
+                (source / name).write_bytes((EXAMPLES / name).read_bytes())
+            name = ep.EXAMPLE_FILES["Counterparties"]
+            rows = ep.read_rows(source / name)
+            for row in rows:
+                if row["national_code"]:
+                    row["national_code"] = "IT" + self.with_check(row["national_code"][2:12], ep.italian_vat_ok)
+            columns = list(rows[0])
+            (source / name).write_bytes(ep.csv_text(columns, rows).encode("utf-8"))
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(ep.main(["recode", "--source", str(source), "--out", str(first)]), 0)
+                self.assertEqual(ep.main(["recode", "--source", str(first), "--out", str(second)]), 0)
+            after = ep.read_rows(first / name)
+            for old, new in zip(rows, after):
+                self.assertEqual({k: v for k, v in old.items() if k != "national_code"},
+                                 {k: v for k, v in new.items() if k != "national_code"})
+                self.assertEqual(bool(old["national_code"]), bool(new["national_code"]))
+                self.assertFalse(new["national_code"] and self.registered(new["national_code"][2:]))
+            self.assertEqual((second / name).read_bytes(), (first / name).read_bytes())
+            for other in ep.EXAMPLE_FILES.values():
+                if other != name:
+                    self.assertEqual((first / other).read_bytes(), (source / other).read_bytes())
+
+
 class CommittedExamplesTests(unittest.TestCase):
     portfolio: ep.Portfolio
     figures: dict[str, ep.SetFigures]
@@ -286,6 +355,14 @@ class CommittedExamplesTests(unittest.TestCase):
         self.assertFalse((EXAMPLES / ep.FX_FILE).exists())
         files = {kind: (name, (EXAMPLES / name).read_text(encoding="utf-8")) for kind, name in FILES.items()}
         self.assertEqual(ep.check_files(files, ep.template_context()), [])
+
+    def test_no_national_code_is_valid_in_a_register(self) -> None:
+        # Synthetic national codes could match a real company's VAT number by chance (#916, owner's review).
+        codes = [p.national_code for p in self.portfolio.counterparties if p.national_code]
+        self.assertEqual(len(codes), len(set(codes)))
+        for code in codes:
+            self.assertEqual(code[9:12], ep.NATIONAL_OFFICE, code)
+            self.assertFalse(NationalCodeTests.registered(code[2:]), code)
 
     def test_every_filled_corep_cell_has_content(self) -> None:
         self.assertEqual(ep.corep_gaps(ep.corep_run(self.portfolio, self.figures)), [])

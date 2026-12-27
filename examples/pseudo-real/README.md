@@ -182,6 +182,7 @@ python tools/example_portfolio.py limits --counterparties DIR/K-SACCR_Counterpar
     --out DIR/K-SACCR_Counterparties_example.csv
 python tools/example_portfolio.py complete --source DIR --seed 916 --out OUT
 python tools/example_portfolio.py rebalance --source OUT --seed 2612 --out FINAL
+python tools/example_portfolio.py recode --source FINAL --out FINAL
 ```
 
 - **Sanitized.** Netting sets, trades and counterparties are numbered in a
@@ -191,7 +192,11 @@ python tools/example_portfolio.py rebalance --source OUT --seed 2612 --out FINAL
   per netting set (0.5 to 2) and per economic trade (0.85 to 1.15); dates
   move to the template's reporting date and then by up to 12 days per
   economic trade; option prices and strikes move together by up to 3%. LEIs
-  are synthetic, with the `K5ACCR` prefix and valid check digits.
+  are synthetic, with the `K5ACCR` prefix and valid check digits. National
+  codes are synthetic too, and no register holds them (#916): their eighth to
+  tenth digits are `000`, an office code no Italian VAT number has, and their
+  check digit fails the Italian VAT number, the French SIREN and the French
+  VAT key.
 - **Modified.** 8% of the netting sets, and 8% of the economic trades of
   each netting set with more than 20, are left out; netting sets are grouped
   into counterparties at random; margin terms are added (independent
@@ -226,6 +231,11 @@ python tools/example_portfolio.py rebalance --source OUT --seed 2612 --out FINAL
   figures and limits of the new netting sets, and the history drawn again
   for them. Its seed is **2612**. It refuses files that are not completed or
   are rebalanced already, and checks them as `complete` does.
+- **Recoded (#916).** `recode` gives the national codes of the rebalanced
+  files the digits above, keeping the country and the first seven digits.
+  Before it, a code drawn at random had a one-in-ten chance of a valid
+  Italian check digit, so it could be a real company's. No other value of
+  any file changes, and a second run changes nothing.
 
 The real files, any mapping from real to invented identifiers and the seed
 of `build` are not in the repository, and the script writes no mapping. The
