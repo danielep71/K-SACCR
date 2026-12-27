@@ -122,7 +122,7 @@ class ReferenceTests(unittest.TestCase):
             rows, findings = csv.validate((EXAMPLES / name).read_bytes(), kind, CONTRACT)
             self.assertEqual(findings, [], name)
             tables[kind] = rows
-        self.assertEqual([len(tables[k]) for k in ("Trades", "NettingSets", "Counterparties")], [18159, 735, 620])
+        self.assertEqual([len(tables[k]) for k in ("Trades", "NettingSets", "Counterparties")], [18181, 738, 623])
         self.assertEqual(results(tables), {"trade-netting-set": ([], []), "netting-set-counterparty": ([], [])})
 
 

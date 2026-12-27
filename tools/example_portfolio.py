@@ -1206,6 +1206,9 @@ HISTORY_GROWTH = 0.03
 HISTORY_SPREAD = 0.12
 HISTORY_NEW = 0.04
 HISTORY_CLOSED = 12
+# A netting set with at least this share of the CRR EAD is never new in the history of the rebalanced files: a
+# large exposure that appears in one quarter would make a false jump in its category (#916).
+HISTORY_STEADY = 0.02
 HISTORY_MEASURES = ("rc", "pfe", "ead") + tuple(f"addon_{asset.lower()}" for asset in ASSET_CLASSES)
 # The utilisation of the limit of a counterparty the completion adds, OK on the Limits sheet (#837).
 NEW_LIMIT = (0.35, 0.65)
@@ -1531,10 +1534,11 @@ class HistorySet:
 
 
 def history_sets(portfolio: Portfolio, figures: dict[str, SetFigures], rng: random.Random,
-                 closed_ead: dict[str, float]) -> list[HistorySet]:
+                 closed_ead: dict[str, float], steady: frozenset[str] = frozenset()) -> list[HistorySet]:
     """The netting sets of the quarters before the reporting date: those of the portfolio, each new in a quarter at
-    random, and closed ones modelled on a netting set of the portfolio, the ones of closed_ead with that EAD. The
-    levels of a regime in a quarter are scaled so that its total EAD follows HISTORY_GROWTH."""
+    random except the steady ones, and closed ones modelled on a netting set of the portfolio, the ones of
+    closed_ead with that EAD. The levels of a regime in a quarter are scaled so that its total EAD follows
+    HISTORY_GROWTH."""
     sets = [HistorySet(item.ns, item.regime, len(item.legs), dict(item.result)) for item in figures.values()]
     models = [s for s in sets if s.regime == "CRR" and s.ns["clearing_role"] == "N" and s.base["ead"] > 0]
     numbers = [int(ns["netting_set_id"][3:]) for ns in portfolio.netting_sets if re.fullmatch(r"NS-\d+", ns["netting_set_id"])]
@@ -1550,7 +1554,7 @@ def history_sets(portfolio: Portfolio, figures: dict[str, SetFigures], rng: rand
     for item in sets:
         level = 1.0
         for back in range(1, HISTORY_QUARTERS + 1):
-            if rng.random() < HISTORY_NEW:
+            if rng.random() < HISTORY_NEW and item.ns["netting_set_id"] not in steady:
                 break
             level /= (1 + HISTORY_GROWTH) * math.exp(rng.gauss(0, HISTORY_SPREAD))
             item.level[back] = level
@@ -1674,6 +1678,167 @@ def complete(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+# The shares of the CRR EAD of the owner's review of the completed files (#916, 2026-12-26), the profile of a
+# universal bank: the CCPs and the entities of the group reach theirs, the NBFIs and the banks give up what is
+# above theirs to the corporates, which end near 31%. The corporates stand in for the 6% of the public sector and
+# other counterparties until these categories exist, and the banks with the clearing brokers make about 35%.
+TARGET_SHARES = {"CCP": 0.14, "NBFI": 0.20, "BANK": 0.32, "INTRAGROUP": 0.08}
+# How near a share must come to its target: a counterparty is moved only whole.
+SHARE_TOLERANCE = 0.005
+# The central counterparties the rebalance adds, each with one netting set of cleared swaps; files that hold the
+# first of their netting sets are rebalanced already.
+NEW_CCPS = 3
+FIRST_NEW_CCP = 4
+
+
+def category_ead(portfolio: Portfolio, figures: dict[str, SetFigures]) -> dict[str, float]:
+    """The CRR EAD of each report category, as the Counterparty type view sums it."""
+    category = {p.counterparty_id: p.category for p in portfolio.counterparties}
+    totals: dict[str, float] = defaultdict(float)
+    for item in figures.values():
+        if item.regime == "CRR":
+            totals[category.get(item.ns["counterparty_id"], "")] += item.result["ead"]
+    return totals
+
+
+def intragroup_ead(portfolio: Portfolio, figures: dict[str, SetFigures]) -> float:
+    """The CRR EAD of the banks of the reporting group, the row "of which intragroup" of the view."""
+    group = {p.counterparty_id for p in portfolio.counterparties if p.category == "BANK" and p.intragroup == "Y"}
+    return sum(item.result["ead"] for item in figures.values()
+               if item.regime == "CRR" and item.ns["counterparty_id"] in group)
+
+
+class CcpSupplement(CorepSupplement):
+    """Netting sets of cleared interest-rate swaps with qualifying central counterparties of their own, each grown
+    swap by swap until its EAD reaches its target (#916)."""
+
+    def cleared_set(self, index: int, target: float) -> None:
+        rng = self.rng
+        ns = self.netting_set(f"NS-CCP-{index}", "CCP", margined="Y", clearing_role="CCP",
+                              remargin_period_business_days="1", qccp="Y", ccp_retains_variation_margin="N",
+                              variation_margin_net_amount=fmt(rng.choice((-1, 1)) * rng.randint(1, 30) * 100_000, 0))
+        ns_id, first = ns["netting_set_id"], len(self.portfolio.trades)
+        while True:
+            # The swaps a bank clears are large: 100 to 500 million each.
+            currency, tenor = rng.choice(("EUR", "EUR", "EUR", "USD", "GBP")), rng.choice((2, 3, 5, 7, 10, 15, 20, 30))
+            notional = rng.choice((100, 150, 200, 250, 300, 500)) * 1_000_000 * self.context.rates[currency]
+            self.trade(ns_id, asset_class="IR", risk_factor=currency, direction=rng.choice(("Long", "Short")),
+                       notional_amount=fmt(notional, 0), notional_currency=currency,
+                       market_value_amount=fmt(notional * rng.gauss(0, 0.01)), market_value_currency=currency,
+                       start_date=self.context.as_of.isoformat(), end_date=self.day(tenor), maturity_date=self.day(tenor))
+            legs = [leg_figures(leg, ns, self.context, mpor_days(ns)) for leg in self.portfolio.trades[first:]]
+            if netting_set_figures(ns, legs)["ead"] >= target:
+                return
+
+
+def take_largest(parties: list[Counterparty], ead: dict[str, float], amount: float, tolerance: float) -> list[Counterparty]:
+    """The counterparties, largest EAD first, that add up to the amount within the tolerance without passing it."""
+    chosen: list[Counterparty] = []
+    for party in sorted(parties, key=lambda p: (-ead[p.counterparty_id], p.counterparty_id)):
+        if amount <= tolerance:
+            break
+        if 0 < ead[party.counterparty_id] <= amount:
+            chosen.append(party)
+            amount -= ead[party.counterparty_id]
+    return chosen
+
+
+def reclassify(portfolio: Portfolio, figures: dict[str, SetFigures], rng: random.Random) -> list[tuple[str, str, str]]:
+    """Move the NBFIs, then the banks, above their share to the corporates, largest EAD first, and make banks with
+    the largest EAD entities of the group until these reach theirs. Neither an entity of the group, nor an
+    investment firm, nor a counterparty with a cleared netting set, nor one of a synthetic supplement moves, so the
+    views and COREP C 34.06 keep them. Each one moved takes a name of its new category and its netting sets its
+    sector; its EAD and limit stay. The moves, (ID, old name, new category or INTRAGROUP)."""
+    ead = {p.counterparty_id: 0.0 for p in portfolio.counterparties}
+    for item in figures.values():
+        if item.regime == "CRR":
+            ead[item.ns["counterparty_id"]] += item.result["ead"]
+    sets: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for ns in portfolio.netting_sets:
+        sets[ns["counterparty_id"]].append(ns)
+    totals = category_ead(portfolio, figures)
+    whole = sum(totals.values())
+    tolerance = SHARE_TOLERANCE * whole
+    used = {party.name for party in portfolio.counterparties}
+
+    def movable(party: Counterparty, category: str) -> bool:
+        return (party.category == category and party.intragroup != "Y" and party.investment_firm != "Y"
+                and not party.comment and all(ns["clearing_role"] == "N" for ns in sets[party.counterparty_id]))
+
+    moves: list[tuple[str, str, str]] = []
+    for category in ("NBFI", "BANK"):
+        excess = totals[category] - TARGET_SHARES[category] * whole
+        for party in take_largest([p for p in portfolio.counterparties if movable(p, category)], ead, excess, tolerance):
+            moves.append((party.counterparty_id, party.name, "CORPORATE"))
+            party.category, party.investment_firm = "CORPORATE", ""
+            party.name = counterparty_name(rng, "CORPORATE", used)
+            for ns in sets[party.counterparty_id]:
+                ns["counterparty"], ns["counterparty_sector"] = party.name, SECTOR["CORPORATE"]
+    missing = TARGET_SHARES["INTRAGROUP"] * whole - intragroup_ead(portfolio, figures)
+    for party in take_largest([p for p in portfolio.counterparties if movable(p, "BANK")], ead, missing, tolerance):
+        moves.append((party.counterparty_id, party.name, "INTRAGROUP"))
+        party.intragroup, party.comment = "Y", GROUP_COMMENT
+    return moves
+
+
+def rebalance(args: argparse.Namespace) -> int:
+    """Rebalance the completed example files on the owner's review (#916); examples/pseudo-real/README.md says how."""
+    if not (args.source / EXAMPLE_FILES["RunHistory"]).is_file():
+        print(f"{args.source} holds no completed files: complete the files of #847 first", file=sys.stderr)
+        return 2
+    rng = random.Random(args.seed)
+    context = template_context()
+    portfolio, bank = read_example(args.source)
+    if any(ns["netting_set_id"] == f"NS-CCP-{FIRST_NEW_CCP}" for ns in portfolio.netting_sets):
+        print(f"{args.source} holds rebalanced files already", file=sys.stderr)
+        return 2
+    figures = portfolio_figures(portfolio, context)
+    totals = category_ead(portfolio, figures)
+    whole, share = sum(totals.values()), TARGET_SHARES["CCP"]
+    needed = (share * whole - totals["CCP"]) / (1 - share)
+    first_party = len(portfolio.counterparties)
+    supplement = CcpSupplement(portfolio, rng, context)
+    for index in range(FIRST_NEW_CCP, FIRST_NEW_CCP + NEW_CCPS):
+        supplement.cleared_set(index, needed / NEW_CCPS)
+    figures = portfolio_figures(portfolio, context)
+    limit_new_counterparties(portfolio.counterparties[first_party:], figures)
+    moves = reclassify(portfolio, figures, rng)
+    bank["BankNettingSets"] = add_bank_rows(bank["BankNettingSets"], [
+        bank_record(ns_id, figures[ns_id].regime, figures[ns_id].result) for ns_id in supplement.added])
+    closed = {row["netting_set_id"]: number(row["ead"]) for row in bank["BankNettingSets"]
+              if row["netting_set_id"].startswith("NS-BANK-ONLY")}
+    whole = sum(category_ead(portfolio, figures).values())
+    steady = frozenset(ns_id for ns_id, item in figures.items()
+                       if item.regime == "CRR" and item.result["ead"] >= HISTORY_STEADY * whole)
+    runs, results = history_records(portfolio, history_sets(portfolio, figures, rng, closed, steady), context.as_of, rng)
+    contract = csv_contract.load_contract(ROOT)
+
+    def columns(kind: str) -> list[str]:
+        return KEY_COLUMNS if kind == "Key" else [column["name"] for column in contract["files"][kind]["columns"]]
+
+    tables = {"NettingSets": portfolio.netting_sets, "Trades": portfolio.trades,
+              "Counterparties": counterparty_rows(portfolio), **bank, "RunHistory": runs, "ResultsHistory": results}
+    files = {kind: (EXAMPLE_FILES[kind], csv_text(columns(kind), rows)) for kind, rows in tables.items()}
+    problems = check_files(files, context) + history_problems(runs, results) + corep_gaps(corep_run(portfolio, figures))
+    args.out.mkdir(parents=True, exist_ok=True)
+    for name, text in files.values():
+        (args.out / name).write_bytes(text.encode("utf-8"))
+    totals = category_ead(portfolio, figures)
+    whole = sum(totals.values())
+    print("\n".join((
+        f"added: {len(supplement.added)} CCP netting sets, {len(portfolio.counterparties) - first_party} CCPs",
+        f"intragroup banks: {intragroup_ead(portfolio, figures) / sum(category_ead(portfolio, figures).values()):.1%}",
+        *(f"moved: {ns_id} {name} -> {target}" for ns_id, name, target in moves),
+        "CRR EAD by category: " + ", ".join(f"{k} {v / whole:.1%}" for k, v in sorted(totals.items())),
+        f"history: {len(runs)} RunHistory and {len(results)} ResultsHistory records",
+        summary(portfolio, bank["BankNettingSets"], bank["BankTrades"]),
+    )))
+    for problem in problems[:50]:
+        print("FINDING", problem)
+    print(f"findings: {len(problems)}")
+    return 1 if problems else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -1693,8 +1858,12 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--source", type=Path, required=True, help="the folder of the example files of #847")
     command.add_argument("--seed", type=int, required=True, help="the seed of the completion, recorded in the README")
     command.add_argument("--out", type=Path, required=True, help="the folder for the completed files")
+    command = commands.add_parser("rebalance", help="rebalance the completed example files on the owner's review (#916)")
+    command.add_argument("--source", type=Path, required=True, help="the folder of the completed example files")
+    command.add_argument("--seed", type=int, required=True, help="the seed of the rebalance, recorded in the README")
+    command.add_argument("--out", type=Path, required=True, help="the folder for the rebalanced files")
     args = parser.parse_args(argv)
-    return {"build": build, "limits": set_limits, "complete": complete}[args.command](args)
+    return {"build": build, "limits": set_limits, "complete": complete, "rebalance": rebalance}[args.command](args)
 
 
 if __name__ == "__main__":

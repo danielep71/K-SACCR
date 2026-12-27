@@ -432,7 +432,9 @@ selection; an edited input shows it **OUT OF DATE**.
   figure it does not have.
 - The full quick check (`tools/Verify-SACCR-Branch.ps1 -Quick`) then loads the
   pseudo-real portfolio of `examples/pseudo-real` into the workbook of the
-  check, runs it, checks the same reconciliations and times each click of the
+  check, runs Validate inputs and the run, each followed by a count of the
+  reference lines of `Checks` that must be zero (#864), checks the same
+  reconciliations and times each click of the
   sequence (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`), and
   pictures each view, `NN-Reports-View-scale.png`. The times depend on the
   machine; they are recorded, not held to a limit.
