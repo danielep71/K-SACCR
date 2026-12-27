@@ -535,9 +535,9 @@ NS-00533;Selstow Cooperative Bank;Y;N;1;N;N;;-3488166.55;0;0;189000;;;;;;CI;CP-0
 NS-00534;Rookgate Holdings Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0452
 NS-00535;Brookcroft Textiles plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0453
 NS-00536;Oakley Savings Bank;Y;N;1;N;N;;10160000;0;0;332000;;;;;;CI;CP-0454
-NS-00537;Shelwick Cooperative Bank;Y;N;1;N;N;;-29150000;0;0;207000;;;;;;CI;CP-0455
+NS-00537;Northorpe Construction Ltd;Y;N;1;N;N;;-29150000;0;0;207000;;;;;;NFC;CP-0455
 NS-00538;Hartcombe Pension Fund;N;N;;N;N;;0;0;0;0;;;;;;OFC;CP-0456
-NS-00539;Glenden Leasing plc;Y;N;1;N;N;;-29281808.4;0;0;290000;;;;;;OFC;CP-0457
+NS-00539;Quillton Energy plc;Y;N;1;N;N;;-29281808.4;0;0;290000;;;;;;NFC;CP-0457
 NS-00540;Shelton Engineering Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0458
 NS-00541;Norvale Services Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0459
 NS-00542;Stanstead Services Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0460
@@ -614,7 +614,7 @@ NS-00612;Reddale Savings Bank;Y;N;1;N;N;;-495086.66;0;0;167000;;;;;;CI;CP-0516
 NS-00613;Bramden Properties Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0517
 NS-00614;Yarbrook Construction plc;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0383
 NS-00615;Wrenthorpe Pharmaceuticals Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0229
-NS-00616;Radthorpe Insurance Ltd;Y;N;5;N;N;;0;0;0;82000;;;;;;OFC;CP-0518
+NS-00616;Rookton Engineering Ltd;Y;N;5;N;N;;0;0;0;82000;;;;;;NFC;CP-0518
 NS-00617;Rookford Properties Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0519
 NS-00618;Bank of Yarford;N;N;;N;N;;0;0;0;0;;;;;;CI;CP-0520
 NS-00619;Shelworth Logistics Ltd;N;N;;N;N;;0;0;0;0;;;;;;NFC;CP-0521
@@ -734,3 +734,6 @@ NS-FX-1;Oakthorpe Ceramics Ltd;N;N;;;;;;;;;;;;;;NFC;CP-0617
 NS-CR-3;Quillcroft Asset Management Ltd;Y;N;1;;;;300000;;;100000;;;;;;OFC;CP-0618
 NS-CO-3;Welhurst Ceramics Ltd;N;N;;;;;;;;;;;;;;NFC;CP-0619
 NS-CO-4;Shelbourne Pension Fund;N;N;;;;;;;;;;;;;;OFC;CP-0620
+NS-CCP-4;Larkcroft Clearing House Ltd;Y;CCP;1;;;;-2200000;;;;;;;Y;N;OFC;CP-0621
+NS-CCP-5;Selstead Clearing House Ltd;Y;CCP;1;;;;-700000;;;;;;;Y;N;OFC;CP-0622
+NS-CCP-6;Whitfield Clearing House Ltd;Y;CCP;1;;;;-1100000;;;;;;;Y;N;OFC;CP-0623

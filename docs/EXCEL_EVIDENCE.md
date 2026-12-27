@@ -263,7 +263,7 @@ it opens the workbook the smoke check built once per portfolio, each time in an
 Excel of its own: the pseudo-real portfolio of `examples/pseudo-real`, then the
 size ladder of 1,000, 10,000, 50,000 and 100,000 trade legs, which
 `tools/benchmark_portfolio.py` cuts from it (whole netting sets in an order spread
-over the file, repeated as copies past its 18,159 legs, with the bank figures of
+over the file, repeated as copies past its 18,181 legs, with the bank figures of
 what it takes; 100,000 is the most a Trades file may hold). `TEST_Suite.Phases`
 then times, into `phases-LABEL.log`: the imports of Counterparties, NettingSets,
 Trades, the bank files and the histories, **Validate staging**, **Commit import**,
@@ -290,11 +290,15 @@ against the threshold the owner set on 2026-12-23: a run of **Run SA-CCR** under
 
 A full run also checks the Reports sheet at bank scale (#839), in the same Excel session
 after the sheet review and any benchmark: it loads the pseudo-real portfolio of
-`examples/pseudo-real`, runs it, checks the reconciliations of the views and times each
-view switch (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`, which goes into the
-artifact with a picture of each view). Its STEP, RECON and SWITCH lines are added to the
-summary; a failed reconciliation or switch, or a log not written whole
-(`write_errors` above 0), fails the quick check, the times never do.
+`examples/pseudo-real`, runs **Validate inputs** and **Run SA-CCR** on it, checks the
+reconciliations of the views and times each view switch (`TEST_Suite.ReportsAtScale`, into
+`reports-scale.log`, which goes into the artifact with a picture of each view). After
+Validate inputs and after the run, a CHECKS line counts the reference lines of `Checks`
+(#864) and its lines by severity; the files hold together, so any reference line fails.
+A BANK line per reconciliation sheet gives its rows by result, and never fails (#916).
+Its STEP, CHECKS, BANK, RECON and SWITCH lines are added to the summary; a failed CHECKS line,
+reconciliation or switch, or a log not written whole (`write_errors` above 0), fails the
+quick check, the times never do.
 
 The commit is fixed before the wait for Excel: a push that moves the branch while the run
 is queued changes nothing, so a result is never attached to a commit whose workbook was

@@ -154,6 +154,15 @@ class ReviewScriptTextTests(unittest.TestCase):
         self.assertNotIn("ChooseInView GetSheet(SH_REPORTS), vbNullString, vbNullString", scale)
         self.assertIn("ChooseInView Sheet, vbNullString, LargestSet(OverviewRegime())", scale)
 
+    def test_the_checks_counts_at_scale_reach_the_summary(self) -> None:
+        # RunAtScale prints a CHECKS line after Validate inputs and after the run (#864, #916), and a BANK line
+        # per reconciliation with the bank's figures; the summary of the quick check keeps them.
+        verify = (SCRIPT.parent / "Verify-SACCR-Branch.ps1").read_text(encoding="utf-8")
+        self.assertIn("'^(STEP|CHECKS|SCALE|BANK|RECON|SWITCH|PICTURE|RESULT=|FAILURE)'", verify)
+        module = (SCRIPT.parents[1] / "tests" / "modules" / "TEST_ReportViews.bas").read_text(encoding="cp1252")
+        self.assertIn('ChecksLine = "CHECKS=" & After & "; "', module)
+        self.assertIn('BankLine = "BANK=" & Label & "; rows=" & Total', module)
+
     def test_a_sheet_with_a_print_area_is_pictured_by_it(self) -> None:
         # The Cover (#1038) prints A1:DP58 but holds values only up to column P:
         # the content bound alone cut its picture at P.

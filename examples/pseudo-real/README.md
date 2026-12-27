@@ -1,14 +1,17 @@
 # 🧪 Pseudo-real example portfolio
 
 A portfolio of a realistic size and mix for trying K-SACCR and for scale
-tests (#847), completed for the bank demonstration (#916): 735 netting
-sets, 18,159 trade legs and 620 counterparties, with a bank's figures for the
+tests (#847), completed for the bank demonstration (#916): 738 netting
+sets, 18,181 trade legs and 623 counterparties, with a bank's figures for the
 reconciliation that carry typical errors on purpose, and a history of four
 recorded quarters. It was built from a real bank portfolio, which no file here
 reproduces: every identifier and name is invented, every amount, date and
 price is changed, and synthetic trades fill what the portfolio lacked. It runs
 on a workbook made from the template with no manual step, and gives content to
 every report view and to every row of COREP C 34 that the workbook fills.
+Its CRR EAD is spread as the owner asked on reviewing it (2026-12-26), the
+profile of a universal bank: about 32% banks (8% of the group), 3% clearing
+brokers, 20% NBFIs, 30% corporates and 15% CCPs.
 
 > [!IMPORTANT]
 > These files are examples, not validation evidence. The bank figures come
@@ -20,14 +23,14 @@ every report view and to every row of COREP C 34 that the workbook fills.
 
 | File | Imports into | Records | What it holds |
 | --- | --- | --- | --- |
-| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v2) | 620 | Invented counterparties: category, group flag, investment-firm flag of the OFC ones (#873), internal EAD limit, synthetic LEI or national code, country |
-| [`K-SACCR_NettingSets_example.csv`](K-SACCR_NettingSets_example.csv) | `Import_NettingSets` (NettingSets v3) | 735 | Netting sets: margin terms, clearing role, FINREP sector, counterparty ID |
-| [`K-SACCR_Trades_example.csv`](K-SACCR_Trades_example.csv) | `Import_Trades` (Trades v1) | 18,159 | Trade legs: IR swaps, caps and floors leg by leg, swaptions, FX forwards and options, equity, credit, commodity, other risks, and economic trades in up to five risk categories |
-| [`K-SACCR_BankNettingSets_example.csv`](K-SACCR_BankNettingSets_example.csv) | `BankNettingSets` (v1) | 729 | The bank's EAD, RC, PFE, add-ons and multiplier per netting set |
+| [`K-SACCR_Counterparties_example.csv`](K-SACCR_Counterparties_example.csv) | `Counterparties` (v2) | 623 | Invented counterparties: category, group flag, investment-firm flag of the OFC ones (#873), internal EAD limit, synthetic LEI or national code, country |
+| [`K-SACCR_NettingSets_example.csv`](K-SACCR_NettingSets_example.csv) | `Import_NettingSets` (NettingSets v3) | 738 | Netting sets: margin terms, clearing role, FINREP sector, counterparty ID |
+| [`K-SACCR_Trades_example.csv`](K-SACCR_Trades_example.csv) | `Import_Trades` (Trades v1) | 18,181 | Trade legs: IR swaps, caps and floors leg by leg, swaptions, FX forwards and options, equity, credit, commodity, other risks, and economic trades in up to five risk categories |
+| [`K-SACCR_BankNettingSets_example.csv`](K-SACCR_BankNettingSets_example.csv) | `BankNettingSets` (v1) | 732 | The bank's EAD, RC, PFE, add-ons and multiplier per netting set |
 | [`K-SACCR_BankTrades_example.csv`](K-SACCR_BankTrades_example.csv) | `BankTrades` (v1) | 4,799 | The bank's trade-level figures for about a quarter of the netting sets |
 | [`K-SACCR_Bank_errors_key.csv`](K-SACCR_Bank_errors_key.csv) | — | 74 | The key of the errors put in the bank's files: where each is and what the bank did |
 | [`K-SACCR_RunHistory_example.csv`](K-SACCR_RunHistory_example.csv) | `RunHistory` (v1) | 8 | The totals of four recorded runs, the quarters from 2025-09-30 to 2026-06-30, CRR and BCBS (#832) |
-| [`K-SACCR_ResultsHistory_example.csv`](K-SACCR_ResultsHistory_example.csv) | `ResultsHistory` (v1) | 2,677 | The netting sets of those runs, which add up to their totals (#1011) |
+| [`K-SACCR_ResultsHistory_example.csv`](K-SACCR_ResultsHistory_example.csv) | `ResultsHistory` (v1) | 2,720 | The netting sets of those runs, which add up to their totals (#1011) |
 
 All files follow the [CSV contract](../../docs/csv/CSV_CONTRACT.md): UTF-8,
 `;` as delimiter, a point as decimal separator, dates as `yyyy-mm-dd`. The
@@ -54,40 +57,45 @@ On a workbook made from the template, with its reporting date
 
 ## 📊 A run of the files
 
-A run of the files of #847, before #916 completed them, on a workbook built from commit `f3de3c8`, in Excel
-365 64-bit on Windows (owner, 2026-11-30), imported every file without a finding and gave:
+The full Excel quick check runs the files on a workbook built from the template at every full run
+(`TEST_Suite.ReportsAtScale`, into `reports-scale.log`; `docs/EXCEL_EVIDENCE.md`). Its run of
+2026-12-26 (run 52015675155, commit `b912d64`, Excel 365 64-bit on Windows) imported every file
+without a finding and with no manual step, and gave:
 
 | Figure | Value |
 | --- | --- |
-| Legs and economic trades used | 18,091 of 18,091; 9,537 of 9,537 |
-| Netting sets | 727 CRR and 1 BCBS, all `VALID` |
-| Total EAD | CRR 634,604,803.19; BCBS 1,557,878.10 (EUR) |
-| Checks | 0 errors, 0 warnings, 9 INFO lines (clearing roles and CCPs) |
-| Reconciliation of netting sets | 7,887 figures compared: 7,704 MATCH, 183 DIFFERENCE; 3 regime mismatches, 8 not in the bank file, 2 missing in the calculator |
-| Reconciliation of trade legs | 49,725 figures compared: 49,696 MATCH, 29 DIFFERENCE; 3 missing in the calculator |
+| Rows imported | 623 counterparties, 738 netting sets, 18,181 legs; 732 bank netting sets, 4,799 bank legs; 8 `RunHistory` and 2,720 `ResultsHistory` rows |
+| Legs and economic trades used | 18,181 of 18,181; 9,611 of 9,611 |
+| Netting sets | 737 CRR and 1 BCBS, none incomplete |
+| Total EAD | CRR 752,990,806.78; BCBS 1,557,878.10 (EUR) |
+| EAD by report category | banks 32.2% (of the group 7.7%), NBFIs 20.0%, corporates 30.0%, CCPs 14.6%, clearing brokers 3.1%; each moves by -2% to +5% against 2026-06-30 |
+| Checks, after Validate inputs and after the run | 0 errors; 15 warnings, the counterparties in breach (10) and escalation (5) of their limit; 33 INFO lines, the 20 early warnings, the limit of zero and 12 lines on clearing roles and CCPs; no reference line (#864) |
+| Reconciliation of netting sets | 8,010 rows: 7,814 MATCH, 183 DIFFERENCE; 3 regime mismatches, 8 not in the bank file, 2 missing in the calculator |
+| Reconciliation of trade legs | 66,107 rows: 49,696 MATCH, 29 DIFFERENCE; 3 missing in the calculator; 13,385 legs not in the bank file and 2,994 figures not applicable |
+| Reports | every view filled, and reconciled with the others, `Results` and `Limits`; the Overview gives the change against 2026-06-30 and the trend of five quarters |
 
 Every difference is one of the errors below, and every error but one shows
-(an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance).
-The limits were set after this run and are not read by any SA-CCR rule, so
-they leave every figure as it is.
-
-The completion of #916 leaves the figures of that run as they were: it moves
-the amounts in other currencies onto the template's FX table at the same value
-in EUR, and adds seven netting sets of their own counterparties, about 47
-million EUR of EAD by the simplified calculation of the bank figures. A run of
-the completed files will replace this table.
+(an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance):
+the differences and missing rows are those of the run of the files of #847
+(owner, 2026-11-30, on commit `f3de3c8`), which #916 left as they were. The
+ten netting sets #916 adds are in the bank file with the figures of the
+simplified calculation, and the workbook matches them: the 110 MATCH
+figures more than in that run are theirs. The cleared swaps of the three
+new CCPs are not in the bank's trade file. The limits and the report
+categories are not read by any SA-CCR rule, so they leave every figure as
+it is.
 
 ## 🚦 The counterparty limits
 
 The internal EAD limits of `K-SACCR_Counterparties_example.csv` were set
-from the EAD of that run (`example_portfolio.py limits`), so that the
+from the EAD of the run of the files of #847 (`example_portfolio.py limits`), so that the
 limits sheet of #837 shows every status with its thresholds of 80%, 100% and
 120% of utilisation:
 
 | Status | Counterparties |
 | --- | --- |
-| `OK` | 386 with a limit used below 80%, the seven counterparties of #916 among them, used from 35% to 65% |
-| `EARLY WARNING` | 20, used from 82% to 97% |
+| `OK` | 389 with a limit used below 80%, the ten counterparties that #916 added among them, used from 35% to 65% |
+| `EARLY WARNING` | 20, used from 82% to 97%; the workbook's view counts 21, the limit of zero among them |
 | `BREACH` | 10, used from 103% to 117% |
 | `ESCALATION` | 5, used from 125% to 160% |
 | Limit of `0` | 1, with an EAD above 0: no new exposure was allowed |
@@ -110,8 +118,23 @@ The completion of #916 adds what the portfolio of #847 left empty:
 - **Report views.** Three banks become entities of the reporting group, so
   the row of intragroup banks of the Counterparty type view has content, with
   corporates and an NBFI of the group as before; the five report categories
-  are all there; the ten largest counterparties hold about two thirds of the
-  EAD, the largest about a fifth.
+  are all there; the ten largest counterparties hold about three fifths of
+  the EAD, the largest about a sixth.
+- **Mix of the EAD.** On reviewing the completed files, the owner asked for
+  the profile of a universal bank with a large business in derivatives
+  (2026-12-26): banks 32% with 8% of the group, NBFIs 20%, CCPs 14%, the
+  corporates the rest, about 31%, which stands also for the 6% of the public
+  sector and other counterparties the report categories do not have yet.
+  Three qualifying CCPs, each with a netting set of cleared interest-rate
+  swaps of 100 to 500 million, bring the CCPs to their share; the NBFIs and
+  then the banks with the largest EAD become corporates until both are down
+  to theirs; three more banks become entities of the group. A counterparty
+  that changes category keeps its netting sets, EAD and limit, takes an
+  invented name of its new category, and its netting sets take its sector;
+  no entity of the group, investment firm, counterparty with a cleared
+  netting set or synthetic supplement changes. The history is drawn again
+  for the new categories; a netting set with 2% of the EAD or more is in
+  every quarter, so that no category jumps against the previous period.
 - **History.** One recorded run a quarter, from 2025-09-30 to 2026-06-30, so
   that the Overview shows a change and a trend and the views that compare a
   previous period have one. Going back a quarter, the total EAD shrinks by
@@ -158,6 +181,7 @@ python tools/example_portfolio.py limits --counterparties DIR/K-SACCR_Counterpar
     --netting-sets DIR/K-SACCR_NettingSets_example.csv --evidence EVIDENCE.csv --seed SEED \
     --out DIR/K-SACCR_Counterparties_example.csv
 python tools/example_portfolio.py complete --source DIR --seed 916 --out OUT
+python tools/example_portfolio.py rebalance --source OUT --seed 2612 --out FINAL
 ```
 
 - **Sanitized.** Netting sets, trades and counterparties are numbered in a
@@ -196,6 +220,12 @@ python tools/example_portfolio.py complete --source DIR --seed 916 --out OUT
   writes CRLF. It refuses a folder that holds a history
   already, and checks every file against the contract and the template, the
   history's sums and the COREP cells.
+- **Rebalanced (#916).** `rebalance` reads the completed files, as they are
+  at commit `03bfbaa`, and writes the files of this folder: the CCPs, the
+  counterparties that change category or join the group and their netting sets, the bank
+  figures and limits of the new netting sets, and the history drawn again
+  for them. Its seed is **2612**. It refuses files that are not completed or
+  are rebalanced already, and checks them as `complete` does.
 
 The real files, any mapping from real to invented identifiers and the seed
 of `build` are not in the repository, and the script writes no mapping. The

@@ -9,7 +9,7 @@ import random
 import sys
 import tempfile
 import unittest
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
@@ -216,6 +216,56 @@ class CompleteTests(unittest.TestCase):
 
 
 @unittest.skipUnless((EXAMPLES / FILES["Trades"]).is_file(), "the example files are not in the repository yet")
+class RebalanceTests(unittest.TestCase):
+    """The rebalance the owner asked for on reviewing the completed files (#916, 2026-12-26), on files built from
+    invented bank files and completed."""
+
+    def run_command(self, *args: str) -> tuple[int, str]:
+        printed = io.StringIO()
+        with redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+            code = ep.main(list(args))
+        return code, printed.getvalue()
+
+    def completed(self, folder: Path) -> Path:
+        ns_path, trade_path = bank_files(folder)
+        self.run_command("build", "--trades", str(trade_path), "--netting-sets", str(ns_path), "--seed", "7",
+                         "--out", str(folder / "built"))
+        self.run_command("complete", "--source", str(folder / "built"), "--seed", "3", "--out", str(folder / "done"))
+        return folder / "done"
+
+    def test_the_ccps_grow_the_moved_parties_keep_their_netting_sets_and_a_second_run_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            done = self.completed(Path(temp))
+            context = ep.template_context()
+            before, _ = ep.read_example(done)
+            old = {ns_id: item.result for ns_id, item in ep.portfolio_figures(before, context).items()}
+            code, printed = self.run_command("rebalance", "--source", str(done), "--seed", "5", "--out", str(Path(temp) / "a"))
+            self.assertEqual([line for line in printed.splitlines()
+                              if line.startswith("FINDING") and not line.startswith("FINDING C_34")], [])
+            after, _ = ep.read_example(Path(temp) / "a")
+            figures = ep.portfolio_figures(after, context)
+            shares = ep.category_ead(after, figures)
+            self.assertGreaterEqual(shares["CCP"], ep.TARGET_SHARES["CCP"] * sum(shares.values()) - 1)
+            self.assertEqual({ns_id: figures[ns_id].result for ns_id in old}, old)
+            parties = {p.counterparty_id: p for p in after.counterparties}
+            for ns in after.netting_sets:
+                if ns["counterparty_id"]:
+                    party = parties[ns["counterparty_id"]]
+                    self.assertEqual((ns["counterparty"], ns["counterparty_sector"]), (party.name, ep.SECTOR[party.category]))
+            self.assertEqual(self.run_command("rebalance", "--source", str(Path(temp) / "a"), "--seed", "5",
+                                              "--out", str(Path(temp) / "b"))[0], 2)
+            self.assertEqual(self.run_command("rebalance", "--source", str(Path(temp) / "built"), "--seed", "5",
+                                              "--out", str(Path(temp) / "c"))[0], 2)
+
+    def test_same_seed_same_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            done = self.completed(Path(temp))
+            for out in ("a", "b"):
+                self.run_command("rebalance", "--source", str(done), "--seed", "5", "--out", str(Path(temp) / out))
+            for name in (*FILES.values(), *HISTORY.values()):
+                self.assertEqual((Path(temp) / "a" / name).read_bytes(), (Path(temp) / "b" / name).read_bytes(), name)
+
+
 class CommittedExamplesTests(unittest.TestCase):
     portfolio: ep.Portfolio
     figures: dict[str, ep.SetFigures]
@@ -239,6 +289,16 @@ class CommittedExamplesTests(unittest.TestCase):
 
     def test_every_filled_corep_cell_has_content(self) -> None:
         self.assertEqual(ep.corep_gaps(ep.corep_run(self.portfolio, self.figures)), [])
+
+    def test_each_category_moves_little_from_the_last_quarter(self) -> None:
+        # The change against the previous period of the Counterparty type view stays plausible: no large netting set
+        # is new in the history (#916), so no category jumps by a quarter or more.
+        previous: dict[str, float] = defaultdict(float)
+        for row in ep.read_rows(EXAMPLES / HISTORY["ResultsHistory"]):
+            if row["regime"] == "CRR" and row["reference_date"] == "2026-06-30":
+                previous[row["report_category"]] += float(row["ead"])
+        for category, ead in ep.category_ead(self.portfolio, self.figures).items():
+            self.assertLess(abs(ead / previous[category] - 1), 0.25, category)
 
     def test_the_history_adds_up_and_grows(self) -> None:
         runs, results = (ep.read_rows(EXAMPLES / HISTORY[kind]) for kind in ("RunHistory", "ResultsHistory"))
@@ -266,12 +326,48 @@ class CommittedExamplesTests(unittest.TestCase):
         self.assertEqual({k: statuses[k] for k in ("EARLY WARNING", "BREACH", "ESCALATION")},
                          {"EARLY WARNING": 20, "BREACH": 10, "ESCALATION": 5})
 
+    def test_the_shares_of_the_ead_are_those_the_owner_asked_for(self) -> None:
+        # The owner's review of the completed files (#916, 2026-12-26): the profile of a universal bank.
+        shares = ep.category_ead(self.portfolio, self.figures)
+        whole = sum(shares.values())
+        self.assertAlmostEqual(shares["BANK"] / whole, ep.TARGET_SHARES["BANK"], delta=0.01)
+        self.assertAlmostEqual(shares["NBFI"] / whole, ep.TARGET_SHARES["NBFI"], delta=0.01)
+        self.assertAlmostEqual(shares["CCP"] / whole, ep.TARGET_SHARES["CCP"], delta=0.01)
+        self.assertAlmostEqual(shares["CORPORATE"] / whole, 0.31, delta=0.015)
+        self.assertAlmostEqual(ep.intragroup_ead(self.portfolio, self.figures) / whole,
+                               ep.TARGET_SHARES["INTRAGROUP"], delta=0.01)
+
     def test_netting_sets_name_known_counterparties(self) -> None:
         def ids(name: str, column: str) -> set[str]:
             with (EXAMPLES / name).open(encoding="utf-8") as handle:
                 return {row[column] for row in csv.DictReader(handle, delimiter=";")}
         self.assertLessEqual(ids(FILES["NettingSets"], "counterparty_id"),
                              ids(FILES["Counterparties"], "counterparty_id"))
+
+    def test_the_references_hold_together_as_the_scale_run_expects(self) -> None:
+        # The quick check's run at scale fails on any reference line on Checks after Validate inputs and after
+        # the run (#864, #916): the Python reference finds no orphan and no unreferenced row in these files, and
+        # the codes the run counts are those of the contract.
+        contract = csv_contract.load_contract(ROOT)
+        tables = {}
+        for kind in ("Counterparties", "NettingSets", "Trades"):
+            with (EXAMPLES / FILES[kind]).open(encoding="utf-8") as handle:
+                tables[kind] = list(csv.DictReader(handle, delimiter=";"))
+        results = csv_contract.check_references(tables, contract)
+        self.assertEqual(len(results), 2)
+        for result in results:
+            self.assertEqual((result.orphans, result.unreferenced), ([], []), result.reference)
+        module = (ROOT / "tests" / "modules" / "TEST_ReportViews.bas").read_text(encoding="cp1252")
+        line = next(line for line in module.splitlines() if "Private Const REFERENCE_CODES" in line)
+        codes = set(line.split('"')[1].split("|"))
+        declared = {"REF-SUMMARY"} | {reference[key] for _, reference in csv_contract.foreign_keys(contract)
+                                      for key in ("orphan_code", "unreferenced_code")}
+        self.assertEqual(codes, declared)
+        scale = module[module.index("Public Function RunAtScale("):]
+        scale = scale[:scale.index("\nEnd Function")]
+        self.assertIn('"|ValidateInputs|RESULT=OK;"', scale)
+        self.assertLess(scale.index('"|ValidateInputs|RESULT=OK;"'), scale.index('"|RunSACCR|RESULT=OK;"'))
+        self.assertIn('If Parts(1) = "ValidateInputs" Or Parts(1) = "RunSACCR" Then', scale)
 
 
 if __name__ == "__main__":

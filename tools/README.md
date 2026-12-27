@@ -79,7 +79,7 @@ holds primitives the gates share. None of the three is a gate.
 `benchmark_portfolio.py` cuts a portfolio of exactly N trade legs, at most 100,000, from the files of
 `examples/pseudo-real` for the phase benchmark of `Verify-SACCR-Branch.ps1 -Benchmark` (#917): whole netting
 sets spread over the file, whole economic trades of the one that does not fit, copies with `-R2`, `-R3`
-identifiers past its 18,159 legs, and the bank figures of what it takes. It is not a gate; its tests,
+identifiers past its 18,181 legs, and the bank figures of what it takes. It is not a gate; its tests,
 `test_benchmark_portfolio.py`, run in `tool-tests`.
 
 `Certify-SACCR.ps1` (or `Certify-SACCR.cmd`, double-clicked) runs the Excel
