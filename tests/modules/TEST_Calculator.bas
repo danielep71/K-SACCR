@@ -187,15 +187,17 @@ Public Sub RunCalculatorTests()
 '------------------------------------------------------------------------------
 ' OTHER RISKS AND REJECTIONS
 '------------------------------------------------------------------------------
-    'Other risks are a CRR class: Basel rejects the netting set
+    'Other risks are a CRR class: Basel rejects the trade and the netting set
+    'is INCOMPLETE
         RunCase "calculator-ot", "CRR", Array("OT", "", "LONGEVITY", "Linear", "Long", "", "Standard", _
                 "1000000", "1000", "", "", "2028-12-31", "", "", "", "", "", "", "", "", "", ""), Unmargined
         RunRejected "calculator-ot", "BCBS", Array("OT", "", "LONGEVITY", "Linear", "Long", "", "Standard", _
-                    "1000000", "1000", "", "", "2028-12-31", "", "", "", "", "", "", "", "", "", ""), Unmargined
+                    "1000000", "1000", "", "", "2028-12-31", "", "", "", "", "", "", "", "", "", ""), Unmargined, _
+                    "INCOMPLETE"
     'Variation margin posted on an unmargined netting set: rejected under
-    'the CRR only (Art. 272(7a))
+    'the CRR only (Art. 272(7a)), a netting-set rule that makes it INVALID
         RunRejected "calculator-posted-vm-unmargined", "CRR", IrSwap, _
-                    Array("N", "N", "", "N", "N", "", "-100000", "0", "", "", "")
+                    Array("N", "N", "", "N", "N", "", "-100000", "0", "", "", ""), "INVALID"
         RunCase "calculator-posted-vm-unmargined", "BCBS", IrSwap, _
                 Array("N", "N", "", "N", "N", "", "-100000", "0", "", "", "")
 
@@ -304,15 +306,17 @@ Private Sub RunRejected( _
     ByVal CaseId As String, _
     ByVal RegimeCode As String, _
     ByVal TradeFields As Variant, _
-    ByVal SetFields As Variant)
+    ByVal SetFields As Variant, _
+    ByVal ExpectedStatus As String)
 '
 '==============================================================================
 '                                 RunRejected
 '------------------------------------------------------------------------------
 ' PURPOSE
 '   Enter a case the regime rejects and check, as one result, that the
-'   Calculator gives no EAD and says why while the engine marks the netting
-'   set INVALID.
+'   Calculator gives no EAD and says why while the engine gives the netting
+'   set the status expected: INCOMPLETE when it rejects the trade, INVALID
+'   when a rule of the netting set fails.
 '
 ' UPDATED
 '   2026-12-28
@@ -334,7 +338,7 @@ Private Sub RunRejected( _
         EngineStatus = StatusOf(NS_KEY)
         TEST_CaseRunner.ExpectTrue "rejected", Len(CalcStatus) > 0 And CalcStatus <> "OK" And _
                                    Len(SafeStr(CalcValue("Calc_EAD", RegimeColumn))) = 0 And _
-                                   Left$(EngineStatus, 7) = "INVALID", _
+                                   Left$(EngineStatus, Len(ExpectedStatus)) = ExpectedStatus, _
                                    "Calculator '" & CalcStatus & "', Results '" & EngineStatus & "'", "illustrative"
 
 End Sub
