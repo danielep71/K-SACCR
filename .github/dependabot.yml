@@ -18,6 +18,13 @@ updates:
     # soon after publication is never proposed. Security updates do not wait.
     cooldown:
       default-days: 14
+    # CodeQL refuses a workflow whose init and analyze steps run different
+    # versions, so their updates arrive together in one pull request.
+    groups:
+      codeql-action:
+        applies-to: "version-updates"
+        patterns:
+          - "github/codeql-action*"
     open-pull-requests-limit: 5
     commit-message:
       prefix: "deps(actions)"
