@@ -166,6 +166,35 @@ class FixtureMirrorTests(unittest.TestCase):
         self.assertEqual(values["status"], ("No counted day is left before the expiry",) * 2)
         self.assertEqual(values["EAD"], ("", ""))
 
+    def test_a_currency_without_a_usable_rate_is_rejected(self) -> None:
+        # The engine ignores a missing or non-positive rate (DIAG_FX_RATE) and rejects the trade; params_view keeps
+        # only positive rates and the sheet's rate() falls through NA() to the same text (#1081).
+        trade = calc.example_inputs() | {"NotionalCcy": "USD", "MtMCcy": "USD"}
+        self.assertEqual(calc.evaluate(trade, self.template)["status"], ("OK", "OK"))
+        view = dataclasses.replace(self.template, fx={k: v for k, v in self.template.fx.items() if k != "USD"})
+        values = calc.evaluate(trade, view)
+        self.assertEqual(values["status"], ("The notional currency is not in the FX rates of Params",) * 2)
+        self.assertTrue(all(rate > 0 for rate in self.template.fx.values()))
+
+    def test_the_fx_ranges_cover_the_rows_a_user_adds(self) -> None:
+        self.assertEqual(calc.FX_ROWS, 200)  # FX_SPARE of tools/test_params_layout.py
+        self.assertTrue(calc.FX_CODES.endswith("$C$263") and calc.FX_RATES.endswith("$E$263"))
+        self.assertIn("Params!$E$64:$E$263", calc.rate("X"))
+        self.assertIn("NA()", calc.rate("X"))  # a blank or zero rate falls to the reporting currency or the text
+
+    def test_an_option_whose_row_has_no_volatility_is_rejected(self) -> None:
+        # CORE_Engine.TradeDelta rejects it (supervisory volatility missing); the Calculator must not divide by 0.
+        as_of = float(self.template.values["AsOfDate"])  # type: ignore[arg-type]
+        option = calc.example_inputs() | {"AssetClass": "EQ", "SubClass": "SINGLE", "RiskFactor": "X",
+                                          "Instrument": "Option", "OptionType": "Call", "EndDate": None,
+                                          "MaturityDate": as_of + 30, "ExpiryDate": as_of + 20,
+                                          "Price": 100, "Strike": 100}
+        table = [(k, f, 0.0 if k.upper() == "EQ_SINGLE" else v, r) for k, f, v, r in self.template.table]
+        self.assertNotEqual(table, self.template.table)
+        values = calc.evaluate(option, dataclasses.replace(self.template, table=table))
+        self.assertEqual(values["status"], ("The Params row has no supervisory option volatility",) * 2)
+        self.assertEqual(values["EAD"], ("", ""))
+
 
 class CalculatorSheetTests(unittest.TestCase):
     def setUp(self) -> None:

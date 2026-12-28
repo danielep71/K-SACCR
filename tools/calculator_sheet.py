@@ -79,7 +79,8 @@ TRADE_ROW = 7                    # the first trade input
 PARAMS = "Params!"
 SF_KEYS, SF_FACTORS, SF_VOLS, SF_REGIMES = (PARAMS + "$%s$35:$%s$60" % (c, c) for c in "CFHJ")
 SF_CATEGORIES = PARAMS + "$E$35:$E$60"
-FX_CODES, FX_RATES = PARAMS + "$C$64:$C$93", PARAMS + "$E$64:$E$93"
+FX_ROWS = 200                    # the rows of the FX table, its currencies and those a user adds (FX_SPARE)
+FX_CODES, FX_RATES = PARAMS + "$C$64:$C$%d" % (63 + FX_ROWS), PARAMS + "$E$64:$E$%d" % (63 + FX_ROWS)
 HOLIDAYS = PARAMS + "$I$64:$I$163"
 CR_RATINGS = ("AAA", "AA", "A", "BBB", "BB", "B", "CCC")
 CR_STEPS = ("CQS1", "CQS1", "CQS2", "CQS3", "CQS4", "CQS5", "CQS6")
@@ -197,7 +198,10 @@ def multiplier(v_minus_c: str, add_on: str) -> str:
 
 
 def rate(code: str) -> str:
-    return 'IFERROR(INDEX(%s,MATCH(%s,%s,0)),IF(%s=ReportingCcy,1,"Not in Params"))' % (FX_RATES, code, FX_CODES, code)
+    # The engine ignores a rate that is missing or not positive; the reporting currency then counts at 1.
+    found = "INDEX(%s,MATCH(%s,%s,0))" % (FX_RATES, code, FX_CODES)
+    return 'IFERROR(IF(AND(ISNUMBER(%s),%s>0),%s,NA()),IF(%s=ReportingCcy,1,"Not in Params"))' % (
+        found, found, found, code)
 
 
 @dataclass(frozen=True)
@@ -260,7 +264,7 @@ def trade_check(column: str, rows: dict[str, int]) -> str:
     reg, key, pair = regime(column), at(column, rows, "key"), at(column, rows, "pair")
     maturity, lam = at(column, rows, "maturity_date"), at(column, rows, "lambda")
     first, second = "LEFT(%s,3)" % pair, "RIGHT(%s,3)" % pair
-    known = "OR(ISNUMBER(MATCH(%%s,%s,0)),%%s=ReportingCcy)" % FX_CODES
+    known = "ISNUMBER(%s)"
     price, strike = name("Price"), name("Strike")
     checks = (
         ('AND(%s="OT",%s="BCBS")' % (AC, reg), '"Not available under BCBS: other risks are a CRR class"'),
@@ -295,9 +299,11 @@ def trade_check(column: str, rows: dict[str, int]) -> str:
          '"Enter the underlying price and the strike"'),
         ("IF(%s,IF(ISNUMBER(%s),OR(%s+%s<=0,%s+%s<=0),TRUE),FALSE)" % (IS_OPTION, lam, price, lam, strike, lam),
          '"Price and strike plus lambda must be above zero"'),
+        ("AND(%s,NOT(N(%s)>0))" % (IS_OPTION, at(column, rows, "vol")),
+         '"The Params row has no supervisory option volatility"'),
         ('IF(%s="FX",OR(LEN(%s)<>6,%s=%s),FALSE)' % (AC, pair, first, second),
          '"Enter the FX pair as six letters, such as EURUSD"'),
-        ('IF(%s="FX",NOT(AND(%s,%s)),FALSE)' % (AC, known % (first, first), known % (second, second)),
+        ('IF(%s="FX",NOT(AND(%s,%s)),FALSE)' % (AC, known % rate(first), known % rate(second)),
          '"A currency of the pair is not in the FX rates of Params"'),
         ('IF(%s="FX",AND(%s<>%s,%s<>%s),FALSE)' % (AC, at(column, rows, "notional_ccy"), first,
                                                at(column, rows, "notional_ccy"), second),
@@ -812,6 +818,8 @@ def _trade_check(i: dict[str, object], view: ParamsView, g: dict[str, object],  
         lam = g["lambda"]
         if not _num(lam) or _n(i.get("Price")) + _n(lam) <= 0 or _n(i.get("Strike")) + _n(lam) <= 0:
             return "Price and strike plus lambda must be above zero"
+        if not (_num(g["vol"]) and _n(g["vol"]) > 0):
+            return "The Params row has no supervisory option volatility"
     if ac == "FX":
         pair = _text(g["pair"])
         first, second = pair[:3], pair[-3:]
@@ -1015,10 +1023,13 @@ def params_view(package: Package) -> ParamsView:
                           _cached(cell_value(package, "Params!$H$%d" % row)),
                           str(_cached(cell_value(package, "Params!$J$%d" % row)) or "")))
     fx: dict[str, float] = {}
-    for row in range(64, 94):
+    seen: set[str] = set()
+    for row in range(64, 64 + FX_ROWS):
         code, value = _cached(cell_value(package, "Params!$C$%d" % row)), _cached(cell_value(package, "Params!$E$%d" % row))
-        if code and _num(value):
-            fx[str(code).upper()] = float(value)  # type: ignore[arg-type]
+        if code and str(code).upper() not in seen:
+            seen.add(str(code).upper())   # the first row of a currency, as MATCH finds it
+            if _num(value) and float(value) > 0:  # type: ignore[arg-type]
+                fx[str(code).upper()] = float(value)  # type: ignore[arg-type]
     holidays = [float(v) for row in range(64, 164)  # type: ignore[arg-type]
                 if _num(v := _cached(cell_value(package, "Params!$I$%d" % row)))]
     return ParamsView(values, table, fx, holidays)
