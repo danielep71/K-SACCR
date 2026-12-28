@@ -19,7 +19,7 @@ taken in Excel for Windows on 2026-12-23 by
 of #1015 (run 51303840820). Two are older: `SACCR_Ribbon.png`, taken
 by hand on 2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its
 eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The Cover
-shows the version of the development workbook, 1.3.5 until the 1.3.6 release.
+shows the version of the workbook, 1.3.5 in these pictures, taken before the 1.3.6 release.
 
 | Image | Shows |
 | --- | --- |
@@ -319,7 +319,7 @@ It is a promotional image.
   -4 to +1.
 - **Name:** the title is the project name, K-SACCR; the method, SA-CCR, is
   named in the label beside the status.
-- **Status:** the image names the current release, "Release 1.3.5"; update
+- **Status:** the image names the current release, "Release 1.3.6"; update
   it with each release.
 
 Regenerate by opening the HTML in a Chromium browser with a 1280 x 640 viewport

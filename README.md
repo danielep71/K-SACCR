@@ -11,7 +11,7 @@
 [![Excel VBA](https://img.shields.io/badge/Excel_VBA-64--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](#requirements)
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requirements)
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
-[![Release](https://img.shields.io/badge/Release-1.3.5-2ea44f?style=for-the-badge)](#status)
+[![Release](https://img.shields.io/badge/Release-1.3.6-2ea44f?style=for-the-badge)](#status)
 [![Excel suites](https://img.shields.io/badge/Excel_suites-17%2F17_PASS-2ea44f?style=for-the-badge)](#validation)
 [![Regression](https://img.shields.io/badge/Regression-696_cases_%C2%B7_3348_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
@@ -66,8 +66,8 @@ Part of a broader framework, [K-Risk Engines](https://danielep71.github.io/K-Ris
 </div>
 
 > [!IMPORTANT]
-> **Version 1.3.5** is the current release: the
-> [1.3.5 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
+> **Version 1.3.6** is the current release: the
+> [1.3.6 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
 > carries the workbook and the user manual. The engine
 > implements EU CRR and Basel CRE52. Basel rules are **validated** by the
 > published CRE99 examples. The CRR rules that two sources exercise are
@@ -189,8 +189,8 @@ supported, what the user must enter in a given form, and what is out of scope.
 # ⚡ Quick start
 
 To use the released workbook without building it, download
-`K-SACCR_1.3.5.xlsm` from the
-[1.3.5 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
+`K-SACCR_1.3.6.xlsm` from the
+[1.3.6 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
 and check it as in [INSTALLATION.md › Released workbook](INSTALLATION.md#released-workbook),
 then go to [section 3](#3-run). The steps below build the workbook from source.
 
@@ -199,11 +199,11 @@ then go to [section 3](#3-run). The steps below build the workbook from source.
 ```sh
 git clone https://github.com/danielep71/K-SACCR.git
 cd K-SACCR
-git switch --detach v1.3.5
+git switch --detach v1.3.6
 python tools/check.py
 ```
 
-`v1.3.5` is the released source; for current development, switch to the
+`v1.3.6` is the released source; for current development, switch to the
 [active release branch](docs/GOVERNANCE.md#branches) instead.
 
 Use a clone, not **Download ZIP** or GitHub's **Raw** view: a clone checks the
@@ -977,7 +977,7 @@ and the VBA references are listed in `INSTALLATION.md`.
 
 - **Released versions only are stable.** Behaviour on the
   [active release branch](docs/GOVERNANCE.md#branches) can change until the
-  next release; use the `v1.3.5` tag or its workbook for stable results.
+  next release; use the `v1.3.6` tag or its workbook for stable results.
 - **CRR validation covers what two sources exercise.** The only published
   reference values are Basel examples. The CRR calculation is validated by a
   production reconciliation on a real bank portfolio (#667) and by an
@@ -1046,7 +1046,7 @@ commitments.
 
 ```mermaid
 gantt
-    title K-SACCR release plan (release dates; planned due dates as of 2026-12-17)
+    title K-SACCR release plan (release dates; planned due dates as of 2026-12-29)
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     todayMarker on
@@ -1058,8 +1058,8 @@ gantt
     v1.2.0 Excel Ribbon interface            :done, v12, 2026-11-07, 1d
     v1.3.0 Diagnostics, independent validation :done, v13, 2026-11-28, 1d
     v1.3.5 COREP C 34 sheets, examples       :done, v135, 2026-12-08, 1d
+    v1.3.6 Limits, Dashboard, benchmark      :done, v136, 2026-12-29, 1d
     section Planned
-    v1.3.6 Limits, Dashboard, benchmark      :v136, after v135, 2027-01-22
     v1.4.0 Engine separation, incremental EAD :v14, 2027-02-01, 2027-03-31
     v1.5.0 Simplified SA-CCR                 :v15, after v14, 2027-04-30
     v1.6.0 Exposure analytics                :v16, after v15, 2027-05-31
@@ -1147,13 +1147,13 @@ rejected.
 
 ## 📌 Status
 
-**Version 1.3.5**, released on 2026-12-08 and tagged `v1.3.5`, after 1.3.0
-on 2026-11-28, 1.2.0 on 2026-11-07, 1.1.0 on 2026-11-05, 1.0.2 on 2026-10-23,
-1.0.1 on 2026-10-18 and 1.0.0 on 2026-10-17. Its
-[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
-carries the production workbook `K-SACCR_1.3.5.xlsm`, the user manual PDF,
+**Version 1.3.6**, released on 2026-12-29 and tagged `v1.3.6`, after 1.3.5
+on 2026-12-08, 1.3.0 on 2026-11-28, 1.2.0 on 2026-11-07, 1.1.0 on 2026-11-05,
+1.0.2 on 2026-10-23, 1.0.1 on 2026-10-18 and 1.0.0 on 2026-10-17. Its
+[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
+carries the production workbook `K-SACCR_1.3.6.xlsm`, the user manual PDF,
 their SHA-256 sums and a Sigstore signature of each. The release notes and the tag message record the Excel
-certification of the tagged source: compile, the harness and the fourteen suites
+certification of the tagged source: compile, the harness and the sixteen suites
 each run on its own, the evidence validator and the 14 protection checks.
 
 Development continues on the
