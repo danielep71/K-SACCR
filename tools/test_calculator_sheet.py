@@ -195,6 +195,25 @@ class FixtureMirrorTests(unittest.TestCase):
         self.assertEqual(values["status"], ("The Params row has no supervisory option volatility",) * 2)
         self.assertEqual(values["EAD"], ("", ""))
 
+    def test_an_fx_table_not_rebased_to_the_reporting_currency_is_refused(self) -> None:
+        # LoadFXTable stops the run when the reporting currency's rate is not 1 (#1081).
+        trade = calc.example_inputs()
+        self.assertEqual(calc.evaluate(trade, self.template)["status"], ("OK", "OK"))
+        view = dataclasses.replace(self.template, values=self.template.values | {"ReportingCcy": "USD"})
+        self.assertIn("USD", view.fx)
+        values = calc.evaluate(trade, view)
+        self.assertEqual(values["status"], ("The rate of the reporting currency on Params must be 1",) * 2)
+        self.assertEqual(values["EAD"], ("", ""))
+
+    def test_a_next_reset_date_needs_the_settlement_type_stm(self) -> None:
+        # ReadTradeSettlement rejects a reset date on a trade that is not STM (DIAG_TR_RESET_NONSTM, #1081).
+        as_of = float(self.template.values["AsOfDate"])  # type: ignore[arg-type]
+        trade = calc.example_inputs() | {"Settlement": "STM", "NextReset": as_of + 30}
+        self.assertEqual(calc.evaluate(trade, self.template)["status"], ("OK", "OK"))
+        for settlement in ("N", None):
+            values = calc.evaluate(trade | {"Settlement": settlement}, self.template)
+            self.assertEqual(values["status"], ("A next reset date needs the settlement type STM",) * 2)
+
 
 class CalculatorSheetTests(unittest.TestCase):
     def setUp(self) -> None:

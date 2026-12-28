@@ -267,6 +267,8 @@ def trade_check(column: str, rows: dict[str, int]) -> str:
     known = "ISNUMBER(%s)"
     price, strike = name("Price"), name("Strike")
     checks = (
+        # The engine stops the run when the FX table was not rebased to the reporting currency.
+        ("ABS(%s-1)>0.0000001" % rate("ReportingCcy"), '"The rate of the reporting currency on Params must be 1"'),
         ('AND(%s="OT",%s="BCBS")' % (AC, reg), '"Not available under BCBS: other risks are a CRR class"'),
         ('AND(OR(%s="CR",%s="EQ",%s="CO"),%s="")' % (AC, AC, AC, SUB), '"Choose the sub-class"'),
         ("ISNA(MATCH(%s,%s,0))" % (key, SF_KEYS), '"The sub-class is not one of the asset class in Params"'),
@@ -315,6 +317,7 @@ def trade_check(column: str, rows: dict[str, int]) -> str:
         ('IF(%s="STM",IF(ISNUMBER(%s),OR(%s<=AsOfDate,%s>%s),TRUE),FALSE)' % (
             name("Settlement"), name("NextReset"), name("NextReset"), name("NextReset"), maturity),
          '"Next reset: after the reporting date, at most the maturity"'),
+        ('AND(%s<>"STM",%s<>"")' % (name("Settlement"), name("NextReset")), '"A next reset date needs the settlement type STM"'),
     )
     body = '"OK"'
     for condition, message in reversed(checks):
@@ -771,6 +774,9 @@ def _trade_check(i: dict[str, object], view: ParamsView, g: dict[str, object],  
                  cdo: bool, as_of: float) -> str:
     if ac == "":
         return "Enter a trade"
+    reporting_rate = view.rate(_text(view.values.get("ReportingCcy")).upper())
+    if not _num(reporting_rate) or abs(_n(reporting_rate) - 1) > 1e-7:
+        return "The rate of the reporting currency on Params must be 1"
     if ac == "OT" and regime_name == "BCBS":
         return "Not available under BCBS: other risks are a CRR class"
     if ac in ("CR", "EQ", "CO") and sub == "":
@@ -839,6 +845,8 @@ def _trade_check(i: dict[str, object], view: ParamsView, g: dict[str, object],  
         reset = i.get("NextReset")
         if not _num(reset) or _n(reset) <= as_of or _n(reset) > _n(maturity):
             return "Next reset: after the reporting date, at most the maturity"
+    elif i.get("NextReset") not in (None, ""):
+        return "A next reset date needs the settlement type STM"
     return "OK"
 
 
