@@ -1161,11 +1161,12 @@ Development continues on the
 pull requests; `main` receives it on the owner's instruction, and only a
 release is versioned and tagged.
 
-The latest Excel run of unreleased work is the full quick check of
-`release/1.3.5`, a check and not a certification: compile, `Test_RunAll` 15 of
-15 (615 cases, 2779 checks), the sheet review of 30 sheets in two states and
-the 14 protection checks, all passing on 2026-12-06. The latest run kept in
-`docs/excel-runs/` is the
+The latest Excel run before the release is the full quick check of
+`4dd213f`, the last test change of 1.3.6 (#838), a check and not a
+certification: compile, `Test_RunAll` 17 of 17 (the harness and sixteen suites,
+694 cases and 3346 checks), the sheet review of 36 sheets in two states, the
+reports at scale and the 14 protection checks, all passing on 2026-12-29. The
+latest quick run kept in `docs/excel-runs/` is the
 [quick run of 2026-11-15](docs/excel-runs/2026-11-15-quick-369abf4.md) at
 369abf4 (#707), made before release 1.3.0. Four of its pictures, after the run
 of the demonstration portfolio:
