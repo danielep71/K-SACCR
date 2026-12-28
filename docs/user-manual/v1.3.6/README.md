@@ -74,7 +74,7 @@ manual and updated for the changes of 1.3.6:
 - the short description of K-SACCR Desktop, a preview of v2.0.0 (#944, #698,
   #950, #865); the **K-SACCR Desktop** button still leads to the design
   preview in `desktop/preview`;
-- the map of the 33 worksheets, the protection matrix, *Moving inputs from
+- the map of the 34 worksheets, the protection matrix, *Moving inputs from
   1.3.5* in place of *Moving inputs from 1.3.0*, the automation entry points,
   the progress table, the troubleshooting table, the known limitations, the
   checklists, the delivered files, the glossary and the quick-reference card.

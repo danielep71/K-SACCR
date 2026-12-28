@@ -50,6 +50,11 @@
       "checks": {"32-bit": 26, "64-bit": 26}
     },
     {
+      "entry_point": "TEST_Calculator.RunCalculatorTests",
+      "cases": 30,
+      "checks": {"32-bit": 170, "64-bit": 170}
+    },
+    {
       "entry_point": "TEST_Reconcile.RunReconcileTests",
       "cases": 29,
       "checks": {"32-bit": 335, "64-bit": 335}

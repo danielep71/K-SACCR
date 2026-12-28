@@ -120,7 +120,7 @@ class CorepSheetTests(unittest.TestCase):
     def test_the_eight_sheets_follow_the_reconciliation_sheets_in_the_layouts_order(self) -> None:
         start = self.order.index("ReconSummary") + 1
         self.assertEqual(self.order[start:start + len(SHEETS)], list(cp.SHEETS))
-        self.assertEqual(self.order[start + len(SHEETS)], "TestCatalogue")
+        self.assertEqual(self.order[start + len(SHEETS)], "Calculator")  # #848, before TestCatalogue
 
     def test_code_name_tab_colour_and_protection(self) -> None:
         for sheet, (code_name, _) in SHEETS.items():

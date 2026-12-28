@@ -101,6 +101,9 @@ Use only the categories needed by a release.
 
 ### Added
 
+- **Calculator sheet** (#848): one trade in its own netting set, worked out step by step under the CRR and Basel side by side, from the notional to the EAD, with Excel formulas only, so it works with macros disabled; it reads Params as the engine does.
+  `tools/calculator_sheet.py` writes it and checks it against the fixtures' expected figures; `TEST_Calculator` compares it with the engine in Excel.
+
 - **Phase benchmark** (#917): the `benchmark` mode of the Excel quick check times every step a user takes (imports, validation, each phase of Run SA-CCR, Reports views, Record run, exports, a second run) on the pseudo-real portfolio and on 1,000 to 100,000 legs cut from it by `tools/benchmark_portfolio.py`, each in its own Excel, with its peak memory.
   Times and machine in `docs/excel-runs/2026-12-23-benchmark-6c87a54.md`, against a threshold of 60 s for a run: Run SA-CCR exceeds it from 50,000 legs and the `.xlsx` report from the pseudo-real portfolio (#1054, #1055).
 
