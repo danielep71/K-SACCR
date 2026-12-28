@@ -847,6 +847,8 @@ Monday at 06:00 Europe/Rome:
 - Python quality-tool dependencies in `/tools`, including the hash-locked
   `requirements-quality-ci.txt`. Eligible Python updates are grouped into one
   `python-tools` pull request.
+- The steps of `github/codeql-action` are grouped into one `codeql-action`
+  pull request: CodeQL fails when `init` and `analyze` run different versions.
 
 Both ecosystems wait 14 days after the release of a version before it is
 proposed (`cooldown`, checked by `check_workflows.py`).

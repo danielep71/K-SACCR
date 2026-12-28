@@ -499,6 +499,8 @@ Use only the categories needed by a release.
   title. The step fails, and names the process, when an Excel is still running after it.
   `tools/check_workflows.py` requires the step, and `tools/test_close_excel.py` runs the
   script against stand-in processes (skipped without `pwsh`).
+- CodeQL moves to `github/codeql-action` 4.39.6 for `init` and `analyze` together, and Dependabot
+  groups the action's steps into one pull request, as CodeQL fails when they run different versions.
 - Set `release/1.3.6` as the active development branch and the target for
   Dependabot, after release 1.3.5; `release/1.3.5` is retained and takes no new work.
 - A new commit on a pull request cancels only the static-checks run of the
