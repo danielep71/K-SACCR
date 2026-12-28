@@ -8,6 +8,7 @@ engine in Excel.
 """
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import json
 import re
@@ -149,6 +150,21 @@ class FixtureMirrorTests(unittest.TestCase):
         self.assertEqual(values["status"][0], "OK")
         self.assertTrue(str(values["status"][1]).startswith("Not available under BCBS"))
         self.assertEqual(values["EAD"][1], "")
+
+    def test_an_option_with_every_day_to_its_expiry_closed_is_rejected(self) -> None:
+        # The engine refuses it (no counted day left); the Calculator must too, not divide by zero (#1081).
+        as_of = float(self.template.values["AsOfDate"])  # type: ignore[arg-type]
+        option = calc.example_inputs() | {"AssetClass": "EQ", "SubClass": "SINGLE", "RiskFactor": "X",
+                                          "Instrument": "Option", "OptionType": "Call", "EndDate": None,
+                                          "MaturityDate": as_of + 30, "ExpiryDate": as_of + 1,
+                                          "Price": 100, "Strike": 100}
+        open_day = calc.evaluate(option, self.template)
+        self.assertEqual(open_day["status"], ("OK", "OK"))
+        closed = dataclasses.replace(self.template, values=self.template.values | {"Calendar": "TABLE"},
+                                     holidays=[as_of + 1])
+        values = calc.evaluate(option, closed)
+        self.assertEqual(values["status"], ("No counted day is left before the expiry",) * 2)
+        self.assertEqual(values["EAD"], ("", ""))
 
 
 class CalculatorSheetTests(unittest.TestCase):

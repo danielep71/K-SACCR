@@ -287,6 +287,8 @@ def trade_check(column: str, rows: dict[str, int]) -> str:
         ("IF(%s,IF(ISNUMBER(%s),OR(%s<=AsOfDate,%s>%s),TRUE),FALSE)" % (
             IS_OPTION, name("ExpiryDate"), name("ExpiryDate"), name("ExpiryDate"), maturity),
          '"Expiry must be after the reporting date, at most the maturity"'),
+        # Every day to the expiry closed on the Params table: no time left to price, as the engine rejects it.
+        ("IF(%s,%s<=0,FALSE)" % (IS_OPTION, years(name("ExpiryDate"))), '"No counted day is left before the expiry"'),
         ("AND(%s,%s,NOT(ISNUMBER(%s)))" % (IS_OPTION, IR_CR, name("StartDate")),
          '"IR and credit options need the start date of the underlying"'),
         ("AND(%s,NOT(AND(ISNUMBER(%s),ISNUMBER(%s))))" % (IS_OPTION, price, strike),
@@ -800,6 +802,8 @@ def _trade_check(i: dict[str, object], view: ParamsView, g: dict[str, object],  
         expiry = i.get("ExpiryDate")
         if not _num(expiry) or _n(expiry) <= as_of or _n(expiry) > _n(maturity):
             return "Expiry must be after the reporting date, at most the maturity"
+        if view.years(_n(expiry)) <= 0:
+            return "No counted day is left before the expiry"
     if option and ac in ("IR", "CR") and not _num(i.get("StartDate")):
         return "IR and credit options need the start date of the underlying"
     if option and not (_num(i.get("Price")) and _num(i.get("Strike"))):
