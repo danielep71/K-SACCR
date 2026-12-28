@@ -41,7 +41,9 @@ Attribute VB_Name = "TEST_ReportViews"
 '   piece (#839): a sequence of clicks and repeated clicks with figures in
 '   every view, after each the layout, the charts, the navigation bar and
 '   the figures unchanged; the reconciliations of the views with one
-'   another, Results and the Limits sheet; and each view with its sources
+'   another, Results and the Limits sheet; the Netting set view of every
+'   VALID netting set of the demonstration portfolio against its Results
+'   row, in both regimes; and each view with its sources
 '   empty. RunAtScale runs the reconciliations and times the clicks on the
 '   pseudo-real portfolio, for the quick check.
 '
@@ -74,7 +76,7 @@ Attribute VB_Name = "TEST_ReportViews"
 '   Run TEST_ReportViews.RunReportViewTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-20
+'   2026-12-28
 '
 ' AUTHOR
 '   Daniele Penza
@@ -90,8 +92,8 @@ Attribute VB_Name = "TEST_ReportViews"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const VALUATION   As String = "2026-09-30"    'Valuation date of the built cases
-        Private Const CASES       As Long = 23                'Cases in a complete run
-        Private Const CHECKS      As Long = 150               'Checks in a complete run
+        Private Const CASES       As Long = 25                'Cases in a complete run
+        Private Const CHECKS      As Long = 154               'Checks in a complete run
         Private Const REL_TOL     As Double = 0.000000001     'Relative tolerance of a figure
         Private Const CLASS_TAG   As String = "illustrative"  'Reference class of every check
         Private Const FINGERPRINT As String = "0A1B2C3D"      'Input fingerprint of a written row
@@ -155,6 +157,8 @@ Public Sub RunReportViewTests()
         CaseNettingSetView
         CaseViewSequence
         CaseViewReconcile
+        CaseViewEverySet RG_CRR
+        CaseViewEverySet RG_BCBS
         CaseViewEmpty
 
         ClearHistory
@@ -1921,6 +1925,56 @@ Private Sub CaseViewReconcile()
 End Sub
 
 
+Private Sub CaseViewEverySet( _
+    ByVal Regime As String)
+'
+'==============================================================================
+'                              CaseViewEverySet
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The Netting set view of every VALID netting set of the demonstration
+'   portfolio equals its Results row (#838), in the default regime set on
+'   Params, which the Overview and the view follow: each set is
+'   selected in turn and compared by ViewMismatch, the add-on of each
+'   asset class and its share, the margin and cap table and the six steps
+'   of the calculation. CaseViewReconcile compares the largest set only.
+'   2 checks: the run, and every set with the first difference found.
+'
+' UPDATED
+'   2026-12-28
+'==============================================================================
+'
+    Dim Result     As String     'Result line of the run
+    Dim Sheet      As Worksheet  'Reports
+    Dim SetIds     As Collection 'The VALID netting sets of the regime
+    Dim SetId      As Variant    'Each of them
+    Dim Detail     As String     'The first difference
+
+        TEST_CaseRunner.BeginCase "views-every-set", Regime, VALUATION, "EUR"
+        TEST_CaseRunner.LoadSavedInputs
+        TEST_CaseRunner.SetParameter PRM_REGIME, Regime
+        ClearHistory
+        Set Sheet = GetSheet(SH_REPORTS)
+        Result = M_Main.RunSACCR_Silent()
+        TEST_CaseRunner.ExpectTrue "run", Left$(Result, 9) = "RESULT=OK" And OverviewRegime() = Regime, _
+            Result & "; Overview regime " & OverviewRegime(), CLASS_TAG
+        Set SetIds = ValidSets(Regime)
+        If SetIds.Count = 0 Then Detail = "no VALID " & Regime & " netting set"
+        For Each SetId In SetIds
+            ChooseInView Sheet, vbNullString, CStr(SetId)
+            Detail = ViewMismatch(Sheet, ResultRowOf(UTxt(SetId), Regime))
+            If Len(Detail) > 0 Then
+                Detail = CStr(SetId) & ": " & Detail
+                Exit For
+            End If
+        Next SetId
+        TEST_CaseRunner.ExpectTrue "every-set", Len(Detail) = 0, _
+            IIf(Len(Detail) = 0, SetIds.Count & " netting sets", Detail), CLASS_TAG
+        ChooseInView Sheet, vbNullString, vbNullString
+
+End Sub
+
+
 Private Sub CaseViewEmpty()
 '
 '==============================================================================
@@ -2955,6 +3009,37 @@ Private Function LargestSet( _
                     LargestSet = SafeStr(Block(RowIndex, RS_ID))
                     Largest = ToDbl(Block(RowIndex, RS_EAD), 0#)
                 End If
+            End If
+        Next RowIndex
+
+End Function
+
+Private Function ValidSets( _
+    ByVal Regime As String) _
+    As Collection
+'
+'==============================================================================
+' PURPOSE
+'   The identifiers of the VALID netting sets of a regime on Results, in
+'   the order of the sheet, without the TOTAL rows (#838).
+'==============================================================================
+'
+    Dim Sheet      As Worksheet    'Results
+    Dim FirstRow   As Long         'Its first data row
+    Dim LastRow    As Long         'Its last
+    Dim Block      As Variant      'Its rows
+    Dim RowIndex   As Long         'Row of Block
+
+        Set ValidSets = New Collection
+        Set Sheet = GetSheet(SH_RESULTS)
+        FirstRow = OutputFirstRow(SH_RESULTS)
+        LastRow = LastDataRow(Sheet, FirstRow, RS_ID)
+        If LastRow < FirstRow Then Exit Function
+        Block = TableRange(Sheet, FirstRow, 1, LastRow, RS_NCOLS).Value2
+        For RowIndex = 1 To UBound(Block, 1)
+            If UTxt(Block(RowIndex, RS_REGIME)) = Regime And UTxt(Block(RowIndex, RS_STATUS_COL)) = "VALID" And _
+               Left$(UTxt(Block(RowIndex, RS_ID)), 6) <> "TOTAL " Then
+                ValidSets.Add SafeStr(Block(RowIndex, RS_ID))
             End If
         Next RowIndex
 

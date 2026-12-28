@@ -415,6 +415,11 @@ selection; an edited input shows it **OUT OF DATE**.
   margined set with and without the cap, the counterparty filter, an unknown
   selection, a set with and without rows on ResultsHistory, a selection on the
   protected sheet that leaves the results current, and Clear outputs.
+- `TEST_ReportViews` case `views-every-set`, once with CRR and once with
+  Basel as the default regime, selects every VALID netting set of the
+  demonstration portfolio in turn and compares the view with its Results row:
+  the add-on and share of each asset class, the margin and cap table and the
+  six steps of the calculation.
 - `TEST_ReportViews` checks the views as one piece (#839). Case
   `views-sequence`, with every view filled after a run and an earlier period,
   clicks Overview, Top 10, Netting set, Counterparty type, Limits and Overview,
