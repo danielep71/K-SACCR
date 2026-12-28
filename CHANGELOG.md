@@ -488,6 +488,8 @@ Use only the categories needed by a release.
 
 ### Maintenance
 
+- **Netting set view checked on every netting set** (#838): `TEST_ReportViews` case `views-every-set`, with CRR and with Basel
+  as the default regime, compares the view of every VALID netting set of the demonstration portfolio with its Results row.
 - **Less work per pull request** (#1022): `tools/sync_readme_counts.py` writes the test counts of the
   README from the evidence policy, `tools/check.py` fails when they differ, and the contributing rules
   limit an entry to three lines and leave the user manual to the release.
