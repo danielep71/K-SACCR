@@ -110,9 +110,9 @@ See *Moving inputs from 1.3.5*.
 
 \Needspace{9\baselineskip}
 
-## A map of the 33 worksheets
+## A map of the 34 worksheets
 
-The sheets are listed in the order of their tabs, which is also the order of the **Go to** menu and of the navigation bar. A 34th sheet, `Lists`, is hidden and locked: it holds the lists of the drop-downs (currencies and countries) and is not part of the navigation.
+The sheets are listed in the order of their tabs, which is also the order of the **Go to** menu and of the navigation bar. A 35th sheet, `Lists`, is hidden and locked: it holds the lists of the drop-downs (currencies and countries) and is not part of the navigation.
 
 | Sheet | Type | What you do / find |
 |:--|:--|:--|
@@ -143,6 +143,7 @@ The sheets are listed in the order of their tabs, which is also the order of the
 | `C_34.03(0002)` | Regulatory report | C 34.03 for the simplified SA-CCR, not yet filled. |
 | `C_34.06` | Regulatory report | COREP C 34.06, the top twenty counterparties by exposure value, filled by a run. |
 | `C_34.10` | Regulatory report | COREP C 34.10, exposures to CCPs, which K-SACCR does not fill. |
+| `Calculator` | Reference | One trade in its own netting set, worked out step by step under the CRR and Basel side by side, from the notional to the EAD; Excel formulas only, so it works with macros disabled. |
 | `TestCatalogue` | Reference | Catalogue of numerical demonstrations and test expectations. |
 | `FormulaTest` | Reference | Worksheet-function examples and expected formulas, with reproducible random inputs. |
 | `Basel_vs_CRR` | Reference | Comparison of regulatory treatments and their impact. |
@@ -438,7 +439,7 @@ The button of **Go to** opens `Home`. Its arrow lists every sheet, in the order 
 | Outputs | `Dashboard`, `Reports`, `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory`, `ResultsHistory` |
 | Reconciliation | `BankNettingSets`, `Reconciliation`, `BankTrades`, `TradeReconciliation`, `ReconSummary` |
 | COREP | `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`, `C_34.03(0002)`, `C_34.06`, `C_34.10` |
-| Reference and tests | `TestCatalogue`, `FormulaTest`, `Basel_vs_CRR`, `README` |
+| Reference and tests | `Calculator`, `TestCatalogue`, `FormulaTest`, `Basel_vs_CRR`, `README` |
 
 `Home` links to every other sheet, grouped the same way. The **Dashboard** button of the Navigate group, the **Open** menu of the Reconciliation group, the **Run history** menu, the **COREP** menu and the **README** and **Checks** buttons of the Help group reach some of the same sheets in one click. Its links are ordinary worksheet hyperlinks, so they also work with macros disabled.
 
@@ -571,6 +572,7 @@ Every sheet of the workbook is protected, without a password, except the two rec
 | `BankTrades` | `D4:D6` and columns `C:O` from row 9 down | Sorting, inserting rows |
 | `ReconSummary` | None: it holds formulas only | None |
 | The eight COREP sheets | None: they are outputs | None |
+| `Calculator` | `D7:D28`, the trade, and `D32:D42`, its netting set | None |
 | `TestCatalogue` | `L7:L34`, the expected values | None |
 | `FormulaTest` | The tolerance `E4`, the seed `H4`, the test inputs `E7:F28`, `G9:G28`, `H13:J21`, `K15`, and the range table `G33:H81`, `K33:L81` | None |
 | `Basel_vs_CRR` | None | Filtering |
@@ -1402,6 +1404,16 @@ Params + NettingSets + Trades
              v
  Current, unmodified run -> evidence CSV and report
 ```
+
+### One trade on the Calculator sheet
+
+The `Calculator` sheet (Go to, Reference and tests) follows one trade along this path without a run. Enter the trade in `D7:D28` and its netting set in `D32:D42`; every step from the notional in the reporting currency to the EAD is then shown in two columns, CRR and BCBS, with its rule and reference. The sheet holds Excel formulas only, so it works with macros disabled; it reads the reporting date, the reporting currency, the FX rates, the supervisory factors, alpha and the floors from `Params`, and the run neither reads nor writes it.
+
+- The trade is the only one of its netting set, so the add-on is the supervisory factor times the effective notional and no hedging-set aggregation applies.
+- The **Status** row says why a regime gives no figure: the first rule of the engine the trade or netting set fails, such as other risks under Basel or variation margin posted on an unmargined netting set under the CRR.
+- A credit sub-class is read in each regime as its equivalent row: CQS1 = AAA and AA, CQS2 = A, CQS3 = BBB, CQS4 = BB, CQS5 = B, CQS6 = CCC. The engine does not map them: on `Trades`, enter the sub-class of the netting set's regime.
+- S, E, M and T count calendar days over the year basis, less the closing days of the Params table when the calendar is `TABLE`; with the `ACTUAL` year or the `WEEKENDS` and `TARGET` calendars a note under the inputs says the figures can differ from the engine's.
+- CCP netting sets, several margin agreements in one netting set and trades split into economic legs are not covered: enter them on `NettingSets` and `Trades` and run.
 
 
 \Needspace{9\baselineskip}

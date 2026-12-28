@@ -90,9 +90,9 @@ class SyncReadmeCountsTests(unittest.TestCase):
         policy = copy.deepcopy(self.policy)
         policy["suites"] = policy["suites"][:-1]
         rewritten = sync.rewrite(self.readme, policy)
-        self.assertIn("Fifteen Excel suites (", rewritten)
-        self.assertIn("badge/Excel_suites-15%2F15_PASS", rewritten)
-        self.assertIn("RESULT=PASS; suites=15; passed=15; failed=0;", rewritten)
+        self.assertIn("Sixteen Excel suites (", rewritten)
+        self.assertIn("badge/Excel_suites-16%2F16_PASS", rewritten)
+        self.assertIn("RESULT=PASS; suites=16; passed=16; failed=0;", rewritten)
 
     def test_check_writes_nothing_and_the_default_writes_the_readme(self) -> None:
         policy = self.changed()

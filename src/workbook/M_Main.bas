@@ -12082,7 +12082,7 @@ Private Function SheetHelpText( _
 '   Sheet help on the Ribbon shows it (#988)
 '
 ' UPDATED
-'   2026-12-19
+'   2026-12-28
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -12440,6 +12440,15 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
                 Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
                     "docs/corep/C34.md of the repository."
+            Case "shCalculator"
+                Text = "One trade in its own netting set, worked out step by step under the CRR and " & _
+                    "Basel CRE52 side by side, from the notional in the reporting currency to the EAD."
+                Text = Text & vbLf & vbLf & "Enter the trade and its netting set in the yellow cells. " & _
+                    "The sheet has Excel formulas only, so it works with macros disabled; it reads " & _
+                    "Params as the engine does, and the run neither reads nor writes it."
+                Text = Text & vbLf & vbLf & "The status row says why a regime gives no figure. A " & _
+                    "credit sub-class of one regime is read as its equivalent in the other. CCP netting " & _
+                    "sets and several margin agreements are not covered."
             Case "shTestCatalogue"
                 Text = "The reference tests of the engine: each row is a case with its source, regime, " & _
                     "expected value and tolerance, compared with the figure of the last run."

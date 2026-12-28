@@ -61,7 +61,7 @@ Attribute VB_Name = "TEST_Suite"
 '   which calls Verify.
 '
 ' UPDATED
-'   2026-12-20
+'   2026-12-28
 '
 ' AUTHOR
 '   Daniele Penza
@@ -77,7 +77,7 @@ Attribute VB_Name = "TEST_Suite"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const SUITE_COUNT   As Long = 16    'Suites run by Test_RunAll
+        Private Const SUITE_COUNT   As Long = 17    'Suites run by Test_RunAll
 
 '------------------------------------------------------------------------------
 ' MODULE STATE
@@ -945,12 +945,12 @@ Private Function SuiteEntries() As Variant
 '                                 SuiteEntries
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The entry points of the harness and the fifteen suites, in the order
+'   The entry points of the harness and the sixteen suites, in the order
 '   of .github/excel-evidence-policy.json, as Module.Procedure. The policy
 '   gate reads this list.
 '
 ' UPDATED
-'   2026-12-15
+'   2026-12-28
 '==============================================================================
 '
 
@@ -966,7 +966,7 @@ Private Function SuiteEntries() As Variant
                        "TEST_MainState.RunMainStateTests", "TEST_Cases.RunCaseTests", _
                        "TEST_InputValidation.RunInputValidationTests", _
                        "TEST_Aggregation.RunAggregationTests", "TEST_Invariants.RunInvariantTests", _
-                       "TEST_Reconcile.RunReconcileTests", "TEST_CsvReader.RunCsvReaderTests", _
+                       "TEST_Calculator.RunCalculatorTests", "TEST_Reconcile.RunReconcileTests", "TEST_CsvReader.RunCsvReaderTests", _
                        "TEST_Import.RunImportTests", "TEST_FormulaRandom.RunFormulaRandomTests", _
                        "TEST_Dashboard.RunDashboardTests", "TEST_Corep.RunCorepTests", _
                        "TEST_Report.RunReportTests", "TEST_ReportViews.RunReportViewTests", _
@@ -987,12 +987,12 @@ Private Function SmokeEntries() As Variant
 '   seconds. Each is one of SuiteEntries, which RunEntry dispatches.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-28
 '==============================================================================
 '
         SmokeEntries = Array("TEST_Harness.RunTests", "TEST_Formulas.RunFormulaTests", _
                              "TEST_Cases.RunCaseTests", "TEST_Aggregation.RunAggregationTests", _
-                             "TEST_Invariants.RunInvariantTests")
+                             "TEST_Invariants.RunInvariantTests", "TEST_Calculator.RunCalculatorTests")
 
 End Function
 
@@ -1030,7 +1030,7 @@ Private Sub RunEntry( _
 '   here, which would otherwise be skipped without a RESULT line.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-28
 '==============================================================================
 '
         Select Case EntryPoint
@@ -1052,6 +1052,8 @@ Private Sub RunEntry( _
                 TEST_Aggregation.RunAggregationTests
             Case "TEST_Invariants.RunInvariantTests"
                 TEST_Invariants.RunInvariantTests
+            Case "TEST_Calculator.RunCalculatorTests"
+                TEST_Calculator.RunCalculatorTests
             Case "TEST_Reconcile.RunReconcileTests"
                 TEST_Reconcile.RunReconcileTests
             Case "TEST_CsvReader.RunCsvReaderTests"

@@ -53,6 +53,7 @@ are built in #1014.
 | C_34.03(0001), C_34.03(0002) | COREP C 34.03 | COREP | As above |
 | C_34.06 | COREP C 34.06 | COREP | As above |
 | C_34.10 | COREP C 34.10 | COREP | As above |
+| Calculator | One trade worked out step by step under both regimes (#848) | none | *workbook only*: an explainer of the formulas, the engine is the desktop run |
 | TestCatalogue | The test cases of the workbook | none | *workbook only*: evidence of the workbook |
 | FormulaTest | A worked check of the formulas | none | *workbook only*: evidence of the workbook |
 | Basel_vs_CRR | The Basel and EU CRR rules side by side, with their effect and tests | Basel vs CRR | *add*: read-only, read from the engine workbook at each run; it is the same at every run |

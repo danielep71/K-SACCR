@@ -40,6 +40,7 @@ shows the version of the development workbook, 1.3.5 until the 1.3.6 release.
 | `SACCR_Reports_Overview.png`, `SACCR_Reports_CounterpartyType.png`, `SACCR_Reports_Top10.png`, `SACCR_Reports_Limits.png`, `SACCR_Reports_NettingSet.png` | The five views of Reports after two earlier quarters and the current one are recorded; the Netting set view on NS-GAMMA |
 | `SACCR_RunHistory.png`, `SACCR_ResultsHistory.png` | The two history sheets after those three records: the totals of each period, then its netting sets |
 | `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png`, `SACCR_ReconSummary.png` | A reconciliation: the bank's EAD for BCBS-EX1, copied from Results (MATCH), 5,300 for BCBS-EX3 (DIFFERENCE), a netting set the calculator does not have (MISSING IN CALCULATOR), and the netting sets not in the bank file; then its summary per measure |
+| `SACCR_Calculator.png` | The Calculator with its example trade: the inputs, every step under the CRR and Basel side by side, and the notes (#848) |
 | `SACCR_TestCatalogue.png`, `SACCR_FormulaTest.png` | The reference-test catalogue and the worksheet-function unit tests |
 | `SACCR_Basel_vs_CRR.png` | The first rows of the regime comparison |
 | `SACCR_Evidence_CSV.png` | The start of the evidence CSV of a run, opened in Notepad: the RUN and PARAMS sections and the start of SF_TABLE |

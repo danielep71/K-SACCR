@@ -736,11 +736,12 @@ Public Function RibbonSheet( _
 '   Dashboard button, the Open menu of Reconciliation and the COREP menu
 '   open the sheets of their Go to entries (#905), the History menu
 '   opens RunHistory (#832) and ResultsHistory (#1011), and the Help group README and Checks (#988).
-'   Go to lists the Cover (#1038) before Home.
+'   Go to lists the Cover (#1038) before Home, and the Calculator (#848)
+'   before TestCatalogue.
 '   tools/test_ribbon_contract.py checks this map against the contract.
 '
 ' UPDATED
-'   2026-12-19
+'   2026-12-28
 '==============================================================================
 '
         Select Case ControlId
@@ -810,6 +811,8 @@ Public Function RibbonSheet( _
                 RibbonSheet = "shC3406"
             Case "ksGoCorepCCPs", "ksCorepCCPs"
                 RibbonSheet = "shC3410"
+            Case "ksGoCalculator"
+                RibbonSheet = "shCalculator"
             Case "ksGoTestCatalogue"
                 RibbonSheet = "shTestCatalogue"
             Case "ksGoFormulaTest"
