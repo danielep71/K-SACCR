@@ -102,6 +102,7 @@ Public Sub RunCalculatorTests()
     Dim Margined       As Variant    'A margined netting set, bilateral, daily
     Dim IrSwap         As Variant    'Five-year EUR swap, long
     Dim CreditSwap     As Variant    'Four-year credit default swap, protection sold
+    Dim FailureText    As String     'The error that stopped the suite, kept before the restore
 
 '------------------------------------------------------------------------------
 ' START
@@ -206,8 +207,9 @@ Public Sub RunCalculatorTests()
         Exit Sub
 
 Failed:
+        FailureText = "unexpected error " & Err.Number & ": " & Err.Description
         RestoreCalculator
-        TEST_CaseRunner.EndSuite "unexpected error " & Err.Number & ": " & Err.Description
+        TEST_CaseRunner.EndSuite FailureText
 
 End Sub
 
@@ -279,6 +281,16 @@ Private Sub RunCase( _
 '------------------------------------------------------------------------------
         TEST_CaseRunner.ExpectTrue "status", CalcStatus = "OK" And EngineStatus = "VALID", _
                                    "Calculator '" & CalcStatus & "', Results '" & EngineStatus & "'", "illustrative"
+    'Results has no figure for a netting set that is not VALID: each
+    'comparison fails without reading one
+        If EngineStatus <> "VALID" Then
+            TEST_CaseRunner.ExpectTrue "rc", False, "not compared: Results '" & EngineStatus & "'", "illustrative"
+            TEST_CaseRunner.ExpectTrue "add-on", False, "not compared", "illustrative"
+            TEST_CaseRunner.ExpectTrue "multiplier", False, "not compared", "illustrative"
+            TEST_CaseRunner.ExpectTrue "pfe", False, "not compared", "illustrative"
+            TEST_CaseRunner.ExpectTrue "ead", False, "not compared", "illustrative"
+            Exit Sub
+        End If
         ExpectSame "rc", "Calc_RC", RegimeColumn, "replacement_cost"
         ExpectSame "add-on", "Calc_AddOn", RegimeColumn, "aggregate_add_on"
         ExpectSame "multiplier", "Calc_Multiplier", RegimeColumn, "multiplier"
@@ -357,17 +369,21 @@ Private Function Prepare( _
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim ClosingDays   As Range    'First data row of the closing-day table
+    Dim ClosingDays       As Range     'First data row of the closing-day table
+    Dim HedgingSetLabel   As String    'Label of a basis or volatility hedging set
 
 '------------------------------------------------------------------------------
 ' INPUT SHEETS
 '------------------------------------------------------------------------------
         TEST_CaseRunner.BeginCase CaseId, RegimeCode, VALUATION, "EUR"
+    'The engine needs a label for a basis or volatility hedging set; the
+    'Calculator, with one trade, needs none
+        If TradeFields(6) <> "Standard" Then HedgingSetLabel = "CALCULATOR"
         TEST_CaseRunner.AddNettingSet NS_KEY, SetFields(0), SetFields(1), SetFields(2), SetFields(3), _
                                       SetFields(4), SetFields(5), SetFields(6), SetFields(7), SetFields(8), _
                                       SetFields(9), SetFields(10)
         TEST_CaseRunner.AddTrade TRADE_KEY, TradeFields(0), TradeFields(1), TradeFields(2), TradeFields(3), _
-                                 TradeFields(4), TradeFields(5), TradeFields(6), "", TradeFields(7), _
+                                 TradeFields(4), TradeFields(5), TradeFields(6), HedgingSetLabel, TradeFields(7), _
                                  TradeFields(8), TradeFields(9), TradeFields(10), TradeFields(11), _
                                  TradeFields(12), TradeFields(13), TradeFields(14), TradeFields(15), _
                                  TradeFields(16), TradeFields(17), TradeFields(18), TradeFields(19)
