@@ -109,7 +109,7 @@ the application looks on a Windows candidate (#695), from the `desktop` folder:
 ..\.venv\Scripts\python.exe -m ksaccr_desktop --demo --size 1100x700 --scale 2 --screenshots shots
 ```
 
-Each run writes the eight pages: `01-dashboard.png` … `08-settings.png` at scale 1,
+Each run writes the fourteen pages: `01-dashboard.png` … `14-settings.png` at scale 1,
 `01-dashboard@1.5x.png` … at 1.5. The pictures are of the demonstration engine, with invented figures, and need
 no workbook or Excel.
 
@@ -118,7 +118,7 @@ no workbook or Excel.
 | Key | Action |
 | --- | --- |
 | Up, Down | Move between sections in the sidebar |
-| Ctrl+1 to Ctrl+8 | Go to a section |
+| Ctrl+1 to Ctrl+9 | Go to one of the first nine sections |
 | F5 | Start a run |
 | Ctrl+B | Hide or show the sidebar (the Menu button does the same) |
 | Tab | Move through the controls of the page |
