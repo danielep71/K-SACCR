@@ -230,6 +230,7 @@
               <button id="ksGoCorepTopTwenty" label="C_34.06" image="ksiReportSmall" onAction="RibbonGoTo" supertip="The twenty largest counterparties by exposure value (COREP C 34.06)."/>
               <button id="ksGoCorepCCPs" label="C_34.10" image="ksiReportSmall" onAction="RibbonGoTo" supertip="Exposures to CCPs (COREP C 34.10)."/>
               <menuSeparator id="ksGoSepReference" title="Reference and tests"/>
+              <button id="ksGoCalculator" label="Calculator" image="ksiCalculatorSmall" onAction="RibbonGoTo" supertip="One trade in its own netting set: every SA-CCR step under the CRR and Basel side by side."/>
               <button id="ksGoTestCatalogue" label="TestCatalogue" image="ksiStagingSmall" onAction="RibbonGoTo" supertip="The reference tests read from Results and TradeCalc."/>
               <button id="ksGoFormulaTest" label="FormulaTest" image="ksiStagingSmall" onAction="RibbonGoTo" supertip="The worksheet functions against Excel's own formulas."/>
               <button id="ksGoBaselVsCRR" label="Basel_vs_CRR" image="ksiBookSmall" onAction="RibbonGoTo" supertip="CRE52 and the CRR compared, with the workbook treatment."/>

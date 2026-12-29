@@ -2,7 +2,7 @@
 title: "K-SACCR"
 subtitle: "Comprehensive User Manual | Version 1.3.6"
 author: "Independent SA-CCR Calculation and Validation Toolkit"
-date: "Release 1.3.6" # TODO: release date of 1.3.6
+date: "Release 1.3.6, 29 December 2026"
 lang: en-US
 colorlinks: true
 linkcolor: KBlue
@@ -13,7 +13,7 @@ toc-title: "Contents"
 > **RELEASE STATUS**\
 > This manual documents **K-SACCR 1.3.6**. It is delivered with the workbook `K-SACCR_1.3.6.xlsm` and the file `SHA256SUMS.txt`, which holds the SHA-256 of the workbook and of this manual. The workbook was tested in Excel before release. This manual explains the software; it does not certify it, and it is not regulatory approval.
 
-**Document purpose.** A practical and technical operating reference for analysts, validators, model owners, risk managers and reviewers using the K-SACCR workbook, a Windows Excel/VBA implementation of the **Standardised Approach for Counterparty Credit Risk (SA-CCR)**. It explains how to check and open the workbook, move around it with its **K-SACCR** Ribbon tab and the navigation bar of every sheet, what its protection lets you edit, enter portfolios and their counterparties by hand or import them from CSV files, validate them, interpret trade-to-EAD calculations, the Dashboard and the COREP C 34 sheets, reconcile an external bank calculation, export reproducible evidence and a formatted report, and understand the declared scope and limitations.
+**Document purpose.** A practical and technical operating reference for analysts, validators, model owners, risk managers and reviewers using the K-SACCR workbook, a Windows Excel/VBA implementation of the **Standardised Approach for Counterparty Credit Risk (SA-CCR)**. It explains how to check and open the workbook, move around it with its **K-SACCR** Ribbon tab and the navigation bar of every sheet, what its protection lets you edit, enter portfolios and their counterparties by hand or import them from CSV files, validate them, interpret trade-to-EAD calculations, the Dashboard, the Reports and Limits sheets and the COREP C 34 sheets, follow one trade on the Calculator sheet, reconcile an external bank calculation, export reproducible evidence and a formatted report, and understand the declared scope and limitations.
 
 **Reader convention.** `CRR` means the European Union Capital Requirements Regulation implementation in this toolkit; `BCBS` means the Basel Framework CRE52 implementation. “Bank” is shorthand for the independent upstream calculation being compared. “Trade” may mean a row-level **leg**, not necessarily a whole economic trade. Amounts are **unscaled units** of the reporting currency unless an explicit bank-reconciliation scale is used. A result generated under one regime must not be added to the same portfolio's result under another regime.
 
@@ -74,18 +74,22 @@ K-SACCR 1.3.6 implements both Basel CRE52 and EU CRR rules. What each rule has b
 
 Rules no external source covers are **not validated**, in particular: the cap of a margined netting set where it binds, client clearing roles and trade exposures to a CCP, settled-to-market trades, basis and volatility transactions, the CRR climatic hedging set, the lambda shift of commodity options, the offset of commodity positions of opposite sign, and every Basel rule the published examples do not exercise. Describe the result accordingly: **“Basel rules validated against the published CRE99 examples; the CRR rules named above validated by an independent implementation and a production reconciliation; other rules implemented and illustratively tested”**. A comparison at one date with one bank's engine is not a certification of the CRR implementation.
 
-Before release, the workbook's VBA code was compiled and tested in 64-bit Windows Excel with **sixteen automated test suites, a test harness among them**, all passing. The tests are not part of the delivered workbook. That testing covers the code as delivered: check the workbook's SHA-256 when you receive it (see *Getting started*) and do not change its VBA code.
+Before release, the workbook's VBA code was compiled and tested in 64-bit Windows Excel with **seventeen automated test suites, a test harness among them**, all passing. The tests are not part of the delivered workbook. That testing covers the code as delivered: check the workbook's SHA-256 when you receive it (see *Getting started*) and do not change its VBA code.
 
 **Changes from 1.3.5.** The SA-CCR rules are unchanged, and so is every EAD, RC and PFE of the same inputs under the same day count. New in the workbook are:
 
+* **Cover.** A new first sheet, `Cover`, on which the workbook opens: the version, the reporting date, currency and regime, the time, EAD and netting sets of the last run, links to `Home`, the `Dashboard`, `Reports` and `README`, and an entity and a classification you type for the printout. It holds formulas only, so it reads the same with macros disabled. See *The Cover*.
 * **Run history.** Two new output sheets keep the runs you choose to record, so that periods can be compared: `RunHistory`, one row per reference date and regime with the EAD, RC and PFE of the `TOTAL` row of `Results`, and `ResultsHistory`, the netting sets of the same runs, with their add-ons by asset class and the report category and intragroup flag of their counterparty. **Record run**, in a new **History** group of the K-SACCR tab, writes both together; each sheet is carried to the next workbook by a CSV file of its own. See *Run history: RunHistory and ResultsHistory*.
-* **Reports.** A new output sheet, `Reports`, after the `Dashboard`, shows the reports of the last run one view at a time, chosen in a bar of five tabs. The **Overview** view shows the total EAD, RC and PFE, their change against the previous recorded period and their trend; the **Counterparty type** view splits them by the category of each netting set's counterparty; the **Top 10** view ranks the counterparties by EAD; the other two views are planned for later versions. See *The Reports sheet*.
+* **Reports.** A new output sheet, `Reports`, after the `Dashboard`, shows the reports of the last run one view at a time, chosen in a bar of five tabs. The **Overview** view shows the total EAD, RC and PFE, their change against the previous recorded period and their trend; the **Counterparty type** view splits them by the category of each netting set's counterparty; the **Top 10** view ranks the counterparties by EAD; the **Limits** view shows the counterparties closest to or over their internal limit; the **Netting set** view shows the SA-CCR breakdown of a netting set you choose. See *The Reports sheet*.
+* **Limits.** A new output sheet, `Limits`, after `Results`, compares the EAD of each counterparty with its internal EAD limit on `Counterparties`, at three levels you set on `Params` (80%, 100% and 120% of the limit as delivered), and gives each a status from `OK` to `ESCALATION`. A run writes it, and adds a line to `Checks` for every breach and escalation. See *Limits: EAD against internal limits*.
+* **Calculator.** A new reference sheet, `Calculator`, works out one trade in its own netting set step by step, under the CRR and Basel side by side, with Excel formulas only. See *One trade on the Calculator sheet*.
 * **References between the input sheets.** A run and **Validate inputs** sum up, for each reference between the input sheets, the orphans and the rows that no row names, and report a counterparty that no netting set names. `Counterparty ID` on `NettingSets` and `NettingSetID` on `Trades` offer drop-downs of the IDs of the sheet they refer to. No EAD, status or run class changes. See *References between the input sheets*.
 * **Sheet help on the Ribbon.** The sheets no longer carry a **Help** button: a new **Help** group of the K-SACCR tab holds **Sheet help**, which shows the help of the sheet you are on, and buttons that open `README` and `Checks`. See *The K-SACCR tab and the navigation bar*.
-* **The K-SACCR tab.** Eleven groups instead of nine: **History** and **Help** are new. The **Go to** menu and the navigation bar list `Reports`, `RunHistory` and `ResultsHistory` in their Outputs section.
+* **The K-SACCR tab.** Eleven groups instead of nine: **History** and **Help** are new. The **Go to** menu and the navigation bar list `Cover` in their Start section, beside `Home`; `Reports`, `Limits`, `RunHistory` and `ResultsHistory` in their Outputs section; and `Calculator` in their Reference and tests section.
 * **COREP C 34.03.** The sheet now meets the EBA validation rules of C 34.03: the CMV of every row is also netted by the number of risk categories of a transaction, and the rows of the largest currencies and currency pairs count a transaction in one currency or pair only. Some C 34.03 cells change on portfolios with trades in several risk categories or with cross-currency swaps; no other COREP cell changes. See *How the filled cells are computed*.
 * **Edited results.** The netting set, status and regime of each leg on `TradeCalc` are now part of the check of edited outputs: a change to one of them after a run makes the results `EDITED`, and the exports and **Record run** refuse them. See *Freshness model: when is a result current?*
 * **CSV files.** The CSV contract is of version 7: it adds the RunHistory and ResultsHistory files and declares the references between the input files. The input files and their versions are unchanged. See *Import a portfolio from CSV files*.
+* **Large portfolios.** On a portfolio of 100,000 legs, the end of **Run SA-CCR**, after the calculation, takes seconds instead of more than a minute, and **Export report** writes an XLSX in under a minute instead of several; the results and the report are the same.
 
 See *Moving inputs from 1.3.5*.
 
@@ -99,10 +103,10 @@ See *Moving inputs from 1.3.5*.
 
 1. Check that the workbook you received is the released file: its SHA-256 must equal the expected value, obtained from a source you trust.
 2. Keep that file unchanged as a reference copy, and work in a copy of it.
-3. Open the copy and enable macros as your policy allows. The workbook opens on `Home`, with the **K-SACCR** tab of the Ribbon selected. Inspect the worksheets, using the navigation bar on the left of every sheet and **Sheet help** on the tab, and work through the synthetic demonstration. The yellow cells are the ones you can change; every other input cell is protected.
-4. Set Params, including the day count and the FX rates, then populate Counterparties, NettingSets and Trades with synthetic or properly authorized test inputs: type or paste them, or import CSV files. A Counterparties file is loaded directly onto its sheet; NettingSets and Trades files go onto `Import_NettingSets` and `Import_Trades`, where you correct them, press **Validate staging** until no finding remains and press **Commit import**.
+3. Open the copy and enable macros as your policy allows. The workbook opens on `Cover`, with the **K-SACCR** tab of the Ribbon selected; its first link leads to `Home`, the start page. Inspect the worksheets, using the navigation bar on the left of every other sheet and **Sheet help** on the tab, and work through the synthetic demonstration. The yellow cells are the ones you can change; every other input cell is protected.
+4. Set Params, including the day count, the FX rates and the levels of the internal limits, then populate Counterparties, NettingSets and Trades with synthetic or properly authorized test inputs: type or paste them, or import CSV files. A Counterparties file is loaded directly onto its sheet; NettingSets and Trades files go onto `Import_NettingSets` and `Import_Trades`, where you correct them, press **Validate staging** until no finding remains and press **Commit import**.
 5. Use **Validate inputs** before **Run SA-CCR**; resolve all `ERROR` findings. A commit calculates nothing: press **Run SA-CCR** after it.
-6. Inspect the Dashboard, Reports, Results, TradeCalc, HedgingSets, Buckets and Checks; do not rely on EAD alone. Read the COREP C 34 sheets if you need them, knowing what they leave out.
+6. Inspect the Dashboard, Reports, Results, Limits, TradeCalc, HedgingSets, Buckets and Checks; do not rely on EAD alone. Read the COREP C 34 sheets if you need them, knowing what they leave out.
 7. Optionally enter external bank figures on BankNettingSets and BankTrades, typed or loaded from CSV files; run again to refresh the two reconciliations, and read ReconSummary.
 8. Export evidence only when the result and any reconciliation are `CURRENT` and the exported output cells are unmodified. The tab's Status group and the enabled state of **Export evidence** help you see this; the export checks it again itself. **Export report** writes a readable report of the same run, under the same conditions. Press **Record run** to keep the run's totals and netting sets on `RunHistory` and `ResultsHistory`, for comparison with later periods.
 9. Archive the input description, expected sources, any imported CSV files, the evidence CSV and report, the workbook's file name and SHA-256, and review conclusions under your organization's controls. Export the RunHistory and ResultsHistory files to carry the history to the next workbook.
@@ -110,22 +114,24 @@ See *Moving inputs from 1.3.5*.
 
 \Needspace{9\baselineskip}
 
-## A map of the 33 worksheets
+## A map of the 36 worksheets
 
-The sheets are listed in the order of their tabs, which is also the order of the **Go to** menu and of the navigation bar. A 34th sheet, `Lists`, is hidden and locked: it holds the lists of the drop-downs (currencies and countries) and is not part of the navigation.
+The sheets are listed in the order of their tabs, which is also the order of the **Go to** menu and of the navigation bar. A 37th sheet, `Lists`, is hidden and locked: it holds the lists of the drop-downs (currencies, countries, and the counterparties and netting sets of the Netting set view of `Reports`) and is not part of the navigation.
 
 | Sheet | Type | What you do / find |
 |:--|:--|:--|
-| `Home` | Start page | The first sheet, on which the workbook opens: what K-SACCR calculates and does not cover, the steps of a run with the commands they use, and a link to every other sheet. Holds no input. |
-| `Params` | Configuration and reference data | Reporting date, reporting currency, default regime, days of the year, calendar, weekend, FX rates with their source and the table of closing days, which you set; supervisory parameters and supervisory-factor lookup, which are locked reference values. |
-| `Counterparties` | Input | One row per counterparty: ID, name, report category, intragroup and investment-firm flags, internal EAD limit, LEI, national code, country, comment. Read by the checks, the COREP C 34.06 sheet and the Counterparty type and Top 10 views of `Reports`; no SA-CCR rule reads it. |
+| `Cover` | Front page | The first sheet, on which the workbook opens: the version, the reporting date, currency and regime, the time, EAD and netting sets of the last run, links to `Home`, the `Dashboard`, `Reports` and `README`, and the entity and classification you type for the printout. Formulas only; no navigation bar. See *The Cover*. |
+| `Home` | Start page | What K-SACCR calculates and does not cover, the steps of a run with the commands they use, and a link to every other sheet. Holds no input. |
+| `Params` | Configuration and reference data | Reporting date, reporting currency, default regime, days of the year, calendar, weekend, the three levels of the internal limits, FX rates with their source and the table of closing days, which you set; supervisory parameters and supervisory-factor lookup, which are locked reference values. |
+| `Counterparties` | Input | One row per counterparty: ID, name, report category, intragroup and investment-firm flags, internal EAD limit, LEI, national code, country, comment. Read by the checks, the COREP C 34.06 sheet, `Limits` and the Counterparty type, Top 10 and Limits views of `Reports`; no SA-CCR rule reads it. |
 | `NettingSets` | Input | One row per netting set; margin terms, VM, NICA, collateral conditions, regime and alpha override, counterparty sector and counterparty ID. |
 | `Trades` | Input | One row per trade leg; identifiers, instrument/risk drivers, currency, dates, pricing inputs and economic-trade links. |
 | `Import_NettingSets` | Staging | Netting sets loaded from a CSV file, as text, to check and correct before they replace `NettingSets`. |
 | `Import_Trades` | Staging | Trade legs loaded from a CSV file, as text, to check and correct before they replace `Trades`. |
 | `Dashboard` | Output | The last run in one page: cards, key figures, breakdowns, concentration, data quality, reconciliation and the path from notional to EAD, with ten charts; each regime apart. |
-| `Reports` | Output | The reports of the last run, one view at a time, chosen in a bar of five tabs: **Overview** (total EAD, RC and PFE, their change against the previous recorded period and their trend), **Counterparty type** (RC, PFE, EAD and share of EAD by counterparty category), **Top 10** (the ten largest counterparties by EAD) and two views planned for later versions. |
+| `Reports` | Output | The reports of the last run, one view at a time, chosen in a bar of five tabs: **Overview** (total EAD, RC and PFE, their change against the previous recorded period and their trend), **Counterparty type** (RC, PFE, EAD and share of EAD by counterparty category), **Top 10** (the ten largest counterparties by EAD), **Limits** (the counterparties closest to or over their internal limit) and **Netting set** (the SA-CCR breakdown of one netting set you choose, the only cells of the sheet you type). |
 | `Results` | Output | Netting-set RC, add-ons, PFE, EAD, capped EAD, EAD pre-CRM, status; separate totals for CRR and BCBS, run summary and freshness. |
+| `Limits` | Output | The EAD of each counterparty against its internal limit: a summary per status, then every counterparty from the most critical, with its netting sets, EAD, limit, utilisation, headroom, status and a note. Written by every run. |
 | `HedgingSets` | Output | Per-hedging-set effective notionals and associated add-on components. |
 | `Buckets` | Output | Per-bucket and underlying-reference aggregation details. |
 | `TradeCalc` | Output | Accepted/excluded trade legs and every major leg-level numerical intermediate. |
@@ -143,6 +149,7 @@ The sheets are listed in the order of their tabs, which is also the order of the
 | `C_34.03(0002)` | Regulatory report | C 34.03 for the simplified SA-CCR, not yet filled. |
 | `C_34.06` | Regulatory report | COREP C 34.06, the top twenty counterparties by exposure value, filled by a run. |
 | `C_34.10` | Regulatory report | COREP C 34.10, exposures to CCPs, which K-SACCR does not fill. |
+| `Calculator` | Reference | One trade in its own netting set, worked out step by step under the CRR and Basel side by side, from the notional to the EAD; Excel formulas only, so it works with macros disabled. |
 | `TestCatalogue` | Reference | Catalogue of numerical demonstrations and test expectations. |
 | `FormulaTest` | Reference | Worksheet-function examples and expected formulas, with reproducible random inputs. |
 | `Basel_vs_CRR` | Reference | Comparison of regulatory treatments and their impact. |
@@ -150,9 +157,24 @@ The sheets are listed in the order of their tabs, which is also the order of the
 
 The COREP sheets have a teal tab. **Sheet help**, on the K-SACCR tab, explains the sheet you are on (see *Ribbon map*).
 
-**Layout convention.** Column A of every sheet holds the navigation bar and column B is a narrow margin; the title is in `C1` and `C2`, and every worksheet table begins in **column C**. The input tables are found through workbook names pointing to their first header cell. Do not move or delete named header cells, break named ranges, or rearrange input columns. The workbook's protection refuses these changes in normal use; it is described in *What you can edit: workbook protection*.
+**Layout convention.** Column A of every sheet but the Cover holds the navigation bar and column B is a narrow margin; the title is in `C1` and `C2`, and every worksheet table begins in **column C**. The input tables are found through workbook names pointing to their first header cell. Do not move or delete named header cells, break named ranges, or rearrange input columns. The workbook's protection refuses these changes in normal use; it is described in *What you can edit: workbook protection*.
 
 ![The Home sheet: what the workbook does, the steps of a run and a link to every sheet, with the navigation bar on the left.](assets/home.png){width=98%}
+
+
+\Needspace{9\baselineskip}
+
+## The Cover
+
+`Cover` is the workbook's front page. With macros enabled, the workbook opens on it whichever sheet it was saved on; the delivered workbook is saved on it too.
+
+* **Identity.** The version of K-SACCR, its title and what it calculates: SA-CCR exposure at default for derivative netting sets, under the EU CRR (the default) and Basel CRE52.
+* **Status.** The reporting date, the reporting currency and the default regime of `Params`; the time of the last run, its EAD and its number of netting sets, as the `Dashboard` shows them. Before any run, and after an operation that empties the `Dashboard`, the last run reads *No run yet*.
+* **Links.** **Start here: Home**, **Dashboard**, **Reports** and **README**, ordinary worksheet links.
+* **Entity and Classification.** Two lines of free text for the printout, such as the name of your entity and the classification of the document: the only cells of the Cover you can change. No run reads them, so typing them does not put the results out of date.
+* **Macros disabled.** A line at the top says that macros are disabled: the workbook can be read and every link works, but the commands of the K-SACCR tab need macros. With macros enabled the workbook hides that line when it opens, and every save writes it shown, for a reader who opens the saved file without macros.
+
+The Cover holds formulas only, so it reads the same with macros disabled. It has no navigation bar of its own; the bar of every other sheet lists it in its Start section, beside `Home`. The mosaic on its right is decoration. It prints on one landscape page.
 
 
 \Needspace{12\baselineskip}
@@ -169,7 +191,7 @@ The COREP sheets have a teal tab. **Sheet help**, on the K-SACCR tab, explains t
 | Host | **Microsoft Excel for Windows, 64-bit**, Microsoft 365 or Excel 2016 and later. |
 | 32-bit Windows Excel | Best effort, **not certified**. |
 | Excel for Mac, Excel for web, Excel 2013 or earlier | **Not supported**. |
-| Macros | The workbook needs macros enabled. With macros disabled, the K-SACCR tab is shown but none of its commands runs; the navigation bar and the links on `Home` still work. |
+| Macros | The workbook needs macros enabled. With macros disabled, the K-SACCR tab is shown but none of its commands runs; the navigation bar and the links on `Cover` and `Home` still work, and `Cover` says that macros are disabled. |
 | External components | None installed: no add-in, DLL, COM registration or extra VBA reference. The workbook calls one function that is part of Windows, `RtlMoveMemory`, described below. |
 | Network | None, except **Download prices** on `Params`, on request and after a confirmation: the closing-price source needs Microsoft 365 and a connection (`STOCKHISTORY`); the ECB source sends one HTTPS request through Windows' own web component and proxy settings. See *Download prices*. |
 
@@ -196,7 +218,7 @@ You receive `K-SACCR_1.3.6.xlsm` together with `SHA256SUMS.txt`, which holds one
 
    A match shows that the workbook arrived unchanged, not who made it: anyone able to replace the workbook on its way to you can replace `SHA256SUMS.txt` too. If both reached you through the same channel, confirm the expected SHA-256 with the supplier through a separate channel you trust, for example by telephone or from the supplier's own published release information, before you unblock the file and enable macros.
 4. Windows marks a downloaded or e-mailed file as coming from the internet, and Office then blocks its macros. If your macro policy allows it, right-click the file → **Properties** → tick **Unblock** → **OK**, or run `Unblock-File .\K-SACCR_1.3.6.xlsm` in PowerShell. Do this only after the hash check.
-5. Open the workbook in desktop Excel and enable macros as your policy allows. The workbook opens on `Home`, at a zoom of 100%, with the **K-SACCR** tab selected. Check that the tab has the groups Calculation, CSV import, Reconciliation, Evidence, History, Parameters, Status, Navigate, COREP, Help and Python app, and that its Status group shows the three status labels (`Results: NONE` before any run). Check that column A of `Home` shows the navigation bar and that **Sheet help** shows the help of `Home`. Open `Import_NettingSets` and `Import_Trades`, through the bar, **Go to** or the links on `Home`, and check that each has its four command buttons.
+5. Open the workbook in desktop Excel and enable macros as your policy allows. The workbook opens on `Cover`, at a zoom of 100%, with the **K-SACCR** tab selected, and the line of the Cover that says macros are disabled is hidden. Check that the tab has the groups Calculation, CSV import, Reconciliation, Evidence, History, Parameters, Status, Navigate, COREP, Help and Python app, and that its Status group shows the three status labels (`Results: NONE` before any run). Follow **Start here: Home** on the Cover, and check that column A of `Home` shows the navigation bar and that **Sheet help** shows the help of `Home`. Open `Import_NettingSets` and `Import_Trades`, through the bar, **Go to** or the links on `Home`, and check that each has its four command buttons.
 
 A renamed copy (for example `K-SACCR_1.3.6 (1).xlsm`) has the same SHA-256 as long as its content is unchanged. Once you save the workbook, its SHA-256 changes: check it before the first save.
 
@@ -232,12 +254,13 @@ Nothing is installed on the computer. Deleting the workbook and the CSV, PDF and
 
 ### Moving inputs from 1.3.5
 
-Version 1.3.6 keeps the layout of `Params`, `Counterparties`, `NettingSets`, `Trades` and the bank sheets, and the meaning of every setting and column. Moved as described here, a 1.3.5 portfolio gives the same EAD, RC and PFE in 1.3.6, on the same FX rates and day count. The differences that matter when moving are:
+Version 1.3.6 keeps the layout of `Counterparties`, `NettingSets`, `Trades` and the bank sheets, and the meaning of every setting and column; `Params` gains three rows. Moved as described here, a 1.3.5 portfolio gives the same EAD, RC and PFE in 1.3.6, on the same FX rates and day count. The differences that matter when moving are:
 
+* **Params.** Three new run settings follow `WeekendMask`: `LimitEarlyWarning`, `LimitBreach` and `LimitEscalation` (`E29:E31`), the levels of the internal limits, delivered at 80%, 100% and 120%. The factor table, the FX table, the source of **Download prices** and the table of closing days are three rows lower than in 1.3.5, so move the rates and the closing days by currency code and date, as step 2 says, not by cell address. The levels change no EAD; set them as your limit policy says (see *Limits: EAD against internal limits*).
 * **Drop-downs.** `Counterparty ID` on `NettingSets` and `NettingSetID` on `Trades` now offer the IDs of `Counterparties` and of `NettingSets`. A value outside the list is kept, with a warning when it is typed; pasting values is not blocked. A run reports an orphan as before (see *References between the input sheets*).
-* **Checks.** A run and **Validate inputs** can write new `INFO` lines, `REF-SUMMARY` and `CP-NO-NETTING-SET`, on inputs that gave none in 1.3.5, and `NS-NO-TRADES` now also names an `INVALID` netting set. No finding of 1.3.5 changes severity, and no EAD, status or run class changes.
+* **Checks.** A run and **Validate inputs** can write new `INFO` lines, `REF-SUMMARY` and `CP-NO-NETTING-SET`, on inputs that gave none in 1.3.5, and `NS-NO-TRADES` now also names an `INVALID` netting set. A run also compares each counterparty's EAD with its internal limit, so a counterparty with a limit can now give a `LIMIT-…` line. No finding of 1.3.5 changes severity, and no EAD, status or run class changes.
 * **Results.** The columns of `Results`, `TradeCalc`, `HedgingSets`, `Buckets` and `Checks` are unchanged.
-* **The input fingerprint.** It is computed as in 1.3.5, so the same inputs give the same fingerprint (`inputs=`) in both versions.
+* **The input fingerprint.** It now includes the three limit levels of `Params`, so the same inputs give a different fingerprint (`inputs=`) in 1.3.6 than in 1.3.5; do not compare the fingerprints of the two versions.
 * **COREP C 34.03.** Some of its cells differ from 1.3.5 on portfolios with trades in several risk categories or with cross-currency swaps (see *Run findings of the COREP sheets*). The other COREP sheets are unchanged.
 * **History.** A 1.3.5 workbook has no `RunHistory` or `ResultsHistory`: both sheets start empty. Record the runs you want to keep in 1.3.6, and from then on carry the history to the next workbook with **Export RunHistory file** and **Export ResultsHistory file** (see *Run history: RunHistory and ResultsHistory*).
 * **CSV files.** The NettingSets, Trades, Counterparties and bank files of 1.3.5 import into 1.3.6 as they are: their versions are unchanged. `Params` is not imported: enter it as above.
@@ -266,20 +289,21 @@ For example, CRE99 Example 3's published calculation uses a nine-month remaining
 
 ## Walkthrough in Excel
 
-1. **Preserve an untouched copy.** Save a separate working `.xlsm` from the delivered workbook. Use only synthetic information. The copy opens on `Home`; read it, and use the navigation bar on the left, its links or **Go to** on the K-SACCR tab to reach each sheet below. On each sheet, **Sheet help** on the K-SACCR tab explains what the sheet holds.
-2. **Inspect `Params`.** Find `AsOfDate`, `ReportingCcy`, `Regime`, `Alpha`, `BusinessDaysPerYear`, `YearConvention`, `Calendar`, `WeekendMask`, `SF_Table` and the FX table; verify the reporting-currency FX row has rate 1 and that the other rates are quoted in units of the currency per 1 unit of the reporting currency.
-3. **Inspect `Counterparties` and `NettingSets`.** On `Counterparties`, note each counterparty's ID, report category, LEI and country. On `NettingSets`, rest the pointer on a header to read its note. Note each ID, `Margined`, VM, NICA, threshold, MTA, any MPOR condition, `Regime override`, `Counterparty sector` and `Counterparty ID`.
+1. **Preserve an untouched copy.** Save a separate working `.xlsm` from the delivered workbook. Use only synthetic information. The copy opens on `Cover`; follow **Start here: Home**, read `Home`, and use the navigation bar on the left, its links or **Go to** on the K-SACCR tab to reach each sheet below. On each sheet, **Sheet help** on the K-SACCR tab explains what the sheet holds.
+2. **Inspect `Params`.** Find `AsOfDate`, `ReportingCcy`, `Regime`, `Alpha`, `BusinessDaysPerYear`, `YearConvention`, `Calendar`, `WeekendMask`, the three limit levels `LimitEarlyWarning`, `LimitBreach` and `LimitEscalation`, `SF_Table` and the FX table; verify the reporting-currency FX row has rate 1 and that the other rates are quoted in units of the currency per 1 unit of the reporting currency.
+3. **Inspect `Counterparties` and `NettingSets`.** On `Counterparties`, note each counterparty's ID, report category, internal EAD limit, LEI and country. On `NettingSets`, rest the pointer on a header to read its note. Note each ID, `Margined`, VM, NICA, threshold, MTA, any MPOR condition, `Regime override`, `Counterparty sector` and `Counterparty ID`.
 4. **Inspect `Trades`.** Each row has a unique **TradeID** (the leg ID). Follow a sample row from `NettingSetID` to its asset class, risk factor, notional, currency and dates. If an economic trade has several legs, use the economic-trade columns.
 5. On the K-SACCR tab, open the menu under **Run SA-CCR** and choose **Validate inputs** (`ValidateInputs`). The workbook opens `Checks`; read it. Errors describe excluded trades, unusable netting sets or a run-stopping defect; warnings describe accepted inputs needing attention. The Code and Field columns name each finding.
 6. Click **Run SA-CCR** on the K-SACCR tab (`RunSACCR`). The status bar shows its progress. The macro validates, calculates and updates output sheets. It does **not** quietly compute a netting set's EAD using only valid trades when another trade in that set was rejected.
 7. A completed run opens `Results` (a run that stops opens `Checks`). Locate the status for each netting set. Inspect `VALID`, `INCOMPLETE`, `INVALID` and `NO TRADES` behavior before focusing on numbers. The **CRR** and **BCBS** totals are separate, and they include only `VALID` netting sets.
-8. Open the `Dashboard` for the run in one page: the totals per regime, the breakdowns and their charts, and `Reports`, whose Overview shows the totals of the default regime; with no recorded run yet, it shows no change and no trend. Then open `C_34.06` through the **COREP** menu: the counterparties ranked by exposure value, with their codes and sectors.
+8. Open the `Dashboard` for the run in one page: the totals per regime, the breakdowns and their charts, and `Reports`, whose Overview shows the totals of the default regime; with no recorded run yet, it shows no change and no trend. Click the other tabs of its bar, and on the **Netting set** view choose a counterparty and one of its netting sets. Open `Limits` for each counterparty's EAD against its internal limit. Then open `C_34.06` through the **COREP** menu: the counterparties ranked by exposure value, with their codes and sectors.
 9. For a valid example, trace its `TradeCalc` rows to `HedgingSets` / `Buckets` and the add-on columns on `Results`; verify the reported `RC`, multiplier, `PFE` and EAD.
 10. Inspect `Checks` to understand all demonstration exclusions. Resolve exclusions on **copies**, never in your reference copy.
 11. Optionally enter illustrative comparison figures on `BankNettingSets` and `BankTrades`, for example a netting set's EAD from `Results`; run again and study the tiles and result codes on `Reconciliation` and `TradeReconciliation`, and the sums on `ReconSummary`.
 12. Click **Export evidence** on the K-SACCR tab, select an output CSV path and review the exported text. Click **Export report** and save a PDF. Repeat only after confirming freshness and output integrity.
 13. Choose **Run history > Record run** on the K-SACCR tab. The workbook opens `RunHistory`, with one row per regime of the run; `ResultsHistory` holds its netting sets. To see a change on the Overview of `Reports`, set a later `AsOfDate` on `Params` and run again: the Overview compares the new run with the one you recorded.
 14. Optionally, to see the effect of a reference parameter, change one on `Params` after a maintenance unlock (see *Maintenance unlock and relock*), run again and note the `WHAT-IF` classification and its warning on `Checks`; then press **Restore parameters** and run again.
+15. Optionally open `Calculator`, enter one trade and its netting set, and follow each step to its EAD under the CRR and Basel side by side (see *One trade on the Calculator sheet*).
 
 
 \Needspace{9\baselineskip}
@@ -309,7 +333,7 @@ Every command of the workbook is on its own Ribbon tab, **K-SACCR**, which also 
 * **Selected at opening.** When the workbook opens, the tab is selected. An add-in that loads its own tab afterwards can take the selection away, so the workbook selects its tab once more about three seconds later, only while it is the active workbook; a tab you choose after that moment is left alone.
 * **The same macros.** Each command runs the workbook macro named below, with all its checks: protection, the refusal while another operation runs, error handling, and every condition of a staging validation, a commit or an export. The enabled states of the tab help you; they never replace those checks.
 * **Icons.** Each command has an icon of its own, a white sign on a navy tile, the color of the table headers; the entries of the Import CSV, Templates, Import bank figures, Run history and Go to menus have one too, one sign for each kind of file or sheet.
-* **Macros disabled.** The tab is still shown, but nothing on it works: the commands, **Sheet help**, the Status labels, the enabled states, **Go to**, the **Open**, **Run history** and **COREP** menus, the **README** and **Checks** buttons of the Help group and **Navigation bar** all need macros. The workbook stays readable, and the navigation bar, the links on `Home` and the sheet tabs reach every sheet.
+* **Macros disabled.** The tab is still shown, but nothing on it works: the commands, **Sheet help**, the Status labels, the enabled states, **Go to**, the **Open**, **Run history** and **COREP** menus, the **README** and **Checks** buttons of the Help group and **Navigation bar** all need macros. The workbook stays readable, and the navigation bar, the links on `Cover` and `Home` and the sheet tabs reach every sheet.
 
 The labels of the large buttons are short; the full name is in the screentip that Excel shows when you rest the pointer on a control.
 
@@ -321,9 +345,9 @@ The labels of the large buttons are short; the full name is in the screentip tha
 | Group | Control (keytip) | What it does |
 |:---|:-------|:----------|
 | Calculation | **Run SA-CCR** (R), a split button | Its button runs **Run SA-CCR**; the arrow opens a menu with **Run SA-CCR** (R) and **Validate inputs** (V). |
-|  | **Run SA-CCR** (R) | Validate the inputs, calculate the accepted netting sets and populate every output sheet, the Dashboard, the views of `Reports` and the COREP sheets included, but not `RunHistory` or `ResultsHistory`; update the reconciliations where possible. A completed run opens `Results` (its message points to `Checks` when there are errors or warnings); a run that stops opens `Checks`. |
+|  | **Run SA-CCR** (R) | Validate the inputs, calculate the accepted netting sets and populate every output sheet, the Dashboard, the views of `Reports`, `Limits` and the COREP sheets included, but not `RunHistory` or `ResultsHistory`; update the reconciliations where possible. A completed run opens `Results` (its message points to `Checks` when there are errors or warnings); a run that stops opens `Checks`. |
 |  | **Validate inputs** (V) | Examine the inputs, `Counterparties` included, and write the findings to `Checks`, which it opens, **without calculating exposure**. It clears the previous run's outputs and reconciliations, so press **Run SA-CCR** again before reviewing or exporting. |
-|  | **Clear outputs** (C), a button of its own | Clear the calculated output areas, the Dashboard, the views of `Reports`, the filled cells of the COREP sheets and both reconciliations and invalidate the previous completed run; the inputs, `Params`, the bank figures, `RunHistory` and `ResultsHistory` stay, and the sheet you are on stays active. Do not assume that an error while clearing leaves no residual values. |
+|  | **Clear outputs** (C), a button of its own | Clear the calculated output areas, the Dashboard, the views of `Reports`, `Limits`, the filled cells of the COREP sheets and both reconciliations and invalidate the previous completed run; the inputs, `Params`, the bank figures, `RunHistory`, `ResultsHistory` and the two selections of the Netting set view stay, and the sheet you are on stays active. Do not assume that an error while clearing leaves no residual values. |
 | CSV import | **Import CSV** (I), a menu: **NettingSets file...** (N), **Trades file...** (T) | Load a CSV file you choose onto `Import_NettingSets` or `Import_Trades` as text, for checking and correction; the input sheets are not changed. |
 |  | **Import CSV** menu, *Counterparties*: **Counterparties file...** (P) | Replace the rows of `Counterparties` with the records of a CSV file, or change nothing and list what is wrong with the file. There is no staging sheet. See *Describe the counterparties*. |
 |  | **Import CSV** menu: **Clear Counterparties...** (E) | After a confirmation, clear every row of `Counterparties`. |
@@ -387,7 +411,7 @@ After running, `Results!C4` contains the run summary, and `Results!C5` the fresh
 **K-SACCR Desktop**, in the Python app group, opens the way to a **preview** of K-SACCR Desktop, a desktop application planned for version 2.0.0. It is not part of the workbook's calculation and is not needed for any task this manual describes. Two programs are distributed with the K-SACCR source files, not with the workbook:
 
 * **The design preview** (`desktop\preview`), a mock-up of the application's look on the five CRE99 examples. It shows synthetic examples and reads no workbook data. The button leads to this one.
-* **The application** (`desktop\ksaccr_desktop`), in development, a Python window with pages for the dashboard, counterparties, trades, netting sets, the calculation, results, reports and settings. It keeps each portfolio in a SQLite file, which **Back up** copies, and calculates with the Excel/VBA engine of a K-SACCR workbook, whose figures it shows without recalculating them; its results show the parameters the run used. Its settings pages hold the table of closing days, the supervisory parameters and the FX rates, and it has a light and a dark theme. It is started from its own folder, as the instructions distributed with it say, not from the workbook.
+* **The application** (`desktop\ksaccr_desktop`), in development, a Python window with fourteen pages: Dashboard, Counterparties, Trades, Netting Sets, Calculation, Results, Report views, History, Limits, Reconciliation, COREP, Basel vs CRR, Reports and Settings; **Ctrl+1** to **Ctrl+9** open the first nine. The pages Report views, Limits, Reconciliation, COREP and Basel vs CRR show what the engine workbook wrote in its run, and History keeps the recorded runs and exports and imports their RunHistory and ResultsHistory files. It keeps each portfolio in a SQLite file, which **Back up** copies, and calculates with the Excel/VBA engine of a K-SACCR workbook, whose figures it shows without recalculating them; its results show the parameters the run used. Its settings pages hold the table of closing days, the supervisory parameters and the FX rates, and it has a light and a dark theme. It is started from its own folder, as the instructions distributed with it say, not from the workbook.
 
 The workbook starts no program. The command looks for the folder of the K-SACCR source files (the folder named in the environment variable `KSACCR_HOME`, a folder chosen earlier, the folders above the workbook, or a folder you pick), copies the full path of the preview's launcher, `desktop\preview\Start-Desktop-Preview.cmd`, to the clipboard and says to paste it in the File Explorer address bar or in **Run** (Windows+R) and press Enter. Without those files, and a Python environment with the program's requirements, the preview cannot start; cancel the folder picker to stop.
 
@@ -432,33 +456,33 @@ The button of **Go to** opens `Home`. Its arrow lists every sheet, in the order 
 
 | Section | Sheets |
 |:----|:--------|
-| Start | `Home` |
+| Start | `Cover`, `Home` |
 | Inputs | `Params`, `Counterparties`, `NettingSets`, `Trades` |
 | Staging | `Import_NettingSets`, `Import_Trades` |
-| Outputs | `Dashboard`, `Reports`, `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory`, `ResultsHistory` |
+| Outputs | `Dashboard`, `Reports`, `Results`, `Limits`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory`, `ResultsHistory` |
 | Reconciliation | `BankNettingSets`, `Reconciliation`, `BankTrades`, `TradeReconciliation`, `ReconSummary` |
 | COREP | `C_34.02.a(0001)`, `C_34.02.a(0002)`, `C_34.02.b(0001)`, `C_34.02.b(0002)`, `C_34.03(0001)`, `C_34.03(0002)`, `C_34.06`, `C_34.10` |
-| Reference and tests | `TestCatalogue`, `FormulaTest`, `Basel_vs_CRR`, `README` |
+| Reference and tests | `Calculator`, `TestCatalogue`, `FormulaTest`, `Basel_vs_CRR`, `README` |
 
-`Home` links to every other sheet, grouped the same way. The **Dashboard** button of the Navigate group, the **Open** menu of the Reconciliation group, the **Run history** menu, the **COREP** menu and the **README** and **Checks** buttons of the Help group reach some of the same sheets in one click. Its links are ordinary worksheet hyperlinks, so they also work with macros disabled.
+`Home` links to every other sheet, grouped the same way, and `Cover` to `Home`, the `Dashboard`, `Reports` and `README`. The **Dashboard** button of the Navigate group, the **Open** menu of the Reconciliation group, the **Run history** menu, the **COREP** menu and the **README** and **Checks** buttons of the Help group reach some of the same sheets in one click. Its links are ordinary worksheet hyperlinks, so they also work with macros disabled.
 
 
 \Needspace{9\baselineskip}
 
 ## The navigation bar
 
-Column A of every sheet holds the **navigation bar**: a link to every sheet, in the seven sections of the **Go to** menu, in its order, with the same labels and tooltips. Its links are shapes linked to the sheets, so they work on the protected sheets and with macros disabled.
+Column A of every sheet but the Cover holds the **navigation bar**: a link to every sheet, in the seven sections of the **Go to** menu, in its order, with the same labels and tooltips. Its links are shapes linked to the sheets, so they work on the protected sheets and with macros disabled.
 
-* **Home at the top.** The *Start* section (`Home`) and the *Inputs* section (`Params`, `Counterparties`, `NettingSets`, `Trades`) begin the top block of the bar, followed by as many of the next sections as fit whole in the frozen rows of that sheet; a section is never cut by the freeze line. The top block stands in the frozen rows, so it stays in view whichever way the sheet scrolls. How many sections it holds depends on the height of the sheet's frozen rows.
+* **Cover and Home at the top.** The *Start* section (`Cover` and `Home`, side by side on one row) and the *Inputs* section (`Params`, `Counterparties`, `NettingSets`, `Trades`) begin the top block of the bar, followed by as many of the next sections as fit whole in the frozen rows of that sheet; a section is never cut by the freeze line. The top block stands in the frozen rows, so it stays in view whichever way the sheet scrolls. How many sections it holds depends on the height of the sheet's frozen rows.
 * **The rest scrolls with the rows.** The remaining sections follow from the first row below the frozen rows. That part of the bar **scrolls with the rows**: on a long sheet, scroll back to the top to reach it.
 * **The current sheet** is highlighted and is not a link.
 * **Not printed.** The bar is not printed, and its cells are locked.
-* **Same place on every sheet.** Columns A and B are frozen on every sheet, so the bar stays in view when a wide sheet scrolls to the right. Every sheet has the same title band, and sheets of the same kind freeze rows of the same height, so the view does not jump when you change sheet.
+* **Same place on every sheet.** Columns A and B are frozen on every sheet but the Cover, so the bar stays in view when a wide sheet scrolls to the right. Every sheet but the Cover has the same title band, and sheets of the same kind freeze rows of the same height, so the view does not jump when you change sheet.
 
 **Hiding the bar.** Wide sheets such as `Trades` and `TradeCalc` get the space back when the bar is hidden. Two controls do this, on every sheet at once:
 
 * **Navigation bar** in the Navigate group of the K-SACCR tab, a toggle that is pressed while the bar is shown;
-* the small triangle at the far left of `B1`, in the title band of every sheet: **◀** while the bar is shown hides it, **▶** while it is hidden shows it again, in the same place.
+* the small triangle at the far left of `B1`, in the title band of every sheet but the Cover: **◀** while the bar is shown hides it, **▶** while it is hidden shows it again, in the same place.
 
 Only column A is hidden; column B, with the triangle, stays in view. The sheets stay protected, and hiding or showing the bar does not mark the workbook as changed, so it never asks you to save. Hiding lasts for the Excel session only: the workbook is always saved with the bar shown, so a copy opened later, also with macros disabled, has its bar. Both controls need macros; with macros disabled the triangles do nothing.
 
@@ -538,7 +562,7 @@ Three macros are run from Excel's Macros dialog (**Alt+F8**, select the macro, *
 
 ## Protection in brief
 
-Every sheet of the workbook is protected, without a password, except the two reconciliation sheets, and so is the workbook structure. Only the cells listed below can be changed in normal use: the inputs, the bank figures, the run configuration on `Params` and the test inputs of the two test sheets. Every other cell is locked: formulas, results, headings, instructions, layout and the reference regulatory parameters.
+Every sheet of the workbook is protected, without a password, except the two reconciliation sheets, and so is the workbook structure. Only the cells listed below can be changed in normal use: the inputs, the bank figures, the run configuration on `Params`, the entity and classification on `Cover`, the two selections of the Netting set view of `Reports`, the trade of `Calculator` and the test inputs of the two test sheets. Every other cell is locked: formulas, results, headings, instructions, layout and the reference regulatory parameters.
 
 * **Yellow means editable.** No locked cell has the yellow input fill. On `Params`, the reference regulatory parameters are filled grey.
 * **Formulas stay visible.** No cell is hidden: a locked cell, a formula included, can still be selected, read and copied.
@@ -556,27 +580,30 @@ Every sheet of the workbook is protected, without a password, except the two rec
 
 | Sheet | Cells you can change | Also allowed |
 |:----|:--------|:----|
+| `Cover` | `I34` (**Entity**) and `I35` (**Classification**), free text for the printout that no run reads | None |
 | `Home` | None: it holds no input | None |
-| `Params` | `E6` (`AsOfDate`), `E7` (`ReportingCcy`), `E8` (`Regime`), `E26` (`YearConvention`), `E27` (`Calendar`), `E28` (`WeekendMask`), `D59` (the source of **Download prices**), `C61:E260` (the FX table, with rows below it for added currencies) and `I61:J160` (the table of closing days) | None |
+| `Params` | `E6` (`AsOfDate`), `E7` (`ReportingCcy`), `E8` (`Regime`), `E26` (`YearConvention`), `E27` (`Calendar`), `E28` (`WeekendMask`), `E29:E31` (`LimitEarlyWarning`, `LimitBreach`, `LimitEscalation`), `D62` (the source of **Download prices**), `C64:E263` (the FX table, with rows below it for added currencies) and `I64:J163` (the table of closing days) | None |
 | `Counterparties` | Columns `C:L` from row 5 down | Sorting, inserting rows |
 | `NettingSets` | Columns `C:U` from row 5 down | Sorting, inserting rows |
 | `Trades` | Columns `C:AD` from row 5 down | Sorting, filtering, inserting rows |
 | `Import_NettingSets` | Columns `D:V` from row 10 down: the staged values | Inserting rows |
 | `Import_Trades` | Columns `D:AE` from row 10 down: the staged values | Inserting rows |
-| `Dashboard`, `Reports` | None | None |
-| `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks` | None | Filtering |
+| `Dashboard` | None | None |
+| `Reports` | `BA9:BC9` and `BE9:BG9`, the counterparty and the netting set chosen on the Netting set view | None |
+| `Results`, `Limits`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks` | None | Filtering |
 | `RunHistory`, `ResultsHistory` | None: written only by **Record run** and by the import of their file | Filtering |
 | `BankNettingSets` | `D4:D6` (amount scale and tolerances) and columns `C:P` from row 9 down | Sorting, inserting rows |
 | `Reconciliation`, `TradeReconciliation` | Not protected | Anything; see below |
 | `BankTrades` | `D4:D6` and columns `C:O` from row 9 down | Sorting, inserting rows |
 | `ReconSummary` | None: it holds formulas only | None |
 | The eight COREP sheets | None: they are outputs | None |
+| `Calculator` | `D7:D28`, the trade, and `D32:D42`, its netting set | None |
 | `TestCatalogue` | `L7:L34`, the expected values | None |
 | `FormulaTest` | The tolerance `E4`, the seed `H4`, the test inputs `E7:F28`, `G9:G28`, `H13:J21`, `K15`, and the range table `G33:H81`, `K33:L81` | None |
 | `Basel_vs_CRR` | None | Filtering |
 | `README` | None | Opening and closing row groups |
 
-The sheets are listed in the order of their tabs. The hidden `Lists` sheet is locked and cannot be shown, since the workbook structure is protected. `Home` is protected like `README`; its links to the other sheets work all the same, also with macros disabled. On every sheet the navigation bar's cells are locked and its shapes are protected with the sheet; its links still work.
+The sheets are listed in the order of their tabs. The hidden `Lists` sheet is locked and cannot be shown, since the workbook structure is protected. `Cover` and `Home` are protected like `README`; their links to the other sheets work all the same, also with macros disabled. A selection on the Netting set view of `Reports` changes no input, so it leaves the results current. On every sheet the navigation bar's cells are locked and its shapes are protected with the sheet; its links still work.
 
 The input columns are unlocked down to the last row of the sheet, not only in the rows that hold data, so a pasted or appended row is editable however many rows the portfolio has; the header rows above them stay locked. On the staging sheets, the `CSV line` column (column C), the status, the source file and the other information above the staged rows stay locked.
 
@@ -586,7 +613,7 @@ Selecting and copying any cell is always allowed. These are **refused** on a pro
 
 * typing into, pasting into or clearing a locked cell, such as a header, a grey `Params` value, an output cell or the status of a staging sheet;
 * deleting rows or columns, inserting columns, and resizing or formatting columns or cells. To remove an input row, clear its cells;
-* filtering on a protected sheet other than `Trades`, `Basel_vs_CRR` and the seven output sheets `Results`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory` and `ResultsHistory`, which keep the AutoFilter the workbook is delivered with; a protected sheet cannot get a new AutoFilter. On the output sheets the filter covers the table down to the last row of the sheet, and a run, **Validate inputs** and **Clear outputs** keep the filter buttons and apply a filter you set again to the new rows;
+* filtering on a protected sheet other than `Trades`, `Basel_vs_CRR` and the eight output sheets `Results`, `Limits`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`, `RunHistory` and `ResultsHistory`, which keep the AutoFilter the workbook is delivered with; a protected sheet cannot get a new AutoFilter. On the output sheets the filter covers the table down to the last row of the sheet, and a run, **Validate inputs** and **Clear outputs** keep the filter buttons and apply a filter you set again to the new rows;
 * adding, deleting, renaming, moving, hiding or showing a sheet.
 
 Excel itself refuses these edits, with its own message.
@@ -619,7 +646,7 @@ Do not unlock a sheet to delete rows, move columns or rename headers: the input 
 
 The `Params` sheet is a **named-range-driven table**. Each parameter has a code in the `Code` column, a value in the `Value` column and a workbook name of that code. The workbook also uses the names `Params_Code`, `Params_Value`, `SF_Table`, `FX_Table`, `FX_Source` and `Holiday_Table`. Names—not fixed row positions—locate the tables; their first header cells must be structurally correct. The header is on row 5; rows 1 to 4 and the `Code` column stay in view when the sheet scrolls.
 
-`AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask`, the FX table with the source of **Download prices**, and the table of closing days are the **run configuration**: yellow, and changed in normal use. Every other value on `Params`, the settings from `Alpha` to `DaycountConvention` and `SF_Table`, is a **reference regulatory parameter**: grey and locked, changed only by a deliberate maintenance unlock (see *Maintenance unlock and relock*), after which a run on a changed value is `WHAT-IF`; `DaycountConvention` and `IRBucketOffset` are the exceptions, conventions that do not change the classification (see *Regulatory versus what-if classification*). **Restore parameters** puts every one of them, the two conventions included, back to the regulatory value shown below (see *Restore the regulatory parameters*).
+`AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask`, the three limit levels, the FX table with the source of **Download prices**, and the table of closing days are the **run configuration**: yellow, and changed in normal use. Every other value on `Params`, the settings from `Alpha` to `DaycountConvention` and `SF_Table`, is a **reference regulatory parameter**: grey and locked, changed only by a deliberate maintenance unlock (see *Maintenance unlock and relock*), after which a run on a changed value is `WHAT-IF`; `DaycountConvention` and `IRBucketOffset` are the exceptions, conventions that do not change the classification (see *Regulatory versus what-if classification*). **Restore parameters** puts every one of them, the two conventions included, back to the regulatory value shown below (see *Restore the regulatory parameters*).
 
 | Setting | Typical regulatory value / convention | Meaning and user action |
 |:--|:--|:--|
@@ -644,6 +671,9 @@ The `Params` sheet is a **named-range-driven table**. Each parameter has a code 
 | `YearConvention` | **365** (run setting) | Denominator of the day count: the days of the conventional year, 366, 365, 364, 360, 252 or 250, or `ACTUAL`. See *Dates and the day count*. |
 | `Calendar` | `TABLE` (run setting) | Which days are counted: `NONE`, `TABLE`, `TARGET`, `TARGET+TABLE`, `WEEKENDS` or `WEEKENDS+TABLE`. See *Dates and the day count*. |
 | `WeekendMask` | **96**, Saturday and Sunday (run setting) | The days of the weekend of the business-day calendars, as a sum of day values. See *Dates and the day count*. |
+| `LimitEarlyWarning` | **0.8** (run setting) | Utilisation of the internal limit, EAD over limit, from which a counterparty is `EARLY WARNING`. An internal policy, the same for every counterparty, not a regulatory parameter. See *Limits: EAD against internal limits*. |
+| `LimitBreach` | **1** (run setting) | Utilisation above which a counterparty is `BREACH`. |
+| `LimitEscalation` | **1.2** (run setting) | Utilisation above which a counterparty is `ESCALATION`. The three levels must be above zero and increase. |
 
 **Unit discipline.** Rates, correlations and percentages are decimal values (`0.05` means 5%); notional, valuation and collateral are unscaled currency units; business-day settings are days; S/E/M/T are year fractions. Do not enter `5` to represent 5% unless a particular field expressly requires it. Missing optional numeric settings may be replaced by their regulatory defaults **with a warning**; invalid mandatory settings stop the calculation.
 
@@ -654,7 +684,7 @@ The `Params` sheet is a **named-range-driven table**. Each parameter has a code 
 
 ## Regulatory versus what-if classification
 
-The workbook records the regulatory reference set **`CRE52-CRR-2026-10-09`**. The engine compares the relevant Params numeric fields, supervisory-factor rows (their regimes included) and per-netting-set alpha overrides to the set. If they all match, the run is `REGULATORY`; otherwise `WHAT-IF`, with a **separate “What-if:” warning** in Checks for each deviation; the warning of a factor row names its regimes and the regulatory ones. `DaycountConvention` and `IRBucketOffset` are treated as conventions, and `YearConvention`, `Calendar` and `WeekendMask` as run settings, like the reporting date: they do not by themselves change the classification; nevertheless they affect calculations and must be documented. A `REGULATORY` class is not a judgment that the user entered correct data. Since the reference values are locked, a `WHAT-IF` run on reference parameters follows a deliberate maintenance unlock; an alpha override on `NettingSets` is an input and needs none. **Restore parameters** makes the parameters and the factor table match the set again, so that the next run on them is `REGULATORY`; it does not change an alpha override, so a run with one stays `WHAT-IF`.
+The workbook records the regulatory reference set **`CRE52-CRR-2026-10-09`**. The engine compares the relevant Params numeric fields, supervisory-factor rows (their regimes included) and per-netting-set alpha overrides to the set. If they all match, the run is `REGULATORY`; otherwise `WHAT-IF`, with a **separate “What-if:” warning** in Checks for each deviation; the warning of a factor row names its regimes and the regulatory ones. `DaycountConvention` and `IRBucketOffset` are treated as conventions, and `YearConvention`, `Calendar` and `WeekendMask` as run settings, like the reporting date: they do not by themselves change the classification, and neither do the three limit levels, which change no EAD; nevertheless they affect calculations and must be documented. A `REGULATORY` class is not a judgment that the user entered correct data. Since the reference values are locked, a `WHAT-IF` run on reference parameters follows a deliberate maintenance unlock; an alpha override on `NettingSets` is an input and needs none. **Restore parameters** makes the parameters and the factor table match the set again, so that the next run on them is `REGULATORY`; it does not change an alpha override, so a run with one stays `WHAT-IF`.
 
 
 \Needspace{9\baselineskip}
@@ -666,7 +696,7 @@ The workbook records the regulatory reference set **`CRE52-CRR-2026-10-09`**. Th
 | | What it covers |
 |:----|:--------|
 | **Restored** | The reference parameters `Alpha`, `MultiplierFloor`, `BusinessDaysPerYear`, `MinMaturityBD`, `SDFloorBD`, `MPORFloorBilateral`, `MPORFloorCleared`, `MPORFloorLarge`, `BasisFactor`, `VolatilityFactor`, `IRCorrBucket12`, `IRCorrBucket23`, `IRCorrBucket13`, `LambdaThresholdIR` and `LambdaThresholdCO`; the conventions `DaycountConvention` (`ACTUAL`) and `IRBucketOffset` (`TRUE`); and the 26 rows of the supervisory-factor table, in its columns from `SF_Key` to `Regimes`. |
-| **Not changed** | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask`, the FX table and the source of its rates, the table of closing days, the descriptive `Reference` column of the factor table, and the alpha overrides on `NettingSets`, which are inputs. |
+| **Not changed** | `AsOfDate`, `ReportingCcy`, `Regime`, `YearConvention`, `Calendar`, `WeekendMask`, the three limit levels, the FX table and the source of its rates, the table of closing days, the descriptive `Reference` column of the factor table, and the alpha overrides on `NettingSets`, which are inputs. |
 
 1. **Confirmation.** The command lists every value it will overwrite, with its value now and in the set, and says what it leaves unchanged. **Cancel** is the default, and cancelling changes nothing.
 2. **Nothing to restore.** When `Params` already holds the set, the command says so and changes nothing.
@@ -716,7 +746,7 @@ The delivered table holds the euro and the 29 currencies of the ECB reference ra
 
 ### Download prices
 
-**Download prices**, a button beside the FX table, writes the rates of the table from the source chosen in the list beside it (`D59`):
+**Download prices**, a button beside the FX table, writes the rates of the table from the source chosen in the list beside it (`D62`):
 
 | Source | What it writes |
 |:--|:--|
@@ -755,7 +785,7 @@ S, E, M, T and the time to a reset date are year fractions. The workbook compute
 * **Business days.** Under `TARGET`, the days of the weekend mask and the TARGET closing days are not counted. The TARGET closing days come from a rule, not from a yearly list: 1 January, Good Friday, Easter Monday, 1 May, 25 and 26 December. The rule applies from 1 January 1999; a reporting date before then stops a run under `TARGET` (`PRM-CALENDAR`). Under `WEEKENDS`, only the days of the weekend mask are not counted, and there is no first year. Business days are normally used only with a `YearConvention` of 252 or 250, or `ACTUAL`, as the notes of the cells say.
 * **`ACTUAL`, the ACT/ACT ISDA convention.** The period is split on 1 January. The days counted in each calendar year are divided by the days the calendar counts in that whole year, and the results are added up; a year wholly inside the period counts 1. With `NONE`, or `TABLE` and an empty table, this is ACT/ACT ISDA: 1 November 2003 to 1 May 2004 gives 61/365 + 121/366 = 0.497724380567. With a business-day calendar each year has its own number of business days (about 261 under `WEEKENDS`, about 256 under `TARGET`), so the numerator and the denominator are always counted the same way. A date before the reporting date is measured in calendar days over 365 or 366.
 * **The weekend mask** (`E28`) takes a whole number from 0 to 126; the note beside it names the days it closes. 127, which would leave no business day, is refused, and so is a text of seven 0s and 1s, the form of Excel's `NETWORKDAYS.INTL`. A mask the workbook refuses stops a run (`PRM-WEEKEND`).
-* **The table of closing days** (`I61:J160` of `Params`, headers *Bank Holiday* and *Description*) holds up to 100 dates with a description. It is read by `TABLE`, `TARGET+TABLE` and `WEEKENDS+TABLE` only. Every row is read, also below a blank row. A weekend date or a date listed twice counts once. An entry that is not a date from 1 March 1900 stops a run (`PRM-HOLIDAY`).
+* **The table of closing days** (`I64:J163` of `Params`, headers *Bank Holiday* and *Description*) holds up to 100 dates with a description. It is read by `TABLE`, `TARGET+TABLE` and `WEEKENDS+TABLE` only. Every row is read, also below a blank row. A weekend date or a date listed twice counts once. An entry that is not a date from 1 March 1900 stops a run (`PRM-HOLIDAY`).
 * **What the setting does not change.** The floors and periods counted in business days, the MPOR, `MinMaturityBD` and `SDFloorBD`, still use `BusinessDaysPerYear` (250). A date on or before the reporting date keeps the calendar-day measure; only the checks of a matured trade or an expired option, and the floor of S at zero, read it. The order of a start and an end date is checked on the dates themselves. An option with no counted day left before its expiry is rejected as expired (`TR-EXPIRED`).
 * **Recorded on every run.** The run summary on `Results!C4` adds the day count, for example `| year 365 days, calendar TABLE | FX Manual`, with the number of entries and a fingerprint of the table of closing days when the calendar uses it; the evidence CSV and the result line of `RunSACCR_Silent` carry the same as `year_convention`, `calendar` and `holiday_table`, and the weekend mask as `weekend_mask`. The day count, the weekend mask and the table are part of the input fingerprint. Results on two day counts are different results: do not compare them as if they were the same.
 * **Errors.** A `YearConvention` or `Calendar` outside its list stops a run (`PRM-DAYCOUNT`, `PRM-CALENDAR`), and so does a weekend mask the workbook refuses (`PRM-WEEKEND`).
@@ -775,7 +805,7 @@ The workbook supports an actual Excel date, a serial number in Excel's **1900 da
 
 # Describe the counterparties
 
-`Counterparties` holds one row per counterparty. It is optional: no SA-CCR rule reads it, so it changes no EAD, and an empty sheet gives no finding. It describes who each netting set faces, for the checks of a run and for the COREP C 34.06 sheet, which ranks the counterparties by exposure value.
+`Counterparties` holds one row per counterparty. It is optional: no SA-CCR rule reads it, so it changes no EAD, and an empty sheet gives no finding. It describes who each netting set faces, for the checks of a run, for the COREP C 34.06 sheet, which ranks the counterparties by exposure value, for `Limits`, which compares each counterparty's EAD with its internal limit, and for the views of `Reports`.
 
 
 \Needspace{9\baselineskip}
@@ -791,7 +821,7 @@ The header is on row 4, in the frozen rows, and the counterparties start on row 
 | 3 | `Report category` | `BANK`, `NBFI`, `CORPORATE`, `CCP` or `CLEARING_BROKER`; blank means not classified. It is never inferred from the name or from the sector of `NettingSets`. |
 | 4 | `Intragroup` | `Y` for a counterparty of the reporting bank's own group, `N` otherwise; blank means not provided. |
 | 5 | `Investment firm` | `Y` for an investment firm, `N` for another financial corporation; blank means not provided. Read only for a counterparty whose netting sets give the sector `OFC`, to report the detailed sector of COREP C 34.06. |
-| 6 | `Internal EAD limit` | A number of 0 or more, in the reporting currency. Blank means no limit; `0` is a limit of zero. |
+| 6 | `Internal EAD limit` | A number of 0 or more, in the reporting currency. Blank means no limit; `0` is a limit of zero. Compared with the counterparty's EAD on `Limits`. |
 | 7 | `LEI` | The Legal Entity Identifier (ISO 17442): 20 capital letters or digits whose check digits pass ISO 7064 MOD 97-10. The cell accepts only 20 capital letters or digits; a run checks the check digits. |
 | 8 | `National code` | The national identification code of a counterparty without an LEI. |
 | 9 | `Country` | The country of residence, chosen from a drop-down of the 249 assigned ISO 3166-1 alpha-2 codes, such as `GB`. |
@@ -819,7 +849,7 @@ The validation lists cover rows 5 to 204. The demonstration counterparties use s
 | `NS-COUNTERPARTY-UNKNOWN` | WARNING | A netting set whose Counterparty ID is not on the sheet. |
 | `CP-NO-NETTING-SET` | INFO | A counterparty that no netting set names in its Counterparty ID, with its row: *No netting set names this counterparty in its Counterparty ID.* |
 
-An Excel error value in a field is a finding, never a blank. A row with a comment only is not a counterparty and gives no line. When a netting set names an unknown counterparty or a counterparty is named by no netting set, a run also writes one `REF-SUMMARY` line that counts both (see *References between the input sheets*). The sheet is part of the input fingerprint: an edit there makes `Results` read **OUT OF DATE**, as an edit of `NettingSets` does. The checks of the COREP sheet (`C34-…`) are described in *COREP C 34 sheets*.
+An Excel error value in a field is a finding, never a blank. A row with a comment only is not a counterparty and gives no line. When a netting set names an unknown counterparty or a counterparty is named by no netting set, a run also writes one `REF-SUMMARY` line that counts both (see *References between the input sheets*). The sheet is part of the input fingerprint: an edit there makes `Results` read **OUT OF DATE**, as an edit of `NettingSets` does. The checks of the COREP sheet (`C34-…`) are described in *COREP C 34 sheets*, and those of the limits (`LIMIT-…`, `PRM-LIMITS`) in *Limits: EAD against internal limits*.
 
 
 \Needspace{9\baselineskip}
@@ -1239,7 +1269,7 @@ The examples are not a template for a real portfolio: start a real file from the
 
 **Blank fields and empty files.** A blank field is an empty one. A required field must not be blank; an optional blank field takes the meaning the specification gives under *Blank means*, which is the sheet's. A record whose fields are all blank, and an empty line, are findings. A **header-only file** is valid and holds no record: importing it empties the staging sheet, and a commit never clears an input sheet for lack of staged rows.
 
-**Limits.** A NettingSets file holds at most **10,000** records and a Trades file at most **100,000**; a Counterparties file at most **10,000**; a BankNettingSets file at most **10,000** and a BankTrades file at most **50,000**; a RunHistory file at most **10,000** and a ResultsHistory file at most **50,000**. A file with more is rejected whole. A file larger than **128 MiB** (134,217,728 bytes, a byte-order mark included) is rejected from its size alone, before it is read. The drop-down lists of the input sheets cover these limits, `NettingSets` rows 5 to 10,004 and `Trades` rows 5 to 100,004, and a commit formats every row it writes. Loading, validating and committing a file at these limits has not been timed.
+**Limits.** A NettingSets file holds at most **10,000** records and a Trades file at most **100,000**; a Counterparties file at most **10,000**; a BankNettingSets file at most **10,000** and a BankTrades file at most **50,000**; a RunHistory file at most **10,000** and a ResultsHistory file at most **50,000**. A file with more is rejected whole. A file larger than **128 MiB** (134,217,728 bytes, a byte-order mark included) is rejected from its size alone, before it is read. The drop-down lists of the input sheets cover these limits, `NettingSets` rows 5 to 10,004 and `Trades` rows 5 to 100,004, and a commit formats every row it writes. On a 64-bit test machine, loading, validating and committing a Trades file of 100,000 records each took under a minute; the other files were not timed at their limits.
 
 **Header and version.** The first record names every column of the file exactly once, in any order. A NettingSets file is of **version 3**, ending in `counterparty_id`. A file of **version 2** (1.3.0), without `counterparty_id`, or of **version 1** (1.2.0), without `counterparty_sector` and `counterparty_id`, is still read, with the missing columns blank in every record; any other header is judged against version 3, so an earlier header with a column missing or added reports the later columns as missing too. A Counterparties file of version 1, without `investment_firm`, is read the same way. Trades files are of version 1, as in 1.2.0. The RunHistory and ResultsHistory files are of version 1, new in 1.3.6.
 
@@ -1403,6 +1433,16 @@ Params + NettingSets + Trades
  Current, unmodified run -> evidence CSV and report
 ```
 
+### One trade on the Calculator sheet
+
+The `Calculator` sheet (Go to, Reference and tests) follows one trade along this path without a run. Enter the trade in `D7:D28` and its netting set in `D32:D42`; every step from the notional in the reporting currency to the EAD is then shown in two columns, CRR and BCBS, with its rule and reference. The sheet holds Excel formulas only, so it works with macros disabled; it reads the reporting date, the reporting currency, the FX rates, the supervisory factors, alpha and the floors from `Params`, and the run neither reads nor writes it.
+
+- The trade is the only one of its netting set, so the add-on is the supervisory factor times the effective notional and no hedging-set aggregation applies.
+- The **Status** row says why a regime gives no figure: the first rule of the engine the trade or netting set fails, such as other risks under Basel or variation margin posted on an unmargined netting set under the CRR.
+- A credit sub-class is read in each regime as its equivalent row: CQS1 = AAA and AA, CQS2 = A, CQS3 = BBB, CQS4 = BB, CQS5 = B, CQS6 = CCC. The engine does not map them: on `Trades`, enter the sub-class of the netting set's regime.
+- S, E, M and T count calendar days over the year basis, less the closing days of the Params table when the calendar is `TABLE`; with the `ACTUAL` year or the `WEEKENDS` and `TARGET` calendars a note under the inputs says the figures can differ from the engine's.
+- CCP netting sets, several margin agreements in one netting set and trades split into economic legs are not covered: enter them on `NettingSets` and `Trades` and run.
+
 
 \Needspace{9\baselineskip}
 
@@ -1499,7 +1539,7 @@ The three sheets carry filter buttons on their header row, as `Results` does.
 Each line has eight columns: `Severity`, `Sheet`, `Row`, `Reference`, `Message`, **`Origin`**, **`Code`** and **`Field`**.
 
 * **Origin** tells which operation wrote the line: **`RUN`** for **Run SA-CCR** and **Validate inputs**, **`IMPORT`** for **Validate staging**. The two never mix: each operation replaces all the lines of the other.
-* **Code** is the stable diagnostic code of the rule, such as `TR-MATURED`, `NS-CODE` or `CSV-TYPE`. Codes are case-sensitive and keep their meaning from version to version; a rule whose meaning changes gets a new code, while the wording of a message can change. INFO lines have codes too, such as `NS-MPOR-INFO`, and a clean run writes one line, `RUN-CLEAN`. The codes group by prefix: `PRM-` and `LAYOUT-` for `Params` and the workbook's layout, `SF-` and `FX-` for the two tables, `TABLE-` for their rows, `NS-` for netting sets, `TR-` and `ECON-` for trades and economic trades, `RUN-` for the run, `CP-` for the counterparties, `REF-` for the summary of the references between the input sheets (see *References between the input sheets*), `C34-` for the COREP sheets, `CSV-` and `IMPORT-SUMMARY` for a staging validation.
+* **Code** is the stable diagnostic code of the rule, such as `TR-MATURED`, `NS-CODE` or `CSV-TYPE`. Codes are case-sensitive and keep their meaning from version to version; a rule whose meaning changes gets a new code, while the wording of a message can change. INFO lines have codes too, such as `NS-MPOR-INFO`, and a clean run writes one line, `RUN-CLEAN`. The codes group by prefix: `PRM-` and `LAYOUT-` for `Params` and the workbook's layout, `SF-` and `FX-` for the two tables, `TABLE-` for their rows, `NS-` for netting sets, `TR-` and `ECON-` for trades and economic trades, `RUN-` for the run, `CP-` for the counterparties, `LIMIT-` for the internal limits (see *Limits: EAD against internal limits*), `REF-` for the summary of the references between the input sheets (see *References between the input sheets*), `C34-` for the COREP sheets, `CSV-` and `IMPORT-SUMMARY` for a staging validation.
 * **Field** names the field the line concerns, such as `Sub-class` or `QCCP`, when it concerns one; it is blank for a rule that spans fields or the whole run. A rule shared by several fields has one code and names the field here.
 
 **One line per violation.** A rejected trade gets one `ERROR` line for each rule it breaks, each with its code, rather than one line that joins every reason; its reason on `TradeCalc` still joins them. The error count of a run counts these lines, so it can be higher than the number of rejected trades; the number of rejected trades and the withheld EADs do not change. Filter `Checks` by `Code`, not by the wording of a message. The result line of `RunSACCR_Silent` lists the distinct ERROR and WARNING codes (see *Noninteractive calculation: RunSACCR_Silent*).
@@ -1563,7 +1603,7 @@ The Dashboard is a summary for reading, not a source: the figures behind it are 
 
 # The Reports sheet
 
-The `Reports` sheet, after the `Dashboard`, holds the reports of the last run, one view at a time. Nothing on it is an input: it is protected like the other output sheets, and its figures come from `Results`, `Counterparties`, `RunHistory` and `ResultsHistory`. It is not part of the evidence CSV or of the formatted run report.
+The `Reports` sheet, after the `Dashboard`, holds the reports of the last run, one view at a time. It is protected like the other output sheets, and its figures come from `Results`, `Counterparties`, `Limits`, `RunHistory` and `ResultsHistory`. Nothing on it is an input: the only cells you type are the two selections of the Netting set view, which change no input. It is not part of the evidence CSV or of the formatted run report.
 
 ![The Reports sheet on the Overview view, after two earlier quarters and a run of the example portfolio were recorded: the three figures of the run with their change, the chart of the three quarters, EAD by counterparty type, the table of changes against the previous quarter, the history of the totals and the exposure concentration.](assets/reports_overview.png){width=98%}
 
@@ -1577,16 +1617,17 @@ Row 4, under the title, holds a bar of five tabs, one per view: **Overview**, **
 * **One view at a time.** Each view has its own block of columns. A click on a tab shows that block and hides the other four, shows only that view's charts and shapes, and scrolls to the top-left of the view, so that a report always sits in the same place under the bar. A second click on the active tab changes nothing.
 * **Macros needed.** The tabs are sheet buttons and show the press of a click (see *Buttons on the sheets*); with macros disabled they do nothing.
 * **Delivered on Overview.** The workbook is delivered showing the Overview.
+* **What is missing is said.** A view whose source is empty says so in words and shows no figure it does not have: no results, no counterparty on `Counterparties`, no limit, or no earlier period on `RunHistory` or `ResultsHistory`.
 
-| Tab | View | State in 1.3.6 |
+| Tab | View | Content |
 |:--|:--|:--|
-| **Overview** | *Counterparty credit risk overview* | Filled by a run; see below. |
-| **Counterparty type** | *Exposure by counterparty type*: RC, PFE, EAD and share of EAD by counterparty category | Filled by a run; see below. |
-| **Top 10** | *Top 10 counterparties by EAD*: the ten largest counterparties, with their individual and cumulative share | Filled by a run; see below. |
-| **Limits** | *Internal limit utilisation*: EAD against the internal counterparty limits | Planned; shows *This view is not filled yet.* |
-| **Netting set** | *Netting set details*: the SA-CCR breakdown of a selected netting set | Planned; shows *This view is not filled yet.* |
+| **Overview** | *Counterparty credit risk overview* | The total EAD, RC and PFE of the default regime, their change against the previous recorded period and their trend. |
+| **Counterparty type** | *Exposure by counterparty type* | RC, PFE, EAD and share of EAD by counterparty category. |
+| **Top 10** | *Top 10 counterparties by EAD* | The ten largest counterparties, with their individual and cumulative share. |
+| **Limits** | *Internal limit utilisation* | The counterparties per limit status, and the ten most critical with their EAD, limit, utilisation and headroom. |
+| **Netting set** | *Netting set details* | The SA-CCR breakdown of one netting set you choose, from the add-ons to the EAD. |
 
-The two planned views have their title and subtitle only; their content will come in later versions. Rely on `Results`, the `Dashboard` and `Counterparties` for those figures meanwhile.
+Every view is filled by a run that completes; each is described below.
 
 
 \Needspace{9\baselineskip}
@@ -1601,7 +1642,7 @@ The Overview shows the totals of the last run, their change against the previous
 * **A note** under the table says what the change compares, for example *Change against the CRR run of 2026-09-30 on RunHistory; 2 earlier CRR periods recorded.*
 * **History of the totals**, a table of up to ten rows: the reference date, EAD, RC, PFE and source of up to nine earlier periods, oldest first, then the run, whose source reads `THIS RUN`; an earlier period reads `RECORDED` or `IMPORTED`, as on `RunHistory`.
 * **A line chart**, *EAD, RC and PFE by reference date*, draws that table.
-* **A bar chart**, *EAD by counterparty type*, under it, draws the EAD of each category of the Counterparty type view; it is empty when that view is.
+* **A bar chart**, *EAD by counterparty type*, under it, draws the EAD of each category of the Counterparty type view, its axis in millions; it is empty when that view is.
 * **Exposure concentration**, a table under the history: the EAD and share of the total EAD of the largest counterparty and of the top 3, 5 and 10 of the Top 10 view, with how many counterparties each counts. With fewer counterparties than a row names, the row counts those there are.
 
 **Which figures.** The totals are those of the `TOTAL` row of `Results` of the default regime of `Params` (`Regime`); when that regime has no netting set, those of the first `TOTAL` row. They are the figures of `Results` and of the Dashboard, and the Overview shows one regime only.
@@ -1632,7 +1673,7 @@ The Counterparty type view shows the run of the Overview by the report category 
 
 **Intragroup.** *Of which: intragroup* is the part of the banks row whose counterparty has **Intragroup** `Y`. It is counted once, in the banks row, and is not drawn in the charts. A bank with a blank flag is counted in the banks row only, and the closing line says how many netting sets of banks lack the flag. A category with no netting set shows zero.
 
-**The previous period** is the Overview's: the latest period of the same regime on `RunHistory` before the run. Its EAD by category comes from the netting sets of that period on `ResultsHistory`, each in the category recorded with it, not today's: a counterparty reclassified since then moves the EAD between rows. Without an earlier period, or when `ResultsHistory` holds none of its netting sets, as for a RunHistory file imported alone, the note says so and the change columns stay blank. The change % is blank when the previous EAD is zero.
+**The previous period** is the Overview's: the latest period of the same regime on `RunHistory` before the run. Its EAD by category comes from the netting sets of that period on `ResultsHistory`, each in the category recorded with it, not today's: a counterparty reclassified since then moves the EAD between rows. Without an earlier period, when `ResultsHistory` holds none of its netting sets, as for a RunHistory file imported alone, or when its netting sets there do not add up to its row of `RunHistory` in number or in EAD, the note says so and the change columns stay blank. The change % is blank when the previous EAD is zero.
 
 **When it changes.** As the Overview: every operation empties it, a run that completes writes it, and **Record run** or an import of a RunHistory or ResultsHistory file refreshes its change without a new run. An input changed after the run turns the status cell to **OUT OF DATE**.
 
@@ -1651,9 +1692,104 @@ The Top 10 view ranks the counterparties of the Overview's run by EAD and shows 
 
 **Which counterparties.** The netting sets are those of the Counterparty type view. Each counts under the counterparty its `Counterparty ID` names on `Counterparties`, so a counterparty with several netting sets adds them up. A netting set without a counterparty ID, or naming an ID that is not on `Counterparties`, is never ranked and never grouped by name: it counts under *Netting sets not ranked*. The counterparties are ranked by decreasing EAD; two of the same EAD are ranked by their ID. The category is the counterparty's on `Counterparties`, *Not classified* when it has none.
 
-**The previous period** is the Overview's. Its netting sets are those of that period on `ResultsHistory`, which records the counterparty as the text of `NettingSets`, not as an ID: each is therefore put under the counterparty `NettingSets` gives it **today**, and the period is ranked as the run is. A counterparty ranked now that had no netting set then shows no previous EAD or rank. Without an earlier period, or when `ResultsHistory` holds none of its netting sets, the note says so and those columns stay blank.
+**The previous period** is the Overview's. Its netting sets are those of that period on `ResultsHistory`, which records the counterparty as the text of `NettingSets`, not as an ID: each is therefore put under the counterparty `NettingSets` gives it **today**, and the period is ranked as the run is. A counterparty ranked now that had no netting set then shows no previous EAD or rank. Without an earlier period, when `ResultsHistory` holds none of its netting sets, or when they do not add up to its row of `RunHistory` in number or in EAD, the note says so and those columns stay blank.
 
 **When it changes.** As the Overview: every operation empties it and the table *Exposure concentration*, a run that completes writes them, and **Record run** or an import of a RunHistory or ResultsHistory file refreshes the previous figures without a new run. An input changed after the run turns the status cell to **OUT OF DATE**.
+
+\Needspace{12\baselineskip}
+
+## The Limits view
+
+The Limits view shows the counterparties closest to, or over, their internal EAD limit. Its figures are those of the `Limits` sheet of the same run, described in *Limits: EAD against internal limits*.
+
+* **The line under the title** names the regime and the three levels, says how many counterparties are shown and how many netting sets the counterparties do not cover. Below it, the status cell shows the status of `Results`.
+* **Three cards**: *Escalation*, *Breach* and *Early warning*, the number of counterparties at each of these statuses.
+* **A summary** of the six statuses, `OK`, `EARLY WARNING`, `BREACH`, `ESCALATION`, `NO LIMIT` and `INCOMPLETE`: the number of counterparties at each and their EAD.
+* **A table** of the ten most critical counterparties that have a limit: *Rank*, *Counterparty*, *Counterparty ID*, *Category*, *EAD*, *Limit*, *Utilisation*, *Headroom* and *Status*, the utilisation and the status coloured by the status.
+
+**When it changes.** As the other views: every operation empties it, a run that completes writes it, and an input changed after the run, a limit or a level included, turns the status cell to **OUT OF DATE**. With levels on `Params` that are not valid, no status is shown, and `PRM-LIMITS` on `Checks` says why.
+
+\Needspace{12\baselineskip}
+
+## The Netting set view
+
+The Netting set view shows the SA-CCR breakdown of one netting set of the last run, in the regime of the Overview. It is the only view with an input.
+
+* **The selection.** Two cells with a drop-down, **Counterparty** and **Netting set**, the only cells of `Reports` you can change. The counterparty list holds the counterparty names of the netting sets of the run, sorted, as `Results` shows them, with *(no counterparty)* for a netting set without one; the netting-set list holds the netting sets of the regime, only those of the counterparty when one is chosen. Up to 10,000 netting sets are listed.
+* **The selection is kept.** Both cells start empty and keep their value across runs and **Clear outputs**. A selection that is no longer in the run shows no figure, and the view says so. A selection changes no input: it does not change the input fingerprint and leaves the results current.
+* **The line under the title** is written by the run, and the status cell under it shows the status of `Results`. Beside the selection, the margin status of the netting set: *Margined, MPOR n business days* or *Unmargined*.
+* **A message** says what the view shows, or why it shows nothing: no results, nothing chosen, a selection that is not in the run, or a netting set that is not `VALID`.
+* **Three cards**: RC, PFE and EAD.
+* **Add-on by asset class**: the add-on of each of the six asset classes and its share of the aggregate add-on.
+* **Margin and cap**: V, C, the MPOR, the EAD on the margined basis, the unmargined cap and whether the cap applies; *n/a* for an unmargined netting set.
+* **Previous periods**: the last five earlier periods of the netting set in the regime on `ResultsHistory`, the latest first, with their EAD, RC and PFE; a note gives the source, or says that no earlier period of it is recorded.
+* **Exposure calculation**: RC, aggregate add-on, multiplier, PFE, alpha and EAD, each with how it is obtained, the amount recomputed in the view, the engine's value on `Results` and the difference. A band under the table says that the figures reproduce the engine's output, or gives the difference.
+
+**Which figures.** Every figure is a formula on the netting set's row of `Results`, and the earlier periods are read from `ResultsHistory`; the view recomputes the aggregate add-on, the PFE and the EAD from them to show that they agree with the engine. A netting set that is not `VALID` shows no figure and says so; a margined netting set whose cap applies shows the EAD of the cap. The counterparty of the selection is the name of the netting set's counterparty as `Results` shows it, not the ID of `Counterparties`.
+
+**When it changes.** Every operation that empties the other views empties this one but keeps the selection; an input changed after the run turns the status cell to **OUT OF DATE**.
+
+
+\Needspace{12\baselineskip}
+
+# Limits: EAD against internal limits
+
+`Limits`, an output sheet after `Results`, compares the EAD of each counterparty of `Counterparties` with its internal EAD limit, at three levels set on `Params`. A run writes it; nothing on it is typed. The Limits view of `Reports` shows the most critical counterparties of the same run (see *The Limits view*). The limits are an internal control: no SA-CCR rule reads them, and they change no EAD, netting-set status or run class.
+
+
+\Needspace{9\baselineskip}
+
+## The three levels
+
+The levels are run settings on `Params`, as a share of the limit, the same for every counterparty: `LimitEarlyWarning` (`E29`, delivered at 0.8, 80%), `LimitBreach` (`E30`, 1, 100%) and `LimitEscalation` (`E31`, 1.2, 120%).
+
+* They must be numbers above zero that increase from the early warning to the escalation. A blank level takes its default, with a `PRM-DEFAULT` warning. A level that is not a number or not above zero, or levels that do not increase, give an `ERROR` line `PRM-LIMITS`: the run goes on and gives its EAD, but no limit status is shown.
+* They are not regulatory parameters: they do not change the classification of the run, and **Restore parameters** leaves them as you typed them.
+* They are part of the input fingerprint: a changed level makes `Results` read **OUT OF DATE**.
+
+
+\Needspace{9\baselineskip}
+
+## The status of a counterparty
+
+The EAD of a counterparty is the sum of the EAD of the `VALID` netting sets whose `Counterparty ID` names it, in the regime of the Overview of `Reports`: the default regime of `Params`, or the other regime when the default has no netting set. Its **utilisation** is that EAD over its limit, and its **headroom** the limit less the EAD.
+
+| Status | When |
+|:--|:--|
+| `ESCALATION` | The utilisation is above the escalation level. |
+| `BREACH` | The utilisation is above the breach level, up to the escalation level. |
+| `EARLY WARNING` | The utilisation is from the early-warning level up to the breach level; also a limit of zero with an EAD above zero, which has no utilisation. |
+| `INCOMPLETE` | The utilisation is below the early-warning level, and some netting sets of the counterparty are not `VALID`: the EAD is a lower bound. |
+| `OK` | The utilisation is below the early-warning level and every netting set of the counterparty is `VALID`; also a limit of zero with an EAD of zero. |
+| `NO LIMIT` | The limit is blank, or is not a number of 0 or more (`CP-LIMIT`). |
+
+A level is crossed when the utilisation is above it, except the early-warning level, which is crossed when the utilisation reaches it. `INCOMPLETE` replaces `OK` only: a counterparty at a higher status keeps it, and its note says that the EAD is a lower bound.
+
+
+\Needspace{9\baselineskip}
+
+## The sheet
+
+* **Line under the title.** The regime and the three levels of the run, or why no status is shown; before any run, *No results yet: press Run SA-CCR.* Below it, the status of `Results`, as on the Dashboard.
+* **Summary.** For each status, the number of counterparties and their EAD; then the netting sets that have no counterparty ID, and those whose ID is not on `Counterparties`, which no counterparty covers.
+* **Table.** One row per counterparty, from the most critical status, then the highest utilisation, EAD and ID: *Counterparty ID*, *Counterparty*, *Category*, *Intragroup*, *Netting sets*, *VALID* (how many of them are `VALID`), *EAD*, *Limit*, *Utilisation*, *Headroom*, *Status* and *Note*. Its header row carries filter buttons, as `Results` does.
+
+
+\Needspace{9\baselineskip}
+
+## Lines on Checks
+
+A run writes these lines on `Checks`, the `LIMIT-…` lines on the counterparty's row of `Counterparties` and `PRM-LIMITS` on `Params`. None withholds an EAD or changes the run class.
+
+| Code | Severity | Finding |
+|:--|:--|:--|
+| `LIMIT-ESCALATION` | WARNING | A counterparty at `ESCALATION`. |
+| `LIMIT-BREACH` | WARNING | A counterparty at `BREACH`. |
+| `LIMIT-EARLY-WARNING` | INFO | A counterparty at `EARLY WARNING`. |
+| `LIMIT-ZERO` | INFO | A limit of zero with an EAD above zero. |
+| `PRM-LIMITS` | ERROR | Levels on `Params` that are not valid; no status is shown. |
+
+**When it changes.** Every operation, **Run SA-CCR**, **Validate inputs** and **Clear outputs**, first empties the sheet and the Limits view; a run that completes writes them. An input changed after the run, a limit on `Counterparties` or a level on `Params` included, makes them read **OUT OF DATE** until the next run.
 
 
 
@@ -2305,11 +2441,12 @@ These worksheet functions are the workbook's stable public interface. The macros
 | Symptom | Likely cause / first check | Recommended action |
 |:--|:--|:--|
 | The K-SACCR tab is missing | Another workbook is active: the tab is shown only while the K-SACCR workbook is the active workbook. | Activate the K-SACCR workbook, in a supported desktop Excel for Windows (see *Supported environment*). |
+| The workbook opens on another sheet than `Cover` | Macros are disabled, so the workbook opens on the sheet it was saved on. | Enable macros as your policy allows; with macros enabled it opens on `Cover`. |
 | The workbook opens on another add-in's tab | An add-in loaded its tab after K-SACCR's and kept the selection beyond the three seconds the workbook waits. | Click the **K-SACCR** tab, or press **Alt, K, S**. |
 | Column A and the navigation bar are gone | The bar was hidden with **Navigation bar** on the tab or the triangle in `B1`. | Press **Navigation bar** again, or click **▶** at the top left of the sheet. A copy saved and opened again shows it. |
-| The lower part of the navigation bar is not in view | Only the top block, `Home`, the inputs and the sections that fit whole in the frozen rows, stays in view; the rest scrolls with the rows. | Scroll the sheet back to the top, or use **Go to**. |
+| The lower part of the navigation bar is not in view | Only the top block, `Cover`, `Home`, the inputs and the sections that fit whole in the frozen rows, stays in view; the rest scrolls with the rows. | Scroll the sheet back to the top, or use **Go to**. |
 | Excel takes no input while a command runs | The command shows its progress in the status bar and holds the keyboard and mouse until it ends. | Wait for its message. |
-| The K-SACCR tab is shown, but nothing on it works, or a button or a triangle on a sheet does nothing | Macros are disabled or blocked, or the file is still marked as downloaded. | Unblock the file after the hash check, enable macros as your policy allows, and use the delivered workbook or an unchanged copy. Until then, use the navigation bar, the links on `Home` and the sheet tabs to read the sheets. |
+| The K-SACCR tab is shown, but nothing on it works, or a button or a triangle on a sheet does nothing | Macros are disabled or blocked, or the file is still marked as downloaded. | Unblock the file after the hash check, enable macros as your policy allows, and use the delivered workbook or an unchanged copy. Until then, use the navigation bar, the links on `Cover` and `Home` and the sheet tabs to read the sheets. |
 | A command is grayed out | Another operation is still running, or there is nothing it can act on: no staged rows (**Validate staging**), no `VALID` staging sheet (**Commit import**), or `Results` out of date or never run (**Export evidence**, **Export report**, **Record run**). | Wait for the operation to finish; otherwise do what the Status labels show is missing, for example run again before exporting. See *Enabled states*. |
 | A Status label does not match its sheet | Calculation is set to manual, so `Results!C5` has not been recalculated; or the tab has not been read again since the change. | Press **F9**, then select another sheet and come back, which reads the tab again. |
 | After a VBA error message, the Status labels and enabled states stop changing | The error reset the workbook's code, and the tab could not be found again in this session. | The commands still work, and each checks its own conditions. Save your copy, close it and open it again to restore the tab's updates. If the error recurs, note its text and report it to whoever supplied the workbook. |
@@ -2350,10 +2487,13 @@ These worksheet functions are the workbook's stable public interface. The macros
 | Import ResultsHistory file: *The file does not match RunHistory* | A reference date and regime of the file has no `RunHistory` row, or its netting sets do not add up to it. | Import the RunHistory file of the same export first, then the ResultsHistory file. |
 | Export RunHistory file or Export ResultsHistory file: *not exported* | The sheet holds no row. | Record a run first. |
 | The Counterparty type view of `Reports` shows EAD under *Not classified* | Netting sets without a `Counterparty ID`, naming an ID that is not on `Counterparties`, or whose counterparty has no category; the closing line counts them. | Complete `Counterparties` and the netting sets' `Counterparty ID`, and run again. |
-| The Counterparty type view shows no change | No earlier period of the regime on `RunHistory`, or its netting sets are not on `ResultsHistory`; the note says which. | Record the run of each period; import the ResultsHistory file with the RunHistory file. |
+| The Counterparty type view shows no change | No earlier period of the regime on `RunHistory`, or its netting sets are not on `ResultsHistory` or do not add up to its totals; the note says which. | Record the run of each period; import the ResultsHistory file with the RunHistory file. |
 | The Top 10 view counts EAD under *Netting sets not ranked* | Netting sets without a `Counterparty ID`, or naming an ID that is not on `Counterparties`; the closing line counts them. | Complete `Counterparties` and the netting sets' `Counterparty ID`, and run again. |
-| The Top 10 view shows no previous EAD or rank | No earlier period of the regime on `RunHistory`, its netting sets are not on `ResultsHistory`, or the counterparty had no netting set then; the note says which for the first two. | Record the run of each period; import the ResultsHistory file with the RunHistory file. |
-| Two tabs of `Reports` show *This view is not filled yet.* | Only the Overview, Counterparty type and Top 10 views are filled in 1.3.6. | Expected; see *The Reports sheet*. |
+| The Top 10 view shows no previous EAD or rank | No earlier period of the regime on `RunHistory`, its netting sets are not on `ResultsHistory` or do not add up to its totals, or the counterparty had no netting set then; the note says which for the first three. | Record the run of each period; import the ResultsHistory file with the RunHistory file. |
+| `Limits` and the Limits view show no status | The three limit levels on `Params` are not numbers above zero that increase (`PRM-LIMITS` on `Checks`). | Correct `E29:E31` on `Params` and run again. |
+| A counterparty is `NO LIMIT` on `Limits` | Its internal EAD limit on `Counterparties` is blank, or is not a number of 0 or more (`CP-LIMIT`). | Enter the limit, or leave it blank if the counterparty has none. |
+| A counterparty is `INCOMPLETE` on `Limits` | Some of its netting sets are not `VALID`, so its EAD is a lower bound. | Resolve the netting sets' findings on `Checks` and run again. |
+| The Netting set view of `Reports` shows no figure | No netting set is chosen, the selection is not in the run, or the netting set is not `VALID`; the message of the view says which. | Choose a counterparty and a netting set from the drop-downs, or resolve the netting set's findings and run again. |
 | A click on a sheet button takes a moment | A sheet button runs its command once it is drawn back, up to a little over a second after the click. | Expected; do not click again. |
 | `CSV-CONTEXT-FX-NOTIONAL` | The notional currency of an FX trade, or the reporting currency for a blank one, is not a currency of its pair. | Enter the notional of one of the pair's legs, in that leg's currency. |
 | Import CSV: *Nothing was loaded* | A structural finding: not UTF-8, invalid CSV, another delimiter (`CSV-DELIMITER`), a missing, unknown or repeated column, a wrong field count, or a file over a limit. | Correct the file, for example save it as UTF-8 with `;` between fields and the exact header, and import it again. |
@@ -2412,20 +2552,22 @@ A stopped operation is materially different from an excluded trade. A run can st
 * Unlisted multi-name credit positions (baskets that are not an index listed on a recognized exchange) are not supported and cannot be detected; relabeling one as an index or a credit quality step gives a wrong add-on in a `REGULATORY` run (see *Credit, commodity, inflation and other-risk coding*).
 * Simplified SA-CCR, original exposure method, CCP default-fund exposures, SFT, CVA and RWA are beyond v1.3.6.
 * **COREP C 34 sheets.** Partial and not a submission: only CRR `VALID` netting sets are read, the cells of the simplified SA-CCR, the original exposure method, risk-weighted amounts, IMM, SFTs, the standardised/IRB split, the output floor, initial margin and default funds are not filled, the incurred CVA loss is taken as zero, and no XBRL is written. C 34.06 ranks only netting sets linked to `Counterparties`.
-* There is no fixed trade limit, but no certified capacity either. On a 64-bit test machine, a synthetic portfolio of 500,000 trade legs in 1,000 netting sets calculated in about 114 seconds; times depend on the machine. The drop-down lists and input validation of the sheets cover `NettingSets` rows 5 to 10,004 and `Trades` rows 5 to 100,004, and a used range far below the data slows every run. The time of the reconciliations, the Dashboard and the report on large portfolios has not been measured.
+* There is no fixed trade limit, but no certified capacity either. On a 64-bit test machine, a synthetic portfolio of 500,000 trade legs in 1,000 netting sets calculated in about 114 seconds; on a synthetic portfolio of 100,000 legs with bank figures, the whole **Run SA-CCR**, with its reconciliations and output sheets, took about 91 seconds and an XLSX report about 48 seconds. Times depend on the machine. The drop-down lists and input validation of the sheets cover `NettingSets` rows 5 to 10,004 and `Trades` rows 5 to 100,004, and a used range far below the data slows every run.
 * **CSV import replaces whole sheets.** A commit replaces `NettingSets`, `Trades` or both with the staged rows: there is no merge and no update by key, so a partial file removes every row it does not hold. An input sheet whose staging sheet holds no rows is left as it is. Rows with findings are never committed, a commit calculates nothing, and **Undo** cannot take it back.
 * `NettingSets` and `Trades` are imported through the staging sheets, the counterparties and the bank figures directly onto their sheets; `Params` and the reconciliation settings are entered on their sheets. The workbook writes blank templates, not CSV files of the inputs it holds. Other CSV dialects, such as a comma-separated file or Excel's own CSV save with decimal commas or local dates, are rejected.
-* An import holds at most 10,000 netting sets and 100,000 legs, a Counterparties file 10,000 counterparties, a bank file 10,000 netting sets or 50,000 legs, a RunHistory file 10,000 records and a ResultsHistory file 50,000, in files of at most 128 MiB. The drop-down lists of `Counterparties` cover rows 5 to 204. Loading, validating, committing and reconciling files at these limits has not been timed.
+* An import holds at most 10,000 netting sets and 100,000 legs, a Counterparties file 10,000 counterparties, a bank file 10,000 netting sets or 50,000 legs, a RunHistory file 10,000 records and a ResultsHistory file 50,000, in files of at most 128 MiB. The drop-down lists of `Counterparties` cover rows 5 to 204. Of these files, only a Trades file of 100,000 records was timed at its limit.
 * Staged rows cannot be deleted on the protected staging sheets; a staging sheet is emptied by importing a header-only file. A staging validation leaves some rules to the calculation's own validation at the next run (see *Validate staging*).
 * The K-SACCR tab is shown only while the K-SACCR workbook is active, and needs macros enabled for any command, label, enabled state, **Go to** entry or the **Navigation bar** toggle. Its Results label follows `Results!C5`, which checks the inputs only: it never shows `EDITED`, and the two exports and **Record run** can be enabled for a command that will refuse. The enabled states are an aid: every command checks its own conditions. After a VBA error the tab may stop updating its labels and states until the workbook is reopened; its commands still work.
 * **Restore parameters** puts back the whole regulatory set at once, not a single value, and refuses while a factor row stands below the factor table. Write down a what-if value before you restore if you will need it again.
-* Workbook protection has no password and prevents accidental edits only. On a protected sheet, rows and columns cannot be deleted and columns cannot be inserted, resized or formatted; filtering works only on `Trades`, `Basel_vs_CRR` and the seven output sheets, through their existing AutoFilter. The two reconciliation sheets are not protected at all. Changing a locked value needs a deliberate maintenance unlock.
-* The navigation bar's lower sections scroll with the rows; only `Home`, the inputs and the sections that fit whole in the frozen rows stay in view. Hiding the bar lasts for the session only.
-* **Reports** shows three views filled, the Overview, Counterparty type and Top 10; the views Limits and Netting set are planned and show a placeholder. All three show the default regime only; the Overview's change and trend need earlier periods recorded on `RunHistory`, and the change by counterparty type their netting sets on `ResultsHistory`. A netting set whose counterparty is missing or has no category is shown as not classified, and one whose counterparty is missing is not ranked in the Top 10. The previous rank of the Top 10 puts each earlier netting set under the counterparty `NettingSets` gives it today.
+* Workbook protection has no password and prevents accidental edits only. On a protected sheet, rows and columns cannot be deleted and columns cannot be inserted, resized or formatted; filtering works only on `Trades`, `Basel_vs_CRR` and the eight output sheets, through their existing AutoFilter. The two reconciliation sheets are not protected at all. Changing a locked value needs a deliberate maintenance unlock.
+* The navigation bar's lower sections scroll with the rows; only `Cover`, `Home`, the inputs and the sections that fit whole in the frozen rows stay in view. Hiding the bar lasts for the session only. The Cover has no navigation bar; with macros disabled, the workbook opens on the sheet it was saved on rather than on the Cover.
+* **Reports** shows its five views for one regime only, the default regime of `Params` or, when it has no netting set, the other; the Overview's change and trend need earlier periods recorded on `RunHistory`, and the change by counterparty type their netting sets on `ResultsHistory`. A netting set whose counterparty is missing or has no category is shown as not classified, and one whose counterparty is missing is not ranked in the Top 10. The previous rank of the Top 10 puts each earlier netting set under the counterparty `NettingSets` gives it today.
 * **Run history.** Only the runs you record are kept, by reference date and regime: a later record of the same date and regime replaces the earlier one, after a confirmation. The history holds totals and netting sets, not inputs or trades; `RunHistory` holds at most 10,000 rows and `ResultsHistory` 50,000, and above 40,000 netting-set rows the workbook advises exporting the older periods. The history stays in its workbook until its files are exported and imported into another; an import replaces the whole sheet.
 * The Dashboard and the report summarize a run; they add no calculation, and the PDF report leaves rows out of `Checks` and the reconciliations, as it says. The report's PDF depends on the printer driver for its page setup.
 * **Download prices** needs Microsoft 365 for closing prices, or access to the ECB data portal for the reference rates; the ECB does not publish every currency.
-* The counterparty sector, the counterparty ID and the `Counterparties` sheet are declarations for the breakdowns, the checks and the COREP sheets only; no SA-CCR rule reads them. The internal EAD limit is recorded and checked for its form, not compared with the EAD.
+* The counterparty sector, the counterparty ID and the `Counterparties` sheet are declarations for the breakdowns, the checks, the limits and the COREP sheets only; no SA-CCR rule reads them.
+* **Limits** compare the EAD of one regime, that of the Overview, with the internal limit of each counterparty, at three levels that apply to every counterparty. A netting set without a counterparty ID, or with an ID that is not on `Counterparties`, counts under no counterparty. The limits and their levels are your internal policy, not a regulatory requirement.
+* The **Calculator** sheet covers one trade alone in its netting set: no hedging-set aggregation, no CCP netting set, no several margin agreements and no trade split into economic legs. With the `ACTUAL` year or the `WEEKENDS` and `TARGET` calendars its figures can differ from the engine's, as a note on the sheet says.
 * A sheet button runs its command up to a little over a second after the click, once it is drawn back. The **Sheet help** text of a sheet is a summary; this manual is the reference.
 * **K-SACCR Desktop** is a preview of the application planned for version 2.0.0, outside the workbook; it needs the K-SACCR source files and a Python environment. The design preview the button leads to reads no workbook data.
 
@@ -2441,12 +2583,12 @@ A stopped operation is materially different from an excluded trade. A run can st
 
 - [ ] Check that the workbook's SHA-256 equals the expected value, confirmed through a channel you trust, before the first save.
 - [ ] Use Windows desktop Excel in the supported environment; comply with macro policy.
-- [ ] The workbook opens on `Home` and the **K-SACCR** tab is on the Ribbon, with its Status labels filled; the navigation bar is in column A.
+- [ ] The workbook opens on `Cover` and the **K-SACCR** tab is on the Ribbon, with its Status labels filled; the navigation bar is in column A of every other sheet.
 - [ ] Keep the delivered file unchanged as a reference copy; never change the workbook's VBA code.
 - [ ] Save an untouched synthetic demonstration copy; keep operational work separately.
 - [ ] Set and independently check reporting date, currency, default regime, day count (`YearConvention`, `Calendar`, `WeekendMask` and the closing days), reference parameters and FX rates, quoted in units of the currency per 1 unit of the reporting currency, with their source; unless a what-if analysis is intended, the run is `REGULATORY` (use **Restore parameters** if it is not).
 - [ ] Validate every netting-set ID, regime, margin role, VM/NICA sign and supported legal structure; for a CCP, its QCCP status and whether it retains VM; the counterparty sector and Counterparty ID where used.
-- [ ] Where `Counterparties` is used: one row per counterparty, a unique ID, the LEI or national code, the report category, the country and, for a financial corporation other than a credit institution, the Investment firm flag.
+- [ ] Where `Counterparties` is used: one row per counterparty, a unique ID, the LEI or national code, the report category, the country and, for a financial corporation other than a credit institution, the Investment firm flag; where limits are used, each internal EAD limit and the three limit levels on `Params` follow your limit policy.
 - [ ] Validate trade-leg IDs, economic IDs, one MtM leg per group, notionals (zero or more, with the side in `Direction`), dates, settlement type and reset dates, FX quote orientation and notional currency, and the credit scale of each regime.
 - [ ] Confirm that source extracts and output quantities use the documented unit conventions.
 - [ ] If the inputs come from CSV files, follow the import checklist below.
@@ -2506,7 +2648,7 @@ A stopped operation is materially different from an excluded trade. A run can st
 
 | File | Main purpose | What it is **not** |
 |:--|:--|:--|
-| **`K-SACCR_1.3.6.xlsm`** | The calculator, with its K-SACCR Ribbon tab, its navigation bar, its `Home` sheet, its `Reports` sheet, its COREP C 34 sheets and a synthetic demonstration portfolio with its counterparties; the bank sheets, `RunHistory` and `ResultsHistory` are empty. Nothing is installed with it. | Not a store for your evidence: export it. |
+| **`K-SACCR_1.3.6.xlsm`** | The calculator, with its K-SACCR Ribbon tab, its navigation bar, its `Cover` and `Home` sheets, its `Reports` and `Limits` sheets, its COREP C 34 sheets, its `Calculator` sheet and a synthetic demonstration portfolio with its counterparties; the bank sheets, `RunHistory` and `ResultsHistory` are empty. Nothing is installed with it. | Not a store for your evidence: export it. |
 | **This user manual (PDF)** | Teach a user how to check, operate, interpret and troubleshoot the version. | Not proof that the workbook was tested. |
 | **`SHA256SUMS.txt`** | The SHA-256 of the workbook and of this manual, to check that the files arrived unchanged. | Not proof of who made the files (confirm the values through a separate trusted channel), nor a check of a copy you have saved since. |
 | **Evidence CSV** (you create it) | Document a particular **calculator run** and its inputs/outputs/comparisons. | Not a regulatory return or a test record. |
@@ -2578,7 +2720,7 @@ When a conflict arises between general explanatory prose and the **actual applic
 | **Economic trade ID** | Shared identifier linking modeled legs of one economic trade. |
 | **CSV contract version 7** | The columns, keys, references and rules of the seven CSV files, described by the import specification page: NettingSets files of version 3 (versions 1 and 2 still read), Counterparties files of version 2 (version 1 still read), Trades, BankNettingSets, BankTrades, RunHistory and ResultsHistory files of version 1. |
 | **Counterparty sector** | The optional FINREP sector of a netting set's counterparty (`CB`, `GG`, `CI`, `OFC`, `NFC`, `HH`), used by the Dashboard, the report and COREP C 34.06 only. |
-| **Counterparties** | The optional input sheet that describes each counterparty: ID, name, category, flags, limit, LEI, national code and country. Linked from `NettingSets` by **Counterparty ID**; read by the checks, COREP C 34.06 and the Counterparty type and Top 10 views of `Reports`, never by an SA-CCR rule. |
+| **Counterparties** | The optional input sheet that describes each counterparty: ID, name, category, flags, limit, LEI, national code and country. Linked from `NettingSets` by **Counterparty ID**; read by the checks, COREP C 34.06, `Limits` and the Counterparty type, Top 10 and Limits views of `Reports`, never by an SA-CCR rule. |
 | **LEI** | Legal Entity Identifier (ISO 17442): 20 characters whose last two are check digits. |
 | **COREP C 34** | The EBA reporting templates for counterparty credit risk; eight sheets of the workbook reproduce them, filled in part by a run. |
 | **EAD pre-CRM** | The exposure value before credit-risk mitigation that COREP reports: the netting set treated as unmargined and without collateral. Column `AD` of `Results`. |
@@ -2593,13 +2735,18 @@ When a conflict arises between general explanatory prose and the **actual applic
 | **Status labels** | The three read-only labels of the tab: `Results: CURRENT`, `OUT OF DATE` or `NONE`, and the status of each staging sheet. |
 | **Enabled state** | Whether the tab offers a command now; an aid only, since every command checks its own conditions. |
 | **Restore parameters** | The command that writes the regulatory parameter set back to the reference parameters, the two conventions and the factor table on `Params`, after a confirmation. |
-| **Home** | The first sheet, on which the workbook opens: scope, the steps of a run and a link to every sheet. |
-| **Navigation bar** | Column A of every sheet: a link to every sheet, `Home`, the inputs and the sections that fit at the top in the frozen rows, the other sections scrolling with the rows. Hidden and shown by the **Navigation bar** toggle or the triangle in `B1`. |
+| **Cover** | The first sheet, on which the workbook opens with macros enabled: the version, the reporting date, the last run, four links and the entity and classification for the printout; formulas only, no navigation bar. |
+| **Home** | The start page, after the Cover: scope, the steps of a run and a link to every sheet. |
+| **Navigation bar** | Column A of every sheet but the Cover: a link to every sheet, `Cover`, `Home`, the inputs and the sections that fit at the top in the frozen rows, the other sections scrolling with the rows. Hidden and shown by the **Navigation bar** toggle or the triangle in `B1`. |
 | **Dashboard** | The output sheet that gives the last run in one page, each regime apart. |
-| **Reports** | The output sheet that shows the reports of the last run one view at a time, chosen in a bar of five tabs; in this version the Overview, Counterparty type and Top 10 views are filled. |
+| **Reports** | The output sheet that shows the reports of the last run one view at a time, chosen in a bar of five tabs: Overview, Counterparty type, Top 10, Limits and Netting set. |
 | **Overview** | The view of `Reports` with the total EAD, RC and PFE of the default regime, their change against the previous recorded period and their trend. |
 | **Counterparty type** | The view of `Reports` with the RC, PFE, EAD and share of EAD of the Overview's run by the report category of each netting set's counterparty, and the change of each category's EAD against the previous recorded period. |
 | **Top 10** | The view of `Reports` that ranks the counterparties of the Overview's run by EAD: the ten largest with their share and cumulative share, the rest as other counterparties, and each one's previous EAD and rank. |
+| **Limits** | The output sheet that compares each counterparty's EAD with its internal limit at the three levels of `Params`, with a status from `OK` to `ESCALATION`; also the view of `Reports` that shows the ten most critical. |
+| **Utilisation / headroom** | On `Limits`: a counterparty's EAD over its internal limit, and the limit less the EAD. |
+| **Netting set view** | The view of `Reports` that shows the SA-CCR breakdown of one netting set chosen in two drop-downs, recomputed from its row of `Results` and compared with the engine's figures. |
+| **Calculator** | The reference sheet that works out one trade in its own netting set, step by step, under the CRR and Basel side by side, with Excel formulas only. |
 | **RunHistory / ResultsHistory** | The output sheets that keep the recorded runs: one row per reference date and regime with the totals, and one row per reference date, regime and netting set with its figures. |
 | **Record run** | The command that writes the current run to `RunHistory` and `ResultsHistory`, both or neither; refused unless the results are current and unedited. |
 | **ReconSummary** | The sheet that sums the two reconciliations per measure, over the rows compared. |
@@ -2616,10 +2763,10 @@ When a conflict arises between general explanatory prose and the **actual applic
 
 ## End-user quick-reference card
 
-**Start:** check the SHA-256 → unblock → open and enable macros → keep the delivered file as reference copy → work in a copy; change only yellow cells. Every command is on the **K-SACCR** tab (**Alt, K, S**); the navigation bar, **Go to** or the links on `Home` open any sheet, and **Sheet help** explains it.\
-**Configure:** AsOfDate, ReportingCcy, Regime, YearConvention, Calendar, WeekendMask and FX table (units per 1 reporting currency, typed or **Download prices**) → check the locked supervisory parameters against the reference values, or press **Restore parameters** → describe the counterparties (optional) → verify netting terms and Counterparty IDs → load trade legs.\
+**Start:** check the SHA-256 → unblock → open and enable macros → keep the delivered file as reference copy → work in a copy; change only yellow cells. The workbook opens on `Cover`. Every command is on the **K-SACCR** tab (**Alt, K, S**); the navigation bar, **Go to** or the links on `Home` open any sheet, and **Sheet help** explains it.\
+**Configure:** AsOfDate, ReportingCcy, Regime, YearConvention, Calendar, WeekendMask, the three limit levels and FX table (units per 1 reporting currency, typed or **Download prices**) → check the locked supervisory parameters against the reference values, or press **Restore parameters** → describe the counterparties (optional) → verify netting terms and Counterparty IDs → load trade legs.\
 **Import (optional):** Templates > Import specification... or a blank template → write UTF-8 files with `;`, a decimal point and `yyyy-mm-dd` dates → Import CSV for both files → correct → Validate staging until no finding → Commit import; a Counterparties file loads directly onto its sheet.\
-**Calculate:** Validate inputs (opens Checks; read Code and Field) → resolve `ERROR` → Run SA-CCR (opens Results) → read **status** before numerical EAD → Dashboard and Reports → trace intermediates → COREP sheets, with `C8` first.\
+**Calculate:** Validate inputs (opens Checks; read Code and Field) → resolve `ERROR` → Run SA-CCR (opens Results) → read **status** before numerical EAD → Dashboard, Reports and Limits → trace intermediates → COREP sheets, with `C8` first.\
 **Reconcile:** normalize bank currency/units/regime/day count → BankNettingSets/BankTrades, typed or Import bank figures → rerun → tiles, `MATCH`, `DIFFERENCE`, population exceptions, ReconSummary → Clear bank figures when done.\
 **Archive:** ensure CURRENT and unedited outputs → Export evidence (and Export report) → Run history > Record run → record the workbook's file name and SHA-256, the data and the review conclusion.\
 **Next period:** Run history > Export RunHistory file and Export ResultsHistory file → in the new workbook, Import RunHistory file, then Import ResultsHistory file.\
@@ -2627,4 +2774,4 @@ When a conflict arises between general explanatory prose and the **actual applic
 
 ---
 
-**Document control:** K-SACCR 1.3.6 user manual, <!-- TODO: release date of 1.3.6 --> delivered with `K-SACCR_1.3.6.xlsm`; the SHA-256 of both is in the `SHA256SUMS.txt` delivered with them. Each version of K-SACCR has its own manual.
+**Document control:** K-SACCR 1.3.6 user manual, 29 December 2026, delivered with `K-SACCR_1.3.6.xlsm`; the SHA-256 of both is in the `SHA256SUMS.txt` delivered with them. Each version of K-SACCR has its own manual.

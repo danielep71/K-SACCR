@@ -4,7 +4,7 @@
 
 ### Set up, build, validate and upgrade K-SACCR in Excel
 
-[![Release](https://img.shields.io/badge/Release-1.3.5-2ea44f?style=flat-square)](#current-status)
+[![Release](https://img.shields.io/badge/Release-1.3.6-2ea44f?style=flat-square)](#current-status)
 [![Checks](https://img.shields.io/badge/Checks-python_tools%2Fcheck.py-0969da?style=flat-square)](#run-the-checks)
 [![Security](https://img.shields.io/badge/Security-Private_policy-d73a49?style=flat-square)](SECURITY.md)
 
@@ -30,8 +30,8 @@ removal**. Contribution workflow is owned by
 
 ## 🧭 Current status
 
-The current release is **1.3.5**, tagged `v1.3.5`; its
-[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
+The current release is **1.3.6**, tagged `v1.3.6`; its
+[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
 carries a built production workbook ([released workbook](#released-workbook)).
 Development continues on the
 [active release branch](docs/GOVERNANCE.md#branches). The workbook is built
@@ -43,9 +43,9 @@ from the macro-free template `src/workbook/SACCR_Template.xlsx` and the VBA in
 | --- | --- |
 | VBA source layout | Defined in [`docs/REPOSITORY_STRUCTURE.md`](docs/REPOSITORY_STRUCTURE.md) |
 | Import/export conventions and host support | Defined below and in [`docs/VBA_HOUSE_STYLE.md`](docs/VBA_HOUSE_STYLE.md) |
-| Test suites | `tests/modules/`: the harness `TEST_Harness`, fifteen suites (`TEST_Formulas`, `TEST_MainState`, `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`, `TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_ReportViews`, `TEST_Buttons`), the shared suite lifecycle `TEST_Kit`, the shared case runner `TEST_CaseRunner`, `TEST_Suite`, which runs the harness and every suite, and the benchmark `TEST_Benchmark`, which is not a suite; see [running the harness](#running-the-harness) |
+| Test suites | `tests/modules/`: the harness `TEST_Harness`, sixteen suites (`TEST_Formulas`, `TEST_MainState`, `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`, `TEST_Calculator`, `TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_ReportViews`, `TEST_Buttons`), the shared suite lifecycle `TEST_Kit`, the shared case runner `TEST_CaseRunner`, `TEST_Suite`, which runs the harness and every suite, and the benchmark `TEST_Benchmark`, which is not a suite; see [running the harness](#running-the-harness) |
 | Excel evidence | Record and validator defined in [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md) |
-| Released versions | 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
+| Released versions | 1.3.6 (2026-12-29), tag `v1.3.6`; 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
 
 ## 🧰 Prerequisites
 
@@ -141,19 +141,19 @@ set was `VALID` at each size.
 
 ## 📦 Released workbook
 
-The [1.3.5 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
-carries `K-SACCR_1.3.5.xlsm`, a **production** workbook: the template and the
-engine and sheet macros of `src/` at `v1.3.5`, without the test modules. It
+The [1.3.6 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
+carries `K-SACCR_1.3.6.xlsm`, a **production** workbook: the template and the
+engine and sheet macros of `src/` at `v1.3.6`, without the test modules. It
 holds the demonstration portfolio of the template.
 
-1. Download `K-SACCR_1.3.5.xlsm` and `SHA256SUMS.txt` from the release.
+1. Download `K-SACCR_1.3.6.xlsm` and `SHA256SUMS.txt` from the release.
 2. Check the workbook's SHA-256 in PowerShell, in the download folder:
 
    ```powershell
-   Get-FileHash .\K-SACCR_1.3.5.xlsm -Algorithm SHA256
+   Get-FileHash .\K-SACCR_1.3.6.xlsm -Algorithm SHA256
    ```
 
-   The hash must equal the line for `K-SACCR_1.3.5.xlsm` in `SHA256SUMS.txt`
+   The hash must equal the line for `K-SACCR_1.3.6.xlsm` in `SHA256SUMS.txt`
    (letter case aside). If it differs, delete the file.
 
    The hash shows the file is the one the release lists; the signature also
@@ -161,10 +161,10 @@ holds the demonstration portfolio of the template.
    has a Sigstore signature, `<file>.sigstore.json`, made by the workflow
    **Sign release assets** with no long-lived key. To check it, install
    [cosign](https://docs.sigstore.dev/cosign/system_config/installation/),
-   download `K-SACCR_1.3.5.xlsm.sigstore.json` and run, in PowerShell:
+   download `K-SACCR_1.3.6.xlsm.sigstore.json` and run, in PowerShell:
 
    ```powershell
-   cosign verify-blob .\K-SACCR_1.3.5.xlsm --bundle .\K-SACCR_1.3.5.xlsm.sigstore.json `
+   cosign verify-blob .\K-SACCR_1.3.6.xlsm --bundle .\K-SACCR_1.3.6.xlsm.sigstore.json `
      --certificate-oidc-issuer https://token.actions.githubusercontent.com `
      --certificate-identity-regexp '^https://github\.com/danielep71/K-SACCR/\.github/workflows/release-signing\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$'
    ```
@@ -174,7 +174,7 @@ holds the demonstration portfolio of the template.
 3. Windows marks a downloaded file as coming from the internet, and Office
    then blocks its macros. If your organization's macro policy allows it,
    right-click the file → **Properties** → tick **Unblock** → **OK**, or run
-   `Unblock-File .\K-SACCR_1.3.5.xlsm`. Do this only after the hash check.
+   `Unblock-File .\K-SACCR_1.3.6.xlsm`. Do this only after the hash check.
 4. Open the workbook and enable macros as your policy allows.
 
 To run the test suites, build a **development** workbook from source instead,
@@ -195,7 +195,7 @@ git switch release/1.3.6
 The branch to switch to is the
 [active release branch](docs/GOVERNANCE.md#branches); `main` receives it only
 on the owner's request. For the released source, run
-`git switch --detach v1.3.5` instead.
+`git switch --detach v1.3.6` instead.
 
 Do not use **Code → Download ZIP**. `.gitattributes` excludes repository
 plumbing such as `.gitattributes`, `.gitignore` and `.editorconfig` from GitHub
@@ -248,7 +248,7 @@ The layout and file conventions are defined in
 2. Open `src/workbook/SACCR_Template.xlsx` from the checkout and save it with
    **File → Save As** as **Excel Macro-Enabled Workbook (`.xlsm`)** outside the
    checkout, or in an ignored location such as `test-results/`. The template
-   holds the 33 visible sheets and the hidden Lists sheet (#863), named ranges, formulas, the rounded shapes that act as the buttons of the sheets and
+   holds the 36 visible sheets and the hidden Lists sheet (#863), named ranges, formulas, the rounded shapes that act as the buttons of the sheets and
    the Ribbon part, and no VBA. Built
    workbooks are never committed.
 
@@ -312,23 +312,24 @@ The layout and file conventions are defined in
    | 16 | `tests/modules/TEST_Aggregation.bas` | `TEST_Aggregation` | Test suite; row-order independence and offsets; development workbook only |
    | 17 | `tests/modules/TEST_Benchmark.bas` | `TEST_Benchmark` | Benchmark of the engine on large synthetic portfolios; not a suite; development workbook only |
    | 18 | `tests/modules/TEST_Buttons.bas` | `TEST_Buttons` | Test suite; the sheet buttons: places, macros, the pressed look and simulated clicks (#928); development workbook only |
-   | 19 | `tests/modules/TEST_CaseRunner.bas` | `TEST_CaseRunner` | Shared runner for the case suites and the benchmark; development workbook only |
-   | 20 | `tests/modules/TEST_Cases.bas` | `TEST_Cases` | Generated numerical test cases; development workbook only |
-   | 21 | `tests/modules/TEST_Corep.bas` | `TEST_Corep` | Test suite; the COREP C 34 cells against the Python reference portfolios and, after a run, against Results, Clear outputs and a failed run; development workbook only |
-   | 22 | `tests/modules/TEST_CsvReader.bas` | `TEST_CsvReader` | Test suite, generated from `tests/csv`; the CSV reader against the reference implementation; development workbook only |
-   | 23 | `tests/modules/TEST_Dashboard.bas` | `TEST_Dashboard` | Test suite; every block of the Dashboard against the output sheets, Clear outputs, a failed run and an edited input; development workbook only |
-   | 24 | `tests/modules/TEST_FormulaRandom.bas` | `TEST_FormulaRandom` | Test suite; the FormulaTest comparison at scale on reproducible random draws and at branch points; development workbook only |
-   | 25 | `tests/modules/TEST_Formulas.bas` | `TEST_Formulas` | Test suite; domain and error contract of the worksheet functions; development workbook only |
-   | 26 | `tests/modules/TEST_Harness.bas` | `TEST_Harness` | Regression harness for the worksheet functions; development workbook only |
-   | 27 | `tests/modules/TEST_Import.bas` | `TEST_Import` | Test suite; loading a CSV file into the staging sheets and validating them; development workbook only |
-   | 28 | `tests/modules/TEST_InputValidation.bas` | `TEST_InputValidation` | Test suite; rejection of malformed inputs; development workbook only |
-   | 29 | `tests/modules/TEST_Invariants.bas` | `TEST_Invariants` | Test suite; relations every result must satisfy; development workbook only |
-   | 30 | `tests/modules/TEST_Kit.bas` | `TEST_Kit` | Shared suite lifecycle: counts, the SUITE, MODE, CASE, FAILURE and RESULT lines, the restoration check and the refusal of a dirty workbook; development workbook only |
-   | 31 | `tests/modules/TEST_MainState.bas` | `TEST_MainState` | Test suite; Excel state and failures of the workbook macros; development workbook only |
-   | 32 | `tests/modules/TEST_Reconcile.bas` | `TEST_Reconcile` | Test suite; reconciliation of bank figures with Results; development workbook only |
-   | 33 | `tests/modules/TEST_Report.bas` | `TEST_Report` | Test suite; the formatted run report: its text, an XLSX read back, a PDF and the failures that keep an older report; development workbook only |
-   | 34 | `tests/modules/TEST_ReportViews.bas` | `TEST_ReportViews` | Test suite; the views of the Reports sheet: the Overview against Results, the Dashboard and RunHistory, Record run and Import, Clear outputs, a failed run and an edited input; development workbook only |
-   | 35 | `tests/modules/TEST_Suite.bas` | `TEST_Suite` | Runs every suite and prints a summary (`Test_RunAll`); print routine of the suites; development workbook only |
+   | 19 | `tests/modules/TEST_Calculator.bas` | `TEST_Calculator` | Test suite; the Calculator sheet against the engine, one trade per case under each regime (#848); development workbook only |
+   | 20 | `tests/modules/TEST_CaseRunner.bas` | `TEST_CaseRunner` | Shared runner for the case suites and the benchmark; development workbook only |
+   | 21 | `tests/modules/TEST_Cases.bas` | `TEST_Cases` | Generated numerical test cases; development workbook only |
+   | 22 | `tests/modules/TEST_Corep.bas` | `TEST_Corep` | Test suite; the COREP C 34 cells against the Python reference portfolios and, after a run, against Results, Clear outputs and a failed run; development workbook only |
+   | 23 | `tests/modules/TEST_CsvReader.bas` | `TEST_CsvReader` | Test suite, generated from `tests/csv`; the CSV reader against the reference implementation; development workbook only |
+   | 24 | `tests/modules/TEST_Dashboard.bas` | `TEST_Dashboard` | Test suite; every block of the Dashboard against the output sheets, Clear outputs, a failed run and an edited input; development workbook only |
+   | 25 | `tests/modules/TEST_FormulaRandom.bas` | `TEST_FormulaRandom` | Test suite; the FormulaTest comparison at scale on reproducible random draws and at branch points; development workbook only |
+   | 26 | `tests/modules/TEST_Formulas.bas` | `TEST_Formulas` | Test suite; domain and error contract of the worksheet functions; development workbook only |
+   | 27 | `tests/modules/TEST_Harness.bas` | `TEST_Harness` | Regression harness for the worksheet functions; development workbook only |
+   | 28 | `tests/modules/TEST_Import.bas` | `TEST_Import` | Test suite; loading a CSV file into the staging sheets and validating them; development workbook only |
+   | 29 | `tests/modules/TEST_InputValidation.bas` | `TEST_InputValidation` | Test suite; rejection of malformed inputs; development workbook only |
+   | 30 | `tests/modules/TEST_Invariants.bas` | `TEST_Invariants` | Test suite; relations every result must satisfy; development workbook only |
+   | 31 | `tests/modules/TEST_Kit.bas` | `TEST_Kit` | Shared suite lifecycle: counts, the SUITE, MODE, CASE, FAILURE and RESULT lines, the restoration check and the refusal of a dirty workbook; development workbook only |
+   | 32 | `tests/modules/TEST_MainState.bas` | `TEST_MainState` | Test suite; Excel state and failures of the workbook macros; development workbook only |
+   | 33 | `tests/modules/TEST_Reconcile.bas` | `TEST_Reconcile` | Test suite; reconciliation of bank figures with Results; development workbook only |
+   | 34 | `tests/modules/TEST_Report.bas` | `TEST_Report` | Test suite; the formatted run report: its text, an XLSX read back, a PDF and the failures that keep an older report; development workbook only |
+   | 35 | `tests/modules/TEST_ReportViews.bas` | `TEST_ReportViews` | Test suite; the views of the Reports sheet: the Overview against Results, the Dashboard and RunHistory, Record run and Import, Clear outputs, a failed run and an edited input; development workbook only |
+   | 36 | `tests/modules/TEST_Suite.bas` | `TEST_Suite` | Runs every suite and prints a summary (`Test_RunAll`); print routine of the suites; development workbook only |
 
    The K-SACCR Ribbon tab of the template calls every command through
    `M_Ribbon`. The sheet buttons call `M_Main` macros: the commands of the
@@ -382,7 +383,7 @@ match the file name.
 To run every suite at once, type `Test_RunAll` in the Immediate window
 (**Ctrl+G**). It runs `TEST_Harness`, `TEST_Formulas`, `TEST_MainState`,
 `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`,
-`TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_ReportViews` and `TEST_Buttons` in turn and prints only a
+`TEST_Calculator`, `TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_ReportViews` and `TEST_Buttons` in turn and prints only a
 summary: one line per suite with its verdict, counts and duration, the failure lines of a suite that
 failed, and a final `RESULT=` line with the number of suites passed and
 failed. An error raised by a suite counts as its failure and the next suite
@@ -548,6 +549,19 @@ and the TOTAL row of each regime. It checks that a second run writes identical
 outputs, that switching `IRBucketOffset` off makes a CRR netting set with
 interest-rate trades `INVALID`, and that the relations catch deliberately
 corrupted copies of the outputs. The inputs are restored.
+
+### Calculator tests
+
+```text
+TEST_Calculator.RunCalculatorTests
+```
+
+Needs `TEST_CaseRunner` and the Calculator sheet of the template. Each case
+enters one trade and its netting set on the Calculator and on NettingSets and
+Trades, runs the engine under one regime and compares that regime's column of
+the Calculator with Results: the status, then RC, the add-on, the multiplier,
+PFE and EAD within a relative 1e-9 (#848). The inputs of both sheets are
+restored.
 
 ### Reconciliation tests
 

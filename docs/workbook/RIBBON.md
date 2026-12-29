@@ -233,6 +233,7 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | COREP | `ksGoCorepRiskSimplified` | C_34.03(0002) | `shC3403Simple` |
 | COREP | `ksGoCorepTopTwenty` | C_34.06 | `shC3406` |
 | COREP | `ksGoCorepCCPs` | C_34.10 | `shC3410` |
+| Reference and tests | `ksGoCalculator` | Calculator | `shCalculator` |
 | Reference and tests | `ksGoTestCatalogue` | TestCatalogue | `shTestCatalogue` |
 | Reference and tests | `ksGoFormulaTest` | FormulaTest | `shTests` |
 | Reference and tests | `ksGoBaselVsCRR` | Basel_vs_CRR | `shBaselVsCRR` |

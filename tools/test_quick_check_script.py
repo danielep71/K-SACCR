@@ -502,7 +502,8 @@ class SmokeSuitesTests(unittest.TestCase):
             return re.findall(r'"(TEST_\w+\.\w+)"', body)
         smoke, every = listed("SmokeEntries"), listed("SuiteEntries")
         self.assertEqual(smoke, ["TEST_Harness.RunTests", "TEST_Formulas.RunFormulaTests", "TEST_Cases.RunCaseTests",
-                                 "TEST_Aggregation.RunAggregationTests", "TEST_Invariants.RunInvariantTests"])
+                                 "TEST_Aggregation.RunAggregationTests", "TEST_Invariants.RunInvariantTests",
+                                 "TEST_Calculator.RunCalculatorTests"])
         self.assertTrue(set(smoke) <= set(every))
         self.assertIn("Public Function Smoke(", text)
         self.assertIn('excel.Run($qualified + $entry, $Bundle, $Sha)',

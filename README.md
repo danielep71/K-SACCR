@@ -11,9 +11,9 @@
 [![Excel VBA](https://img.shields.io/badge/Excel_VBA-64--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](#requirements)
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requirements)
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
-[![Release](https://img.shields.io/badge/Release-1.3.5-2ea44f?style=for-the-badge)](#status)
-[![Excel suites](https://img.shields.io/badge/Excel_suites-16%2F16_PASS-2ea44f?style=for-the-badge)](#validation)
-[![Regression](https://img.shields.io/badge/Regression-666_cases_%C2%B7_3178_checks-2ea44f?style=for-the-badge)](#test-suites)
+[![Release](https://img.shields.io/badge/Release-1.3.6-2ea44f?style=for-the-badge)](#status)
+[![Excel suites](https://img.shields.io/badge/Excel_suites-17%2F17_PASS-2ea44f?style=for-the-badge)](#validation)
+[![Regression](https://img.shields.io/badge/Regression-698_cases_%C2%B7_3352_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
 
@@ -66,8 +66,8 @@ Part of a broader framework, [K-Risk Engines](https://danielep71.github.io/K-Ris
 </div>
 
 > [!IMPORTANT]
-> **Version 1.3.5** is the current release: the
-> [1.3.5 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
+> **Version 1.3.6** is the current release: the
+> [1.3.6 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
 > carries the workbook and the user manual. The engine
 > implements EU CRR and Basel CRE52. Basel rules are **validated** by the
 > published CRE99 examples. The CRR rules that two sources exercise are
@@ -176,7 +176,7 @@ inspected. This toolkit is the opposite:
 | Evidence export | One CSV file per run, refused while anything is out of date ([how](#3-run)) |
 | Worksheet functions | Twelve `SACCR_*` functions for the building blocks, returning Excel errors for invalid inputs |
 | Deployment | Plain exported VBA and a macro-free template; no add-in, DLL or extra VBA reference, and no COM object but the late-bound `MSXML2.XMLHTTP.6.0` request of **Download prices** ([details](SECURITY.md#runtime-risk-surface)) |
-| Testing | Sixteen Excel suites (666 cases, 3178 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
+| Testing | Seventeen Excel suites (698 cases, 3352 checks), `Test_RunAll` summary, static checks in CI, and a validator for the Excel evidence record |
 | Scale | 500,000 synthetic trade legs in 1,000 netting sets calculated in under two minutes on the supported 64-bit Excel host, every leg used; no fixed trade limit ([portfolio size](INSTALLATION.md#portfolio-size)). The whole **Run SA-CCR**, reconciliations, reports and COREP included, takes 17.8 s on the pseudo-real portfolio and 90.6 s at 100,000 legs ([phase benchmark](docs/excel-runs/2026-12-24-benchmark-46a301a.md)) |
 
 The [support matrix](docs/methodology/README.md#support-matrix) lists what is
@@ -189,8 +189,8 @@ supported, what the user must enter in a given form, and what is out of scope.
 # ⚡ Quick start
 
 To use the released workbook without building it, download
-`K-SACCR_1.3.5.xlsm` from the
-[1.3.5 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
+`K-SACCR_1.3.6.xlsm` from the
+[1.3.6 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
 and check it as in [INSTALLATION.md › Released workbook](INSTALLATION.md#released-workbook),
 then go to [section 3](#3-run). The steps below build the workbook from source.
 
@@ -199,11 +199,11 @@ then go to [section 3](#3-run). The steps below build the workbook from source.
 ```sh
 git clone https://github.com/danielep71/K-SACCR.git
 cd K-SACCR
-git switch --detach v1.3.5
+git switch --detach v1.3.6
 python tools/check.py
 ```
 
-`v1.3.5` is the released source; for current development, switch to the
+`v1.3.6` is the released source; for current development, switch to the
 [active release branch](docs/GOVERNANCE.md#branches) instead.
 
 Use a clone, not **Download ZIP** or GitHub's **Raw** view: a clone checks the
@@ -436,6 +436,7 @@ SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_InputValidation  cases=221; checks=421; failures=0; restore=PASS  (28,4 s)
   PASS  TEST_Aggregation      cases=12; checks=15; failures=0; restore=PASS  (3,3 s)
   PASS  TEST_Invariants       cases=5; checks=26; failures=0; restore=PASS  (1,6 s)
+  PASS  TEST_Calculator       cases=30; checks=170; failures=0; restore=PASS  (0,0 s)
   PASS  TEST_Reconcile        cases=29; checks=335; failures=0; restore=PASS  (10,7 s)
   PASS  TEST_CsvReader        cases=174; checks=486; failures=0; restore=PASS  (0,3 s)
   PASS  TEST_Import           cases=40; checks=250; failures=0; restore=PASS  (37,2 s)
@@ -443,9 +444,9 @@ SACCR TEST SUMMARY 2026-11-19 09:36:50
   PASS  TEST_Dashboard        cases=6; checks=70; failures=0; restore=PASS  (6,5 s)
   PASS  TEST_Corep            cases=10; checks=30; failures=0; restore=PASS  (6,1 s)
   PASS  TEST_Report           cases=6; checks=61; failures=0; restore=PASS  (19,8 s)
-  PASS  TEST_ReportViews      cases=23; checks=150; failures=0; restore=PASS  (16,0 s)
+  PASS  TEST_ReportViews      cases=25; checks=154; failures=0; restore=PASS  (16,0 s)
   PASS  TEST_Buttons          cases=11; checks=32; failures=0; restore=PASS  (16,2 s)
-RESULT=PASS; suites=16; passed=16; failed=0; seconds=126,6
+RESULT=PASS; suites=17; passed=17; failed=0; seconds=126,6
 ```
 
 The suites assert the [stable diagnostic codes](docs/DIAGNOSTICS.md) of #81
@@ -530,6 +531,7 @@ the exposure value (select it to open it full size):
 | `BankTrades` · `TradeReconciliation` | The same per trade leg, against TradeCalc |
 | `ReconSummary` | One row per measure of the two reconciliation sheets: rows shown, results, and over the rows compared (MATCH and DIFFERENCE) the sums of the bank's and the calculator's amounts, the sum and the largest of the absolute differences, following the filters |
 | `C_34.02.a(0001)` · `C_34.02.a(0002)` · `C_34.02.b(0001)` · `C_34.02.b(0002)` · `C_34.03(0001)` · `C_34.03(0002)` · `C_34.06` · `C_34.10` | The COREP C 34 templates laid out as the EBA lays them out, with their row and column codes: white cells for a run to fill, orange cells waiting for the issue they name (#850, #851), grey cells not filled with the reason in a note; empty until the run writes them (#666, [specification](docs/corep/C34.md)) |
+| `Calculator` | One trade in its own netting set, entered on the sheet, worked out step by step under the CRR and Basel CRE52 side by side, from the notional in the reporting currency to the EAD (#848): Excel formulas only, reading Params as the engine does, so it works with macros disabled and changes as you type; the status row says why a regime gives no figure, and a credit sub-class of one regime is read as its equivalent row in the other. CCP netting sets and several margin agreements are not covered |
 | `TestCatalogue` · `FormulaTest` | Reference-test catalogue; worksheet-function examples, with a seed, a range table and buttons to randomize their inputs reproducibly |
 | `Basel_vs_CRR` | The two regimes side by side |
 | `README` | In-workbook guide: conventions, methodology summary, worksheet functions and the reference card; the last tab |
@@ -877,6 +879,7 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_InputValidation` | Rejection of malformed inputs and the input conventions, FX conversion in several currencies included, and the counterparty input (#831, #863, #873), the COREP C 34 run checks (#903, #873) and the references between the input sheets with their drop-downs (#864) | 221 | 421 |
 | `TEST_Aggregation` | Row-order independence, offsets and a mixed clearing population | 12 | 15 |
 | `TEST_Invariants` | Relations every result must satisfy | 5 | 26 |
+| `TEST_Calculator` | The Calculator sheet against the engine (#848): one trade alone in its netting set per asset class, options, a CDO tranche, basis and volatility trades, a trade settled to market, margined and unmargined netting sets with each clearing role, the MPOR floors and override, the unmargined cap and closing days of the Params table, under each regime: the status, RC, add-on, multiplier, PFE and EAD within a relative 1e-9, and the trades one regime rejects | 30 | 170 |
 | `TEST_Reconcile` | Netting-set and trade-leg reconciliation, the evidence export and the CSV templates, and Clear bank figures, which gives the cleared rows their height back, and Record run with the RunHistory and ResultsHistory files | 29 | 335 |
 | `TEST_CsvReader` | The VBA CSV reader against every fixture, case, portfolio case, staged case and context case the reference implementation pins | 174 | 486 |
 | `TEST_Import` | Loading a CSV file into the staging sheets: text kept as written, findings, edits, failure and the live sheets left alone; validating them: findings on Checks with links and marks, corrections and repeated validation, the evidence export refused, error values, the rules against Params, whether a validation is still current and the OUT OF DATE status; committing them: refusals, failures put back and verified, typed values, a sheet left alone and the button in silent mode; the CSV line locked and the staged values unlocked, the committed input sheets protected; formula inputs recalculated in manual calculation; a formula below the data inside the commit; committed rows run as the same rows typed by hand; what a commit leaves of the Excel settings and of the results, also when its cleanup fails; the import specification saved byte for byte, an existing file refused or replaced, failed writes leaving it as it was, and its example files validating together; the Excel settings after a load and a validation, live Trades and FX changes after a validation, a 15-digit notional, netting sets committed alone with a header-only Trades file, the counterparty sector committed from a version 2 file and left blank by a version 1 file, and the output tables of committed rows against the same rows typed by hand, and the format and height of committed rows below the template's formatted ones | 40 | 250 |
@@ -884,9 +887,9 @@ reproducible cross-check with the registered R package `SACCR` (#100)
 | `TEST_Dashboard` | The Dashboard after a run: every block against the figures computed from Results, TradeCalc, Checks, NettingSets and the reconciliation sheets, on the demonstration portfolio, on both regimes with netting sets in and out of the money, holding collateral and invalid, and on a netting set with no trade; the reading of the path from notional to EAD; Clear outputs, a failed run and an edited input | 6 | 70 |
 | `TEST_Corep` | The COREP C 34 sheets: the figures of the reference portfolios of `tools/test_corep.py` (C 34.02.a on both z-axes, the rows of C 34.03, the ranking and codes of C 34.06, a transaction with legs in two asset classes, the independent portfolio of #903, the detailed OFC sector of C 34.06 by the investment-firm flag of #873, its CCP type by a QCCP flag written as TRUE or 0 (#933), the CMV of credit and equity netted per single-name or multi-name sub-set of #912, a hedging set shared by a single-category and a multi-category trade and the EBA rules of C 34.03 of #922), the targets and the completeness indicator; after a run of the demonstration portfolio, every filled cell at the cell its codes name, C 34.02.a and C 34.03 against Results, every active EBA rule of C 34.03 on the sheet, C 34.06 ranked and covering every linked netting set, the cells waiting for #850 and #851 untouched, the indicator and the status formula; Clear outputs and a failed run | 10 | 30 |
 | `TEST_Report` | The formatted run report: the text a PDF writes for amounts, ratios, counts and dates, the examples of `docs/workbook/report.json`, whatever the regional settings; a reconciled figure in the format of its measure; a value in the format of its cell; Checks by code; the refusals of Export evidence, a Dashboard changed after the run and a recalculation that never finishes; an XLSX read back from its file with its sheets in order, values only, no link and no macro, and the figures of the run; a trade reconciliation in the XLSX with the ratio format on the rows of a ratio measure and column A wrapped only on rows with more than one value (#1055); a PDF with the Dashboard's charts; a failure before the save, during the replacement and on a read-only file, each leaving the older report as it was; the results still current afterwards | 6 | 61 |
-| `TEST_ReportViews` | The Overview of the Reports sheet (#834): the EAD, RC and PFE of the default regime's TOTAL row of Results, or of the first TOTAL row, equal to the Dashboard's key figures; no change and no trend without an earlier period on RunHistory; the change, as an amount and a share, and the history against one row and against twelve rows among a duplicate date, another regime and rows of the same and of a later date, with the chart reading only the rows filled; Record run and an import refreshing it; Clear outputs, a failed run and an import without results leaving no figure; an edited input showing it out of date; `CORE_Engine.ReportOverview` on a previous total of zero, rows without a valid date and a history too short; no row left on RunHistory or ResultsHistory after the suite. The Counterparty type view (#835): RC, PFE, EAD and share of each counterparty type against the netting sets of Results and the Overview's total, with an intragroup bank, a bank without the flag, three netting sets not classified (no counterparty ID, an unknown ID, no category), an empty category and a second regime; both charts reading the table; the change against ResultsHistory with and without the previous period's netting sets, refreshed by Record run, each netting set in its recorded category; the status out of date; `CORE_Engine.ReportCounterpartyType` and `ReportCounterpartyTypeChange` without a sheet. The Top 10 view (#836): the counterparties ranked by EAD against the netting sets of Results, one with two netting sets, a tie ordered by identifier, a netting set without a counterparty ID and one with an unknown ID, a second regime, fewer than ten counterparties; the shares, the summary against the Overview's EAD, the Overview's table Exposure concentration and the chart; the previous EAD and rank with and without the previous period's netting sets on ResultsHistory, refreshed by Record run; the status out of date; `CORE_Engine.ReportTop10` and `ReportTop10Change` without a sheet. The Limits sheet and view (#837): each status at, just above and just below its level, a limit of zero, no limit, a limit that is not usable, netting sets that are not VALID, the order of the rows, the summary, netting sets with no ID or an unknown one, levels that are not valid, the lines on Checks, the table and cards of the Reports view, and both emptied by Clear outputs. The views as one piece (#839): a sequence of clicks and repeated clicks with every view filled, after each the view's columns, widths, shapes and tab, the bar, the navigation bar, no chart outside its block or over another and no figure changed; the reconciliations of the views with one another, Results and the Limits sheet; each view stating what is missing with Counterparties, the limits and both histories empty | 23 | 150 |
+| `TEST_ReportViews` | The Overview of the Reports sheet (#834): the EAD, RC and PFE of the default regime's TOTAL row of Results, or of the first TOTAL row, equal to the Dashboard's key figures; no change and no trend without an earlier period on RunHistory; the change, as an amount and a share, and the history against one row and against twelve rows among a duplicate date, another regime and rows of the same and of a later date, with the chart reading only the rows filled; Record run and an import refreshing it; Clear outputs, a failed run and an import without results leaving no figure; an edited input showing it out of date; `CORE_Engine.ReportOverview` on a previous total of zero, rows without a valid date and a history too short; no row left on RunHistory or ResultsHistory after the suite. The Counterparty type view (#835): RC, PFE, EAD and share of each counterparty type against the netting sets of Results and the Overview's total, with an intragroup bank, a bank without the flag, three netting sets not classified (no counterparty ID, an unknown ID, no category), an empty category and a second regime; both charts reading the table; the change against ResultsHistory with and without the previous period's netting sets, refreshed by Record run, each netting set in its recorded category; the status out of date; `CORE_Engine.ReportCounterpartyType` and `ReportCounterpartyTypeChange` without a sheet. The Top 10 view (#836): the counterparties ranked by EAD against the netting sets of Results, one with two netting sets, a tie ordered by identifier, a netting set without a counterparty ID and one with an unknown ID, a second regime, fewer than ten counterparties; the shares, the summary against the Overview's EAD, the Overview's table Exposure concentration and the chart; the previous EAD and rank with and without the previous period's netting sets on ResultsHistory, refreshed by Record run; the status out of date; `CORE_Engine.ReportTop10` and `ReportTop10Change` without a sheet. The Limits sheet and view (#837): each status at, just above and just below its level, a limit of zero, no limit, a limit that is not usable, netting sets that are not VALID, the order of the rows, the summary, netting sets with no ID or an unknown one, levels that are not valid, the lines on Checks, the table and cards of the Reports view, and both emptied by Clear outputs. The views as one piece (#839): a sequence of clicks and repeated clicks with every view filled, after each the view's columns, widths, shapes and tab, the bar, the navigation bar, no chart outside its block or over another and no figure changed; the reconciliations of the views with one another, Results and the Limits sheet; the Netting set view of every VALID netting set of the demonstration portfolio against its Results row, in each regime (#838); each view stating what is missing with Counterparties, the limits and both histories empty | 25 | 154 |
 | `TEST_Buttons` | The sheet buttons (#928): no Help button on any sheet, the help being on the Ribbon (#988), the command buttons of each sheet with their macros, all bound to this workbook; the pressed look of every button and its release; simulated clicks, in silent mode, of Clear outputs, of the commands that ask first, which refuse and change nothing, of Validate staging, of the navigation-bar triangles, of the tabs of the Reports sheet (#833), of the FormulaTest buttons, and Sheet help of the Ribbon on every sheet, each leaving the Excel settings as they were; a cell changed during a press keeps the workbook marked as changed (#956) | 11 | 32 |
-| **Total** | | **666** | **3178** |
+| **Total** | | **698** | **3352** |
 
 The harness counts assertions as its checks. The counts are those of 64-bit
 Excel; on 32-bit, `TEST_Formulas` skips two `LongLong` checks (147).
@@ -974,7 +977,7 @@ and the VBA references are listed in `INSTALLATION.md`.
 
 - **Released versions only are stable.** Behaviour on the
   [active release branch](docs/GOVERNANCE.md#branches) can change until the
-  next release; use the `v1.3.5` tag or its workbook for stable results.
+  next release; use the `v1.3.6` tag or its workbook for stable results.
 - **CRR validation covers what two sources exercise.** The only published
   reference values are Basel examples. The CRR calculation is validated by a
   production reconciliation on a real bank portfolio (#667) and by an
@@ -1043,7 +1046,7 @@ commitments.
 
 ```mermaid
 gantt
-    title K-SACCR release plan (release dates; planned due dates as of 2026-12-17)
+    title K-SACCR release plan (release dates; planned due dates as of 2026-12-29)
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     todayMarker on
@@ -1055,8 +1058,8 @@ gantt
     v1.2.0 Excel Ribbon interface            :done, v12, 2026-11-07, 1d
     v1.3.0 Diagnostics, independent validation :done, v13, 2026-11-28, 1d
     v1.3.5 COREP C 34 sheets, examples       :done, v135, 2026-12-08, 1d
+    v1.3.6 Limits, Dashboard, benchmark      :done, v136, 2026-12-29, 1d
     section Planned
-    v1.3.6 Limits, Dashboard, benchmark      :v136, after v135, 2027-01-22
     v1.4.0 Engine separation, incremental EAD :v14, 2027-02-01, 2027-03-31
     v1.5.0 Simplified SA-CCR                 :v15, after v14, 2027-04-30
     v1.6.0 Exposure analytics                :v16, after v15, 2027-05-31
@@ -1074,8 +1077,8 @@ gantt
 | v1.2.0 | Excel Ribbon interface (#213–#218), Home landing page (#330), sheet navigation from the Ribbon (#329) and a Restore regulatory parameters command (#357) |
 | v1.3.0 | Diagnostics and independent validation: stable Checks codes (#81), independent cross-check (#100, #352), production reconciliation evidence (#667, #668), randomised FormulaTest inputs (#165), counterparty sector (#674), a Dashboard sheet (#675), formatted run report next to the CSV evidence (#259), one shared harness for the suites (#536), accuracy contracts for derived expected values (#537), each regime's credit scale (#659), the FX notional rule in the CSV checks (#678), a navigation bar on every sheet (#615, #620, #664), new screenshots (#616) and the user manual (#686) |
 | v1.3.5 | **COREP C 34 sheets** in the workbook (C 34.03, C 34.02, C 34.06, C 34.10; #666), aligned with the EBA instructions (#903, #912, #873). A run fills C 34.03 SA-CCR, C 34.02.a and C 34.06; the simplified SA-CCR and original-exposure-method cells wait for #850 and #851; C 34.02.b and C 34.10 are carried with the reason K-SACCR cannot fill them. **Inputs:** a counterparty input with identifier, category, intragroup flag, internal EAD limit, LEI and country (#831, #863). **Conventions:** NONE and WEEKENDS calendars, a weekend mask and the ACT/ACT denominator (#884, #885, #892), and a default FX table of the 29 ECB currencies (#887). **Examples:** portfolios built from sanitized real data (#847). **Workbook:** a Help button on every sheet, the COREP section of the Ribbon, and pressed-looking buttons (#905, #926, #928) |
-| v1.3.6 | Limits and Dashboard: a history of recorded run totals (#832), a Reports sheet with five views behind a bar of tabs: Overview, Counterparty type, Top 10, Limits and Netting set (#833–#839), the referential rules between the input sheets (#864), and the certified release: the pseudo-real example portfolio completed (#916) and its run times measured and published (#917) |
-| v1.4.0 | After the demonstration: engine separated from Excel I/O first (#220), then the business-day date arithmetic left from #328 (advancing a date, the indicative MPOR end date), the single-trade calculator as a sheet of the workbook (#848), the regulatory validation matrix (#1023) and the incremental EAD of a candidate trade (#1024) |
+| v1.3.6 | Limits and Dashboard: a history of recorded run totals (#832), a Reports sheet with five views behind a bar of tabs: Overview, Counterparty type, Top 10, Limits and Netting set (#833–#839), the referential rules between the input sheets (#864), the single-trade calculator as a sheet of the workbook (#848), and the certified release: the pseudo-real example portfolio completed (#916) and its run times measured and published (#917) |
+| v1.4.0 | After the demonstration: engine separated from Excel I/O first (#220), then the business-day date arithmetic left from #328 (advancing a date, the indicative MPOR end date), the regulatory validation matrix (#1023) and the incremental EAD of a candidate trade (#1024) |
 | v1.5.0 | Simplified SA-CCR (#107) and its cells of the COREP C 34 sheets (#850) |
 | v1.6.0 | Exposure analytics on the separated engine: the explanation of the EAD difference against a bank's engine, driver by driver (#1025), CSA scenarios (#1027) and the movement analysis of the EAD between two dates (#1026) |
 | v1.7.0 | Original exposure method (#111) and its cells of the COREP C 34 sheets (#851), then FX quote import (#157), digital options (#120) and the single-trade calculator on the website (#849) |
@@ -1144,13 +1147,13 @@ rejected.
 
 ## 📌 Status
 
-**Version 1.3.5**, released on 2026-12-08 and tagged `v1.3.5`, after 1.3.0
-on 2026-11-28, 1.2.0 on 2026-11-07, 1.1.0 on 2026-11-05, 1.0.2 on 2026-10-23,
-1.0.1 on 2026-10-18 and 1.0.0 on 2026-10-17. Its
-[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5)
-carries the production workbook `K-SACCR_1.3.5.xlsm`, the user manual PDF,
+**Version 1.3.6**, released on 2026-12-29 and tagged `v1.3.6`, after 1.3.5
+on 2026-12-08, 1.3.0 on 2026-11-28, 1.2.0 on 2026-11-07, 1.1.0 on 2026-11-05,
+1.0.2 on 2026-10-23, 1.0.1 on 2026-10-18 and 1.0.0 on 2026-10-17. Its
+[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6)
+carries the production workbook `K-SACCR_1.3.6.xlsm`, the user manual PDF,
 their SHA-256 sums and a Sigstore signature of each. The release notes and the tag message record the Excel
-certification of the tagged source: compile, the harness and the fourteen suites
+certification of the tagged source: compile, the harness and the sixteen suites
 each run on its own, the evidence validator and the 14 protection checks.
 
 Development continues on the
@@ -1158,11 +1161,12 @@ Development continues on the
 pull requests; `main` receives it on the owner's instruction, and only a
 release is versioned and tagged.
 
-The latest Excel run of unreleased work is the full quick check of
-`release/1.3.5`, a check and not a certification: compile, `Test_RunAll` 15 of
-15 (615 cases, 2779 checks), the sheet review of 30 sheets in two states and
-the 14 protection checks, all passing on 2026-12-06. The latest run kept in
-`docs/excel-runs/` is the
+The latest Excel run before the release is the full quick check of
+`4dd213f`, the last test change of 1.3.6 (#838), a check and not a
+certification: compile, `Test_RunAll` 17 of 17 (the harness and sixteen suites,
+694 cases and 3346 checks), the sheet review of 36 sheets in two states, the
+reports at scale and the 14 protection checks, all passing on 2026-12-29. The
+latest quick run kept in `docs/excel-runs/` is the
 [quick run of 2026-11-15](docs/excel-runs/2026-11-15-quick-369abf4.md) at
 369abf4 (#707), made before release 1.3.0. Four of its pictures, after the run
 of the demonstration portfolio:

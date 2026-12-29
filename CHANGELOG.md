@@ -99,7 +99,12 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+## [1.3.6] - 2026-12-29
+
 ### Added
+
+- **Calculator sheet** (#848): one trade in its own netting set, worked out step by step under the CRR and Basel side by side, from the notional to the EAD, with Excel formulas only, so it works with macros disabled; it reads Params as the engine does.
+  `tools/calculator_sheet.py` writes it and checks it against the fixtures' expected figures; `TEST_Calculator` compares it with the engine in Excel.
 
 - **Phase benchmark** (#917): the `benchmark` mode of the Excel quick check times every step a user takes (imports, validation, each phase of Run SA-CCR, Reports views, Record run, exports, a second run) on the pseudo-real portfolio and on 1,000 to 100,000 legs cut from it by `tools/benchmark_portfolio.py`, each in its own Excel, with its peak memory.
   Times and machine in `docs/excel-runs/2026-12-23-benchmark-6c87a54.md`, against a threshold of 60 s for a run: Run SA-CCR exceeds it from 50,000 legs and the `.xlsx` report from the pseudo-real portfolio (#1054, #1055).
@@ -110,7 +115,7 @@ Use only the categories needed by a release.
 
 - **Pseudo-real portfolio completed** (#916): `examples/pseudo-real` runs on the template with no manual step (its amounts moved onto the template's FX table at the same EUR value), and adds three intragroup banks, seven synthetic netting sets for every COREP C 34 row the workbook fills, and RunHistory and ResultsHistory files of four quarters.
   `tools/example_portfolio.py complete --seed 916` writes them from the files of #847; the bank figures keep their errors and key, the limits every status.
-  Checked on the simplified calculation of the bank figures: the Excel run is the owner's.
+  Checked on the simplified calculation of the bank figures, and in Excel by the quick check on the completed portfolio.
 
 - **Desktop settings closer to Params** (#1003): Supervisory Parameters edits the factor, correlation and option volatility of the factor table, within the engine's ranges, and a changed one makes the run WHAT-IF; FX Rates adds a currency with its rate and names the source and price date of the rates; every Settings table copies to and pastes from Excel, each value checked as a typed one.
   The adapter writes the factors beside their keys in `SF_Table` and an added currency below the last row of `FX_Table` (at most 200), refusing a key the table lacks; the run record and its exports list both.
@@ -125,10 +130,10 @@ Use only the categories needed by a release.
   Offscreen tests only: a run on real Excel is the owner's. Inventory: `docs/desktop/WORKBOOK_COVERAGE.md`.
 
 - **Netting set view** (#838): the Netting set view of Reports shows the SA-CCR breakdown of a netting set you choose, by counterparty and netting set (two drop-downs, the only cells you type on the sheet): RC, add-on of each asset class, multiplier, PFE, alpha, EAD, the unmargined cap of a margined set, and the last five periods of ResultsHistory.
-  Every figure is a formula on the netting set's row of Results, with the difference from the engine's output; a selection leaves the results current. Static checks only so far: the Excel run is the owner's.
+  Every figure is a formula on the netting set's row of Results, with the difference from the engine's output; a selection leaves the results current.
 
 - **Limits** (#837): a new output sheet, `Limits`, and the Limits view of Reports compare each counterparty's EAD with its internal limit: OK, EARLY WARNING, BREACH, ESCALATION, INCOMPLETE or NO LIMIT, at three levels on Params (80%, 100%, 120%).
-  Each run lists them from the most critical and adds a Checks line for every BREACH and ESCALATION (`LIMIT-*`, `PRM-LIMITS`). Static checks only so far: the Excel run is the owner's.
+  Each run lists them from the most critical and adds a Checks line for every BREACH and ESCALATION (`LIMIT-*`, `PRM-LIMITS`).
 
 - **Results history** (#1011): a new protected output sheet,
   `ResultsHistory`, after `RunHistory`, keeps the netting sets of the runs
@@ -157,7 +162,7 @@ Use only the categories needed by a release.
   (29 cases, 335 checks), and `TEST_CsvReader` the two new fixtures (174
   cases, 486 checks); `TEST_MainState` checks the filter and protection of
   the new sheet too (51 cases, 814 checks). The Excel quick check passed on
-  the runner; the owner's Windows run is still to come.
+  the runner.
 - **Reports: Top 10** (#836): after a run, the Top 10 view of the `Reports`
   sheet ranks the counterparties of the Overview's run by EAD: each netting
   set counts under the counterparty its `Counterparty ID` names on
@@ -205,8 +210,7 @@ Use only the categories needed by a release.
   `CORE_Engine.ReportCounterpartyTypeChange`. `TEST_ReportViews` checks the
   view, the change and the core functions (13 cases, 60 checks), and
   `tools/test_report_counterparty_type.py` holds the template to the names,
-  labels, charts and status formula. Static checks only so far: the Excel
-  run is the owner's.
+  labels, charts and status formula.
 - **Reports: Overview** (#834): after a run, the Overview view of the
   `Reports` sheet shows three cards (Total EAD, Replacement cost, Potential
   future exposure) with the EAD, RC and PFE of the `TOTAL` row of `Results`
@@ -226,8 +230,7 @@ Use only the categories needed by a release.
   the chart *EAD by counterparty type* came with #835. A new suite,
   `TEST_ReportViews` (10 cases, 43 checks), checks the view; `Test_RunAll`
   now runs fifteen suites after the harness, and `tools/test_report_overview.py`
-  holds the template to the names, cards, chart and status formula. Static
-  checks only so far: the Excel run is the owner's.
+  holds the template to the names, cards, chart and status formula.
 - **Reports sheet** (#833): a new protected output sheet, `Reports`, after
   the `Dashboard`, holds the reports of the last run one view at a time:
   **Overview**, **Counterparty type**, **Top 10**, **Limits** and **Netting
@@ -244,8 +247,7 @@ Use only the categories needed by a release.
   checks) and `TEST_Buttons` clicks two tabs (11 cases, 32 checks), the
   counts the evidence policy now expects; the sheet review of the quick
   check pictures each view; `tools/test_reports_sheet.py` holds the
-  template to the routine's constants. Static checks only so far: the Excel
-  run is the owner's.
+  template to the routine's constants.
 - **Run history** (#832): a new protected output sheet, `RunHistory`, after
   `Checks`, keeps the totals of the runs you choose to keep, so that two
   periods can be compared. **Record run** (K-SACCR tab, new **History** group)
@@ -272,8 +274,7 @@ Use only the categories needed by a release.
   for automation and tests; `TEST_Reconcile` covers the record, the
   replacement, the refusals, a failed write, the export and the import
   (26 cases, 294 checks), and `TEST_CsvReader` the two new fixtures
-  (168 cases, 466 checks). Static checks only so far: the Excel run is the
-  owner's.
+  (168 cases, 466 checks).
 - A **Help** group on the K-SACCR tab (#988), before Python app: **Sheet
   help** shows the help of the sheet you are on, the text the Help button of
   every sheet showed until now, and **README** and **Checks** open those
@@ -391,7 +392,6 @@ Use only the categories needed by a release.
   inputs, references that hold together, IDs in another case or with spaces,
   and the drop-downs (221 cases, 421 checks). The pseudo-real examples of
   #847 hold together: no orphan and no unreferenced row in either reference.
-  Static checks only so far: the Excel run is the owner's.
 
 - The sheets no longer carry a **Help** button (#988): the help of a sheet is
   on the Ribbon only, through **Sheet help**. The other sheet buttons, the
@@ -444,8 +444,7 @@ Use only the categories needed by a release.
   risk categories or cross-currency swaps; no input, EAD, RC, PFE, C 34.02.a
   or C 34.06 cell changes. `tools/corep.py` evaluates every active rule on the
   test portfolios, and `TEST_Corep` on the sheet after a run of the
-  demonstration portfolio (10 cases, 30 checks). Static checks only so far:
-  the Excel run is the owner's.
+  demonstration portfolio (10 cases, 30 checks).
 
 ### Documentation
 
@@ -485,6 +484,8 @@ Use only the categories needed by a release.
 
 ### Maintenance
 
+- **Netting set view checked on every netting set** (#838): `TEST_ReportViews` case `views-every-set`, with CRR and with Basel
+  as the default regime, compares the view of every VALID netting set of the demonstration portfolio with its Results row.
 - **Less work per pull request** (#1022): `tools/sync_readme_counts.py` writes the test counts of the
   README from the evidence policy, `tools/check.py` fails when they differ, and the contributing rules
   limit an entry to three lines and leave the user manual to the release.
@@ -499,6 +500,8 @@ Use only the categories needed by a release.
   title. The step fails, and names the process, when an Excel is still running after it.
   `tools/check_workflows.py` requires the step, and `tools/test_close_excel.py` runs the
   script against stand-in processes (skipped without `pwsh`).
+- CodeQL moves to `github/codeql-action` 4.39.6 for `init` and `analyze` together, and Dependabot
+  groups the action's steps into one pull request, as CodeQL fails when they run different versions.
 - Set `release/1.3.6` as the active development branch and the target for
   Dependabot, after release 1.3.5; `release/1.3.5` is retained and takes no new work.
 - A new commit on a pull request cancels only the static-checks run of the
@@ -3805,7 +3808,8 @@ For a workbook built from `release/1.0.0` or `main` before the release:
 
 ---
 
-[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.5...HEAD
+[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.6...HEAD
+[1.3.6]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6
 [1.3.5]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5
 [1.3.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0
 [1.2.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.2.0

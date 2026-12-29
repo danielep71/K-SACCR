@@ -58,6 +58,7 @@ function Get-ScreenshotPlan {
         @{ State = "template"; File = "SACCR_Params"; Sheet = "Params"; First = 1; Last = 29; Column = "G"; Hide = "" },
         @{ State = "template"; File = "SACCR_Params_Supervisory"; Sheet = "Params"; First = 30; Last = 57; Column = "K"; Hide = "" },
         @{ State = "template"; File = "SACCR_README_sheet"; Sheet = "README"; First = 1; Last = 45; Column = "S"; Hide = "" },
+        @{ State = "template"; File = "SACCR_Calculator"; Sheet = "Calculator"; First = 1; Last = 55; Column = "I"; Hide = "" },
         @{ State = "template"; File = "SACCR_TestCatalogue"; Sheet = "TestCatalogue"; First = 1; Last = 40; Column = "P"; Hide = "" },
         @{ State = "template"; File = "SACCR_FormulaTest"; Sheet = "FormulaTest"; First = 1; Last = 45; Column = "P"; Hide = "" },
         @{ State = "staging"; File = "SACCR_Import_NettingSets"; Sheet = "Import_NettingSets"; First = 1; Last = 0; Column = "U"; Hide = "" },

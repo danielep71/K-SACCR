@@ -9,21 +9,16 @@ it is not stored in this repository.
 | --- | --- |
 | [`K-SACCR_v1.3.6_User_Manual.md`](K-SACCR_v1.3.6_User_Manual.md) | The manual, in pandoc Markdown |
 | `assets/data_flow.png`, `assets/evidence_gate.png`, `assets/rc_pfe.png` | The three diagrams of the earlier manuals, unchanged from 1.2.0; `rc_pfe.png` is a copy of `docs/assets/SACCR_RC_PFE.png` |
-| `assets/home.png`, `assets/params.png`, `assets/nettingsets.png`, `assets/import_nettingsets.png`, `assets/dashboard.png`, `assets/dashboard_charts.png`, `assets/results_ead.png`, `assets/checks.png`, `assets/banknettingsets.png`, `assets/reconciliation.png`, `assets/reconsummary.png` | Screenshots of the 1.3.0 workbook, unchanged from the 1.3.5 manual: copies of `docs/assets/SACCR_Home.png`, `SACCR_Params.png`, `SACCR_NettingSets.png`, `SACCR_Import_NettingSets.png`, `SACCR_Dashboard.png`, `SACCR_Dashboard_Charts.png`, `SACCR_Results_EAD.png`, `SACCR_Checks.png`, `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png` and `SACCR_ReconSummary.png`, taken on 2026-11-27 ([provenance](../../assets/README.md#screenshots)) |
-| `assets/reports_overview.png`, `assets/runhistory.png`, `assets/resultshistory.png` | Pictures of the 1.3.6 workbook, cropped from the sheet pictures of the Excel quick check of 2026-12 (the Reports sheet on the Overview view after one run of the example portfolio; the two history sheets with no run recorded) |
+| `assets/home.png`, `assets/params.png`, `assets/nettingsets.png`, `assets/import_nettingsets.png`, `assets/dashboard.png`, `assets/dashboard_charts.png`, `assets/results_ead.png`, `assets/checks.png`, `assets/banknettingsets.png`, `assets/reconciliation.png`, `assets/reconsummary.png`, `assets/reports_overview.png`, `assets/runhistory.png`, `assets/resultshistory.png` | Screenshots of the 1.3.6 development workbook, copies of `docs/assets/SACCR_Home.png`, `SACCR_Params.png`, `SACCR_NettingSets.png`, `SACCR_Import_NettingSets.png`, `SACCR_Dashboard.png`, `SACCR_Dashboard_Charts.png`, `SACCR_Results_EAD.png`, `SACCR_Checks.png`, `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png`, `SACCR_ReconSummary.png`, `SACCR_Reports_Overview.png`, `SACCR_RunHistory.png` and `SACCR_ResultsHistory.png`, taken on 2026-12-23 by the screenshots mode of the Excel quick check ([provenance](../../assets/README.md#screenshots)) |
 | `header.tex` | The LaTeX header the PDF build needs (`\Needspace`, the link colour `KBlue`), unchanged from 1.2.0 |
 
 The images are copies, so that the folder builds on its own and keeps the
-pictures it was released with when `docs/assets/` is retaken later. They show
-the 1.3.0 workbook: they lack the Counterparties sheet, the COREP sheets, the
-`Reports`, `RunHistory` and `ResultsHistory` sheets and their links in the
-navigation bar and on `Home`, `WeekendMask`, the Counterparty ID column and
-its drop-down, and the EAD pre-CRM column, and the captions describe only what
-they show. The screenshot of the K-SACCR tab is left out, since the tab now
-has eleven groups; the manual describes them in text. The new
-sheets have three pictures, taken from the Excel quick check: they show the
-sheets as that check leaves them, and the pictures with a recorded run are
-listed under *Status*.
+pictures it was released with when `docs/assets/` is retaken later. They were
+taken before the `Calculator` sheet was added, so the navigation bar in them
+has no link to it, and the captions describe only what they show. The
+screenshot of the K-SACCR tab is left out, since the tab now has eleven
+groups; the manual describes them in text. The Cover, `Limits` and the views
+of `Reports` other than the Overview are described in text only.
 
 The Markdown is written for pandoc and LaTeX: page-break commands
 (`\Needspace`, `\newpage`, `\clearpage`) and display formulas in `\[ … \]`
@@ -31,17 +26,39 @@ appear as plain text when the file is viewed on GitHub. Read the PDF.
 
 ## Status
 
-Written for 1.3.6 <!-- TODO: release date of 1.3.6 -->. Started from the 1.3.5
-manual and updated for the changes of 1.3.6:
+Written for 1.3.6, released on 2026-12-29. Started from the 1.3.5 manual and
+updated for the changes of 1.3.6:
 
+- the **Cover** (#1038), a new section of the first chapter: the first sheet,
+  on which the workbook opens with macros enabled, its status lines, its four
+  links, the Entity and Classification lines for the printout, and its notice
+  for a reader without macros; the opening on `Cover` in the user journey, the
+  check of the delivered workbook, the walkthrough and the checklist;
 - the **Reports** sheet, in a new chapter after the Dashboard (#833): the bar
-  of five views, Overview, Counterparty type, Top 10, Limits and Netting set,
-  and the routine that shows one view at a time; the four views other than
-  Overview are described as planned (#835 to #838), with their titles only;
+  of five views and the routine that shows one view at a time, and each view
+  stating what it lacks when a source is empty (#839);
 - the **Overview** view (#834): the total EAD, RC and PFE of the `TOTAL` row
   of the default regime, the change against the previous period recorded on
-  `RunHistory`, the history table and trend chart, when it shows no change or
-  no figure, and its **OUT OF DATE** state;
+  `RunHistory`, the history table and trend chart, the chart by counterparty
+  type and the table of exposure concentration, and its **OUT OF DATE** state;
+- the **Counterparty type** view (#835) and the **Top 10** view (#836): the
+  netting sets by the category of their counterparty and the counterparties
+  ranked by EAD, each with its change against the previous period from
+  `ResultsHistory`, and the previous period refused when its netting sets do
+  not add up to its totals (#1035);
+- the **Limits** view and the **Netting set** view (#837, #838): the ten most
+  critical counterparties against their internal limit; the SA-CCR breakdown
+  of one netting set chosen in two drop-downs, the only cells of `Reports`
+  you type, recomputed from `Results` and compared with the engine;
+- **Limits**, a new chapter (#837): the `Limits` sheet, the three limit
+  levels on `Params` (`E29:E31`), the six statuses, the summary and table of
+  the sheet, the `LIMIT-…` and `PRM-LIMITS` lines on `Checks`; the levels in
+  the Params table, in *Moving inputs from 1.3.5* and in the input
+  fingerprint, and the `Params` addresses three rows lower (`D62`,
+  `C64:E263`, `I64:J163`);
+- the **Calculator** sheet (#848), in the chapter of the calculation anatomy:
+  one trade in its own netting set, worked out under the CRR and Basel side by
+  side, with Excel formulas only;
 - the **RunHistory** and **ResultsHistory** sheets, in a new chapter after
   Reports (#832, #1011): their columns, **Record run** with its refusals, the
   replacement after a confirmation, both sheets or neither, the sum check
@@ -59,8 +76,10 @@ manual and updated for the changes of 1.3.6:
 - **Sheet help** on the Ribbon in place of the Help buttons of the sheets
   (#988), and the Help group;
 - the K-SACCR tab in eleven groups, with History and Help; **Go to** and the
-  navigation bar with `Reports`, `RunHistory` and `ResultsHistory` in their
-  Outputs section; the tabs of the `Reports` bar among the sheet buttons
+  navigation bar with `Cover` beside `Home` in their Start section, `Reports`,
+  `Limits`, `RunHistory` and `ResultsHistory` in their Outputs section and
+  `Calculator` in their Reference and tests section; the Cover without a
+  navigation bar; the tabs of the `Reports` bar among the sheet buttons
   (#928);
 - **COREP C 34.03** meeting the EBA 4.2 validation rules (#922, decisions 19
   and 20 of `docs/corep/C34.md`): the market value netted per number of risk
@@ -71,23 +90,29 @@ manual and updated for the changes of 1.3.6:
 - the CSV contract version 7: the RunHistory and ResultsHistory files, keys of
   several columns, the `datetime` type, the import specification of seven
   files;
+- the times measured at bank scale (#917, #1054, #1055): the end of a run and
+  the XLSX report at 100,000 legs, and an import of 100,000 legs;
 - the short description of K-SACCR Desktop, a preview of v2.0.0 (#944, #698,
-  #950, #865); the **K-SACCR Desktop** button still leads to the design
-  preview in `desktop/preview`;
-- the map of the 33 worksheets, the protection matrix, *Moving inputs from
-  1.3.5* in place of *Moving inputs from 1.3.0*, the automation entry points,
-  the progress table, the troubleshooting table, the known limitations, the
-  checklists, the delivered files, the glossary and the quick-reference card.
+  #950, #865, #1003, #1014): its fourteen pages and the shortcuts Ctrl+1 to
+  Ctrl+9; the **K-SACCR Desktop** button still leads to the design preview in
+  `desktop/preview`;
+- the map of the 36 worksheets, the protection matrix (the Cover's two lines,
+  the two selections of `Reports`, the limit levels, `Limits` among the
+  filtered output sheets), *Moving inputs from 1.3.5* in place of *Moving
+  inputs from 1.3.0*, the automation entry points, the progress table, the
+  troubleshooting table, the known limitations, the checklists, the delivered
+  files, the glossary, the quick-reference card and the count of seventeen
+  test suites.
 
 The screenshots were retaken from the 1.3.6 development workbook on
 2026-12-23 by the screenshots mode of the Excel quick check (#1015), with the
 pictures of `docs/assets`: `Reports` on the Overview after two earlier quarters
 and the current run were recorded, `RunHistory` and `ResultsHistory` after those
-records, and every other picture of this folder with the current navigation
-bar. Still to take by hand: the K-SACCR tab with its eleven groups, which the
-manual does not picture yet. The pictures of `Counterparties`, `Limits`, a
-COREP sheet, the Cover and the four other views of `Reports` are in
-`docs/assets` if a chapter is to show them.
+records, and every other picture of this folder with the navigation bar of that
+day, before the `Calculator` sheet. Still to take by hand: the K-SACCR tab with
+its eleven groups, which the manual does not picture yet. The pictures of
+`Counterparties`, `Limits`, a COREP sheet, the Cover, `Calculator` and the four
+other views of `Reports` are in `docs/assets` if a chapter is to show them.
 
 As before, the manual is written for someone who receives only the workbook
 `K-SACCR_1.3.6.xlsm` and `SHA256SUMS.txt`: it does not mention the source

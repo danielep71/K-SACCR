@@ -58,11 +58,11 @@ Current source:
   activation and after an edit, keep its pointer out of every saved file
   (#216), and save the navigation bar shown even while it is hidden
   (#620);
-- `workbook/SACCR_Template.xlsx`: the 33 visible sheets, in tab order (Home, Params,
+- `workbook/SACCR_Template.xlsx`: the 36 visible sheets, in tab order (Cover, Home, Params,
   Counterparties, NettingSets, Trades, Import_NettingSets, Import_Trades, Dashboard, Reports, Results,
-  HedgingSets, Buckets, TradeCalc, Checks, RunHistory, ResultsHistory, BankNettingSets, Reconciliation,
-  BankTrades, TradeReconciliation, ReconSummary, the eight COREP C 34 sheets
-  C_34.02.a(0001) to C_34.10, TestCatalogue, FormulaTest, Basel_vs_CRR,
+  Limits, HedgingSets, Buckets, TradeCalc, Checks, RunHistory, ResultsHistory, BankNettingSets,
+  Reconciliation, BankTrades, TradeReconciliation, ReconSummary, the eight COREP C 34 sheets
+  C_34.02.a(0001) to C_34.10, Calculator, TestCatalogue, FormulaTest, Basel_vs_CRR,
   README), and the hidden Lists sheet of the drop-down lists (countries #863,
   currencies #875), with their
   formulas, named ranges, data validation, buttons and the Ribbon part, and no

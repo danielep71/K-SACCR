@@ -53,7 +53,7 @@ EXPECTED = {
         for a, b, c, d in (BANK_IMPORT, BANK_TEMPLATE, BANK_CLEAR)),
 } | {name: () for name in ("Home", "NettingSets", "Trades", "Dashboard", "Reports", "Limits", "RunHistory", "ResultsHistory",
                                "ReconSummary", "C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0001)",
-                               "C_34.03(0002)", "C_34.06", "C_34.10", "TestCatalogue", "Basel_vs_CRR", "README")}
+                               "C_34.03(0002)", "C_34.06", "C_34.10", "Calculator", "TestCatalogue", "Basel_vs_CRR", "README")}
 # The shapes start no further than this right of the left edge of column C, and clear of the title (Params
 # is the exception: its Download prices button sits beside the FX table).
 NOTES = ("Import_NettingSets", "Import_Trades")  # the sheets with a note on D8 (#731)
