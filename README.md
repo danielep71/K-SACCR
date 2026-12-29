@@ -77,6 +77,10 @@ Part of a broader framework, [K-Risk Engines](https://danielep71.github.io/K-Ris
 > ([#100](https://github.com/danielep71/K-SACCR/issues/100)). The other CRR
 > rules are tested against illustrative values, not validated: see
 > [Validation](#validation) and the [methodology](docs/methodology/README.md#assumptions-and-scope).
+>
+> **1.3.6 is the last public release.** Development continues privately after
+> it: later versions are not published in this repository, which stays public
+> with its releases, source and history.
 
 > [!NOTE]
 > The workbook is **not stored in the repository as a macro-enabled file**. It
@@ -978,6 +982,9 @@ and the VBA references are listed in `INSTALLATION.md`.
 - **Released versions only are stable.** Behaviour on the
   [active release branch](docs/GOVERNANCE.md#branches) can change until the
   next release; use the `v1.3.6` tag or its workbook for stable results.
+- **No public release after 1.3.6.** Corrections and the milestones of the
+  [roadmap](#roadmap) are developed privately; this repository does not
+  receive them.
 - **CRR validation covers what two sources exercise.** The only published
   reference values are Basel examples. The CRR calculation is validated by a
   production reconciliation on a real bank portfolio (#667) and by an
@@ -1042,7 +1049,9 @@ planned one up to its
 [milestone](https://github.com/danielep71/K-SACCR/milestones)'s due date as
 of 2026-12-05, the client readiness plan for a bank demonstration in January
 or February 2027. The due dates are planning targets, not release
-commitments.
+commitments. After 1.3.6 the milestones are developed privately: the plan
+shows them for reference, and none of them will be released in this
+repository.
 
 ```mermaid
 gantt
@@ -1156,10 +1165,9 @@ their SHA-256 sums and a Sigstore signature of each. The release notes and the t
 certification of the tagged source: compile, the harness and the sixteen suites
 each run on its own, the evidence validator and the 14 protection checks.
 
-Development continues on the
-[active release branch](docs/GOVERNANCE.md#branches) through task branches and
-pull requests; `main` receives it on the owner's instruction, and only a
-release is versioned and tagged.
+1.3.6 is the last public release. Development continues privately: this
+repository keeps the released versions, their source and their history, and
+receives no new version.
 
 The latest Excel run before the release is the full quick check of
 `4dd213f`, the last test change of 1.3.6 (#838), a check and not a
