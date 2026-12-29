@@ -230,7 +230,7 @@ workbook of the bundle, opened in a visible Excel with macros enabled, check
 the following and record each result with the release evidence
 ([Ribbon contract](docs/workbook/RIBBON.md)):
 
-1. **Packaging.** The workbook opens on Home with no repair prompt and no
+1. **Packaging.** The workbook opens on Cover with no repair prompt and no
    prompt beyond Excel's own macro notification. The K-SACCR tab (**Alt, K,
    S**) shows its eleven groups: Calculation, CSV import, Reconciliation,
    Evidence, History, Parameters, Status, Navigate, COREP, Help and Python
@@ -364,7 +364,7 @@ from the release page:
 
 1. Check it against `SHA256SUMS.txt` and its signature, and unblock it, as
    [`INSTALLATION.md`](INSTALLATION.md#released-workbook) describes.
-2. Open it and enable macros: it opens on Home and the K-SACCR tab is on
+2. Open it and enable macros: it opens on Cover and the K-SACCR tab is on
    the Ribbon. **Data → Edit Links** lists no external links, and
    **Formulas → Name Manager** shows no name with a `#REF!` reference.
 3. **Validate inputs**, **Run SA-CCR** and **Clear outputs** from the K-SACCR

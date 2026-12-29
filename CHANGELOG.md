@@ -448,6 +448,8 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- **Last public release**: the README states that 1.3.6 is the last public release of K-SACCR; development continues
+  privately, and this repository keeps the released versions, their source and their history.
 - **Documentation aligned with the code** (#1015): commands name a generic checkout, `C:\path\to\K-SACCR`, and `check_local_paths` in `tools/check.py` refuses a workstation or home folder; README and INSTALLATION give the rows each input sheet's validation covers.
   TestCatalogue marks T15, T19, T21, T24, T25 and T28 `Independent` as `tests/` does, with T15 at the R package's figure; a test compares the sheet with `tests/expected`.
 - **Screenshots of the 1.3.6 workbook** (#1015): `docs/assets` and the 1.3.6 manual's pictures retaken by the screenshots mode, which adds Cover, Counterparties, Limits, COREP C 34.02, the five Reports views and the two history sheets after three recorded quarters.
