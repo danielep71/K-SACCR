@@ -19,7 +19,8 @@ taken in Excel for Windows on 2026-12-23 by
 of #1015 (run 51303840820). Two are older: `SACCR_Ribbon.png`, taken
 by hand on 2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its
 eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The Cover
-shows the version of the workbook, 1.3.5 in these pictures, taken before the 1.3.6 release.
+shows 1.3.5, the version the workbook carried on 2026-12-23: the version became
+1.3.6 only when the release was prepared (#1084).
 
 | Image | Shows |
 | --- | --- |

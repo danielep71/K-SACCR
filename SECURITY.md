@@ -26,9 +26,10 @@ The [security assurance case](docs/ASSURANCE_CASE.md) states the security
 requirements, threats and trust boundaries, and argues how the design and the
 code meet them.
 
-Every file of a release has a Sigstore signature, `<file>.sigstore.json`,
-made by the repository's release workflow;
-[`INSTALLATION.md`](INSTALLATION.md#released-workbook) shows how to verify it.
+Every file of a release from 1.2.0 on has a Sigstore signature,
+`<file>.sigstore.json`, made by the repository's release workflow; releases
+1.0.0 to 1.1.0 carry SHA-256 checksums only.
+[`INSTALLATION.md`](INSTALLATION.md#released-workbook) shows how to verify them.
 
 ## Reporting a vulnerability
 

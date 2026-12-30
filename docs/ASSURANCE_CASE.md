@@ -19,13 +19,13 @@ What a user can expect from the workbook and its releases:
 
 | # | Requirement |
 | --- | --- |
-| R1 | **Confidentiality.** The workbook sends no portfolio data anywhere. Its only network access is the ECB request of **Download prices** (#745), made after a confirmation, over HTTPS, carrying only currency codes and two dates. It writes files only where the user chooses in a save dialog. |
+| R1 | **Confidentiality.** The workbook sends no portfolio data anywhere. Its only network access is the ECB request of **Download prices** (#745), made after a confirmation, over HTTPS, carrying only currency codes and two dates. It writes files only where the user chooses in a save dialog, apart from the picture of each chart of the PDF report, which passes through the user's temporary folder and is deleted at once. |
 | R2 | **No code from data.** Nothing the workbook reads (a CSV file, a cell, a parameter) is executed as code or as an Excel formula. |
 | R3 | **Input integrity.** A CSV file is accepted or rejected as a whole against a published contract, and staged rows reach the input sheets only after a validation that still holds and an explicit confirmation. |
 | R4 | **Result integrity.** Results that no longer match their inputs are shown as out of date, and the evidence export refuses them, so stale or hand-edited results are not exported as a run. |
 | R5 | **Bounded resources.** A malformed or oversized file is rejected before it can exhaust memory or time. |
 | R6 | **Host settings.** The workbook changes no Excel Trust Center setting, installs nothing, and goes beyond Excel only through the two approved exceptions of [`SECURITY.md`](../SECURITY.md): the Windows function `RtlMoveMemory` and the `MSXML2.XMLHTTP.6.0` request of Download prices. |
-| R7 | **Delivery integrity.** Releases are delivered over HTTPS with published SHA-256 sums and a Sigstore signature of every file; the source is public and every change reaches it through a reviewed pull request with required checks. |
+| R7 | **Delivery integrity.** Releases are delivered over HTTPS with published SHA-256 sums and, from 1.2.0 on, a Sigstore signature of every file; the source is public and every change reaches it through a reviewed pull request with required checks. |
 | R8 | **No secrets in the repository.** The repository and the releases hold no credentials and no real portfolio data. |
 
 ## 🧭 Assets, threats and trust boundaries
@@ -63,10 +63,16 @@ model is the boundary there, and K-SACCR does not try to replace it.
    the engine at every run; an invalid value makes its trade or netting set
    invalid, never a silently different figure.
 4. **Pull request to CI.** Code from a pull request runs only in jobs with a
-   read-only token and no secrets. The one workflow that runs with write
-   access to pull requests (`pr-milestones.yml`) runs only on its schedule and
-   from the default branch, and never checks out or runs a pull request's
-   code. No workflow uses `pull_request_target`.
+   read-only token and no secrets, with one exception: the Excel quick check
+   (`excel-quick.yml`) runs the code of a branch of this repository on the
+   self-hosted Windows runner with `pull-requests: write`, to post its
+   comment, and never starts for a branch of a fork (#713). Only someone with
+   write access can push such a branch, and write access to the repository
+   is write access to that machine
+   ([`GOVERNANCE.md`](GOVERNANCE.md#ownership-authorization-and-review)). The
+   other workflow that writes to pull requests (`pr-milestones.yml`) runs only
+   on its schedule and from the default branch, and never checks out or runs
+   a pull request's code. No workflow uses `pull_request_target`.
 5. **ECB answer to Params.** The answer to the request of **Download
    prices** is untrusted data, never code: it is read as the text of a CSV
    file, and only the rates it gives for the currencies asked are written to
@@ -135,4 +141,11 @@ The principles of Saltzer and Schroeder, as applied here:
 This case is reviewed with every change to [`SECURITY.md`](../SECURITY.md), to
 a trust boundary above (a new way data enters the workbook, a new file
 written, a new workflow with write access or a secret) and before each
-release. Last reviewed: 2026-12-06, on `release/1.3.5`.
+release. Last reviewed: 2026-12-30, on `release/1.3.7`, against what changed
+since the review of 2026-12-06 on `release/1.3.5`: the workflows added or
+changed since then (the versioned CodeQL workflow, the read-only settings
+drift check, the schedule-only milestone workflow and its watch, the step of
+the Excel quick check that ends every Excel on the runner), the files the run
+report writes, and the signatures of the published releases. The review
+added the Excel quick check to trust boundary 4, the temporary chart pictures
+of the PDF report to R1 and the first signed release, 1.2.0, to R7.
