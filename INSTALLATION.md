@@ -698,7 +698,7 @@ C 34.06, a transaction with legs in two asset classes and the independent
 portfolio of #903. It then runs the demonstration portfolio as the Ribbon does
 (`RunSACCR_Silent`) and checks every filled cell at the cell its row and column
 codes name, C 34.02.a and C 34.03 against the CRR netting sets of Results, the
-ranking of C 34.06, the cells waiting for #850 and #851, the completeness
+ranking of C 34.06, the cells that are not filled, the completeness
 indicator in C8 and the status formula in C5; Clear outputs and a run that
 fails must leave every filled cell and the indicator empty. The inputs are put
 back at the end; Counterparties is only read. It needs a workbook built from

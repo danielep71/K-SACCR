@@ -2590,11 +2590,10 @@ Private Sub WriteCorep()
 ' NOTES
 '   Codes and names are written with a leading apostrophe, so that Excel
 '   keeps an LEI or a national code of digits only as text. The cells the
-'   run does not fill, among them those waiting for #850 and #851, are not
-'   touched.
+'   run does not fill are not touched.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-30
 '==============================================================================
 '
 
@@ -2661,14 +2660,14 @@ Private Sub ClearCorep()
 ' PURPOSE
 '   Empty every COREP C 34 cell a run fills and the completeness indicator
 '   of every COREP sheet (#666); labels, formats, notes and the cells
-'   waiting for another issue stay. Every operation starts with this, so
+'   that are not filled stay. Every operation starts with this, so
 '   that no COREP figure outlives the results it came from.
 '
 ' ERROR POLICY
 '   Best effort: clear each available status and each locatable value.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-30
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'Sheet, workbook name
@@ -12586,7 +12585,7 @@ Private Function SheetHelpText( _
 '   Sheet help on the Ribbon shows it (#988)
 '
 ' UPDATED
-'   2026-12-28
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -12850,7 +12849,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12863,7 +12861,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12875,7 +12872,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12888,7 +12884,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12901,7 +12896,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12911,12 +12905,10 @@ Private Function SheetHelpText( _
                 Text = "The COREP template C_34.03(0002) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures treated with standardised approaches (CCR 3), for " & _
                     "the simplified SA-CCR."
-                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
-                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
-                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
-                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
-                    "reason."
+                Text = Text & vbLf & vbLf & "- No cell is filled: simplified SA-CCR (Article 281 CRR) is not " & _
+                    "implemented in K-SACCR, as the note on each grey cell says."
+                Text = Text & vbLf & "- C8 gives how many CRR netting sets a run read and how many it " & _
+                    "withheld."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
                 Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
                     "docs/corep/C34.md of the repository."
@@ -12926,7 +12918,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12938,7 +12929,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."

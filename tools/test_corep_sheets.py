@@ -4,9 +4,9 @@ Each of the eight sheets is laid out like its EBA template: the column labels an
 the row codes in column C and their labels in column D from row 11 (C 34.06: twenty open rows, ranked).
 Every reportable cell of docs/corep/c34-mapping.json is where its row and column codes put it:
 - a FILLED cell is empty and white, in a number format for a count or an amount and text for the rest;
-- a NOT_YET cell reads "Not yet: #NNN", the issue that will fill it, on an orange fill;
 - a NOT_FILLED cell is empty and grey, with a note that gives the mapping's reason;
 - a cell without a datapoint in the EBA layout is empty and hatched.
+No text of the workbook, no note and no sheet help promises that a cell will be filled later (#1096).
 The workbook name of each sheet covers its value cells, from E11 to the last row and column.
 """
 from __future__ import annotations
@@ -18,6 +18,7 @@ from typing import Any
 from xml.etree import ElementTree
 
 import corep as cp
+from test_sheet_help import help_texts
 
 TEMPLATE = cp.ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 MAIN = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
@@ -33,7 +34,9 @@ SHEETS = {  # sheet: (code name, workbook name of the value cells)
 }
 LABEL_ROW, CODE_ROW, FIRST_ROW, FIRST_COLUMN = 9, 10, 11, 5
 OPEN_ROWS = 20
-ORANGE, GREY, HATCH = "FCE4D6", "D9D9D9", "BFBFBF"
+GREY, HATCH = "D9D9D9", "BFBFBF"
+# Whatever the sheet: a cell or note that says "Not yet" or names what it waits for (#1096).
+WAITING = re.compile(r"\bnot yet\b|\bwait(?:s|ing)? for\b|\borange cells\b|#(?:107|111|850|851|858)\b", re.IGNORECASE)
 
 
 def column_letters(number: int) -> str:
@@ -180,15 +183,29 @@ class CorepSheetTests(unittest.TestCase):
                             expected = {"#": "3", "€£$": "4"}.get(kind, "49")
                             self.assertEqual(self.formats[style].get("numFmtId"), expected)
                             self.assertNotIn(ref, notes)
-                        elif entry["status"] == "NOT_YET":
-                            self.assertEqual(text, f"Not yet: #{entry['issue']}")
-                            self.assertEqual(colour, ORANGE)
                         else:
                             self.assertIsNone(text)
                             self.assertEqual((pattern, colour), ("solid", GREY))
                             self.assertEqual(notes.get(ref), "Not filled\n" + entry["reason"])
         open_cells = sum(1 for e in self.mapping["cells"] if e["sheet"] == "C_34.06")
         self.assertEqual(counted, len(self.mapping["cells"]) + (OPEN_ROWS - 1) * open_cells)
+
+    def test_no_text_promises_a_later_fill(self) -> None:
+        texts = [("shared string", text) for text in self.shared]
+        for part, content in self.entries.items():
+            if re.fullmatch(r"xl/comments\d+\.xml", part):
+                texts += [(part, "".join(t.text or "" for t in note.iter(f"{MAIN}t")))
+                          for note in ElementTree.fromstring(content).iter(f"{MAIN}comment")]
+        texts += [(f"help of {code_name}", text) for code_name, text in help_texts().items()]
+        self.assertGreater(len(texts), 2000)
+        # The texts found only: a failure must not print every string of the workbook.
+        self.assertEqual([(where, text) for where, text in texts if WAITING.search(text)], [])
+
+    def test_the_waiting_texts_of_earlier_versions_would_be_found(self) -> None:
+        for text in ("Not yet: #850", "Not yet: #851", "Orange cells wait for the issue they name.",
+                     "A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."):
+            with self.subTest(text=text):
+                self.assertIsNotNone(WAITING.search(text))
 
     def test_the_workbook_name_of_each_sheet_covers_its_value_cells(self) -> None:
         for layout in self.layout["sheets"]:

@@ -114,6 +114,8 @@ Use only the categories needed by a release.
 - **Calculator** (#1092): the Trade check, Netting set check and Status rows are at the sheet's row height and so are the
   inputs beside them; a regime that gives no figure shows `Rejected`, the reason in the Rule and reference column.
   `Calc_Status` and the other named outputs are unchanged.
+- **COREP C 34** (#1096): the 218 cells of simplified SA-CCR and of the original exposure method read `Not yet` no more:
+  like every cell not filled they are grey, with the reason in a note. No figure changes.
 
 ### Fixed
 

@@ -62,7 +62,8 @@ EXPECTED = {
 NOTES = ("Import_NettingSets", "Import_Trades")  # the sheets with a note on D8 (#731)
 HEADER_NOTES = ("NettingSets", "Trades")  # the sheets with a note on every header (#756)
 # The COREP sheets: a note on every cell K-SACCR does not fill, with the reason (#666).
-COREP_NOTES = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.06", "C_34.10")
+COREP_NOTES = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0002)", "C_34.06",
+               "C_34.10")
 LATEST_START_PX = 480
 EMU = 9525
 GAP_PX = 8
