@@ -9,8 +9,8 @@ lock ends nothing, as the Excel running is then another job's (#1000). The scrip
 they started and wait for it to exit (#869); an Excel that did not exit stays
 on the machine, with a window or hidden. This step leaves none.
 
-Every Excel process is ended, not only the ones the job started: the owner
-chose so on 2026-12-14. An Excel opened by hand on the runner machine is ended
+Every Excel process is ended, not only the ones the job started, as decided
+on 2026-12-14. An Excel opened by hand on the runner machine is ended
 too, and its unsaved work is lost.
 
 For each process the run log and the job summary give its ID, its start time

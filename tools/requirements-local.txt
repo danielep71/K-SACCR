@@ -1,0 +1,14 @@
+# Python packages used outside CI, pinned to exact versions. CI installs none
+# of them: tools/requirements-quality-ci.txt lists, hash-locked, what it does.
+# Dependabot proposes updates to both files (.github/dependabot.yml, /tools).
+# Install the lines needed, or all of them, into the checkout's environment:
+#   python -m pip install -r tools/requirements-local.txt
+
+# The desktop application and the desktop preview (desktop/): Qt for Python.
+PySide6==6.12.1
+# The Excel/VBA engine of the desktop application drives Excel through COM.
+pywin32==312; sys_platform == "win32"
+# tools/ribbon_icons.py --write and tools/screenshots.py draw and reduce pictures.
+Pillow==12.3.0
+# tools/ore_saccr_probe.py, not a gate: the ORE release of its recorded results.
+open-source-risk-engine==1.8.17.0

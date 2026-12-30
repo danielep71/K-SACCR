@@ -8,7 +8,7 @@ matrix names cells by workbook name wherever the template has one (#756):
 an entry of unlocked_cells is a cell or range address, a workbook name
 (its cells), or NAME+N (the N rows below the first row of the name, over
 its columns); first_row is a row number or a workbook name, whose next row
-is the first data row. So the owner can move rows in Excel, which keeps
+is the first data row. So rows can be moved in Excel, which keeps
 the names on their cells, without an edit to the matrix. Every
 other cell is locked. The effective style of a cell is its own style, else
 the style of a formatted row, else the style of its column; the check

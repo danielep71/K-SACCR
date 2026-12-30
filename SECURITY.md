@@ -26,9 +26,10 @@ The [security assurance case](docs/ASSURANCE_CASE.md) states the security
 requirements, threats and trust boundaries, and argues how the design and the
 code meet them.
 
-Every file of a release has a Sigstore signature, `<file>.sigstore.json`,
-made by the repository's release workflow;
-[`INSTALLATION.md`](INSTALLATION.md#released-workbook) shows how to verify it.
+Every file of a release from 1.2.0 on has a Sigstore signature,
+`<file>.sigstore.json`, made by the repository's release workflow; releases
+1.0.0 to 1.1.0 carry SHA-256 checksums only.
+[`INSTALLATION.md`](INSTALLATION.md#released-workbook) shows how to verify them.
 
 ## Reporting a vulnerability
 
@@ -145,7 +146,7 @@ exposure figure, which are reported as issues.
   you trust, as you treat the workbook's macros. The preview reads the
   repository's test fixtures only and writes nothing but its log of start-up
   errors, `%TEMP%\K-SACCR_desktop_preview.log`.
-- **Hidden Excel of the desktop application** (#696, owner decision of
+- **Hidden Excel of the desktop application** (#696, decision of
   2026-12-07). The Python desktop application of v2.0.0 runs the engine
   workbook in an Excel process of its own, started with `DispatchEx` through
   `pywin32`: invisible, with alerts off, on a copy of the workbook in a private
@@ -170,12 +171,12 @@ exposure figure, which are reported as issues.
   in that session, and removed before every save, so no file carries it.
   Nothing is installed, registered or loaded beyond `kernel32`, which every
   Windows process has.
-- **Owner-approved exceptions.** Workbook macros start no program, create no
-  shell object and call no Windows API, with two exceptions the owner approved
+- **Approved exceptions.** Workbook macros start no program, create no
+  shell object and call no Windows API, with two exceptions approved
   on 2026-12-05: the `RtlMoveMemory` declaration of `M_Ribbon` and the
   `MSXML2.XMLHTTP.6.0` request for the ECB reference rates in `M_Main`, both
   described above. The desktop application's hidden Excel is not a workbook
-  macro and is recorded separately above. Any other exception needs a new owner
+  macro and is recorded separately above. Any other exception needs a new
   decision recorded here.
 - **Local tooling.** `tools/Sync-SACCR-VBA.ps1`, `tools/Export-SACCR-VBA.ps1`
   and the scripts that build workbooks through the first
@@ -200,7 +201,7 @@ exposure figure, which are reported as issues.
   in the `analytics` environment; only the token step receives the key and
   only the fetch step receives the short-lived installation token. Follow the
   linked setup and rotation procedure. Rotate the private key every 90 days,
-  immediately on suspected exposure, and if anyone but the owner changes the
+  immediately on suspected exposure, and if anyone but the maintainer changes the
   workflow. Never disclose the key in an issue, PR, log or chat.
 
 ## Data and secrets

@@ -158,8 +158,8 @@ function New-QuickReport {
     $out.Add((Get-QuickMarker -Sha $Sha -Mode $markerMode))
     $out.Add("### Excel $kind check of ``$short``: $verdict")
     $out.Add("")
-    $out.Add($what + " It does not replace the maintainer's verification before a VBA or template change is merged, " +
-             "unless the maintainer says so here.")
+    $out.Add($what + " It does not replace the Excel verification a VBA or template change needs before its merge, " +
+             "unless the pull request records that it does.")
     $out.Add("")
     $out.Add($fence + "text")
     $head | ForEach-Object { $out.Add($_) }

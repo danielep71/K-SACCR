@@ -312,7 +312,7 @@ function Close-Excel {
             # schedules a refresh of the K-SACCR tab (Workbook_SheetChange).
             # Closed first, the workbook was reopened by Excel to run it,
             # under the Trust Center setting, which asked to enable macros on
-            # the owner's desktop and kept the file open (#869).
+            # the desktop and kept the file open (#869).
             Start-Sleep -Seconds $IdleSecondsBeforeClose
             try {
                 [void]$Workbook.Close($false)

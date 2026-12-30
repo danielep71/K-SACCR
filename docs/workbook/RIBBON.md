@@ -20,13 +20,13 @@ the user. They never replace those gates.
   best effort. The source uses the `customUI14` namespace
   (`http://schemas.microsoft.com/office/2009/07/customui`), which those hosts
   read. The icons are the workbook's own (#803): a navy rounded tile, the
-  header fill `1F3864` of the tables, with a white glyph, the style the owner
-  chose on 2026-11-26. The source names each with `image="ksiGlyphSize"`,
+  header fill `1F3864` of the tables, with a white glyph, the style
+  chosen on 2026-11-26. The source names each with `image="ksiGlyphSize"`,
   `Large` for a large button and `Small` for a menu entry or a normal button;
   `tools/ribbon_icons.py` draws them into `src/workbook/ribbon-icons/` at twice
   their size on the Ribbon (64 and 32 px), so that they stay sharp on a display
   scaled up, and Office scales them to the control. The entries of the
-  menus have small icons too (the owner's verification of 2026-11-26): the
+  menus have small icons too (verified on 2026-11-26): the
   files of Import CSV and Templates, and the sheets of Go to, one glyph for each
   kind of sheet. Netting sets are a stack of cards and trades a single card, on
   NettingSets and Trades, their staging sheets, files and templates; a bank's
@@ -35,7 +35,7 @@ the user. They never replace those gates.
   and the README.
 - **Packaging:** the macro-free template carries the source as its
   `customUI/customUI14.xml` part (#214). The build's `SaveAs .xlsm` keeps
-  it, and so do ordinary saves; the owner's spike of 2026-11-05 checked
+  it, and so do ordinary saves; a spike of 2026-11-05 checked
   both in Excel. `tools/ribbon_template.py --write` embeds the source, and
   the `ribbon-template` gate of `tools/check.py` fails when the template's
   part differs from it.
@@ -62,7 +62,7 @@ the user. They never replace those gates.
 | Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in seven titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
 | COREP | Menu **COREP**: the eight COREP C 34 sheets, as in the COREP section of Go to (#905) |
 | Help | **Sheet help**, which shows the help of the active sheet in a message box (#988) · **README** · **Checks**, which open those sheets |
-| Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
+| Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (decided on 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
 `ActivateTab` for it (#726), and a failure never stops the load. An add-in that
@@ -168,7 +168,7 @@ none, as before.
 `desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v2.0.0 desktop
 application on the five CRE99 examples; the preview reads no workbook data. The
 workbook starts no program: managed endpoints block Office macros that do
-(owner, 2026-11-30). The launcher of the checkout, run by the user, starts it
+(decided on 2026-11-30). The launcher of the checkout, run by the user, starts it
 ([`desktop/preview/README.md`](../../desktop/preview/README.md)):
 
 - **Checkout.** The first of: the folder in the environment variable
@@ -177,7 +177,7 @@ workbook starts no program: managed endpoints block Office macros that do
   folder above it; a folder the user picks, which is then stored. Before the
   folder picker opens, a message says which folder to choose and why: the
   repository cloned or unpacked, with the desktop, docs, src and tests folders,
-  asked only once (owner, 2026-11-30); Cancel stops there. A folder is a
+  asked only once (decided on 2026-11-30); Cancel stops there. A folder is a
   checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
   path is absolute, so Excel's current folder plays no part.
 - **Clipboard and message.** The full path of the launcher
@@ -186,7 +186,7 @@ workbook starts no program: managed endpoints block Office macros that do
   holds it as text and is copied. A message box gives the path and says to paste
   it in the File Explorer address bar or in Run (Windows+R) and press Enter,
   before working in Excel again, since Esc or an edit there empties the
-  clipboard (owner, 2026-11-30). No form, COM object or Windows API is used. A checkout without the launcher, an older
+  clipboard (decided on 2026-11-30). No form, COM object or Windows API is used. A checkout without the launcher, an older
   one, is told to update.
 - **Launcher.** It finds the checkout from its own folder, runs
   `.venv\Scripts\python.exe` on the script with `--check` (exit code 0 ready,
@@ -284,7 +284,7 @@ tooltips come from this menu, in its order, with two placements:
   the frozen rows: Home is at the top of the bar, and the block stays in view
   when the sheet scrolls in either direction. Every sheet freezes at least its
   first four rows, which hold the block as they are: no row is made taller for
-  it (#798, the owner's request of 2026-11-26).
+  it (#798, requested on 2026-11-26).
 - The other sections follow from the first row below the frozen rows; that
   block scrolls with the rows.
 

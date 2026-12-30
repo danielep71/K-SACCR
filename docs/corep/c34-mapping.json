@@ -39,7 +39,7 @@
     "OFC_INVESTMENT_FIRM": "eba_qTE:qx2024",
     "OFC_OTHER": "eba_qES:qx2009"
    },
-   "note": "The FINREP sectors of the netting sets (#674). OFC is reported by the hierarchy's detailed member, from the Investment firm flag of Counterparties (#873): qTE:qx2024 Investment firms with Y, qES:qx2009 Financial corporations other than credit institutions and investment firms with N; with a blank flag the sector is empty and the run writes C34-INVESTMENT-FIRM. The aggregate qSR:qx2042 is not written (owner's decision of 2026-11-30)."
+   "note": "The FINREP sectors of the netting sets (#674). OFC is reported by the hierarchy's detailed member, from the Investment firm flag of Counterparties (#873): qTE:qx2024 Investment firms with Y, qES:qx2009 Financial corporations other than credit institutions and investment firms with N; with a blank flag the sector is empty and the run writes C34-INVESTMENT-FIRM. The aggregate qSR:qx2042 is not written (decision of 2026-11-30)."
   },
   "C_34.06/0050": {
    "type": "[Type of central clearing counterparty in the transaction]",

@@ -33,10 +33,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.check:
         print("PySide6 can be imported: ready")
         return 0
+    from ksaccr_app.app_settings import Settings, load_settings, settings_path
     from PySide6.QtCore import Qt, QTimer
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtWidgets import QApplication
-    from ksaccr_app.app_settings import Settings, load_settings, settings_path
 
     from .demo import DemoEngine
     from .shell import SECTIONS, MainWindow
