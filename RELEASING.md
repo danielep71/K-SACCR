@@ -428,6 +428,58 @@ fails when it lags behind; this step is what keeps it current:
 Record the wiki commit with the release evidence. The wiki counts as updated
 when no page states an older version as the current one.
 
+<a id="last-public-release"></a>
+
+## 🧊 The last public release
+
+1.3.7 is the last version of this repository (#1095). After it the repository
+is left as it is, with its releases, source and history, and receives no new
+version, so what it says then stays said. For this release the steps above
+are done with the additions below.
+
+**With step 1.** The maintenance audit covers the whole repository, its
+history and its GitHub settings (#1096), not only the release milestone, and
+it also checks that:
+
+1. **Issues, pull requests and notifications are settled.** Every issue is
+   closed as completed or not planned, with its reason, or left open with the
+   reason recorded in the audit; every milestone is closed; no pull request
+   is open; every review thread is resolved or answered; no notification of
+   the repository is left unread; no tool footer is left in an issue, a pull
+   request, a comment or a review.
+2. **The repository stands on its own.** No file, issue, pull request,
+   release note or wiki page names or links another repository of the
+   project, the changelog included: a historical entry is reworded without
+   the name, not deleted. What stays is what the code needs (the pinned
+   GitHub Actions and the Python packages) and the regulatory and reference
+   sources the documents cite.
+3. **The wording is impersonal.** No text refers to the person who maintains
+   the repository in the third person, as "the owner" or "the user" meaning
+   that person; it says what is done, without naming who does it.
+   "Maintainer" stays only where a role is needed, such as the recipient of a
+   security report in [`SECURITY.md`](SECURITY.md).
+4. **The text describes a finished repository.** No document promises later
+   work here: no roadmap of later versions, "next release", "planned" or open
+   follow-up. The README, the website and [`CONTRIBUTING.md`](CONTRIBUTING.md)
+   say that 1.3.7 is the last version and that no contribution is taken.
+5. **Every file has been read.** Every Markdown file against the code and the
+   released workbook, and every other file (workflows, tools and their tests,
+   templates and generated files, examples, the website, the wiki, the
+   `.github` configuration), with privacy checked over the whole history.
+6. **The OpenSSF entries are current.** The Best Practices entry is at Silver,
+   each criterion answered with the evidence in the repository, or the
+   criteria still missing are listed with what each needs; the Scorecard
+   score is recorded per check, with what was raised.
+
+**After step 9.** Once the website and the wiki name 1.3.7:
+
+1. Decide for each scheduled workflow and for Dependabot whether it keeps
+   running, and stop the others; record the decision.
+2. Bring the repository description, topics and website to the final state.
+3. Archive the repository if that is decided: an archived repository is
+   read-only, so this comes last, after the last integration into `main` and
+   the website deployment.
+
 ## 🧾 Evidence record
 
 Retain at least: candidate SHA, previous tag, static-check result, Excel
@@ -467,3 +519,4 @@ it does not replace it.
 | 10 | GitHub Release published, its assets signed by the signing workflow and verified, and its workbook used as a user would | ☐ |
 | 11 | Website change integrated into `main`, Pages deployed, and the public page names and downloads the published release | ☐ |
 | 12 | [Wiki](#wiki) brought to the published version, its commit recorded | ☐ |
+| 13 | For the [last public release](#last-public-release): the additions to the audit done, and after publication the scheduled workflows, Dependabot, the repository settings and the archiving decided | ☐ |
