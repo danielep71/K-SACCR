@@ -113,6 +113,11 @@ Use only the categories needed by a release.
   inputs beside them; a regime that gives no figure shows `Rejected`, the reason in the Rule and reference column.
   `Calc_Status` and the other named outputs are unchanged.
 
+### Fixed
+
+- In manual calculation, the summary tiles of `Reconciliation` and `TradeReconciliation` show the counts and sums of the
+  reconciliation just written by Run SA-CCR, and the cleared state after Clear outputs, without F9 (#1096; review of #733).
+
 ### Documentation
 
 - `RELEASING.md` has the steps of the last public release: what the audit adds (no other repository named, impersonal

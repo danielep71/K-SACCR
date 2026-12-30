@@ -198,6 +198,24 @@ class ReconciliationSheetTests(unittest.TestCase):
             workbook = self.package.read("xl/workbook.xml").decode("utf-8")
             self.assertIn(f'<definedName name="{name}_Tiles">{name}!$Q$1:$Z$5</definedName>', workbook)
 
+    def test_the_tiles_are_recalculated_with_the_status_of_their_sheet(self) -> None:
+        # In manual calculation the tiles kept the counts and sums of the recalculation before Run SA-CCR or Clear
+        # outputs (#1096, review of #733): RefreshResultsStatus recalculates the helper cells of each sheet, through
+        # the workbook name the template gives them, where it recalculates the status cell of that sheet.
+        workbook = self.package.read("xl/workbook.xml").decode("utf-8")
+        main = (ROOT / "src" / "workbook" / "M_Main.bas").read_text(encoding="cp1252")
+        body = re.search(r"\nPrivate Sub RefreshResultsStatus\(\).*?\nEnd Sub", main, re.S)
+        assert body is not None
+        for name, constant, kind, sheet in (("Reconciliation", "NM_RECON_TILES", "RECON_NS", "SH_RECON"),
+                                            ("TradeReconciliation", "NM_TRECON_TILES", "RECON_TR", "SH_TRADE_RECON")):
+            self.assertRegex(CONFIG, rf'Public Const {constant}\s+As String = "{name}_Tiles"')
+            self.assertIn(f'<definedName name="{name}_Tiles">{name}!$Q$1:$Z$5</definedName>', workbook)
+            block = re.search(rf"\n        If ReconciliationSheetsPresent\({kind}\) Then\n(.*?)\n        End If\n", body.group(0), re.S)
+            assert block is not None, name
+            self.assertIn(f"GetSheet({sheet}).Range(RECON_STATUS_CELL).Calculate", block.group(1), name)
+            self.assertIn(f"If NameExists({constant}) Then", block.group(1), name)
+            self.assertIn(f"ThisWorkbook.Names({constant}).RefersToRange.Calculate", block.group(1), name)
+
     def test_the_figures_of_one_measure_follow_the_filter_and_are_not_summed_across_measures(self) -> None:
         for name in SHEETS:
             formulas = self.helper_formulas(name)

@@ -36,7 +36,7 @@ Attribute VB_Name = "CORE_Config"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-19
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -901,6 +901,11 @@ Attribute VB_Name = "CORE_Config"
         Public Const RECON_FILTER_LAST_ROW As Long = 100000   'Last row of the AutoFilter the template gives a reconciliation sheet (#720)
         Public Const RECON_INFO_CELL     As String = "C4"                   'Reconciliation: summary line
         Public Const RECON_STATUS_CELL   As String = "C5"                   'Reconciliation: status formula
+    'Above the table, the summary tiles: shapes linked to helper formulas in
+    'hidden columns, the cells of a workbook name per sheet (#720). The
+    'helpers read the table and RECON_INFO_CELL, not the status formula.
+        Public Const NM_RECON_TILES      As String = "Reconciliation_Tiles"         'Reconciliation: tile helper cells
+        Public Const NM_TRECON_TILES     As String = "TradeReconciliation_Tiles"    'TradeReconciliation: tile helper cells
     'TradeReconciliation has the same layout, with its own hidden name,
     'and holds the trade's netting set and asset class in the two regime
     'columns (TRC_NS, TRC_AC); trades carry the regime of their netting set.
