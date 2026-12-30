@@ -99,6 +99,11 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Added
+
+- A release step checks that a published workbook names no person and no local folder,
+  with `tools/check_package_privacy.py` (#1094).
+
 ### Documentation
 
 - The website points to release 1.3.6 (downloads, checksums, sixteen suites, release and manual links) and says it is the
