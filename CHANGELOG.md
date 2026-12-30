@@ -104,6 +104,8 @@ Use only the categories needed by a release.
 - **Clear staging** (#1091): a button on `Import_NettingSets` and `Import_Trades`, and two entries of the Import CSV menu,
   put a staging sheet back as the template ships it after a confirmation, its staged rows, source file path, load time
   and record count gone; NettingSets, Trades and the outputs do not change. Automation: `ClearStaging_Silent`.
+- A release step checks that a published workbook names no person and no local folder,
+  with `tools/check_package_privacy.py` (#1094).
 
 ### Documentation
 

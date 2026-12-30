@@ -77,6 +77,11 @@ FX table, banks of the reporting group, netting sets for the empty COREP C 34 ro
 cell of the template from its workbook name, never from a row number (#756), and `_gatelib.py`
 holds primitives the gates share. None of the three is a gate.
 
+`check_package_privacy.py` reads published `.xlsx` or `.xlsm` files and reports a person's name or a
+local folder in the package (#1094). It is not a `check.py` gate, since it needs the built workbooks:
+[`RELEASING.md`](../RELEASING.md#7-build-artifacts) runs it before the hashes. Its tests,
+`test_check_package_privacy.py`, run in `tool-tests`.
+
 `benchmark_portfolio.py` cuts a portfolio of exactly N trade legs, at most 100,000, from the files of
 `examples/pseudo-real` for the phase benchmark of `Verify-SACCR-Branch.ps1 -Benchmark` (#917): whole netting
 sets spread over the file, whole economic trades of the one that does not fit, copies with `-R2`, `-R3`

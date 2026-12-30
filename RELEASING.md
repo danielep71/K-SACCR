@@ -301,7 +301,26 @@ From a clean checkout of the candidate, build:
   `binding=VERIFIED` qualifies it;
 - `K-SACCR_User_Manual_X.Y.Z.pdf`: built from `docs/user-manual/vX.Y.Z/` at
   the candidate, with the command in that folder's README;
-- `SHA256SUMS.txt`: the SHA-256 of both files, in `sha256sum` format.
+- `SHA256SUMS.txt`: the SHA-256 of both files, in `sha256sum` format, written
+  only after the package check below passes.
+
+Before writing `SHA256SUMS.txt`, check that no workbook to be published names
+a person or a local folder (#1094). Give it the release workbook and, when the
+release has one, the example workbook:
+
+```sh
+python tools/check_package_privacy.py --allow-author K-SACCR K-SACCR_X.Y.Z.xlsm [EXAMPLE.xlsm]
+```
+
+To make a workbook pass, before its last save turn on **Remove personal
+information from file properties on save** (in the Immediate window:
+`ActiveWorkbook.RemovePersonalInformation = True`), save it from a neutral
+folder that names no user, and leave no cell, such as a staging sheet's source
+file, holding a local path. The effect of the setting has not been verified in
+Excel for this project: the check decides, not the setting. If the setting
+replaces the author of the notes with a generic word, allow that word with a
+second `--allow-author`. After any later save, run the check again, then the
+round trip and the hashes.
 
 Check the **development** workbook certified in step 6 the same way: export
 it and run the source round trip in development mode against the candidate
