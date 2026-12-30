@@ -9,7 +9,7 @@ controls, callbacks and targets.
 
 The Ribbon reaches the existing macros; it is not a new implementation.
 Since #217 it is the only place for the calculation and export commands: the
-sheet buttons left are the rounded shapes of the staging sheets, of FormulaTest, of Counterparties and the two bank sheets (Import CSV, Export CSV template and Clear; #718, #831), **Download prices** on Params (#745), the Clear outputs shapes of the output sheets (#727), and the navigation triangle of every sheet (#777). The help of a sheet is on the Ribbon since #988: its Help button, on every sheet since #863 and #926, is gone. Every command runs an `M_Main` macro, and that macro keeps
+sheet buttons left are the rounded shapes of the staging sheets (Import CSV, Validate staging, Commit import, Export import specifications and Clear staging, #1091), of FormulaTest, of Counterparties and the two bank sheets (Import CSV, Export CSV template and Clear; #718, #831), **Download prices** on Params (#745), the Clear outputs shapes of the output sheets (#727), and the navigation triangle of every sheet (#777). The help of a sheet is on the Ribbon since #988: its Help button, on every sheet since #863 and #926, is gone. Every command runs an `M_Main` macro, and that macro keeps
 its protection, busy guard, error handling and every gate: staging
 validation, commit and export eligibility. The Ribbon's enabled states help
 the user. They never replace those gates.
@@ -53,7 +53,7 @@ the user. They never replace those gates.
 | Group | Controls |
 | --- | --- |
 | Calculation | Split button **Run SA-CCR** (#905): the primary click runs SA-CCR; the menu holds Run SA-CCR and Validate inputs · **Clear outputs**, a button of its own beside it (#719) |
-| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, RunHistory template, ResultsHistory template, Import specification) |
+| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Clear Import_NettingSets, Clear Import_Trades, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, RunHistory template, ResultsHistory template, Import specification) |
 | Reconciliation | The bank's figures and their comparison with the results (#905): menu **Import bank figures** (BankNettingSets file, BankTrades file) · menu **Clear bank figures** (BankNettingSets, BankTrades) · menu **Open** (BankNettingSets, Reconciliation, BankTrades, TradeReconciliation, ReconSummary). The bank templates stay in Templates. |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
 | History | Menu **Run history** (#832): **Record run**, which adds the TOTAL rows of the current run to RunHistory and their VALID netting sets to ResultsHistory (#1011) · **Export RunHistory file** · **Import RunHistory file** · **Export ResultsHistory file** · **Import ResultsHistory file** · RunHistory and ResultsHistory, which open the sheets |
@@ -89,6 +89,8 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksClearOutputs` | Clear outputs | C | `ClearOutputs` |
 | `ksImportNettingSets` | NettingSets file... | I, N | `ImportNettingSetsCsv` |
 | `ksImportTrades` | Trades file... | I, T | `ImportTradesCsv` |
+| `ksClearImportNettingSets` | Clear Import_NettingSets... | I, S | `ClearNettingSetsStaging` |
+| `ksClearImportTrades` | Clear Import_Trades... | I, R | `ClearTradesStaging` |
 | `ksImportCounterparties` | Counterparties file... | I, P | `ImportCounterpartiesCsv` |
 | `ksClearCounterparties` | Clear Counterparties... | I, E | `ClearCounterparties` |
 | `ksImportBankNettingSets` | BankNettingSets file... | F, N | `ImportBankNettingSetsCsv` |
@@ -118,6 +120,16 @@ Each command calls `RibbonAction`, which runs the macro named here.
 
 A completed run leaves the user on Results; a run that stops, and Validate
 inputs, leave the user on Checks (#589). Clear outputs keeps the active sheet.
+
+**Clear Import_NettingSets** and **Clear Import_Trades** (#1091), like the
+**Clear staging** button of each staging sheet, put that sheet back as the
+template ships it, after a confirmation with **No** as the default: the
+staged rows go, with their formats and validation marks; Source file, Loaded
+at and Records are blank and the status reads `EMPTY`; the data columns stay
+text and unlocked, and the sheet protected. NettingSets, Trades, Params, the
+outputs and the run are not changed. A staging validation judged both blocks,
+so the other staging sheet reads `OUT OF DATE` if it read `VALID`. Automation
+calls `M_Main.ClearStaging_Silent("NettingSets")` or `("Trades")`.
 
 **Restore parameters** (#357) writes the regulatory parameter set
 `CRE52-CRR-2026-10-09` back to Params, from the engine's own definition of the

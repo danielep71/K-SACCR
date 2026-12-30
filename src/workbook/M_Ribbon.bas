@@ -70,7 +70,7 @@ Attribute VB_Name = "M_Ribbon"
 '   Object Library, one of the workbook's default references.
 '
 ' UPDATED
-'   2026-12-12
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -283,10 +283,12 @@ Public Sub RibbonAction( _
 '   Export report (#259) runs M_Main.ExportReport, the macro of the
 '   formatted run report; the History group (#832) runs M_Main.RecordRun,
 '   ExportRunHistoryCsv and ImportRunHistoryCsv; Sheet help (#988) runs
-'   M_Main.ShowSheetHelp for the active sheet
+'   M_Main.ShowSheetHelp for the active sheet; the two staging clears of
+'   the Import CSV menu run M_Main.ClearNettingSetsStaging and
+'   ClearTradesStaging (#1091)
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -319,6 +321,10 @@ Public Sub RibbonAction( _
                 M_Main.ImportNettingSetsCsv
             Case "ImportTradesCsv"
                 M_Main.ImportTradesCsv
+            Case "ClearNettingSetsStaging"
+                M_Main.ClearNettingSetsStaging
+            Case "ClearTradesStaging"
+                M_Main.ClearTradesStaging
             Case "ImportCounterpartiesCsv"
                 M_Main.ImportCounterpartiesCsv
             Case "ClearCounterparties"
@@ -641,10 +647,12 @@ Public Function RibbonMacro( _
 '   ksOpenDesktopPreview runs OpenDesktopPreview (#861); the History
 '   group runs RecordRun, ExportRunHistoryCsv and ImportRunHistoryCsv
 '   (#832); ksHelp runs ShowSheetHelp, the help of the active sheet, which
-'   no sheet button reaches any more (#988)
+'   no sheet button reaches any more (#988); ksClearImportNettingSets and
+'   ksClearImportTrades run ClearNettingSetsStaging and ClearTradesStaging
+'   (#1091)
 '
 ' UPDATED
-'   2026-12-16
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -664,6 +672,10 @@ Public Function RibbonMacro( _
                 RibbonMacro = "ImportNettingSetsCsv"
             Case "ksImportTrades"
                 RibbonMacro = "ImportTradesCsv"
+            Case "ksClearImportNettingSets"
+                RibbonMacro = "ClearNettingSetsStaging"
+            Case "ksClearImportTrades"
+                RibbonMacro = "ClearTradesStaging"
             Case "ksImportCounterparties"
                 RibbonMacro = "ImportCounterpartiesCsv"
             Case "ksClearCounterparties"

@@ -1,4 +1,4 @@
-"""Tests of the buttons and notes of the workbook template and of the Ribbon (#719, #727, #731, #988).
+"""Tests of the buttons and notes of the workbook template and of the Ribbon (#719, #727, #731, #988, #1091).
 
 Every command on a sheet is a rounded-rectangle shape with its macro assigned, in the title row of the sheet,
 and the template holds no form control any more. The staging sheets carry a note on D8 that explains
@@ -29,7 +29,8 @@ CLEAR = (("btn_ClearOutputs", "ClearOutputs", "Clear outputs", BLUE),)
 STAGING = (("btn_ImportCsv", "{import}", "Import CSV", NAVY),
            ("btn_ValidateStaging", "ValidateStaging", "Validate staging", NAVY),
            ("btn_CommitImport", "CommitImport", "Commit import", NAVY),
-           ("btn_ExportImportSpecification", "ExportImportSpecification", "Export import specifications", BLUE))
+           ("btn_ExportImportSpecification", "ExportImportSpecification", "Export import specifications", BLUE),
+           ("btn_ClearStaging", "{clear}", "Clear staging", BLUE))  # #1091
 BANK_IMPORT = ("btn_ImportCsv", "{import}", "Import CSV", NAVY)
 BANK_TEMPLATE = ("btn_ExportCsvTemplate", "{export}", "Export CSV template", BLUE)
 BANK_CLEAR = ("btn_ClearBank", "{clear}", "Clear bank figures", BLUE)  # #815
@@ -40,8 +41,10 @@ EXPECTED = {
     "Params": (("btn_DownloadClosingPrices", "DownloadClosingPrices", "Download prices", BLUE),),
     "FormulaTest": (("btn_RandomizeInputs", "RandomizeFormulaTestInputs", "Randomize inputs", NAVY),
                     ("btn_RestoreDefaults", "RestoreFormulaTestDefaults", "Restore defaults", BLUE)),
-    "Import_NettingSets": tuple((a, b.replace("{import}", "ImportNettingSetsCsv"), c, d) for a, b, c, d in STAGING),
-    "Import_Trades": tuple((a, b.replace("{import}", "ImportTradesCsv"), c, d) for a, b, c, d in STAGING),
+    "Import_NettingSets": tuple((a, b.replace("{import}", "ImportNettingSetsCsv").replace("{clear}", "ClearNettingSetsStaging"), c, d)
+                                for a, b, c, d in STAGING),
+    "Import_Trades": tuple((a, b.replace("{import}", "ImportTradesCsv").replace("{clear}", "ClearTradesStaging"), c, d)
+                           for a, b, c, d in STAGING),
     "Counterparties": (("btn_ImportCsv", "ImportCounterpartiesCsv", "Import CSV", NAVY),  # #831
                        ("btn_ExportCsvTemplate", "ExportCounterpartiesCsvTemplate", "Export CSV template", BLUE),
                        ("btn_ClearCounterparties", "ClearCounterparties", "Clear counterparties", BLUE)),

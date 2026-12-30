@@ -55,6 +55,11 @@ Attribute VB_Name = "TEST_Import"
 '   15-digit notional commits exactly, and netting sets with a Trades file
 '   of its header only commit NettingSets alone; the page's examples,
 '   committed or typed by hand, give the same output tables.
+'   M_Main.ClearStaging_Silent (#1091) puts a staging sheet back as the
+'   template ships it, after a load, after a commit and on an empty
+'   sheet, and changes neither the other staging sheet's rows nor the
+'   live inputs, the run or the outputs; the command refuses in silent
+'   mode and the clear while an operation runs.
 '
 ' PUBLIC SURFACE
 '   RunImportTests is the entry point. Option Private Module keeps it out
@@ -108,7 +113,7 @@ Attribute VB_Name = "TEST_Import"
 '   RESULT=PASS; cases=...; checks=...; failures=0; restore=PASS.
 '
 ' UPDATED
-'   2026-11-04
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -124,8 +129,8 @@ Attribute VB_Name = "TEST_Import"
 '------------------------------------------------------------------------------
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
-        Private Const EXPECTED_CASES    As Long = 40                           'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 250                          'Checks in a complete run
+        Private Const EXPECTED_CASES    As Long = 44                           'Cases in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 281                          'Checks in a complete run
         Private Const TEST_FILE         As String = "K-SACCR_import_test.csv"  'Test file in TEMP
         Private Const MISSING_FILE      As String = "K-SACCR_import_missing.csv"    'A file never written
         Private Const SPEC_FILE         As String = "K-SACCR_import_spec_test.html"   'Specification in TEMP
@@ -279,6 +284,10 @@ Public Sub RunImportTests()
         CaseCommitNettingSetsOnly
         CaseCommitFormat
         CaseCommitSector
+        CaseClearAfterLoad
+        CaseClearAfterCommit
+        CaseClearEmpty
+        CaseClearRefused
         CaseSpecExport
         CaseSpecExamples
         CaseValidateRecalc
@@ -2673,6 +2682,253 @@ Private Function FirstDifference( _
 End Function
 
 
+Private Sub CaseClearAfterLoad()
+'
+'==============================================================================
+' PURPOSE
+'   Clear staging after a load (#1091): both sheets loaded and validated
+'   VALID, then M_Main.ClearStaging_Silent on Import_NettingSets says how
+'   many rows its block held and puts it back as the template ships it:
+'   no row, Source file, Loaded at and Records blank, the status EMPTY,
+'   the stored fingerprint empty, the data cells text and unlocked
+'   without the staged fill, the CSV line locked and the sheet protected.
+'   Import_Trades keeps its rows and reads OUT OF DATE, the validation no
+'   longer holds; the live inputs, the run and the outputs are unchanged,
+'   and so are the Excel settings. A new load is not refused as a
+'   replacement of changes.
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultLine    As String           'What a call returned
+    Dim Before        As String           'Live inputs, run and outputs before the clear
+    Dim TradesBlock   As String           'Import_Trades block before the clear
+    Dim Calculation   As XlCalculation    'Calculation mode before the clear
+    Dim Events        As Boolean          'EnableEvents before the clear
+    Dim Screen        As Boolean          'ScreenUpdating before the clear
+    Dim LineCell      As Range            'The first CSV line cell
+    Dim ValueCell     As Range            'The first staged value cell
+
+'------------------------------------------------------------------------------
+' LOAD, VALIDATE AND CLEAR
+'------------------------------------------------------------------------------
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "clear.after-load"
+        WriteCsv CSV_NS_HEADER & vbLf & NS_ROW_1 & vbLf & NS_ROW_2 & vbLf
+        M_Main.ImportCsv_Silent "NettingSets", mTestFile, True
+        WriteCsv CSV_TR_HEADER & vbLf & TradeRow("T1", "1000", "") & vbLf
+        M_Main.ImportCsv_Silent "Trades", mTestFile, True
+        ResultLine = M_Main.ValidateStaging_Silent()
+        CheckText "validation", ResultLine, "RESULT=VALID; errors=0; nettingsets=2; trades=1"
+        Before = RunStateText()
+        TradesBlock = BlockState(KIND_TR)
+        Calculation = Application.Calculation
+        Events = Application.EnableEvents
+        Screen = Application.ScreenUpdating
+        ResultLine = M_Main.ClearStaging_Silent("NettingSets")
+        CheckText "clear", ResultLine, "RESULT=CLEARED; sheet=" & SH_IMPORT_NS & "; rows=2"
+
+'------------------------------------------------------------------------------
+' THE CLEARED SHEET
+'------------------------------------------------------------------------------
+        TEST_Kit.Check Len(BlockState(KIND_NS)) = 0, "Import_NettingSets still holds staged values"
+        CheckText "metadata", MetaText(KIND_NS), "|||" & STAGING_EMPTY
+        CheckText "stored fingerprint", NameText(STAGED_NS_NAME), "="""""
+        Set LineCell = StagingCell(KIND_NS, 1, COL_LINE)
+        Set ValueCell = StagingCell(KIND_NS, 1, COL_ID)
+        TEST_Kit.Check StagingSheet(KIND_NS).ProtectContents And LineCell.Locked And Not ValueCell.Locked And _
+                       ValueCell.NumberFormat = "@" And ValueCell.Interior.ColorIndex = xlColorIndexNone And _
+                       ValueCell.Font.Size = 9, "Import_NettingSets is not formatted and protected as the template ships it"
+
+'------------------------------------------------------------------------------
+' WHAT THE CLEAR LEAVES ALONE
+'------------------------------------------------------------------------------
+        TEST_Kit.Check BlockState(KIND_TR) = TradesBlock, "the clear changed the rows of Import_Trades"
+        CheckText "Import_Trades status", Meta(KIND_TR, 4), STAGING_OUT_OF_DATE
+        TEST_Kit.Check Not M_Main.StagingValidationCurrent(), "the validation still reads as current"
+        TEST_Kit.Check RunStateText() = Before, "the clear changed the live inputs, the run or the outputs"
+        TEST_Kit.Check Application.Calculation = Calculation And Application.EnableEvents = Events And _
+                       Application.ScreenUpdating = Screen, "Excel settings after the clear: " & SettingsText()
+
+'------------------------------------------------------------------------------
+' A NEW LOAD
+'------------------------------------------------------------------------------
+        WriteCsv CSV_NS_HEADER & vbLf & NS_ROW_1 & vbLf & NS_ROW_2 & vbLf
+        ResultLine = M_Main.ImportCsv_Silent("NettingSets", mTestFile)
+        CheckText "load after the clear", ResultLine, "RESULT=LOADED; records=2; findings=0; file=" & mTestFile
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+
+End Sub
+
+
+Private Sub CaseClearAfterCommit()
+'
+'==============================================================================
+' PURPOSE
+'   Clear staging after a commit (#1091): two netting sets and a leg
+'   validated and committed, then Import_Trades and Import_NettingSets
+'   cleared one after the other. Each reads EMPTY with blank metadata and
+'   no row; the sheet not yet cleared keeps COMMITTED. NettingSets,
+'   Trades, the run and the outputs are as the commit left them, and both
+'   staging sheets stay protected. The suite then puts the input sheets
+'   back.
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultLine    As String    'What a call returned
+    Dim Original      As String    'Input sheets and run names before the commit
+    Dim Committed     As String    'Live inputs, run and outputs after the commit
+
+'------------------------------------------------------------------------------
+' VALIDATE AND COMMIT
+'------------------------------------------------------------------------------
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "clear.after-commit"
+        Original = LiveInputsText()
+        WriteCsv CSV_NS_HEADER & vbLf & NS_ROW_1 & vbLf & NS_ROW_2 & vbLf
+        M_Main.ImportCsv_Silent "NettingSets", mTestFile, True
+        WriteCsv CSV_TR_HEADER & vbLf & TradeRow("T1", "1000", "") & vbLf
+        M_Main.ImportCsv_Silent "Trades", mTestFile, True
+        ResultLine = M_Main.ValidateStaging_Silent()
+        CheckText "validation", ResultLine, "RESULT=VALID; errors=0; nettingsets=2; trades=1"
+        ResultLine = M_Main.CommitStaging_Silent()
+        CheckText "commit", ResultLine, "RESULT=COMMITTED; nettingsets=2; trades=1"
+        Committed = RunStateText()
+
+'------------------------------------------------------------------------------
+' CLEAR BOTH STAGING SHEETS
+'------------------------------------------------------------------------------
+        ResultLine = M_Main.ClearStaging_Silent("Trades")
+        CheckText "clear Import_Trades", ResultLine, "RESULT=CLEARED; sheet=" & SH_IMPORT_TR & "; rows=1"
+        CheckText "Import_NettingSets status", Meta(KIND_NS, 4), STAGING_COMMITTED
+        ResultLine = M_Main.ClearStaging_Silent("NettingSets")
+        CheckText "clear Import_NettingSets", ResultLine, "RESULT=CLEARED; sheet=" & SH_IMPORT_NS & "; rows=2"
+        CheckText "metadata", MetaText(KIND_NS) & "|" & MetaText(KIND_TR), _
+                  "|||" & STAGING_EMPTY & "||||" & STAGING_EMPTY
+        TEST_Kit.Check Len(BlockState(KIND_NS)) = 0 And Len(BlockState(KIND_TR)) = 0, "a staging sheet still holds rows"
+        TEST_Kit.Check RunStateText() = Committed, "the clear changed NettingSets, Trades, the run or the outputs"
+        TEST_Kit.Check StagingSheet(KIND_NS).ProtectContents And StagingSheet(KIND_TR).ProtectContents, _
+                       "a cleared staging sheet is not protected"
+        PutBackLive
+        TEST_Kit.Check LiveInputsText() = Original, "the suite could not put the input sheets back"
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        PutBackLive
+
+End Sub
+
+
+Private Sub CaseClearEmpty()
+'
+'==============================================================================
+' PURPOSE
+'   Clear staging on an empty sheet (#1091): Import_NettingSets as the
+'   template ships it is cleared again without complaint, rows=0, and
+'   stays EMPTY; the Clear staging command says there is nothing to clear.
+'   A file of its header only leaves no row but its load details, which a
+'   clear removes.
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultLine    As String    'What a call returned
+
+'------------------------------------------------------------------------------
+' CLEAR AN EMPTY SHEET
+'------------------------------------------------------------------------------
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "clear.empty"
+        M_Main.ClearStaging_Silent "NettingSets"
+        ResultLine = M_Main.ClearStaging_Silent("NettingSets")
+        CheckText "clear an empty sheet", ResultLine, "RESULT=CLEARED; sheet=" & SH_IMPORT_NS & "; rows=0"
+        CheckText "metadata", MetaText(KIND_NS), "|||" & STAGING_EMPTY
+        M_Main.gLastMessage = vbNullString
+        M_Main.ClearNettingSetsStaging
+        TEST_Kit.Check InStr(1, M_Main.gLastMessage, "nothing to clear", vbBinaryCompare) > 0, _
+                       "the command on an empty sheet: " & M_Main.gLastMessage
+
+'------------------------------------------------------------------------------
+' A FILE OF ITS HEADER ONLY
+'------------------------------------------------------------------------------
+        WriteCsv CSV_TR_HEADER & vbLf
+        M_Main.ImportCsv_Silent "Trades", mTestFile, True
+        ResultLine = M_Main.ClearStaging_Silent("Trades") & "|" & MetaText(KIND_TR)
+        CheckText "clear after a file of its header only", ResultLine, _
+                  "RESULT=CLEARED; sheet=" & SH_IMPORT_TR & "; rows=0||||" & STAGING_EMPTY
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+
+End Sub
+
+
+Private Sub CaseClearRefused()
+'
+'==============================================================================
+' PURPOSE
+'   Clear staging refused (#1091): in silent mode the Clear staging
+'   command, which asks first, clears nothing and says so; while an
+'   operation runs (gTestFault "running") M_Main.ClearStaging_Silent
+'   raises ERR_RUN_ACTIVE before the sheet changes; a kind that is not a
+'   staging file raises ERR_CSV_READ.
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ResultLine    As String    'What a call returned
+    Dim Before        As String    'Import_NettingSets block and metadata before
+    Dim ErrorNumber   As Long      'Error raised by a refused clear
+
+'------------------------------------------------------------------------------
+' REFUSE
+'------------------------------------------------------------------------------
+        On Error GoTo Unexpected
+        TEST_Kit.BeginCase "clear.refused"
+        WriteCsv CSV_NS_HEADER & vbLf & NS_ROW_1 & vbLf & NS_ROW_2 & vbLf
+        M_Main.ImportCsv_Silent "NettingSets", mTestFile, True
+        Before = BlockState(KIND_NS) & "|" & MetaText(KIND_NS)
+        M_Main.gLastMessage = vbNullString
+        M_Main.ClearNettingSetsStaging
+        TEST_Kit.Check InStr(1, M_Main.gLastMessage, "Automation calls ClearStaging_Silent", vbBinaryCompare) > 0, _
+                       "the command in silent mode: " & M_Main.gLastMessage
+        TEST_Kit.Check BlockState(KIND_NS) & "|" & MetaText(KIND_NS) = Before, "the command in silent mode cleared the sheet"
+        M_Main.gTestFault = "running"
+        On Error Resume Next
+        ResultLine = M_Main.ClearStaging_Silent("NettingSets")
+        ErrorNumber = Err.Number
+        On Error GoTo Unexpected
+        M_Main.gTestFault = ""
+        TEST_Kit.Check ErrorNumber = ERR_RUN_ACTIVE, "clear while an operation runs: error " & ErrorNumber
+        TEST_Kit.Check BlockState(KIND_NS) & "|" & MetaText(KIND_NS) = Before, "a refused clear changed the sheet"
+        On Error Resume Next
+        ResultLine = M_Main.ClearStaging_Silent("BankTrades")
+        ErrorNumber = Err.Number
+        On Error GoTo Unexpected
+        TEST_Kit.Check ErrorNumber = ERR_CSV_READ, "clear of another kind: error " & ErrorNumber
+        Exit Sub
+
+Unexpected:
+        TEST_Kit.Fail TEST_Kit.CurrentCase, "unexpected error " & Err.Number & ": " & Err.Description
+        M_Main.gTestFault = ""
+
+End Sub
+
+
 Private Sub CaseSpecExport()
 '
 '==============================================================================
@@ -3377,6 +3633,22 @@ Private Function LiveInputsText() As String
         LiveInputsText = CORE_Engine.InputFingerprint() & "|" & NameText("SACCR_RunInputs") & "|" & _
                          NameText(RUN_OUTPUTS_NAME) & "|" & NameText(RECON_INPUTS_NAME) & "|" & _
                          NameText(TRADE_RECON_INPUTS_NAME)
+
+End Function
+
+
+Private Function RunStateText() As String
+'
+'==============================================================================
+' PURPOSE
+'   What a staging clear leaves alone (#1091), as one text: the live
+'   inputs and Params with the stored run fingerprints, the Results
+'   status, the run class, the counters of the last run and the output
+'   tables.
+'==============================================================================
+'
+        RunStateText = LiveInputsText() & "|" & M_Main.ResultsStatus() & "|" & CORE_Engine.RunClass & "|" & _
+                       RunCounters() & "|" & OutputTablesText()
 
 End Function
 
