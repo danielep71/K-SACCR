@@ -41,13 +41,19 @@
         <group id="ksGrpImport" label="CSV import">
           <menu id="ksImportMenu" label="Import CSV" size="large" image="ksiImportLarge" keytip="I"
                 screentip="Import CSV"
-                supertip="Load a NettingSets or Trades file onto its staging sheet as text: the input sheets do not change until Commit import. A Counterparties file or a bank file replaces the rows of its sheet at once."
+                supertip="Load a NettingSets or Trades file onto its staging sheet as text: the input sheets do not change until Commit import. A Counterparties file or a bank file replaces the rows of its sheet at once. The Clear entries empty a staging sheet or Counterparties, after a confirmation."
                 getEnabled="RibbonGetEnabled">
             <button id="ksImportNettingSets" label="NettingSets file..." image="ksiNettingSetsSmall" keytip="N"
                     supertip="Load a NettingSets CSV file onto Import_NettingSets."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <button id="ksImportTrades" label="Trades file..." image="ksiTradesSmall" keytip="T"
                     supertip="Load a Trades CSV file onto Import_Trades."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksClearImportNettingSets" label="Clear Import_NettingSets..." image="ksiClearSmall" keytip="S"
+                    supertip="Clear the staged rows of Import_NettingSets, with its source file, load time and record count, after a confirmation. NettingSets and the outputs do not change."
+                    onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
+            <button id="ksClearImportTrades" label="Clear Import_Trades..." image="ksiClearSmall" keytip="R"
+                    supertip="Clear the staged rows of Import_Trades, with its source file, load time and record count, after a confirmation. Trades and the outputs do not change."
                     onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
             <menuSeparator id="ksImportSepCounterparties" title="Counterparties"/>
             <button id="ksImportCounterparties" label="Counterparties file..." image="ksiCounterpartiesSmall" keytip="P"

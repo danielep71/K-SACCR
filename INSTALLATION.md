@@ -307,7 +307,7 @@ The layout and file conventions are defined in
    | 11 | `src/core/CORE_Util.bas` | `CORE_Util` | Internal; value conversions, keyed lookups and sheet helpers |
    | 12 | `src/modules/SACCR_Formulas.bas` | `SACCR_Formulas` | Public worksheet functions `SACCR_*` (`docs/PUBLIC_API.txt`) |
    | 13 | `src/workbook/M_FormulaTest.bas` | `M_FormulaTest` | The macros of the Randomize inputs and Restore defaults buttons of the FormulaTest sheet and the generator behind them: reproducible random inputs within the sheet's range table, and the shipped inputs back (#165) |
-   | 14 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; the run history commands `RecordRun`, `ExportRunHistoryCsv`, `ImportRunHistoryCsv` and `ExportRunHistoryCsvTemplate` (#832), `ExportResultsHistoryCsv`, `ImportResultsHistoryCsv` and `ExportResultsHistoryCsvTemplate` (#1011); `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (Sheet help on the Ribbon, #988) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726) and opens on the Cover with its macro notice hidden (`OpenOnCover`, #1038), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`, and those of the Cover's macro notice, `CoverNoticeShown`, `CoverNoticeBeforeSave` and `CoverNoticeAfterSave` (#1038); the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `RecordRun_Silent`, `ExportRunHistory_Silent`, `ImportRunHistory_Silent`, `ExportResultsHistory_Silent`, `ImportResultsHistory_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
+   | 14 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ClearNettingSetsStaging`, `ClearTradesStaging` (#1091), `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; the run history commands `RecordRun`, `ExportRunHistoryCsv`, `ImportRunHistoryCsv` and `ExportRunHistoryCsvTemplate` (#832), `ExportResultsHistoryCsv`, `ImportResultsHistoryCsv` and `ExportResultsHistoryCsvTemplate` (#1011); `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (Sheet help on the Ribbon, #988) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726) and opens on the Cover with its macro notice hidden (`OpenOnCover`, #1038), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`, and those of the Cover's macro notice, `CoverNoticeShown`, `CoverNoticeBeforeSave` and `CoverNoticeAfterSave` (#1038); the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ClearStaging_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `RecordRun_Silent`, `ExportRunHistory_Silent`, `ImportRunHistory_Silent`, `ExportResultsHistory_Silent`, `ImportResultsHistory_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
    | 15 | `src/workbook/M_Ribbon.bas` | `M_Ribbon` | The callbacks of the K-SACCR Ribbon tab ([contract](docs/workbook/RIBBON.md)): `RibbonOnLoad` keeps the Ribbon object and selects the K-SACCR tab, once more 3 seconds later for an add-in that took it (`ActivateRibbonTab`, #726), `RibbonAction` runs the `M_Main` macro of a command, `RibbonGoTo` opens a sheet, `RibbonToggle` answers the Navigation bar toggle, `RibbonGetEnabled`, `RibbonGetLabel` and `RibbonGetPressed` give the state of the controls; keeps the Ribbon's pointer in a hidden name and recovers it after a VBA state reset with `RtlMoveMemory` of `kernel32` (#216) |
    | 16 | `tests/modules/TEST_Aggregation.bas` | `TEST_Aggregation` | Test suite; row-order independence and offsets; development workbook only |
    | 17 | `tests/modules/TEST_Benchmark.bas` | `TEST_Benchmark` | Benchmark of the engine on large synthetic portfolios; not a suite; development workbook only |
@@ -641,7 +641,12 @@ validation; a failed write or read-back (`gTestFault = "commit-write"`,
 verified; a failed put-back (`"commit-rollback"`), reported apart from the
 error; both sheets committed, with leading zeros, numbers and dates checked,
 after the **Commit import** button in silent mode has committed nothing;
-and Trades alone, which leaves NettingSets as it was. The suite puts the
+and Trades alone, which leaves NettingSets as it was. It then clears the
+staging sheets through `M_Main.ClearStaging_Silent` (#1091): after a load,
+after a commit and when already empty, each back as the template ships it,
+with the other sheet's rows, the live inputs, the run and the outputs
+unchanged; the **Clear staging** command in silent mode and a clear while an
+operation runs (`gTestFault = "running"`) clear nothing. The suite puts the
 input sheets back after each commit. The live inputs and the run fingerprints must
 be unchanged at the end. Both staging sheets and Checks are put back as they
 were, as values. It needs a workbook built from the current template.
@@ -744,8 +749,8 @@ made from VBA: a click is simulated by running the macro of the shape by name
 in this workbook, with its sheet active and in silent mode, never through its
 `OnAction` text, which Excel would take for a workbook named `0`. After a run,
 Clear outputs clears the results; the commands that ask first (Commit import,
-Download prices, Clear counterparties, Clear bank figures) refuse in silent mode
-and change nothing; Validate staging reports; the two triangles of the
+Clear staging, Download prices, Clear counterparties, Clear bank figures) refuse
+in silent mode and change nothing; Validate staging reports; the two triangles of the
 navigation bar hide and show it; Randomize inputs changes the FormulaTest
 inputs and Restore defaults puts the shipped ones back; Sheet help, the
 macro `M_Ribbon.RibbonMacro` gives for `ksHelp`, gives the help of every sheet. Each click leaves the Excel settings as they were. The Import CSV
@@ -1019,6 +1024,23 @@ than a cell holds (32,767 characters), raise `ERR_STAGING_WRITE` before the
 sheet changes; while an operation is running it raises `ERR_RUN_ACTIVE`. The buttons
 **Import CSV** on the two staging sheets do the same for a file chosen in a
 dialog, list the findings, and ask before they replace changes.
+
+### ClearStaging_Silent
+
+`ClearStaging_Silent(kind)` puts the staging sheet of `kind` (`NettingSets` or
+`Trades`) back as the template ships it, without a dialog (#1091), and returns
+`RESULT=CLEARED; sheet=...; rows=N`, N being the rows of the block up to its
+last row with a value. The staged rows go with their formats and marks;
+Source file, Loaded at and Records are blank, the status reads `EMPTY` and the
+fingerprint of the last load is empty, so a new load is not taken for a
+replacement of changes. The data columns stay text and unlocked, and the
+sheet protected. NettingSets, Trades, Params, the outputs and the run are not
+changed; a staging sheet that read `VALID` reads `OUT OF DATE`, as the last
+validation judged both blocks. An unknown kind raises `ERR_CSV_READ`, a
+missing staging name `ERR_STAGING_WRITE`, and while an operation is running it
+raises `ERR_RUN_ACTIVE`. The **Clear staging** buttons on the two staging
+sheets and the Clear entries of the Import CSV menu do the same after a
+confirmation, No being the default.
 
 ### ImportBankCsv_Silent
 

@@ -47,7 +47,7 @@ Attribute VB_Name = "TEST_Buttons"
 '   RESULT=PASS; cases=11; checks=32; failures=0; restore=PASS.
 '
 ' UPDATED
-'   2026-12-12
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -89,9 +89,11 @@ Attribute VB_Name = "TEST_Buttons"
             "Params=btn_DownloadClosingPrices:DownloadClosingPrices|" & _
             "FormulaTest=btn_RandomizeInputs:RandomizeFormulaTestInputs,btn_RestoreDefaults:RestoreFormulaTestDefaults|" & _
             "Import_NettingSets=btn_ImportCsv:ImportNettingSetsCsv,btn_ValidateStaging:ValidateStaging," & _
-                "btn_CommitImport:CommitImport,btn_ExportImportSpecification:ExportImportSpecification|" & _
+                "btn_CommitImport:CommitImport,btn_ExportImportSpecification:ExportImportSpecification," & _
+                "btn_ClearStaging:ClearNettingSetsStaging|" & _
             "Import_Trades=btn_ImportCsv:ImportTradesCsv,btn_ValidateStaging:ValidateStaging," & _
-                "btn_CommitImport:CommitImport,btn_ExportImportSpecification:ExportImportSpecification|" & _
+                "btn_CommitImport:CommitImport,btn_ExportImportSpecification:ExportImportSpecification," & _
+                "btn_ClearStaging:ClearTradesStaging|" & _
             "Counterparties=btn_ImportCsv:ImportCounterpartiesCsv,btn_ExportCsvTemplate:ExportCounterpartiesCsvTemplate," & _
                 "btn_ClearCounterparties:ClearCounterparties|" & _
             "BankNettingSets=btn_ImportCsv:ImportBankNettingSetsCsv,btn_ExportCsvTemplate:ExportBankNettingSetsCsvTemplate," & _
@@ -405,13 +407,13 @@ Private Sub CaseClickRefusals()
 '
 '==============================================================================
 ' PURPOSE
-'   In silent mode, the buttons that ask first (Commit import, Download
-'   prices, Clear counterparties, Clear bank figures) say why nothing was
-'   done, raise nothing, change none of the sheets they guard and leave
-'   the settings as they were. 3 checks.
+'   In silent mode, the buttons that ask first (Commit import, Clear
+'   staging (#1091), Download prices, Clear counterparties, Clear bank
+'   figures) say why nothing was done, raise nothing, change none of the
+'   sheets they guard and leave the settings as they were. 3 checks.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '==============================================================================
 '
     Dim Clicks      As Variant   'Sheet!button of each click
@@ -423,6 +425,7 @@ Private Sub CaseClickRefusals()
         TEST_Kit.BeginCase "buttons.click-refusals"
         On Error GoTo Failed
         Clicks = Array("Import_NettingSets!btn_CommitImport", "Import_Trades!btn_CommitImport", _
+                       "Import_NettingSets!btn_ClearStaging", "Import_Trades!btn_ClearStaging", _
                        "Params!btn_DownloadClosingPrices", "Counterparties!btn_ClearCounterparties", _
                        "BankNettingSets!btn_ClearBank", "BankTrades!btn_ClearBank")
         Before = GuardedSheets()
@@ -689,7 +692,7 @@ Private Sub RunMacro( _
 '   Raises for a name that is no button macro.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '==============================================================================
 '
         Select Case MacroName
@@ -701,6 +704,10 @@ Private Sub RunMacro( _
                 M_Main.ValidateStaging
             Case "CommitImport"
                 M_Main.CommitImport
+            Case "ClearNettingSetsStaging"
+                M_Main.ClearNettingSetsStaging
+            Case "ClearTradesStaging"
+                M_Main.ClearTradesStaging
             Case "DownloadClosingPrices"
                 M_Main.DownloadClosingPrices
             Case "ClearCounterparties"
