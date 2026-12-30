@@ -1,5 +1,10 @@
 # ksaccr_app
 
+> [!NOTE]
+> **Status: an unfinished preview.** The desktop application is not completed
+> and is not continued after 1.3.7. It stays in the repository as it is, with
+> no further development or support; the product is the workbook.
+
 Application services of the K-SACCR desktop application (#698, [ADR-001](../../docs/desktop/ARCHITECTURE.md)).
 No Qt and no SA-CCR arithmetic: the screens call these services, never an engine directly.
 

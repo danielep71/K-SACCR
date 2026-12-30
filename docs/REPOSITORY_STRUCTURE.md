@@ -72,7 +72,7 @@ tools/              static checks, case generator, VBA synchronizer and
                     evidence writer and validator
 examples/           example portfolios as CSV files
   pseudo-real/      the pseudo-real example portfolio built from sanitized data (#847)
-desktop/            Python desktop preview and the engine package of the v2.0.0 application
+desktop/            Python desktop application, an unfinished preview not continued after 1.3.7
   preview/          the preview and its launcher (#861)
 ```
 

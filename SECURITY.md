@@ -159,7 +159,7 @@ exposure figure, which are reported as issues.
   repository's test fixtures only and writes nothing but its log of start-up
   errors, `%TEMP%\K-SACCR_desktop_preview.log`.
 - **Hidden Excel of the desktop application** (#696, decision of
-  2026-12-07). The Python desktop application of v2.0.0 runs the engine
+  2026-12-07). The Python desktop application, an unfinished preview, runs the engine
   workbook in an Excel process of its own, started with `DispatchEx` through
   `pywin32`: invisible, with alerts off, on a copy of the workbook in a private
   run folder, never on the user's own workbook. This is the application's

@@ -1,5 +1,8 @@
 # 🗄️ Portfolio database of the desktop application
 
+Status: an unfinished preview, not completed and not continued after 1.3.7
+([decision record](ARCHITECTURE.md)). This page describes what the code does today.
+
 The desktop application keeps each portfolio in one SQLite file (#865):
 counterparties, netting sets, trades, the bank's own figures and the runs
 made on them. SQLite is Python's own `sqlite3`: no server, no installation,

@@ -36,8 +36,6 @@ QLabel#section {{ background: {t.header_bg}; color: {t.header_text}; font-size: 
 QLabel#kpi {{ font-size: 18pt; font-weight: 600; color: {t.header_bg}; }}
 QLabel#badge {{ background: {t.accent_soft}; color: {t.accent_text}; border-radius: 9px; padding: 2px 10px;
     font-size: 8.5pt; }}
-QLabel#planned {{ background: {t.accent_soft}; color: {t.accent_text}; border-radius: 9px; padding: 2px 10px;
-    font-size: 8.5pt; font-weight: 700; }}
 QLabel#warn {{ background: {t.warn_bg}; color: {t.warn_text}; border: 1px solid {t.warn_border};
     border-radius: 6px; padding: 8px 10px; }}
 QLabel#error {{ background: {t.error_bg}; color: {t.error_text}; border: 1px solid {t.error_border};

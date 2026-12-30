@@ -1,7 +1,11 @@
 # Desktop application architecture
 
 **Decision record ADR-001 for the K-SACCR desktop application (#694).**
-Status: accepted on 2026-12-07 (#694, #943). Milestone: v2.0.0 - Python Desktop Application.
+Status: accepted on 2026-12-07 (#694, #943); kept as a design record.
+The application is an unfinished preview: it is not completed and is not
+continued after 1.3.7, so what this record calls v2.0.0 and v2.1.0 is not
+released in this repository.
+
 Revised on 2026-12-08: in the run sequence the settings are written before the input files are loaded, as the adapter does, because the staging checks read them (Codex review of #943).
 
 This record fixes the platform, the layers and the engine contract of the

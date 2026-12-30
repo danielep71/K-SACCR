@@ -1,6 +1,6 @@
 """Version 1 of the engine contract of the desktop application (docs/desktop/ARCHITECTURE.md, #694).
 
-Both engines, the Excel/VBA workbook (#696) and the standalone Python engine (v2.1.0), take a
+Both engines, the Excel/VBA workbook (#696) and a standalone Python engine (designed, not built), take a
 ``RunRequest`` and return a ``RunResult``. Nothing here depends on Excel, Qt or the calculation.
 """
 from __future__ import annotations

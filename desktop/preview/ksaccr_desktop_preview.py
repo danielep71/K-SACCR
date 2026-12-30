@@ -1,4 +1,5 @@
-"""K-SACCR desktop preview: a mock-up of the v2.0.0 desktop application (#694).
+"""K-SACCR desktop preview: a mock-up of the desktop application (#694), not completed and not continued
+after 1.3.7.
 
 Demo data only. The trades are the five CRE99 worked examples of
 tests/fixtures and the figures are the values CRE99 prints, from
@@ -643,7 +644,7 @@ class MainWindow(QMainWindow):
 
         status = QStatusBar()
         status.showMessage("Demo mode  |  no workbook opened  |  engine: demo (published CRE99 values)  |  "
-                           "regime: Basel  |  preview build, not a release")
+                           "regime: Basel  |  preview: not completed, not continued after 1.3.7")
         self.setStatusBar(status)
         for i in range(min(len(SECTIONS), 9)):
             QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.show_page(i))
@@ -938,7 +939,7 @@ class MainWindow(QMainWindow):
         form = Form()
         self.engine = QComboBox()
         self.engine.addItems(["Demo: published CRE99 values", "Excel/VBA engine (hidden workbook): not found",
-                              "Python engine: planned (#450)"])
+                              "Python engine: not built"])
         regime = QComboBox()
         regime.addItems(["Basel (CRE52)", "CRR (Articles 274-280f)"])
         date = date_edit(setting("AsOfDate")["value"])
@@ -1675,7 +1676,7 @@ class MainWindow(QMainWindow):
         units.currentTextChanged.connect(lambda text: self.store_item("application", "units", text))
         folder.editingFinished.connect(
             lambda: self.store_item("application", "data_folder", folder.text()) if folder.text().strip() else None)
-        engine = QLineEdit("Excel/VBA engine: K-SACCR_2.0.0.xlsm (not installed in this preview)")
+        engine = QLineEdit("Excel/VBA engine: not connected in this preview")
         engine.setReadOnly(True)
         form.addRow("Theme:", theme)
         form.addRow("Amounts shown in:", units)
