@@ -16,6 +16,7 @@
 [![Regression](https://img.shields.io/badge/Regression-703_cases_%C2%B7_3438_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielep71/K-SACCR/badge)](https://scorecard.dev/viewer/?uri=github.com/danielep71/K-SACCR)
 
 <br>
 
@@ -78,7 +79,9 @@
 >
 > **1.3.6 is the last public release.** Development continues privately after
 > it: later versions are not published in this repository, which stays public
-> with its releases, source and history.
+> with its releases, source and history. Until **2027-12-31** it is in a
+> [security-only window](SECURITY.md#security-only-window): security reports
+> are accepted and assessed, and no new feature is added.
 
 > [!NOTE]
 > The workbook is **not stored in the repository as a macro-enabled file**. It
@@ -289,7 +292,7 @@ afterwards ([progress](docs/workbook/RIBBON.md#progress), #807).
 | **Export evidence** (Evidence) | `ExportEvidence` | Writes the evidence report of the current run to a CSV file |
 | **Export report** (Evidence) | `ExportReport` | Writes a formatted report of the current run, as a PDF or an XLSX workbook chosen in the Save As dialog: the Dashboard, the totals, Results, Checks by code, and the reconciliations, with dates and numbers that do not depend on the regional settings. It refuses in the cases of Export evidence and leaves the workbook as it was ([report](docs/workbook/REPORT.md)) |
 | **Restore parameters** (Parameters) | `RestoreRegulatoryParameters` | After a confirmation that lists what it overwrites, puts the reference parameters, the two conventions and the factor table on Params back to the regulatory set, so that the next run is `REGULATORY`; the reporting date, currency, regime, FX rates, the source of the rates and alpha overrides are not changed ([scope](docs/workbook/RIBBON.md#-commands)) |
-| **K-SACCR Desktop** (Python app) | `OpenDesktopPreview` | Finds the repository checkout and copies the path of the launcher `Start-Desktop-Preview.cmd` of the Python desktop preview of the planned v2.0.0 application to the clipboard, to paste in File Explorer; Excel starts no program. The launcher checks the `.venv`, PySide6 and the demo data and says what to install ([setup](desktop/preview/README.md), [scope](docs/workbook/RIBBON.md#-commands)) |
+| **K-SACCR Desktop** (Python app) | `OpenDesktopPreview` | Finds the repository checkout and copies the path of the launcher `Start-Desktop-Preview.cmd` of the Python desktop preview, not completed and not continued after 1.3.7, to the clipboard, to paste in File Explorer; Excel starts no program. The launcher checks the `.venv`, PySide6 and the demo data and says what to install ([setup](desktop/preview/README.md), [scope](docs/workbook/RIBBON.md#-commands)) |
 | **Download prices** (on Params, beside the FX table) | `DownloadClosingPrices` | After a confirmation with Cancel as the default, writes the rates of the FX table from the source chosen beside the button: the closing price of each pair on the reporting date (`STOCKHISTORY`, Microsoft 365), or the ECB euro reference rate, the last fixing on or before that day, crossed through the euro for another reporting currency (an HTTPS request with the currency codes and the dates only). The source and the date of the rates are shown beside the button; a currency with no rate keeps its own, the reporting currency takes 1, and without a connection no rate is changed (#721, #745) |
 | *(a change of the reporting currency on Params)* | `ReportingCurrencyChanged` | Asks, with No as the default, whether to rebase the FX table on the new reporting currency: every rate is divided by its rate, so that it is 1 and the others are in units per 1 of it. Without the rebase, or a new Download prices, the next run stops, as the reporting currency must be 1 (#725) |
 | **NettingSets template**, **Trades template**, **BankNettingSets template**, **BankTrades template** (CSV import, Templates menu; the two bank ones also on their sheets) | `ExportNettingSetsCsvTemplate`, `ExportTradesCsvTemplate`, `ExportBankNettingSetsCsvTemplate`, `ExportBankTradesCsvTemplate` | Writes the blank CSV template of the [input contract](docs/csv/CSV_CONTRACT.md): its header line only |
@@ -947,7 +950,7 @@ Excel error (`#NUM!`, `#VALUE!` or `#REF!`) instead of a misleading number.
 | `SACCR_Multiplier(VminusC, AddOn, [FloorPct])` | PFE multiplier | CRE52.23; CRR Art. 278(3) |
 | `SACCR_ReplacementCost(V, C, [Margined], [TH], [MTA], [NICA])` | Replacement cost | CRE52.10, .18; CRR Art. 275 |
 | `SACCR_BusinessDays(StartDate, EndDate, [Holidays], [UseTarget], [WeekendMask])` | Business days between two dates on the EUR TARGET calendar, with an optional table of closing days (the first date excluded, the last included) and an optional weekend mask (#892) | ECB TARGET closing days; `docs/methodology/README.md` |
-| `SACCR_WeekendMask([Mask])` | The days of the weekend as a 7-bit number, Monday 1 to Sunday 64 (96 = Saturday and Sunday), from a number or day names such as `FRI,SAT` (#892) | The convention of K-PRICING's `KPR_Cal_IsWeekend` |
+| `SACCR_WeekendMask([Mask])` | The days of the weekend as a 7-bit number, Monday 1 to Sunday 64 (96 = Saturday and Sunday), from a number or day names such as `FRI,SAT` (#892) | A bit per day of the week |
 | `SACCR_NormCDF(x)` | Standard normal distribution | — |
 
 Everything in `src/core/` is internal and may change without notice.
@@ -1103,6 +1106,13 @@ each run on its own, the evidence validator and the 14 protection checks.
 1.3.6 is the last public release. Development continues privately: this
 repository keeps the released versions, their source and their history, and
 receives no new version.
+
+**What the project does until 2027-12-31:** suspected vulnerabilities are
+accepted and assessed, as [`SECURITY.md`](SECURITY.md#security-only-window)
+describes. **What it does not do:** no new feature, no calculation change, no
+new regime and no contribution is taken up, and no date for a fix is promised.
+After that date the repository stays public as it is, and security reports are
+no longer assessed.
 
 The latest Excel run before the release is the full quick check of
 `4dd213f`, the last test change of 1.3.6 (#838), a check and not a

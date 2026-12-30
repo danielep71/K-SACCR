@@ -8,8 +8,9 @@ merges no PR, changes no setting, deletes no branch and publishes nothing.
 
 A report names what was examined and how much, the changes made with their
 links, the findings still open and what could not be examined. It is written
-once, after the audit, and not edited afterwards; a later audit gets its own
-report. The name is `YYYY-MM-DD-vX.Y.Z.md`, after the date of the audit and the
+once, after the audit; a later audit gets its own report. Only its wording may
+be corrected afterwards, with a dated note in the report: never a figure, a
+result, a date or a finding. The name is `YYYY-MM-DD-vX.Y.Z.md`, after the date of the audit and the
 release it prepares.
 
 | Date | Release | Report |

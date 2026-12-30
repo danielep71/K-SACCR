@@ -10,7 +10,7 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
 2. removes the bundles of runs older than 14 days next to the checkout;
 3. relies on the machine's Excel runner lock, which the workflow takes before
    this step and releases after the job (tools\ExcelRunnerLock.ps1, shared
-   with the runners of the owner's other repositories), so that two runs
+   with the other runners of the machine), so that two runs
    never drive Excel at once;
 4. runs tools\Verify-SACCR-Branch.ps1 -Smoke -Commit (a pull request, or a
    run by hand with CHECK_MODE smoke; #801), -Example -Commit (a run by hand
@@ -28,7 +28,7 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
    workflow keeps as an artifact of its own.
 The exit code is that of the quick check: 0 only when it passed. A failure of
 the reporting itself is a warning and does not change it. The report never
-replaces the maintainer's verification and is not release evidence.
+replaces a verification by hand and is not release evidence.
 The environment supplies the event (EVENT_NAME, HEAD_REPO, REPOSITORY, PR_NUMBER,
 RUN_URL, ARTIFACT_NAME) and GITHUB_TOKEN; nothing from the event is put into a
 command line. A run started by hand supplies CHECK_MODE, full or smoke (#801)

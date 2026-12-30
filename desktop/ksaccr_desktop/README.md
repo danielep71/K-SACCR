@@ -1,5 +1,10 @@
 # ksaccr_desktop
 
+> [!NOTE]
+> **Status: an unfinished preview.** The desktop application is not completed
+> and is not continued after 1.3.7. It stays in the repository as it is, with
+> no further development or support; the product is the workbook.
+
 The window of the K-SACCR desktop application (#695, [ADR-001](../../docs/desktop/ARCHITECTURE.md)): the
 sidebar, the pages, the run and the dashboard, on the services of [`ksaccr_app`](../ksaccr_app/README.md).
 Importing the package needs neither Qt nor Excel: `tokens.py`, `stylesheet.py` and `demo.py` are plain Python; only the window and its pages (`shell.py`, `states.py`, `theme.py`, `widgets.py` and the `*_pages.py`) import PySide6.
@@ -20,8 +25,7 @@ Importing the package needs neither Qt nor Excel: `tokens.py`, `stylesheet.py` a
 | `settings_pages.py` | The Settings page: Run Settings with its table of closing days, Supervisory Parameters, FX Rates and Application. It edits a `ksaccr_app.app_settings.Settings` in place and calls the window's save after every change |
 | `__main__.py` | `python -m ksaccr_desktop`: the entry point |
 
-A page that is not built yet says so and names the issue it comes with; it is never shown as working
-(ADR-001, section 5). Results and Reports (#698) show the last run, or a run opened from its JSON file, as the
+Every section of the sidebar has its page. Results and Reports (#698) show the last run, or a run opened from its JSON file, as the
 engine supplied it: a figure is never recalculated, and an opened run says it was opened from a file. The Settings page (#950) holds **Run Settings** with its table of closing days, **Supervisory Parameters**
 (read-only until Edit; a parameter or a supervisory-factor value off the regulatory set makes the run WHAT-IF,
 except the convention IRBucketOffset; every run sends the parameters and the factor table shown, #1003), **FX Rates**
@@ -29,7 +33,7 @@ except the convention IRBucketOffset; every run sends the parameters and the fac
 go with the run's record, #1003) and **Application**. Each of their tables has Copy and Paste, and Ctrl+C and Ctrl+V,
 to and from Excel: tab-separated rows, a header optional, every pasted value checked as a typed one, and a paste with a
 refused value changes nothing (#1003). A table never edited, the closing days or the FX rates, leaves the engine workbook's own in place
-at a run. `desktop/preview` stays the design mock-up and is not replaced.
+at a run. `desktop/preview` is the design mock-up, a separate program.
 The settings are saved at every change in the user's own file, outside the repository (`%APPDATA%\K-SACCR\settings.json`
 on Windows; `--settings FILE` chooses another). Without `--demo`, Run uses the engine workbook of Settings,
 Application, and the portfolio the input pages edit (#697), kept in the portfolio file of the Calculation page

@@ -20,6 +20,13 @@ Usage::
     python tools/screenshots.py ARTIFACT/screenshots --write  # write it
     python tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.6 --write
 
+``--redact`` covers one rectangle of pictures already in the repository with a grey box, in place, when
+they show something that must not be published, such as a folder of the machine that took them (#1096).
+The box is meant to be seen: the picture says that something was covered, and nothing is painted over it
+to look like the original. Every pixel outside the box stays as it was::
+
+    python tools/screenshots.py --redact 248 112 588 129 docs/user-manual/v1.3.6/assets/import_nettingsets.png
+
 Processing needs Pillow.
 """
 from __future__ import annotations
@@ -32,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = "docs/assets"
 PREFIX = "SACCR_"  # the pictures of the documentation; any other file is left out
 COLOURS = 256
+REDACTION = (128, 128, 128)  # the box of --redact: the grey of the picture's palette nearest to this one
 
 
 def pictures(source: Path) -> list[Path]:
@@ -57,16 +65,53 @@ def palette(source: Path, target: Path) -> tuple[int, int]:
         return int(width), int(height)
 
 
+def redact(picture: Path, box: tuple[int, int, int, int]) -> None:
+    """Cover the box (left, top, right, bottom, all included) of a palette picture with grey, in place.
+
+    The picture keeps its palette, so no pixel outside the box changes.
+    """
+    from PIL import Image  # type: ignore[import-not-found, unused-ignore]
+
+    left, top, right, bottom = box
+    with Image.open(picture) as image:
+        if image.mode != "P":
+            raise ValueError(f"{picture}: not a palette picture; write it with this script first")
+        if not (0 <= left <= right < image.width and 0 <= top <= bottom < image.height):
+            raise ValueError(f"{picture}: the box {box} is not inside {image.width} x {image.height}")
+        covered = image.copy()
+    colours = covered.getpalette("RGB") or []
+    entries = [colours[i:i + 3] for i in range(0, len(colours), 3)]
+    grey = min(range(len(entries)), key=lambda i: sum((a - b) ** 2 for a, b in zip(entries[i], REDACTION)))
+    covered.paste(grey, (left, top, right + 1, bottom + 1))
+    covered.save(picture, optimize=True)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("source", type=Path, help="the folder screenshots of the run's artifact")
+    parser.add_argument("source", type=Path, nargs="+",
+                        help="the folder screenshots of the run's artifact; with --redact, the pictures to cover")
+    parser.add_argument("--redact", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
+                        help="cover this rectangle, in pixels, of each picture with a grey box, in place")
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--manual", type=Path, help="a user manual folder whose copies of the pictures are replaced too")
     parser.add_argument("--write", action="store_true", help="write the pictures into docs/assets")
     args = parser.parse_args(argv)
-    found = pictures(args.source)
+    if args.redact is not None:
+        left, top, right, bottom = args.redact
+        try:
+            for picture in args.source:
+                redact(picture, (left, top, right, bottom))
+                print(f"covered {left},{top} to {right},{bottom} of {picture}")
+        except (OSError, ValueError) as error:
+            print(error, file=sys.stderr)
+            return 1
+        return 0
+    if len(args.source) != 1:
+        parser.error("give one folder of screenshots")
+    source = args.source[0]
+    found = pictures(source)
     if not found:
-        print(f"{args.source}: no {PREFIX}*.png picture", file=sys.stderr)
+        print(f"{source}: no {PREFIX}*.png picture", file=sys.stderr)
         return 1
     for picture in found:
         target = args.root / ASSETS / picture.name

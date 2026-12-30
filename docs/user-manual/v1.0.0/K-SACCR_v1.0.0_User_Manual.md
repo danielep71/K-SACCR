@@ -11,13 +11,13 @@ toc-title: "Contents"
 ---
 
 > **RELEASE STATUS**\
-> This manual documents **K-SACCR 1.0.0**, released on 17 October 2026 and tagged `v1.0.0`. It is attached to the [1.0.0 GitHub Release](https://github.com/danielep71/VBA-SACCR-Toolkit/releases/tag/v1.0.0) together with the production workbook `K-SACCR_1.0.0.xlsm`; `SHA256SUMS.txt` on the release holds the SHA-256 of both. The release notes and the tag message record the Excel certification of the tagged source. This manual explains the software; it does not itself certify it, and it is not regulatory approval.
+> This manual documents **K-SACCR 1.0.0**, released on 17 October 2026 and tagged `v1.0.0`. It is attached to the [1.0.0 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.0.0) together with the production workbook `K-SACCR_1.0.0.xlsm`; `SHA256SUMS.txt` on the release holds the SHA-256 of both. The release notes and the tag message record the Excel certification of the tagged source. This manual explains the software; it does not itself certify it, and it is not regulatory approval.
 
 **Document purpose.** A practical and technical operating reference for analysts, validators, model owners, risk managers, reviewers and developers using the Windows Excel/VBA implementation of the **Standardised Approach for Counterparty Credit Risk (SA-CCR)**. It explains how to construct the workbook, enter and validate portfolios, interpret trade-to-EAD calculations, reconcile an external bank calculation, export reproducible evidence and understand the declared scope and limitations.
 
 **Reader convention.** `CRR` means the European Union Capital Requirements Regulation implementation in this toolkit; `BCBS` means the Basel Framework CRE52 implementation. “Bank” is shorthand for the independent upstream calculation being compared. “Trade” may mean a row-level **leg**, not necessarily a whole economic trade. Amounts are **unscaled units** unless an explicit bank-reconciliation scale is used. A result generated under one regime must not be added to the same portfolio's result under another regime.
 
-**Documentation source:** [K-SACCR source repository](https://github.com/danielep71/VBA-SACCR-Toolkit), [`README.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/README.md), [`INSTALLATION.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/INSTALLATION.md), and [methodology / support matrix](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/docs/methodology/README.md). The workbook, source, methodology and release evidence take precedence over an outdated copy of this manual.
+**Documentation source:** [K-SACCR source repository](https://github.com/danielep71/K-SACCR), [`README.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/README.md), [`INSTALLATION.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/INSTALLATION.md), and [methodology / support matrix](https://github.com/danielep71/K-SACCR/blob/v1.0.0/docs/methodology/README.md). The workbook, source, methodology and release evidence take precedence over an outdated copy of this manual.
 
 \newpage
 
@@ -139,11 +139,11 @@ Release 1.0.0 was certified in Excel before tagging: the VBA compiled and the **
 
 ## Obtain the correct source
 
-Two routes lead to the 1.0.0 workbook. The simplest is the **released workbook**: download `K-SACCR_1.0.0.xlsm` and `SHA256SUMS.txt` from the [1.0.0 release](https://github.com/danielep71/VBA-SACCR-Toolkit/releases/tag/v1.0.0), check the hash with `Get-FileHash .\K-SACCR_1.0.0.xlsm -Algorithm SHA256` in PowerShell, and only then unblock the file if your macro policy allows it (details in [`INSTALLATION.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/INSTALLATION.md#released-workbook)). The reproducible route is a Git clone of the release tag:
+Two routes lead to the 1.0.0 workbook. The simplest is the **released workbook**: download `K-SACCR_1.0.0.xlsm` and `SHA256SUMS.txt` from the [1.0.0 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.0.0), check the hash with `Get-FileHash .\K-SACCR_1.0.0.xlsm -Algorithm SHA256` in PowerShell, and only then unblock the file if your macro policy allows it (details in [`INSTALLATION.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/INSTALLATION.md#released-workbook)). The reproducible route is a Git clone of the release tag:
 
 ```console
-git clone https://github.com/danielep71/VBA-SACCR-Toolkit.git
-cd VBA-SACCR-Toolkit
+git clone https://github.com/danielep71/K-SACCR.git
+cd K-SACCR
 git switch --detach v1.0.0
 git rev-parse HEAD
 python tools/check.py
@@ -972,7 +972,7 @@ The published user-accessible worksheet functions are provided by the `SACCR_For
 | `SACCR_Multiplier(VminusC,AddOn,[FloorPct])` | PFE multiplier. | V-C, aggregate add-on and floor, not EAD directly. |
 | `SACCR_ReplacementCost(V,C,[Margined],[TH],[MTA],[NICA])` | Replacement cost. | C, VM/NICA conventions and margin flag. |
 
-The **exact signatures and public contract** are in [`docs/PUBLIC_API.txt`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/docs/PUBLIC_API.txt). The `src/core/` procedures and module members are **internal** and are not a promised stable external API.
+The **exact signatures and public contract** are in [`docs/PUBLIC_API.txt`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/docs/PUBLIC_API.txt). The `src/core/` procedures and module members are **internal** and are not a promised stable external API.
 
 
 \Needspace{9\baselineskip}
@@ -1062,7 +1062,7 @@ A stopped operation is materially different from an excluded trade. A run can st
 * No 1904 date system and no built-in holiday calendar; S/E/M/T use the specified day-count convention and MPOR floors use 250 business days per year.
 * Variable-notional schedules, collateral haircuts, rating mapping and risk-driver decomposition must be prepared by the user.
 * Simplified SA-CCR, original exposure method, CCP default-fund exposures, SFT, CVA and RWA are beyond v1.0.0.
-* There is no fixed trade limit, but no certified capacity either. On the owner's 64-bit host, a synthetic portfolio of 500,000 trade legs in 1,000 netting sets calculated in about 114 seconds; times depend on the machine ([`INSTALLATION.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/INSTALLATION.md#portfolio-size)). Trades dropdowns and input validation cover rows 5 to 5,000, and a used range far below the data slows every run.
+* There is no fixed trade limit, but no certified capacity either. On one 64-bit host, a synthetic portfolio of 500,000 trade legs in 1,000 netting sets calculated in about 114 seconds; times depend on the machine ([`INSTALLATION.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/INSTALLATION.md#portfolio-size)). Trades dropdowns and input validation cover rows 5 to 5,000, and a used range far below the data slows every run.
 
 
 \Needspace{12\baselineskip}
@@ -1131,17 +1131,17 @@ Three artifacts serve **different purposes**:
 | **Evidence CSV** | Document a particular **calculator run** and its inputs/outputs/comparisons. | Not a replacement for test logs or the release certification record. |
 | **Release record** (release notes and tag message) | Summarize the certified source SHA, the Excel host, the suite results, the asset hashes and any deviations. | Not the same as user instructions or the per-run CSV. |
 
-The release record summarizes evidence retained by the project owner; it does not replace the individual suite logs or the validated evidence record. A workbook-generated run report is not part of 1.0.0.
+The release record summarizes evidence retained by the project; it does not replace the individual suite logs or the validated evidence record. A workbook-generated run report is not part of 1.0.0.
 
 
 \Needspace{9\baselineskip}
 
 ## How release 1.0.0 was certified
 
-This summary is for reviewers; a user does not need to repeat it. The maintainer runbook is [`RELEASING.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/RELEASING.md).
+This summary is for reviewers; a user does not need to repeat it. The maintainer runbook is [`RELEASING.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/RELEASING.md).
 
 1. The release branch was merged into `main`; that merge commit is the candidate, and `python tools/check.py` and the hosted **Repository integrity** check were green on it.
-2. A development workbook was built from the candidate's template and source on the owner's 64-bit Windows Excel host, and compiled.
+2. A development workbook was built from the candidate's template and source on a 64-bit Windows Excel host, and compiled.
 3. All eight suites were run, each on its own, and their logs recorded with the host details in an evidence record bound to the candidate and to the SHA-256 of every source file; `tools/check_excel_evidence.py` validated it.
 4. The production workbook `K-SACCR_1.0.0.xlsm` was built from the candidate, compiled, run on the demonstration portfolio, cleared and saved, and its code compared with the source by the source round trip. This manual's PDF was built from the same commit.
 5. The annotated tag `v1.0.0` was created on the candidate, and the workbook, this manual's PDF and `SHA256SUMS.txt` were attached to the GitHub Release.
@@ -1166,10 +1166,10 @@ A published release is never changed: a correction comes as a new patch version.
 | Regulation (EU) No 575/2013 (CRR), consolidated text as registered | EU CRR Articles 272–280f and related rules; repository baseline describes the consolidated 26 June 2026 text. |
 | Commission Delegated Regulation (EU) 2021/931, as amended by (EU) 2025/855 | Technical standards including the CRR option lambda-shift methodology. |
 | EBA Q&A 2023_6962 | Regulatory clarification informing NICA/cap treatment. |
-| [`docs/methodology/README.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/docs/methodology/README.md) | Implemented decisions, full support matrix, supervisory parameters and paragraph/article traceability. |
-| [`docs/methodology/TEST_CASES.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/docs/methodology/TEST_CASES.md) | Fixtures, expected values, tolerance and evidence class definitions. |
-| [`docs/EXCEL_EVIDENCE.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/docs/EXCEL_EVIDENCE.md) | Excel evidence recording and automated validation. |
-| [`RELEASING.md`](https://github.com/danielep71/VBA-SACCR-Toolkit/blob/v1.0.0/RELEASING.md) | Owner-controlled release process and certification invariants. |
+| [`docs/methodology/README.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/docs/methodology/README.md) | Implemented decisions, full support matrix, supervisory parameters and paragraph/article traceability. |
+| [`docs/methodology/TEST_CASES.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/docs/methodology/TEST_CASES.md) | Fixtures, expected values, tolerance and evidence class definitions. |
+| [`docs/EXCEL_EVIDENCE.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/docs/EXCEL_EVIDENCE.md) | Excel evidence recording and automated validation. |
+| [`RELEASING.md`](https://github.com/danielep71/K-SACCR/blob/v1.0.0/RELEASING.md) | Controlled release process and certification invariants. |
 
 The repository also retains dated regulator-source extracts for reproducibility. When a conflict arises between general explanatory prose and the **actual applicable legal text**, investigate the exact legal rule and date rather than treating the manual as a replacement for the regulation. K-SACCR's methodology records its chosen interpretations and conservative choices; legal applicability remains the bank's responsibility.
 

@@ -87,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
             actual = round(window.devicePixelRatioF(), 2)
             if args.scale is not None and actual != round(scale, 2):
                 print(f"The window ran at scale {actual:g}, not {scale:g}; the files are named @{actual:g}x.")
-            for number, (name, _, _) in enumerate(SECTIONS, start=1):
+            for number, (name, _) in enumerate(SECTIONS, start=1):
                 window.show_page(number - 1)
                 app.processEvents()
                 window.grab().save(str(folder / shot_name(number, name, actual)))

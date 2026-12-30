@@ -1,4 +1,5 @@
-"""K-SACCR desktop preview: a mock-up of the v2.0.0 desktop application (#694).
+"""K-SACCR desktop preview: a mock-up of the desktop application (#694), not completed and not continued
+after 1.3.7.
 
 Demo data only. The trades are the five CRE99 worked examples of
 tests/fixtures and the figures are the values CRE99 prints, from
@@ -556,7 +557,7 @@ class BarChart(QWidget):
 # Main window
 # ---------------------------------------------------------------------------
 # The left navigation: pages, and a heading (no builder) over the pages of a group. Settings holds the
-# three parts of the workbook's Params sheet and the application's own settings (owner, 2026-11-30, #871).
+# three parts of the workbook's Params sheet and the application's own settings (decision of 2026-11-30, #871).
 NAV = [("Dashboard", "dashboard"), ("Counterparties", "counterparties"), ("Trades", "trades"),
        ("Netting Sets", "netting_sets"), ("Calculation", "calculation"), ("Results", "results"),
        ("Reports", "reports"), ("Settings", None), ("Run Settings", "run_settings"),
@@ -643,7 +644,7 @@ class MainWindow(QMainWindow):
 
         status = QStatusBar()
         status.showMessage("Demo mode  |  no workbook opened  |  engine: demo (published CRE99 values)  |  "
-                           "regime: Basel  |  preview build, not a release")
+                           "regime: Basel  |  preview: not completed, not continued after 1.3.7")
         self.setStatusBar(status)
         for i in range(min(len(SECTIONS), 9)):
             QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda i=i: self.show_page(i))
@@ -938,7 +939,7 @@ class MainWindow(QMainWindow):
         form = Form()
         self.engine = QComboBox()
         self.engine.addItems(["Demo: published CRE99 values", "Excel/VBA engine (hidden workbook): not found",
-                              "Python engine: planned (#450)"])
+                              "Python engine: not built"])
         regime = QComboBox()
         regime.addItems(["Basel (CRE52)", "CRR (Articles 274-280f)"])
         date = date_edit(setting("AsOfDate")["value"])
@@ -1418,7 +1419,7 @@ class MainWindow(QMainWindow):
             names = preview_support.weekend_names(self.weekend_mask)
             last = self.calendar_days[-1]["date"] if self.calendar_days else start
             if calendar == preview_support.WEEKENDS:
-                # The days of the weekend, listed as TARGET's holidays are (owner, 2026-12-01).
+                # The days of the weekend, listed as TARGET's holidays are (decision of 2026-12-01).
                 summary.setText(f"{len(self.calendar_days):,} closing days from {start} to {last} ({years} years): "
                                 f"every {names.replace(', ', ' and ')}.")
                 rule.setText(f"WEEKENDS closes on the days of the Weekend above ({names}) and no holiday, in "
@@ -1592,7 +1593,7 @@ class MainWindow(QMainWindow):
         inner.addWidget(download, 0, Qt.AlignTop)
         layout.addWidget(frame)
 
-        # Each row is its currency pair (#887, owner 2026-12-01): the reporting currency over the code, as
+        # Each row is its currency pair (#887, 2026-12-01): the reporting currency over the code, as
         # column F of Params shows it, and the rate is the market quote of that pair. Typing EUR/XYZ or XYZ
         # gives the code XYZ; the rate column is named after the source of the rates.
         rows = [(preview_support.fx_pair(reporting, row["code"]), row["description"],
@@ -1675,7 +1676,7 @@ class MainWindow(QMainWindow):
         units.currentTextChanged.connect(lambda text: self.store_item("application", "units", text))
         folder.editingFinished.connect(
             lambda: self.store_item("application", "data_folder", folder.text()) if folder.text().strip() else None)
-        engine = QLineEdit("Excel/VBA engine: K-SACCR_2.0.0.xlsm (not installed in this preview)")
+        engine = QLineEdit("Excel/VBA engine: not connected in this preview")
         engine.setReadOnly(True)
         form.addRow("Theme:", theme)
         form.addRow("Amounts shown in:", units)

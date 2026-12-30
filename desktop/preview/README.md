@@ -1,12 +1,17 @@
 # Desktop preview
 
-A mock-up of the desktop application planned for v2.0.0 (#694 to #699), kept
-as design input for the architecture decision of #694
+> [!NOTE]
+> **Status: an unfinished preview.** The desktop application is not completed
+> and is not continued after 1.3.7. It stays in the repository as it is, with
+> no further development or support; the product is the workbook.
+
+A mock-up of a desktop application (#694 to #699), made as design input for
+the architecture decision of #694
 ([`docs/desktop/ARCHITECTURE.md`](../../docs/desktop/ARCHITECTURE.md)). It has no tests of its
 screens and is not maintained with the workbook; its start-up check and its
 launcher are tested (`tools/test_desktop_preview.py`).
 
-It shows the planned sections (Dashboard, Counterparties, Trades, Netting
+It shows the sections of the design (Dashboard, Counterparties, Trades, Netting
 Sets, Calculation, Results, Reports, and the Settings group) on demo data: the
 five CRE99 worked examples of `tests/fixtures`, with the figures CRE99 prints
 from `tests/expected`. The counterparties are invented. Nothing is calculated, no
@@ -15,8 +20,8 @@ engine choice, the exports and the editing buttons are placeholders.
 
 ## Settings
 
-The Settings group splits the workbook's Params sheet in three, as the owner
-designed it (2026-11-30, #871), and keeps the application's own settings apart:
+The Settings group splits the workbook's Params sheet in three, as designed
+on 2026-11-30 (#871), and keeps the application's own settings apart:
 
 | Page | What it shows |
 | --- | --- |

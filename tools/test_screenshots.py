@@ -60,6 +60,35 @@ class ScreenshotTests(unittest.TestCase):
                     self.assertEqual((image.mode, image.size), ("P", (30, 10)))
             self.assertFalse((manual / "assets" / "cover.png").exists())
 
+    def test_redact_covers_the_box_with_one_grey_and_changes_nothing_else(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            picture = Path(folder) / "import_nettingsets.png"
+            image = Image.new("RGB", (40, 20), (255, 255, 255))
+            for x in range(40):
+                for y in range(20):
+                    image.putpixel((x, y), (x * 6, y * 12, 100) if y % 2 else (125, 125, 125))
+            image.quantize(colors=256, dither=Image.Dither.NONE).save(picture)
+            with Image.open(picture) as before:
+                old = before.convert("RGB")
+            self.assertEqual(screenshots.main(["--redact", "5", "4", "20", "9", str(picture)]), 0)
+            with Image.open(picture) as after:
+                self.assertEqual((after.mode, after.size), ("P", (40, 20)))
+                new = after.convert("RGB")
+            inside = {new.getpixel((x, y)) for x in range(5, 21) for y in range(4, 10)}
+            self.assertEqual(len(inside), 1)
+            red, green, blue = inside.pop()
+            self.assertLess(max(red, green, blue) - min(red, green, blue), 20)    # a grey
+            for x in range(40):
+                for y in range(20):
+                    if not (5 <= x <= 20 and 4 <= y <= 9):
+                        self.assertEqual(new.getpixel((x, y)), old.getpixel((x, y)))
+            # A box outside the picture, or a picture that is not a palette, is refused and left alone.
+            self.assertEqual(screenshots.main(["--redact", "5", "4", "40", "9", str(picture)]), 1)
+            image.save(picture)
+            content = picture.read_bytes()
+            self.assertEqual(screenshots.main(["--redact", "5", "4", "20", "9", str(picture)]), 1)
+            self.assertEqual(picture.read_bytes(), content)
+
     def test_a_folder_without_pictures_fails(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(screenshots.main([folder]), 1)
@@ -82,6 +111,25 @@ class ScreenshotPlanTests(unittest.TestCase):
         pictures = {name for _, name in entries if name.startswith(screenshots.PREFIX)}
         self.assertEqual(sorted(pictures - described), [])
         self.assertEqual(len(pictures), len([name for _, name in entries if name.startswith(screenshots.PREFIX)]))
+
+    def test_the_staging_files_are_loaded_from_a_folder_that_names_no_machine(self) -> None:
+        # The Source file cell of the staging sheets, and so their pictures, shows the path of the file (#1096).
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "tools" / "Take-SACCR-Screenshots.ps1").read_text(encoding="utf-8")
+        self.assertIn('$neutral = Join-Path ([Environment]::GetFolderPath("CommonDocuments")) "K-SACCR"', script)
+        load = script[script.index("$neutral = Join-Path"):script.index('"M_Main.ImportCsv_Silent"')]
+        self.assertEqual(re.findall(r"\$file = (.*)", load), ["Join-Path $neutral $name"])
+
+    def test_the_staging_step_keeps_the_files_already_in_the_shared_folder(self) -> None:
+        # The folder is outside the run: only a file this run created is written and then deleted (#1096).
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "tools" / "Take-SACCR-Screenshots.ps1").read_text(encoding="utf-8")
+        step = script[script.index("$neutral = Join-Path"):script.index('"run" {')]
+        self.assertNotIn("WriteAllText($file", step)
+        created = step.index("[System.IO.File]::Open($file, [System.IO.FileMode]::CreateNew)")
+        self.assertLess(step.index("if (Test-Path -LiteralPath $file)"), created)
+        self.assertLess(created, step.index("$copies.Add($file)"))
+        self.assertIn("if ($neutralCreated -and @(Get-ChildItem -LiteralPath $neutral", step)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,10 @@
 # Engine package of the desktop application
 
+> [!NOTE]
+> **Status: an unfinished preview.** The desktop application is not completed
+> and is not continued after 1.3.7. It stays in the repository as it is, with
+> no further development or support; the product is the workbook.
+
 The version 1 engine contract of the desktop application and its Excel/VBA adapter (#694, #696).
 The design is in [`docs/desktop/ARCHITECTURE.md`](../../docs/desktop/ARCHITECTURE.md); how the
 adapter works, what it needs and what it does on failure is in

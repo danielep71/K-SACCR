@@ -54,8 +54,8 @@ READS_CALENDAR = frozenset({"CALENDAR", "CALENDAR+TABLE"})
 # only (#884).
 WEEKENDS = "WEEKENDS"
 CALENDARS = ("TARGET", WEEKENDS)
-# The weekend mask (#892), Params WeekendMask: a bit per day, Monday 1 to Sunday 64, as K-PRICING's
-# KPR_Cal_IsWeekend; 96 is Saturday and Sunday. 127 would close every day.
+# The weekend mask (#892), Params WeekendMask: a bit per day, Monday 1 to Sunday 64;
+# 96 is Saturday and Sunday. 127 would close every day.
 WEEKEND_DEFAULT = 96
 WEEKEND_BITS = tuple(1 << day for day in range(7))
 DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -129,7 +129,7 @@ def duplicate_closing_day(dates: list[str], row: int, new: str) -> str | None:
     """The message that refuses ``new`` as the date of ``row`` when another row holds it, else None.
 
     ``dates`` are the ISO dates of the closing-days table, one per row; ``row`` is
-    -1 for a day being added. Two rows never hold the same date (owner, #871).
+    -1 for a day being added. Two rows never hold the same date (#871).
     """
     if any(day == new for index, day in enumerate(dates) if index != row):
         return f"{new} is already a closing day: each date can appear once."
@@ -510,7 +510,7 @@ def fx_code(pair: str) -> str:
 
 
 def fx_rate_header(source: str) -> str:
-    """The name of the rate column of the FX Rates page (#887, owner 2026-12-01): Fixing for the ECB reference
+    """The name of the rate column of the FX Rates page (#887, 2026-12-01): Fixing for the ECB reference
     rates, Closing for closing prices."""
     return "Fixing" if source == "ECB reference rate" else "Closing"
 

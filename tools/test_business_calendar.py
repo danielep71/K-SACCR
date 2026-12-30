@@ -300,7 +300,7 @@ class ConventionTests(unittest.TestCase):
         self.assertEqual(bc.year_days_counted(2027, bc.CALENDAR_TABLE, [D(2027, 5, 1), D(2028, 1, 1)]), 363)
 
     def test_the_weekend_mask_reads_as_sacc_r_weekend_mask(self) -> None:
-        # K-PRICING's convention (#892): Monday 1 to Sunday 64; blank and 0 are 96; day names add their bits.
+        # The convention of the mask (#892): Monday 1 to Sunday 64; blank and 0 are 96; day names add their bits.
         for value, mask in ((None, 96), ("", 96), (0, 96), (96, 96), ("48", 48), (48.0, 48), (1, 1), (126, 126),
                             ("SAT,SUN", 96), ("fri saturday", 48), ("Mon+Tue;Wed/Thu\\Fri", 31), ("MON-FRI", 17)):
             with self.subTest(value=value):
