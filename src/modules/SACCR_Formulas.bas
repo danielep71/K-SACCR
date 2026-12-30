@@ -41,7 +41,7 @@ Attribute VB_Name = "SACCR_Formulas"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-10-21
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -65,7 +65,7 @@ Attribute VB_Name = "SACCR_Formulas"
         Private Const BD_LAST_SERIAL       As Double = 2958465#
         Private Const TARGET_FIRST_YEAR    As Long = 1999
         Private Const TARGET_FULL_RULE_YEAR As Long = 2000
-    'The weekend mask (#892), as K-PRICING's KPR_Cal_IsWeekend: a bit per day,
+    'The weekend mask (#892): a bit per day,
     'Monday 1, Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32 and
     'Sunday 64. The default is Saturday and Sunday; all seven would leave no
     'business day to count.
@@ -1153,9 +1153,8 @@ Public Function SACCR_WeekendMask( _
 '
 ' WHY THIS EXISTS
 '   Some countries rest on other days than Saturday and Sunday. The engine
-'   reads Params WeekendMask with it and SACCR_BusinessDays takes it, with
-'   the convention of K-PRICING's Resolve_WeekendMask, so that a mask means
-'   the same thing in both.
+'   reads Params WeekendMask with it and SACCR_BusinessDays takes it, so
+'   that a mask means the same thing in both.
 '
 ' INPUTS
 '   Mask
@@ -1174,7 +1173,7 @@ Public Function SACCR_WeekendMask( _
 '
 ' BEHAVIOR
 '   - A range or an array of one element is read as its value
-'   - Blank and 0 give 96, as in K-PRICING
+'   - Blank and 0 give 96
 '   - A number or a numeric text is the mask itself
 '   - Day names add their bits; a dash separates two names, so MON-FRI is
 '     Monday and Friday, not the days between them
@@ -1186,12 +1185,11 @@ Public Function SACCR_WeekendMask( _
 '   None.
 '
 ' NOTES
-'   K-PRICING accepts 127 and gives 96 for an error value; here both are
-'   refused, as a calendar must leave a business day and a broken input
-'   must not pass for the default.
+'   127 and an error value are refused, as a calendar must leave a
+'   business day and a broken input must not pass for the default.
 '
 ' UPDATED
-'   2026-12-01
+'   2026-12-30
 '==============================================================================
 '
 
