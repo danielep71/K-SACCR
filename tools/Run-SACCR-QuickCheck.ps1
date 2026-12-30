@@ -13,7 +13,8 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
    with the runners of the owner's other repositories), so that two runs
    never drive Excel at once;
 4. runs tools\Verify-SACCR-Branch.ps1 -Smoke -Commit (a pull request, or a
-   run by hand with CHECK_MODE smoke; #801) or -Quick -Commit (a run by hand
+   run by hand with CHECK_MODE smoke; #801), -Example -Commit (a run by hand
+   with CHECK_MODE example; #1093) or -Quick -Commit (a run by hand
    with CHECK_MODE full) on the commit the
    workflow checked out, in its own PowerShell. The
    commit is fixed before the wait: a push that moves the branch while the run
@@ -22,7 +23,9 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
 5. builds the report from verify-summary.txt, with the machine's paths, user
    and computer name replaced, copies the text results and the sheet pictures
    to -ArtifactDir, writes the job summary and posts the report on the pull
-   request: one comment per commit, updated by a re-run.
+   request: one comment per commit, updated by a re-run. In mode example, a
+   run that passed also copies the example workbook to -ExampleDir, which the
+   workflow keeps as an artifact of its own.
 The exit code is that of the quick check: 0 only when it passed. A failure of
 the reporting itself is a warning and does not change it. The report never
 replaces the maintainer's verification and is not release evidence.
@@ -30,7 +33,8 @@ The environment supplies the event (EVENT_NAME, HEAD_REPO, REPOSITORY, PR_NUMBER
 RUN_URL, ARTIFACT_NAME) and GITHUB_TOKEN; nothing from the event is put into a
 command line. A run started by hand supplies CHECK_MODE, full or smoke (#801)
 or screenshots (#616: the smoke check, then the documentation screenshots)
-or benchmark (#917: the smoke check, then the phase benchmark),
+or benchmark (#917: the smoke check, then the phase benchmark) or example
+(#1093: the pseudo-real example workbook, without the suites),
 and may supply BENCHMARK_SIZES: a full quick check then runs the benchmark too
 (-BenchmarkSizes of Verify-SACCR-Branch.ps1, #771), which checks the sizes; a
 pull request never does.
@@ -43,6 +47,8 @@ param(
     [string]$Branch,
     [Parameter(Mandatory = $false)]
     [string]$ArtifactDir,
+    [Parameter(Mandatory = $false)]
+    [string]$ExampleDir,
     [Parameter(Mandatory = $false)]
     [int]$KeepDays = 14,
     [Parameter(Mandatory = $false)]
@@ -66,6 +72,9 @@ function Get-EnvText {
 
 if ([string]::IsNullOrWhiteSpace($ArtifactDir)) {
     $ArtifactDir = Join-Path $repoRoot "quick-run-artifact"
+}
+if ([string]::IsNullOrWhiteSpace($ExampleDir)) {
+    $ExampleDir = Join-Path $repoRoot "example-workbook-artifact"
 }
 
 # 1. Fork guard.
@@ -112,6 +121,10 @@ elseif ($checkMode -eq "screenshots") {
 elseif ($checkMode -eq "benchmark") {
     # The smoke check, then the phase benchmark on the pseudo-real portfolio and the size ladder (#917).
     $modeSwitch = "-Benchmark"
+}
+elseif ($checkMode -eq "example") {
+    # The pseudo-real example workbook from the production build of the commit (#1093), without the suites.
+    $modeSwitch = "-Example"
 }
 Write-Host "Check: $checkMode"
 $verifyArguments = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $verify, "-Branch", $Branch, $modeSwitch,
@@ -166,6 +179,11 @@ try {
     if ($bundle -and (Test-Path -LiteralPath $bundle)) {
         $copied = Copy-QuickArtifacts -Bundle $bundle -Destination $ArtifactDir -Replacements $replacements
         Write-Host "$copied file(s) copied to the artifact folder."
+        # The example workbook of a run that passed goes into an artifact of its own (#1093).
+        if ($checkMode -eq "example" -and $code -eq 0) {
+            $example = Copy-QuickExample -Bundle $bundle -Destination $ExampleDir
+            Write-Host "Example workbook copied to its artifact folder: $example"
+        }
     }
     $stepSummary = Get-EnvText "GITHUB_STEP_SUMMARY"
     if ($stepSummary) {

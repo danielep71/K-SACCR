@@ -198,6 +198,24 @@ class ReconciliationSheetTests(unittest.TestCase):
             workbook = self.package.read("xl/workbook.xml").decode("utf-8")
             self.assertIn(f'<definedName name="{name}_Tiles">{name}!$Q$1:$Z$5</definedName>', workbook)
 
+    def test_the_tiles_are_recalculated_with_the_status_of_their_sheet(self) -> None:
+        # In manual calculation the tiles kept the counts and sums of the recalculation before Run SA-CCR or Clear
+        # outputs (#1096, review of #733): RefreshResultsStatus recalculates the helper cells of each sheet, through
+        # the workbook name the template gives them, where it recalculates the status cell of that sheet.
+        workbook = self.package.read("xl/workbook.xml").decode("utf-8")
+        main = (ROOT / "src" / "workbook" / "M_Main.bas").read_text(encoding="cp1252")
+        body = re.search(r"\nPrivate Sub RefreshResultsStatus\(\).*?\nEnd Sub", main, re.S)
+        assert body is not None
+        for name, constant, kind, sheet in (("Reconciliation", "NM_RECON_TILES", "RECON_NS", "SH_RECON"),
+                                            ("TradeReconciliation", "NM_TRECON_TILES", "RECON_TR", "SH_TRADE_RECON")):
+            self.assertRegex(CONFIG, rf'Public Const {constant}\s+As String = "{name}_Tiles"')
+            self.assertIn(f'<definedName name="{name}_Tiles">{name}!$Q$1:$Z$5</definedName>', workbook)
+            block = re.search(rf"\n        If ReconciliationSheetsPresent\({kind}\) Then\n(.*?)\n        End If\n", body.group(0), re.S)
+            assert block is not None, name
+            self.assertIn(f"GetSheet({sheet}).Range(RECON_STATUS_CELL).Calculate", block.group(1), name)
+            self.assertIn(f"If NameExists({constant}) Then", block.group(1), name)
+            self.assertIn(f"ThisWorkbook.Names({constant}).RefersToRange.Calculate", block.group(1), name)
+
     def test_the_figures_of_one_measure_follow_the_filter_and_are_not_summed_across_measures(self) -> None:
         for name in SHEETS:
             formulas = self.helper_formulas(name)
@@ -317,6 +335,30 @@ class ReconSummaryTests(unittest.TestCase):
                                       self.formula(f"{column}{row}"), (sheet, measure))
                         self.assertTrue(self.formula(f"{column}{row}").startswith(f'IF(E{row}+F{row}=0,"",'),
                                         (sheet, measure))
+
+    def test_the_figures_are_recalculated_after_the_tiles(self) -> None:
+        # In manual calculation the sheet kept the figures of the recalculation before Run SA-CCR or Clear outputs
+        # (#1096): RefreshResultsStatus recalculates RECON_SUMMARY_FIGURES, which holds every formula of the sheet,
+        # after the tiles of both reconciliation sheets, whose helper R1 the formulas read.
+        config = (ROOT / "src" / "core" / "CORE_Config.bas").read_text(encoding="cp1252")
+        self.assertRegex(config, r'Public Const SH_RECON_SUMMARY\s+As String = "ReconSummary"')
+        match = re.search(r'Public Const RECON_SUMMARY_FIGURES\s+As String = "([A-Z])(\d+):([A-Z])(\d+)"', config)
+        assert match is not None
+        left, top, right, bottom = match.group(1), int(match.group(2)), match.group(3), int(match.group(4))
+        formulas = [cell.attrib["r"] for cell in self.sheet.iter(MAIN + "c") if cell.find(MAIN + "f") is not None]
+        self.assertTrue(formulas)
+        for ref in formulas:
+            column, row = re.fullmatch(r"([A-Z]+)(\d+)", ref).groups()  # type: ignore[union-attr]
+            self.assertTrue(len(column) == 1 and left <= column <= right and top <= int(row) <= bottom, ref)
+        main = (ROOT / "src" / "workbook" / "M_Main.bas").read_text(encoding="cp1252")
+        body = re.search(r"\nPrivate Sub RefreshResultsStatus\(\).*?\nEnd Sub", main, re.S)
+        assert body is not None
+        call = ("\n        If SheetExists(SH_RECON_SUMMARY) Then\n"
+                "            GetSheet(SH_RECON_SUMMARY).Range(RECON_SUMMARY_FIGURES).Calculate\n")
+        self.assertIn(call, body.group(0))
+        for constant in ("NM_RECON_TILES", "NM_TRECON_TILES"):
+            self.assertLess(body.group(0).index(f"Names({constant}).RefersToRange.Calculate"),
+                            body.group(0).index(call), constant)
 
     def test_home_links_to_every_other_sheet_in_tab_order(self) -> None:
         workbook = self.package.read("xl/workbook.xml").decode("utf-8")
