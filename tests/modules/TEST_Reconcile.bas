@@ -32,8 +32,8 @@ Attribute VB_Name = "TEST_Reconcile"
 '   together or not at all; the ResultsHistory file is exported and
 '   imported back, and an import without its RunHistory rows, or that does
 '   not add up to them, is refused. In manual calculation, the summary
-'   tiles of both reconciliation sheets follow a run and Clear outputs
-'   without F9 (#1096).
+'   tiles of both reconciliation sheets and ReconSummary follow a run and
+'   Clear outputs without F9 (#1096).
 '
 ' PUBLIC SURFACE
 '   RunReconcileTests is the entry point. Option Private Module keeps it out
@@ -98,7 +98,7 @@ Attribute VB_Name = "TEST_Reconcile"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Private Const EXPECTED_CASES    As Long = 30              'Cases in a complete run
-        Private Const EXPECTED_CHECKS   As Long = 372              'Checks in a complete run
+        Private Const EXPECTED_CHECKS   As Long = 390              'Checks in a complete run
         Private Const TOL               As Double = 0.000001      'Tolerance of numeric checks
 
 '------------------------------------------------------------------------------
@@ -841,8 +841,10 @@ Private Sub CaseTilesManualCalculation()
 '   100 (DIFFERENCE) and an ID that Results does not have; on BankTrades a
 '   leg that TradeCalc does not have. Each tile is read in the helper cell
 '   its shape links to (tools/test_reconciliation_sheets.py pins the
-'   links). The bank tables, their settings and the calculation mode are
-'   put back, and a closing run leaves the outputs of a normal run.
+'   links). ReconSummary shows the same counts and sums on its EAD and
+'   Notional rows, and none after Clear outputs. The bank tables, their
+'   settings and the calculation mode are put back, and a closing run
+'   leaves the outputs of a normal run.
 '
 ' UPDATED
 '   2026-12-30
@@ -873,6 +875,11 @@ Private Sub CaseTilesManualCalculation()
     Dim SumAbsDiff      As Double           'Absolute differences of the rows compared
     Dim MaxAbsDiff      As Double           'Largest absolute difference of the EAD rows
     Dim Summary         As String           'Summary line in RECON_INFO_CELL
+    Dim LargestRow      As Long             'Sheet row of the first compared row with the largest difference
+    Dim SummarySheet    As Worksheet        'ReconSummary
+    Dim NsRow           As Long             'Its row of the EAD of Reconciliation
+    Dim TrRow           As Long             'Its row of the Notional of TradeReconciliation
+    Dim NotionalRows    As Long             'TradeReconciliation rows of the Notional
     Dim i               As Long             'Results row, then Reconciliation row
 
 '------------------------------------------------------------------------------
@@ -888,6 +895,7 @@ Private Sub CaseTilesManualCalculation()
         Set ReconSheet = GetSheet(SH_RECON)
         Set TradeSheet = GetSheet(SH_TRADE_RECON)
         Set ResultsSheet = GetSheet(SH_RESULTS)
+        Set SummarySheet = GetSheet(SH_RECON_SUMMARY)
         NsFirst = NamedRow(NM_BN_HEADER) + 1
         TrFirst = NamedRow(NM_BT_HEADER) + 1
         NsTable = TableRange(NsSheet, NsFirst, 1, NsFirst + 49, BN_NCOLS).Formula
@@ -964,33 +972,65 @@ Private Sub CaseTilesManualCalculation()
             If SafeStr(ReconRows(i, RC_MEASURE)) = "EAD" And Not IsEmpty(ReconRows(i, RC_DIFF)) Then
                 If ReconRows(i, RC_DIFF) > MaxAbsDiff Then
                     MaxAbsDiff = ReconRows(i, RC_DIFF)
+                    LargestRow = OutputFirstRow(SH_RECON) + i - 1
                 End If
             End If
         Next i
     'The tiles, without F9
         Summary = SafeStr(ReconSheet.Range(RECON_INFO_CELL).Value)
         TEST_Kit.Check Left$(Summary, 20) = "Last reconciliation ", "summary after the run: " & Summary
-        CheckTile ReconSheet, "R3", Mid$(Summary, 21, 16), "Last reconciliation after the run"
-        CheckTile ReconSheet, "R1", RowCount(ReconRows), "rows after the run"
-        CheckTile ReconSheet, "R2", RowCount(ReconRows), "Rows shown after the run"
-        CheckTile ReconSheet, "R4", CountResult(ReconRows, RES_MATCH), "Match after the run"
-        CheckTile ReconSheet, "R5", CountResult(ReconRows, RES_DIFF), "Difference after the run"
-        CheckTile ReconSheet, "T1", CountResult(ReconRows, RES_MATCH) + CountResult(ReconRows, RES_DIFF), _
+        CheckHeld ReconSheet, "R3", Mid$(Summary, 21, 16), "Last reconciliation after the run"
+        CheckHeld ReconSheet, "R1", RowCount(ReconRows), "rows after the run"
+        CheckHeld ReconSheet, "R2", RowCount(ReconRows), "Rows shown after the run"
+        CheckHeld ReconSheet, "R4", CountResult(ReconRows, RES_MATCH), "Match after the run"
+        CheckHeld ReconSheet, "R5", CountResult(ReconRows, RES_DIFF), "Difference after the run"
+        CheckHeld ReconSheet, "T1", CountResult(ReconRows, RES_MATCH) + CountResult(ReconRows, RES_DIFF), _
                   "Figures compared after the run"
-        CheckTile ReconSheet, "T2", CountResult(ReconRows, RES_NOTINBANK), "Not in bank file after the run"
-        CheckTile ReconSheet, "T3", CountResult(ReconRows, RES_MISSING), "Missing in calculator after the run"
-        CheckTile ReconSheet, "T4", 0, "Duplicate rows after the run"
-        CheckTile ReconSheet, "T5", "None", "Other results after the run"
-        CheckTile ReconSheet, "X4", "EAD", "Measure shown after the run"
+        CheckHeld ReconSheet, "T2", CountResult(ReconRows, RES_NOTINBANK), "Not in bank file after the run"
+        CheckHeld ReconSheet, "T3", CountResult(ReconRows, RES_MISSING), "Missing in calculator after the run"
+        CheckHeld ReconSheet, "T4", 0, "Duplicate rows after the run"
+        CheckHeld ReconSheet, "T5", "None", "Other results after the run"
+        CheckHeld ReconSheet, "X4", "EAD", "Measure shown after the run"
         CheckTileAmount ReconSheet, "X5", SumBank, "Sum of bank figures after the run"
         CheckTileAmount ReconSheet, "Z1", SumCalc, "Sum of calc. figures after the run"
         CheckTileAmount ReconSheet, "Z2", SumAbsDiff, "Sum of abs. diff. after the run"
         CheckTileAmount ReconSheet, "Z3", MaxAbsDiff, "Largest abs. diff. after the run"
     'The trade tiles: the leg TradeCalc does not have, and every leg it has
         ReconRows = ReconciliationRows(TradeSheet)
-        CheckTile TradeSheet, "R1", RowCount(ReconRows), "trade rows after the run"
-        CheckTile TradeSheet, "T2", CountResult(ReconRows, RES_NOTINBANK), "trade Not in bank file after the run"
-        CheckTile TradeSheet, "T3", 1, "trade Missing in calculator after the run"
+        CheckHeld TradeSheet, "R1", RowCount(ReconRows), "trade rows after the run"
+        CheckHeld TradeSheet, "T2", CountResult(ReconRows, RES_NOTINBANK), "trade Not in bank file after the run"
+        CheckHeld TradeSheet, "T3", 1, "trade Missing in calculator after the run"
+    'ReconSummary: the EAD row of the netting sets, the Notional row of the
+    'trade legs, found by their measure in column C
+        For i = 40 To 1 Step -1
+            If SafeStr(SummarySheet.Cells(i, 3).Value2) = "EAD" Then
+                NsRow = i
+            ElseIf SafeStr(SummarySheet.Cells(i, 3).Value2) = "Notional" Then
+                TrRow = i
+            End If
+        Next i
+        TEST_Kit.Check NsRow > 0 And TrRow > 0, "ReconSummary rows of EAD and Notional: " & NsRow & ", " & TrRow
+        For i = 1 To RowCount(ReconRows)
+            If SafeStr(ReconRows(i, RC_MEASURE)) = "Notional" Then
+                NotionalRows = NotionalRows + 1
+            End If
+        Next i
+        ReconRows = ReconciliationRows(ReconSheet)
+        CheckHeld SummarySheet, "D" & NsRow, RowCount(ReconRows), "EAD rows shown after the run"
+        CheckHeld SummarySheet, "E" & NsRow, CountResult(ReconRows, RES_MATCH), "EAD Match after the run"
+        CheckHeld SummarySheet, "F" & NsRow, CountResult(ReconRows, RES_DIFF), "EAD Difference after the run"
+        CheckHeld SummarySheet, "G" & NsRow, RowCount(ReconRows) - CountResult(ReconRows, RES_MATCH) - _
+                  CountResult(ReconRows, RES_DIFF), "EAD Other results after the run"
+        CheckNear "ReconSummary EAD sum of bank figures after the run", SummarySheet.Range("H" & NsRow).Value2, SumBank
+        CheckNear "ReconSummary EAD sum of calculator figures after the run", SummarySheet.Range("I" & NsRow).Value2, SumCalc
+        CheckNear "ReconSummary EAD sum of absolute differences after the run", SummarySheet.Range("J" & NsRow).Value2, _
+                  SumAbsDiff
+        CheckNear "ReconSummary EAD largest absolute difference after the run", SummarySheet.Range("K" & NsRow).Value2, _
+                  MaxAbsDiff
+        CheckHeld SummarySheet, "L" & NsRow, LargestRow, "EAD row of the largest after the run"
+        CheckHeld SummarySheet, "D" & TrRow, NotionalRows, "Notional rows shown after the run"
+        CheckHeld SummarySheet, "E" & TrRow, 0, "Notional Match after the run"
+        CheckHeld SummarySheet, "F" & TrRow, 0, "Notional Difference after the run"
 
 '------------------------------------------------------------------------------
 ' CLEAR OUTPUTS IN MANUAL CALCULATION
@@ -998,18 +1038,23 @@ Private Sub CaseTilesManualCalculation()
         ResultLine = M_Main.ClearOutputs_Silent()
         TEST_Kit.Check Application.Calculation = xlCalculationManual, "calculation mode after Clear outputs"
         TEST_Kit.Check RowCount(ReconciliationRows(ReconSheet)) = 0, "rows left after Clear outputs: " & ResultLine
-        CheckTile ReconSheet, "R1", 0, "rows after Clear outputs"
-        CheckTile ReconSheet, "R3", "None", "Last reconciliation after Clear outputs"
-        CheckTile ReconSheet, "R4", 0, "Match after Clear outputs"
-        CheckTile ReconSheet, "R5", 0, "Difference after Clear outputs"
-        CheckTile ReconSheet, "T1", 0, "Figures compared after Clear outputs"
-        CheckTile ReconSheet, "T2", 0, "Not in bank file after Clear outputs"
-        CheckTile ReconSheet, "T3", 0, "Missing in calculator after Clear outputs"
-        CheckTile ReconSheet, "X4", "None", "Measure shown after Clear outputs"
-        CheckTile ReconSheet, "X5", "None", "Sum of bank figures after Clear outputs"
-        CheckTile ReconSheet, "Z3", "None", "Largest abs. diff. after Clear outputs"
-        CheckTile TradeSheet, "R1", 0, "trade rows after Clear outputs"
-        CheckTile TradeSheet, "T3", 0, "trade Missing in calculator after Clear outputs"
+        CheckHeld ReconSheet, "R1", 0, "rows after Clear outputs"
+        CheckHeld ReconSheet, "R3", "None", "Last reconciliation after Clear outputs"
+        CheckHeld ReconSheet, "R4", 0, "Match after Clear outputs"
+        CheckHeld ReconSheet, "R5", 0, "Difference after Clear outputs"
+        CheckHeld ReconSheet, "T1", 0, "Figures compared after Clear outputs"
+        CheckHeld ReconSheet, "T2", 0, "Not in bank file after Clear outputs"
+        CheckHeld ReconSheet, "T3", 0, "Missing in calculator after Clear outputs"
+        CheckHeld ReconSheet, "X4", "None", "Measure shown after Clear outputs"
+        CheckHeld ReconSheet, "X5", "None", "Sum of bank figures after Clear outputs"
+        CheckHeld ReconSheet, "Z3", "None", "Largest abs. diff. after Clear outputs"
+        CheckHeld TradeSheet, "R1", 0, "trade rows after Clear outputs"
+        CheckHeld TradeSheet, "T3", 0, "trade Missing in calculator after Clear outputs"
+        CheckHeld SummarySheet, "D" & NsRow, 0, "EAD rows shown after Clear outputs"
+        CheckHeld SummarySheet, "E" & NsRow, 0, "EAD Match after Clear outputs"
+        CheckHeld SummarySheet, "F" & NsRow, 0, "EAD Difference after Clear outputs"
+        CheckHeld SummarySheet, "H" & NsRow, "", "EAD sum of bank figures after Clear outputs"
+        CheckHeld SummarySheet, "D" & TrRow, 0, "Notional rows shown after Clear outputs"
 
 '------------------------------------------------------------------------------
 ' RESTORE
@@ -1030,7 +1075,7 @@ Unexpected:
 End Sub
 
 
-Private Sub CheckTile( _
+Private Sub CheckHeld( _
     ByVal ReconSheet As Worksheet, _
     ByVal Address As String, _
     ByVal Expected As Variant, _
@@ -1038,17 +1083,17 @@ Private Sub CheckTile( _
 '
 '==============================================================================
 ' PURPOSE
-'   Check the helper cell of a summary tile on a reconciliation sheet,
-'   Reconciliation or TradeReconciliation, as Excel holds it: no
-'   recalculation first, so that a value left stale by manual calculation
-'   is caught (#1096).
+'   Check a cell of Reconciliation, TradeReconciliation or ReconSummary,
+'   the helper cell of a tile or a figure of the summary, as Excel holds
+'   it: no recalculation first, so that a value left stale by manual
+'   calculation is caught (#1096).
 '==============================================================================
 '
 
 '------------------------------------------------------------------------------
 ' DECLARE
 '------------------------------------------------------------------------------
-    Dim Shown   As String    'The helper cell's value as text; "" for an error value
+    Dim Shown   As String    'The cell's value as text; "" for an error value
 
 '------------------------------------------------------------------------------
 ' CHECK

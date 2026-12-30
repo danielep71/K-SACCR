@@ -57,7 +57,7 @@
     {
       "entry_point": "TEST_Reconcile.RunReconcileTests",
       "cases": 30,
-      "checks": {"32-bit": 372, "64-bit": 372}
+      "checks": {"32-bit": 390, "64-bit": 390}
     },
     {
       "entry_point": "TEST_CsvReader.RunCsvReaderTests",
