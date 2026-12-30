@@ -168,8 +168,9 @@ release workbook, which it copies and never changes: in one Excel session it imp
 `examples/pseudo-real` in the order of their README through the workbook's public silent entry points,
 commits and clears both staging sheets (`ClearStaging_Silent`), runs, records the run of the reporting
 date, checks the figures against the run of the files that README records (`test_build_example_script.py`
-keeps the two in step), and saves the copy on Cover with **Remove personal information from file
-properties on save** turned on, writing each step and check to `example-build.txt`. With `-Prepare` it
+keeps the two in step), saves the copy on Cover and, once Excel has closed, removes from the package the
+author, the last author, the company, the manager and the saved folder (`absPath`); each step and check
+goes to `example-build.txt`. With `-Prepare` it
 first makes the release workbook from a fresh production build, as step 7 of `RELEASING.md` does.
 `Verify-SACCR-Branch.ps1 -Example` (mode `example` of the workflow) runs it on the production build of
 the commit, then the source round trip of the example in production mode and `check_package_privacy.py`

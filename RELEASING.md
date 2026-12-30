@@ -321,8 +321,12 @@ built on the self-hosted runner, never by hand:
    above (compile, a run of the demonstration portfolio, **Clear outputs**,
    saved), then `tools/Build-SACCR-Example.ps1 -Prepare` builds the example
    from it with the workbook's silent entry points, the staging sheets
-   cleared with `ClearStaging_Silent`, and saves it on Cover with
-   **Remove personal information from file properties on save** turned on.
+   cleared with `ClearStaging_Silent`, and saves it on Cover. Once Excel has
+   closed, it removes from the package the author, the last author, the
+   company, the manager and the folder Excel records on saving (`absPath`).
+   Excel's own setting, **Remove personal information from file properties
+   on save**, is not used there: on a workbook with macros it holds the save
+   on a privacy warning.
 2. Check the run's summary: `Commit` is the candidate SHA, and `Result` is
    `PASS`, which needs all three of:
    - `Example build: RESULT=PASS`: every `CHECK` line of `example-build.txt`

@@ -33,8 +33,14 @@ changed), the script:
    periods on RunHistory, both staging sheets EMPTY with no file, Results
    CURRENT, and no cell the build wrote holding the Windows or Excel user
    name;
-6. activates Cover, turns on Remove personal information from file
-   properties on save (RemovePersonalInformation), saves and closes.
+6. activates Cover, saves and closes Excel;
+7. removes from the saved package what names a person or a folder: the
+   author and the last author of docProps/core.xml, the company and the
+   manager of docProps/app.xml, and the folder Excel records on saving in
+   xl/workbook.xml (x15ac:absPath). Excel's own setting, Remove personal
+   information from file properties on save, is not used: on a workbook
+   with macros it makes the save wait on a privacy warning that
+   DisplayAlerts does not suppress.
 Each step's result goes to -ReportPath (default: example-build.txt next to
 the output); the last line is RESULT=PASS or RESULT=FAIL. The exit code is
 0 only on RESULT=PASS. The VBA project is not touched: the source round
@@ -93,7 +99,7 @@ $compileControlId = 578
 $compileSeconds = 60
 # The longest the whole Excel session may take: a dialog that waits for a person would otherwise hold
 # the runner until the workflow's timeout. The pseudo-real run takes a few minutes.
-$sessionSeconds = 900
+$sessionSeconds = 600
 # Seconds Excel is left idle before a save or a close, so that what it has
 # scheduled with Application.OnTime runs first (#869).
 $idleSeconds = 5
@@ -375,9 +381,8 @@ function Open-WithMacros {
 }
 
 function Save-OnCover {
-    # Cover active with its first cell selected, a moment of idle for what Excel scheduled, then the save;
-    # with -Private, Remove personal information from file properties on save first.
-    param($Excel, $Workbook, [switch]$Private)
+    # Cover active with its first cell selected, a moment of idle for what Excel scheduled, then the save.
+    param($Excel, $Workbook)
     $cover = $Workbook.Worksheets.Item("Cover")
     [void]$cover.Activate()
     try {
@@ -389,9 +394,6 @@ function Save-OnCover {
         Write-Report ("NOTE=Cover A1 could not be selected: " + $_.Exception.Message)
     }
     Start-Sleep -Seconds $idleSeconds
-    if ($Private) {
-        $Workbook.RemovePersonalInformation = $true
-    }
     $path = [string]$Workbook.FullName
     $before = [System.IO.File]::GetLastWriteTimeUtc($path)
     [void]$Workbook.Save()
@@ -399,8 +401,61 @@ function Save-OnCover {
     if (-not [bool]$Workbook.Saved -or $after -le $before) {
         throw ("The save did not reach the file " + [System.IO.Path]::GetFileName($path) + ".")
     }
-    Write-Report ("SAVED=" + [System.IO.Path]::GetFileName($path) + "; sheet=" + [string]$Workbook.ActiveSheet.Name +
-                  "; remove_personal_information=" + [bool]$Workbook.RemovePersonalInformation)
+    Write-Report ("SAVED=" + [System.IO.Path]::GetFileName($path) + "; sheet=" + [string]$Workbook.ActiveSheet.Name)
+}
+
+function Clear-PackagePersonalInformation {
+    # Remove from a saved package the properties that name a person, and the folder it was saved from: the
+    # author and the last author (docProps/core.xml), the company and the manager (docProps/app.xml), and
+    # x15ac:absPath (xl/workbook.xml). Every other part, the VBA project among them, is left as it is.
+    # Returns the parts changed.
+    param([string]$Path)
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $rules = [ordered]@{
+        "docProps/core.xml" = @('<dc:creator>[^<]*</dc:creator>', '<dc:creator\s*/>',
+                                '<cp:lastModifiedBy>[^<]*</cp:lastModifiedBy>', '<cp:lastModifiedBy\s*/>')
+        "docProps/app.xml"  = @('<Company>[^<]*</Company>', '<Company\s*/>', '<Manager>[^<]*</Manager>', '<Manager\s*/>')
+        "xl/workbook.xml"   = @('<mc:AlternateContent\b[^>]*>\s*<mc:Choice\b[^>]*>\s*<x15ac:absPath\b[^>]*/>\s*</mc:Choice>\s*</mc:AlternateContent>',
+                                '<x15ac:absPath\b[^>]*/>')
+    }
+    $changed = New-Object System.Collections.Generic.List[string]
+    $zip = [System.IO.Compression.ZipFile]::Open($Path, [System.IO.Compression.ZipArchiveMode]::Update)
+    try {
+        foreach ($part in $rules.Keys) {
+            $entry = $zip.GetEntry($part)
+            if ($null -eq $entry) {
+                continue
+            }
+            $reader = New-Object System.IO.StreamReader($entry.Open(), $utf8NoBom, $true)
+            try {
+                $text = $reader.ReadToEnd()
+            }
+            finally {
+                $reader.Dispose()
+            }
+            $clean = $text
+            foreach ($pattern in $rules[$part]) {
+                $clean = [regex]::Replace($clean, $pattern, "")
+            }
+            if ($clean -cne $text) {
+                $bytes = $utf8NoBom.GetBytes($clean)
+                $stream = $entry.Open()
+                try {
+                    $stream.SetLength(0)
+                    $stream.Write($bytes, 0, $bytes.Length)
+                }
+                finally {
+                    $stream.Dispose()
+                }
+                $changed.Add($part)
+            }
+        }
+    }
+    finally {
+        $zip.Dispose()
+    }
+    return , $changed
 }
 
 function Close-Book {
@@ -441,6 +496,7 @@ $book = $null
 $processId = [uint32]0
 $sessionMarker = $OutputPath + ".session.marker"
 $sessionJob = $null
+$saved = $false
 try {
     $excel = New-Object -ComObject Excel.Application
     $excel.Visible = $true
@@ -579,9 +635,10 @@ try {
         Write-Report ("NOTE=" + $baseline.Count + " cell(s) of the release workbook hold a word equal to a user name")
     }
 
-    # 6. Saved on Cover, without personal information.
+    # 6. Saved on Cover.
     if ($script:failures -eq 0) {
-        Save-OnCover $excel $book -Private
+        Save-OnCover $excel $book
+        $saved = $true
     }
 }
 catch {
@@ -610,6 +667,18 @@ finally {
         Write-Report ("NOTE=Excel (process " + $processId + ") had not exited 60 s after Quit")
     }
     Unregister-ExcelBusyRetry
+}
+
+# 7. No person and no folder in the package, once Excel has let go of the file.
+if ($saved -and $script:failures -eq 0) {
+    try {
+        $cleaned = Clear-PackagePersonalInformation $OutputPath
+        Write-Report ("CLEANED=" + ($cleaned -join ", "))
+    }
+    catch {
+        $script:failures++
+        Write-Report ("FAILURE=the package could not be cleaned: " + ($_.Exception.Message -replace '[\r\n]+', ' '))
+    }
 }
 
 $size = 0

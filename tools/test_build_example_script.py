@@ -8,8 +8,10 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -75,7 +77,7 @@ class StepsTests(unittest.TestCase):
                  '"M_Main.ValidateStaging_Silent"', '"M_Main.CommitStaging_Silent"', '"M_Main.ClearStaging_Silent"',
                  '@("BankNettingSets", "BankTrades")', '"M_Main.ImportRunHistory_Silent"',
                  '"M_Main.ImportResultsHistory_Silent"', '"M_Main.RunSACCR_Silent"', '"M_Main.RecordRun_Silent"',
-                 'Save-OnCover $excel $book -Private']
+                 'Save-OnCover $excel $book', '$cleaned = Clear-PackagePersonalInformation']
         positions = [build.index(item) for item in order]
         self.assertEqual(positions, sorted(positions))
         # The detail of a history needs its totals (README, step 4), and the record needs a current run.
@@ -92,13 +94,31 @@ class StepsTests(unittest.TestCase):
             with self.subTest(macro=macro):
                 self.assertIn(macro.split(".", 1)[1], public)
 
-    def test_the_example_is_saved_without_personal_information_after_the_checks(self) -> None:
+    def test_the_example_is_saved_on_cover_after_the_checks_and_then_cleaned(self) -> None:
         text = script_text()
-        self.assertIn("$Workbook.RemovePersonalInformation = $true", text)
         self.assertIn('$cover = $Workbook.Worksheets.Item("Cover")', text)
         # The save comes only when every check passed, and the release workbook is copied, never saved over.
-        self.assertIn("if ($script:failures -eq 0) {\n        Save-OnCover $excel $book -Private", text)
+        self.assertIn("if ($script:failures -eq 0) {\n        Save-OnCover $excel $book\n        $saved = $true", text)
         self.assertIn("Copy-Item -LiteralPath $WorkbookPath -Destination $OutputPath", text)
+        # Excel's own setting makes the save of a workbook with macros wait on a privacy warning (#1093): the
+        # package is cleaned once Excel has let go of it instead.
+        self.assertNotIn("RemovePersonalInformation = $true", text)
+        self.assertLess(text.rindex("Unregister-ExcelBusyRetry"), text.index("$cleaned = Clear-PackagePersonalInformation"))
+
+
+CORE = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" \
+xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" \
+xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:creator>Jane Roe</dc:creator>\
+<cp:lastModifiedBy>Jane Roe</cp:lastModifiedBy><dcterms:created xsi:type="dcterms:W3CDTF">2026-12-30T10:00:00Z\
+</dcterms:created></cp:coreProperties>"""
+APP = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">\
+<Application>Microsoft Excel</Application><Company>Example Ltd</Company><Manager/></Properties>"""
+ABS_PATH = ('<mc:AlternateContent xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">'
+            '<mc:Choice Requires="x15"><x15ac:absPath url="C:\\work\\folder\\" '
+            'xmlns:x15ac="http://schemas.microsoft.com/office/spreadsheetml/2010/11/ac"/></mc:Choice>'
+            '</mc:AlternateContent>')
 
 
 def run_script(*arguments: str) -> subprocess.CompletedProcess[str]:
@@ -128,6 +148,55 @@ $found -join "`n"
                                    env={**os.environ, "BUILD_SCRIPT": str(SCRIPT)})
         self.assertEqual(completed.returncode, 0, completed.stderr)
         self.assertEqual(completed.stdout.strip(), "")
+
+    def test_the_package_is_left_with_no_person_and_no_folder(self) -> None:
+        # A package as Excel saves it: the template's parts, with an author, a company and the save folder.
+        sys.path.insert(0, str(TOOLS))
+        try:
+            import check_package_privacy as privacy
+        finally:
+            sys.path.pop(0)
+        with tempfile.TemporaryDirectory() as folder:
+            book = Path(folder) / "K-SACCR_1.3.7_pseudo-real_example.xlsm"
+            with zipfile.ZipFile(ROOT / "src" / "workbook" / "SACCR_Template.xlsx") as source, \
+                    zipfile.ZipFile(book, "w", zipfile.ZIP_DEFLATED) as target:
+                for item in source.infolist():
+                    data = source.read(item.filename)
+                    if item.filename == "xl/workbook.xml":
+                        text = data.decode("utf-8")
+                        data = re.sub(r"(<workbookPr\b[^>]*/>)", lambda m: ABS_PATH + m[1], text, count=1).encode("utf-8")
+                        self.assertIn(b"absPath", data)
+                    target.writestr(item, data)
+                target.writestr("docProps/core.xml", CORE)
+                target.writestr("docProps/app.xml", APP)
+                target.writestr("xl/vbaProject.bin", b"\xd0\xcf\x11\xe0 not touched")
+            found = [finding for _, finding in privacy.check_package(book, frozenset({"K-SACCR"}))]
+            self.assertIn("absPath records the folder the file was saved from", found)
+            self.assertIn("property creator is not empty", found)
+            self.assertIn("property Company is not empty", found)
+            body = (
+                "$ErrorActionPreference = 'Stop'\n"
+                "$utf8NoBom = New-Object System.Text.UTF8Encoding($false)\n"
+                "$ast = [System.Management.Automation.Language.Parser]::ParseFile($env:BUILD_SCRIPT, [ref]$null, [ref]$null)\n"
+                "$function = $ast.Find({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst]"
+                " -and $node.Name -eq 'Clear-PackagePersonalInformation' }, $true)\n"
+                ". ([scriptblock]::Create($function.Extent.Text))\n"
+                "(Clear-PackagePersonalInformation $env:BOOK) -join ','\n"
+                "(Clear-PackagePersonalInformation $env:BOOK).Count\n")
+            completed = subprocess.run([str(PWSH), "-NoProfile", "-NonInteractive", "-Command", body],
+                                       capture_output=True, text=True, check=False,
+                                       env={**os.environ, "BUILD_SCRIPT": str(SCRIPT), "BOOK": str(book)})
+            self.assertEqual(completed.returncode, 0, completed.stderr)
+            # Each part changed once; a second pass finds nothing left.
+            self.assertEqual(completed.stdout.split(), ["docProps/core.xml,docProps/app.xml,xl/workbook.xml", "0"])
+            self.assertEqual(privacy.check_package(book, frozenset({"K-SACCR"})), [])
+            with zipfile.ZipFile(book) as package:
+                self.assertEqual(package.read("xl/vbaProject.bin"), b"\xd0\xcf\x11\xe0 not touched")
+                core = package.read("docProps/core.xml").decode("utf-8")
+                self.assertIn("<dcterms:created", core)
+                self.assertNotIn("Jane Roe", core)
+                self.assertIn("<Application>Microsoft Excel</Application>", package.read("docProps/app.xml").decode())
+                self.assertIn("<workbookPr", package.read("xl/workbook.xml").decode("utf-8"))
 
     def test_an_existing_output_is_refused_before_excel_starts(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
