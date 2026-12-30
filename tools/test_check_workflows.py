@@ -247,11 +247,11 @@ class ViolationTests(unittest.TestCase):
             with self.subTest(fragment=fragment):
                 self.assertFinds(cw.check_milestones(mutated(change), GOVERNANCE), fragment)
         self.assertEqual(cw.check_milestones(WORKFLOWS, GOVERNANCE), [])
-        # The variant is recorded in the governance, or the check fails.
+        # The schedule-only design is recorded in the governance, or the check fails.
         flat = " ".join(GOVERNANCE.split())
         self.assertIn(cw.MILESTONE_VARIANT, flat)
         self.assertFinds(cw.check_milestones(WORKFLOWS, flat.replace(cw.MILESTONE_VARIANT, "variant")),
-                         "does not record the schedule-only variant")
+                         "does not record that pr-milestones.yml is schedule-only")
 
     def test_self_hosted_job(self) -> None:
         name, quick = "excel-quick.yml", "quick"

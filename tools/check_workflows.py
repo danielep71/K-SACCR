@@ -57,15 +57,15 @@ MILESTONE_EVENTS: dict[str, Any] = {
 LABEL_SYNC_GUARD = "github.event_name != 'pull_request' && " + DEFAULT_BRANCH_GUARD
 # No pull_request_target: GitHub refuses it on public repositories by default (#967).
 MILESTONE_GUARD = "github.event_name == 'schedule' || " + DEFAULT_BRANCH_GUARD
-# The schedule-only variant of the K-TEMPLATE standard (#1033): its scheduled scan is watched by a job of
+# The schedule-only milestone workflow (#1033): its scheduled scan is watched by a job of
 # the workflow and by a daily job of labels-drift.yml, both with the same inline script and a read token.
 MILESTONE_JOBS = ["reconcile", "watch"]
 MILESTONE_WATCH_GUARD = "github.event_name != 'schedule' && " + DEFAULT_BRANCH_GUARD
 MILESTONE_SCAN_FILE = "labels-drift.yml"
 MILESTONE_SCAN_JOB = "milestone-scan"
 MILESTONE_SCAN_GUARD = "github.event_name != 'pull_request'"
-MILESTONE_VARIANT = "schedule-only variant of the K-TEMPLATE standard"
-# The one job that may run on a self-hosted runner, and what keeps it safe (#713): the owner's machine
+MILESTONE_VARIANT = "schedule-only, with no pull request event"
+# The one job that may run on a self-hosted runner, and what keeps it safe (#713): the runner machine
 # runs the code of the branch, so only a branch of this repository, or a run started by hand, may start it.
 SELF_HOSTED_FILE = "excel-quick.yml"
 SELF_HOSTED_JOB = "quick"
@@ -281,7 +281,7 @@ def check_milestones(workflows: Docs, governance: str) -> list[str]:
         except ValueError as error:
             findings.append(f"{MILESTONE_FILE}: {error}")
     if MILESTONE_VARIANT not in " ".join(governance.split()):
-        findings.append(f"docs/GOVERNANCE.md does not record the {MILESTONE_VARIANT}")
+        findings.append(f"docs/GOVERNANCE.md does not record that {MILESTONE_FILE} is {MILESTONE_VARIANT}")
     return findings
 
 

@@ -2,7 +2,7 @@
 """Draw the icons of the K-SACCR Ribbon tab (#803), or check that they are drawn.
 
 Each icon is a navy rounded tile, the header fill 1F3864 of the workbook's tables
-(docs/workbook/sheet-style.json), with a white glyph: the style the owner chose on
+(docs/workbook/sheet-style.json), with a white glyph: the style chosen on
 2026-11-26. src/workbook/customUI14.xml names an icon with image="ksiGlyphSize", where
 Size is Large, for a large button, or Small, for a menu entry or a normal button.
 Every icon is drawn at twice its size on the Ribbon (64 px for Large, 32 px for

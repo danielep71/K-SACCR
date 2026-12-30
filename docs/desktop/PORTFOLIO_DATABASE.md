@@ -59,7 +59,7 @@ come back byte for byte, apart from line ends (`tools/test_portfolio_store.py`).
 | Case | Workbook | Application |
 | --- | --- | --- |
 | A trade leg on a netting set that is not there | `ERROR TR-NETTING-SET`, import refused | Refused |
-| A netting set naming a counterparty ID that is not there | `WARNING NS-COUNTERPARTY-UNKNOWN`, EAD unchanged | Refused: add the counterparty first, or leave the ID blank (owner decision, #865) |
+| A netting set naming a counterparty ID that is not there | `WARNING NS-COUNTERPARTY-UNKNOWN`, EAD unchanged | Refused: add the counterparty first, or leave the ID blank (decision, #865) |
 | A bank figure for a netting set or trade that is not in the portfolio | Reported by the reconciliation | Kept: the bank's files are compared, not linked |
 
 The `database` value of each reference in the contract says which of its

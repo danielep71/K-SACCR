@@ -5,8 +5,8 @@ run-name: Settings drift — ${{ github.ref_name }} @ ${{ github.sha }}
 # docs/setup/repository-settings.json (tools/check_settings.py, #978), using
 # the job's read-only token. It fails on drift in what that token can read.
 # What it cannot read, such as the merge settings and the bypass lists, is
-# listed as not checked in the job summary, never as a match; the owner runs
-# the same tool with an administrator's token (docs/GOVERNANCE.md). It never
+# listed as not checked in the job summary, never as a match; the same tool is
+# run by hand with an administrator's token (docs/GOVERNANCE.md). It never
 # writes a setting and is not a required check.
 
 on:

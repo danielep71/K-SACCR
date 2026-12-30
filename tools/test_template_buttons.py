@@ -187,7 +187,7 @@ class ShapeButtonTests(unittest.TestCase):
                 self.assertEqual("".join(item.text or "" for item in shape.iter(A + "t")), label, (name, button))
 
     def test_the_price_button_sits_beside_the_fx_table_and_clear_of_the_stamp_and_the_closing_days_title(self) -> None:
-        # Not in the title row's text: the owner put the button at the FX table, left of the date stamp in G59.
+        # Not in the title row's text: the button is at the FX table, left of the date stamp in G59.
         strings = [re.sub("<[^>]+>", "", item) for item in
                    re.findall(r"<si>(.*?)</si>", self.package.read("xl/sharedStrings.xml").decode("utf-8"), re.S)]
         sheet = self.package.read(self.parts["Params"]).decode("utf-8")

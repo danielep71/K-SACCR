@@ -111,7 +111,7 @@ class ReportSpecTests(unittest.TestCase):
             self.assertNotRegex(section["sheet"], r"[\[\]:*?/\\]")
 
     def test_the_report_has_no_limitations_sheet(self) -> None:
-        # The owner's verification of 2026-11-26: the limitations stay in the evidence CSV only.
+        # The verification of 2026-11-26: the limitations stay in the evidence CSV only.
         self.assertNotIn("limitations", [s["id"] for s in self.spec["sections"]])
         main = read_vba("src/workbook/M_Main.bas")
         self.assertNotIn('AddReportSheet(ReportBook, "Limitations")', main)
@@ -178,7 +178,7 @@ class ReportSpecTests(unittest.TestCase):
         self.assertEqual(labels, [r["label"] for r in self.section("run")["rows"]])
 
     def test_the_report_has_the_look_of_the_workbook_sheets(self) -> None:
-        # The owner's verification of 2026-11-26: the report takes the font, the
+        # The verification of 2026-11-26: the report takes the font, the
         # header fill and the tab colors of the K-SACCR sheets.
         style = json.loads((ROOT / "docs" / "workbook" / "sheet-style.json").read_text(encoding="utf-8"))
         main = read_vba("src/workbook/M_Main.bas")
@@ -218,7 +218,7 @@ class ReportSpecTests(unittest.TestCase):
             self.assertIn(line, setup)
 
     def test_the_pdf_keeps_of_long_tables_what_the_specification_says(self) -> None:
-        # The owner's decision of 2026-11-26, after a real portfolio gave a PDF of 163 pages.
+        # The decision of 2026-11-26, after a real portfolio gave a PDF of 163 pages.
         main = read_vba("src/workbook/M_Main.bas")
         limit = self.spec["reconciliation_rows"]["pdf_trade_limit"]
         per_code = self.spec["checks_by_code"]["pdf_rows_per_code"]

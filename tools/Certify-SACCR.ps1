@@ -217,7 +217,7 @@ $session = [ordered]@{
 # ----------------------------------------------------------------------------
 # The Excel runner lock
 # ----------------------------------------------------------------------------
-# One Excel run at a time on this machine, across the owner's repositories
+# One Excel run at a time on this machine, whichever job asks for Excel
 # (#869): the same tools\ExcelRunnerLock.ps1 as the quick check job, tied to
 # this PowerShell process. It waits while a job or another certification
 # holds it, then for any Excel already open to close. Inside a job of the

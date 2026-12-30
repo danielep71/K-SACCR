@@ -89,6 +89,6 @@
   <line x1="560" y1="1000" x2="582" y2="1000" stroke="#9fb3c8" stroke-width="3" stroke-dasharray="6 4"/>
   <text x="594" y="1006" font-size="18" fill="#2b3a4d">Dashed: SA-CCR recalculated with the framework's own rules</text>
   <text x="1530" y="930" text-anchor="end" font-size="16" fill="#4a5a70">Simplified SA-CCR and OEM (Art. 273a) are alternatives</text>
-  <text x="1530" y="954" text-anchor="end" font-size="16" fill="#4a5a70">for small derivative books: K-SACCR v1.5.0, v1.6.0</text>
+  <text x="1530" y="954" text-anchor="end" font-size="16" fill="#4a5a70">for small derivative books: not in K-SACCR</text>
   <text x="1530" y="1006" text-anchor="end" font-size="14" fill="#7a8899">Orientation, not legal text · No real portfolio data</text>
 </svg>

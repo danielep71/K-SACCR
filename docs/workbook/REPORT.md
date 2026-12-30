@@ -5,7 +5,7 @@ as a PDF or as an XLSX workbook, for a reviewer who reads results rather than
 parses them. It opens with the figures of the [Dashboard](DASHBOARD.md) and then
 gives the evidence behind them. The CSV that **Export evidence** writes stays
 the machine-readable record of the run, with its limitations; the report is a
-readable view of the same run. It has no limitations sheet: the owner found it
+readable view of the same run. It has no limitations sheet: it was found
 of no use in the PDF (2026-11-26).
 
 This document is the contract of the report. The machine-readable form is
@@ -82,7 +82,7 @@ says what is left out, so the omission is never silent:
   `MATCH` rows left out ("3 rows with the result MATCH are left out; the workbook
   version of the report has every row.").
 - **Trade legs:** a real portfolio gave a PDF of 163 pages, most of it trade legs
-  not in the bank's file, so the owner decided on 2026-11-26 that the PDF shows
+  not in the bank's file, so it was decided on 2026-11-26 that the PDF shows
   only the rows with the result `DIFFERENCE`, the largest absolute difference
   first (equal ones in their order on the sheet), at most 50
   (`pdf_trade_limit`). The summary above the table counts every row by result,
@@ -154,7 +154,7 @@ repeats on every page, and the footer reads "K-SACCR report - run *time* - input
 pictures of the ten charts, exported from the Dashboard sheet one by one, as the
 sheet shows them. Excel draws a chart only where it shows it: exported from a
 sheet it did not show, with screen updating off, a chart came out empty, its
-frame and title alone (the owner's verification of 2026-11-26). The export
+frame and title alone (verified on 2026-11-26). The export
 therefore shows the Dashboard, with screen updating on, and scrolls each chart
 into view before it is pictured, with the window zoomed to 300% so that each
 picture has three times the screen's resolution; the Dashboard's zoom, scroll
@@ -197,5 +197,5 @@ and the save ([progress](RIBBON.md#progress), #807).
   no macro, the run's figures), a PDF with the charts, the results still current,
   and the failures `report-save`, `report-replace` and a read-only file, each
   leaving an older report as it was.
-- The owner checks the PDF in Windows Excel 64-bit, which no automatic test
+- The PDF is checked in Windows Excel 64-bit, which no automatic test
   can see.

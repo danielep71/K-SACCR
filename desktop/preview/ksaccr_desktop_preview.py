@@ -35,16 +35,50 @@ if __name__ == "__main__" and "--check" in sys.argv[1:]:
 
 try:
     from PySide6.QtCore import QDate, QRectF, QSortFilterProxyModel, QStandardPaths, Qt, QTimer
-    from PySide6.QtGui import (QBrush, QColor, QFont, QFontMetrics, QKeySequence, QPainter, QShortcut, QStandardItem,
-                               QStandardItemModel)
-    from PySide6.QtWidgets import (QAbstractItemView, QApplication, QBoxLayout, QCalendarWidget, QCheckBox, QComboBox,
-                                   QDateEdit,
-                                   QFileDialog,
-                                   QFormLayout, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
-                                   QListWidgetItem, QMainWindow, QMessageBox, QProgressBar, QPushButton,
-                                   QScrollArea, QSizePolicy, QStackedWidget,
-                                   QStatusBar, QStyledItemDelegate, QTableView, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
-                                   QWidget)
+    from PySide6.QtGui import (
+        QBrush,
+        QColor,
+        QFont,
+        QFontMetrics,
+        QKeySequence,
+        QPainter,
+        QShortcut,
+        QStandardItem,
+        QStandardItemModel,
+    )
+    from PySide6.QtWidgets import (
+        QAbstractItemView,
+        QApplication,
+        QBoxLayout,
+        QCalendarWidget,
+        QCheckBox,
+        QComboBox,
+        QDateEdit,
+        QFileDialog,
+        QFormLayout,
+        QFrame,
+        QHBoxLayout,
+        QHeaderView,
+        QLabel,
+        QLineEdit,
+        QListWidget,
+        QListWidgetItem,
+        QMainWindow,
+        QMessageBox,
+        QProgressBar,
+        QPushButton,
+        QScrollArea,
+        QSizePolicy,
+        QStackedWidget,
+        QStatusBar,
+        QStyledItemDelegate,
+        QTableView,
+        QTabWidget,
+        QTreeWidget,
+        QTreeWidgetItem,
+        QVBoxLayout,
+        QWidget,
+    )
 except ImportError as missing:
     preview_support.log_error("PySide6 cannot be imported", missing)
     sys.exit(preview_support.EXIT_NO_PYSIDE6)

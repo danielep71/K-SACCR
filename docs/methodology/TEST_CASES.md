@@ -279,7 +279,7 @@ It is recorded in a closed issue, which gives:
 - the rules it covers and its limits.
 
 The issue gives no name of the bank, its engine or its counterparties, and no
-amount that could identify them. The data stay with the maintainer, outside
+amount that could identify them. The data are kept outside
 the repository.
 
 A rule is validated by a production reconciliation, for its regime, when the

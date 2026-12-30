@@ -194,7 +194,7 @@ git switch release/1.3.7
 
 The branch to switch to is the
 [active release branch](docs/GOVERNANCE.md#branches); `main` receives it only
-on the owner's request. For the released source, run
+through a requested integration. For the released source, run
 `git switch --detach v1.3.6` instead.
 
 Do not use **Code → Download ZIP**. `.gitattributes` excludes repository
@@ -361,6 +361,22 @@ The layout and file conventions are defined in
 Do not paste source into arbitrarily named modules: the component name
 (`VB_Name`) is part of the contract, and `tools/check_source.py` requires it to
 match the file name.
+
+<a id="repeatable-build"></a>
+
+**The build is repeatable.** Nothing is compiled from the source outside Excel:
+a build takes the committed template and the VBA text of one commit, and
+`tools/Sync-SACCR-VBA.ps1` imports the components that
+`tools/vba-projects.json` lists for the mode, in a fixed order, so the same
+commit gives the same VBA project. The
+[source round trip](docs/EXCEL_EVIDENCE.md#source-round-trip) verifies it:
+the VBA exported from the built workbook must match the source of that commit,
+component by component, apart from line endings, trailing blank lines, the
+letter case that the VBE gives to names, and the attributes Excel writes in
+the document modules. Each release runs it in production and development
+mode ([`RELEASING.md`](RELEASING.md)). The `.xlsm` file itself is not identical
+byte for byte from one save to the next, since Excel writes it; the
+`SHA256SUMS.txt` of a release identifies the published file.
 
 ### Exporting changes back
 

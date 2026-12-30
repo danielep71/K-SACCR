@@ -49,7 +49,7 @@ collateral of another day. They stand for a bank's system in an example of the
 reconciliation; they are not reference values and validate nothing.
 
 The seed, the real files and any mapping from real to invented identifiers
-never enter the repository: the seed is an argument the owner keeps, and the
+never enter the repository: the seed is a private argument kept outside it, and the
 command writes no mapping. The same seed and inputs give the same files.
 """
 
@@ -97,7 +97,7 @@ NAME_ENDS = ("bourne", "brook", "by", "combe", "croft", "dale", "den", "field", 
              "mere", "more", "stead", "stow", "thorpe", "ton", "vale", "wick", "worth", "wyn")
 INDUSTRIES = ("Industries", "Logistics", "Energy", "Construction", "Foods", "Engineering", "Textiles",
               "Properties", "Transport", "Pharmaceuticals", "Holdings", "Services", "Ceramics", "Steel")
-# English legal forms in every country, as the owner chose (2026-11-28).
+# English legal forms in every country, as chosen on 2026-11-28.
 ENGLISH_FORMS = ("Ltd", "Ltd", "plc")
 COUNTRIES = {
     "BANK": (("IT", 55), ("DE", 10), ("FR", 10), ("ES", 5), ("GB", 8), ("NL", 4), ("US", 4), ("AT", 2),
@@ -1725,7 +1725,7 @@ def complete(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
-# The shares of the CRR EAD of the owner's review of the completed files (#916, 2026-12-26), the profile of a
+# The shares of the CRR EAD asked for on review of the completed files (#916, 2026-12-26), the profile of a
 # universal bank: the CCPs and the entities of the group reach theirs, the NBFIs and the banks give up what is
 # above theirs to the corporates, which end near 31%. The corporates stand in for the 6% of the public sector and
 # other counterparties until these categories exist, and the banks with the clearing brokers make about 35%.
@@ -1829,7 +1829,7 @@ def reclassify(portfolio: Portfolio, figures: dict[str, SetFigures], rng: random
 
 
 def rebalance(args: argparse.Namespace) -> int:
-    """Rebalance the completed example files on the owner's review (#916); examples/pseudo-real/README.md says how."""
+    """Rebalance the completed example files as asked on review (#916); examples/pseudo-real/README.md says how."""
     if not (args.source / EXAMPLE_FILES["RunHistory"]).is_file():
         print(f"{args.source} holds no completed files: complete the files of #847 first", file=sys.stderr)
         return 2
@@ -1923,7 +1923,7 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("build", help="write the example files from a bank's files")
     command.add_argument("--trades", type=Path, required=True, help="the bank's Trades file")
     command.add_argument("--netting-sets", type=Path, required=True, help="the bank's NettingSets file")
-    command.add_argument("--seed", type=int, required=True, help="the owner's private seed; never commit it")
+    command.add_argument("--seed", type=int, required=True, help="the private seed; never commit it")
     command.add_argument("--out", type=Path, required=True, help="the folder for the example files")
     command.add_argument("--source-as-of", default="2026-06-30", help="the reporting date of the bank's files")
     command = commands.add_parser("limits", help="set the example limits from the EAD of a run")
@@ -1936,7 +1936,7 @@ def main(argv: list[str] | None = None) -> int:
     command.add_argument("--source", type=Path, required=True, help="the folder of the example files of #847")
     command.add_argument("--seed", type=int, required=True, help="the seed of the completion, recorded in the README")
     command.add_argument("--out", type=Path, required=True, help="the folder for the completed files")
-    command = commands.add_parser("rebalance", help="rebalance the completed example files on the owner's review (#916)")
+    command = commands.add_parser("rebalance", help="rebalance the completed example files as asked on review (#916)")
     command.add_argument("--source", type=Path, required=True, help="the folder of the completed example files")
     command.add_argument("--seed", type=int, required=True, help="the seed of the rebalance, recorded in the README")
     command.add_argument("--out", type=Path, required=True, help="the folder for the rebalanced files")

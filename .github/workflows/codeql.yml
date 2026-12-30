@@ -13,8 +13,7 @@ name: CodeQL
 # scanning annotations; pushes to the default branch upload as usual. The
 # workflow is versioned here rather than enabled as default setup, so that it
 # is reviewed with the code it scans, follows the same pinning and permission
-# rules as every other workflow, and Dependabot updates its action. The layout
-# is the template's (K-TEMPLATE .github/workflows/codeql.yml).
+# rules as every other workflow, and Dependabot updates its action.
 #
 # Migration from default setup: GitHub refuses an upload from this workflow
 # while the default setup is enabled, and runs both otherwise. Turn the default
