@@ -982,10 +982,10 @@ Private Sub CaseTilesManualCalculation()
         CheckTile ReconSheet, "T4", 0, "Duplicate rows after the run"
         CheckTile ReconSheet, "T5", "None", "Other results after the run"
         CheckTile ReconSheet, "X4", "EAD", "Measure shown after the run"
-        CheckTile ReconSheet, "X5", Application.WorksheetFunction.Fixed(SumBank, 2), "Sum of bank figures after the run"
-        CheckTile ReconSheet, "Z1", Application.WorksheetFunction.Fixed(SumCalc, 2), "Sum of calc. figures after the run"
-        CheckTile ReconSheet, "Z2", Application.WorksheetFunction.Fixed(SumAbsDiff, 2), "Sum of abs. diff. after the run"
-        CheckTile ReconSheet, "Z3", Application.WorksheetFunction.Fixed(MaxAbsDiff, 2), "Largest abs. diff. after the run"
+        CheckTileAmount ReconSheet, "X5", SumBank, "Sum of bank figures after the run"
+        CheckTileAmount ReconSheet, "Z1", SumCalc, "Sum of calc. figures after the run"
+        CheckTileAmount ReconSheet, "Z2", SumAbsDiff, "Sum of abs. diff. after the run"
+        CheckTileAmount ReconSheet, "Z3", MaxAbsDiff, "Largest abs. diff. after the run"
     'The trade tiles: the leg TradeCalc does not have, and every leg it has
         ReconRows = ReconciliationRows(TradeSheet)
         CheckTile TradeSheet, "R1", RowCount(ReconRows), "trade rows after the run"
@@ -1058,6 +1058,71 @@ Private Sub CheckTile( _
                        CStr(Expected) & """, found """ & Shown & """"
 
 End Sub
+
+
+Private Sub CheckTileAmount( _
+    ByVal ReconSheet As Worksheet, _
+    ByVal Address As String, _
+    ByVal Expected As Double, _
+    ByVal Moment As String)
+'
+'==============================================================================
+' PURPOSE
+'   Check the helper cell of a sum tile, which FIXED writes as text with two
+'   decimals in the separators of the regional settings: its digits must be
+'   those of the expected amount rounded to two decimals, whatever the
+'   separators, and a separator must stand before the last two (#1096).
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Shown      As String     'The helper cell's value as text; "" for an error value
+    Dim Wanted     As String     'The expected amount with two decimals
+    Dim Passed     As Boolean    'True when the digits and the decimal separator are right
+
+'------------------------------------------------------------------------------
+' CHECK
+'------------------------------------------------------------------------------
+        Shown = SafeStr(ReconSheet.Range(Address).Value2)
+        Wanted = Format$(Expected, "0.00")
+    'VBA evaluates every operand of And: the length is tested first
+        If Len(Shown) > 3 Then
+            Passed = (DigitsOf(Shown) = DigitsOf(Wanted)) And Not (Mid$(Shown, Len(Shown) - 2, 1) Like "#")
+        End If
+        TEST_Kit.Check Passed, ReconSheet.Name & "!" & Address & " " & Moment & ": expected """ & Wanted & _
+                               """ in the regional format, found """ & Shown & """"
+
+End Sub
+
+
+Private Function DigitsOf( _
+    ByVal Text As String) _
+    As String
+'
+'==============================================================================
+' PURPOSE
+'   Return the digits and minus signs of a text, in order: an amount without
+'   its decimal and thousands separators.
+'==============================================================================
+'
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Position   As Long    'Character of Text
+
+'------------------------------------------------------------------------------
+' KEEP THE DIGITS
+'------------------------------------------------------------------------------
+        For Position = 1 To Len(Text)
+            If Mid$(Text, Position, 1) Like "[0-9-]" Then
+                DigitsOf = DigitsOf & Mid$(Text, Position, 1)
+            End If
+        Next Position
+
+End Function
 
 
 Private Sub CaseBankClear()
