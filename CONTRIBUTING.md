@@ -1,5 +1,12 @@
 # 🤝 Contributing to K-SACCR
 
+> [!IMPORTANT]
+> **1.3.6 is the last public release of K-SACCR.** Development continues
+> privately, so this repository no longer takes contributions: issues, feature
+> requests and pull requests opened here are not taken up. The rules below record
+> how the project was developed up to 1.3.6. Suspected vulnerabilities still
+> follow [`SECURITY.md`](SECURITY.md).
+
 Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
 Suspected vulnerabilities must never be disclosed in an issue or pull request;
 follow [`SECURITY.md`](SECURITY.md).
