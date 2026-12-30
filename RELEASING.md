@@ -531,12 +531,49 @@ it also checks that:
 
 **After step 9.** Once the website and the wiki name 1.3.7:
 
-1. Decide for each scheduled workflow and for Dependabot whether it keeps
-   running, and stop the others; record the decision.
-2. Bring the repository description, topics and website to the final state.
-3. Archive the repository if that is decided: an archived repository is
-   read-only, so this comes last, after the last integration into `main` and
-   the website deployment.
+1. **Remove the version updates in the last integration into `main`**, the one
+   that carries the website change. The same pull request changes together:
+   - `.github/dependabot.yml`: deleted. Alerts and security updates are
+     repository settings, not this file, and stay on;
+   - `tools/check_workflows.py`, which reads the file and fails without it:
+     `check_dependabot`, the target-branch check of `check_supply_chain`,
+     their two calls in `all_findings` and the constants `PINNED_ECOSYSTEMS`
+     and `COOLDOWN_DAYS`; and `tools/test_check_workflows.py`: `DEPENDABOT`,
+     `test_dependabot` and the uses of the file in
+     `test_supply_chain_violations`;
+   - the texts that describe the file or the workflows stopped in point 2:
+     `tools/README.md`, `docs/GOVERNANCE.md`, `docs/ASSURANCE_CASE.md` and the
+     comments of `tools/requirements-local.txt` and
+     `.github/workflows/codeql.yml`.
+2. **Disable four scheduled workflows** once that integration is on `main`:
+   Actions → the workflow → **⋯** → **Disable workflow**. Their files stay, as
+   the record of how the repository was run and because
+   `tools/check_workflows.py` reads them, so nothing else has to change:
+
+   | Workflow | Order and effect |
+   | --- | --- |
+   | **Detect issue-label drift** (`labels-drift.yml`) | First: its daily job `milestone-scan` fails when `pr-milestones.yml` is not active |
+   | **Keep milestones issue-only** (`pr-milestones.yml`) | On the same day, after `labels-drift.yml` |
+   | **External documentation links** (`external-links.yml`) | Any time; close its open report issue, if there is one |
+   | **Detect settings drift** (`settings-drift.yml`) | Any time; `tools/check_settings.py` can still be run by hand |
+
+3. **Keep three scheduled workflows running:** CodeQL (`codeql.yml`),
+   Scorecard (`scorecard.yml`) and the daily traffic export
+   (`daily-traffic.yml`), whose App key keeps its
+   [rotation](tools/README.md#private-key-rotation). GitHub disables the
+   schedules of a public repository after 60 days without activity: look at
+   the three in Actions from time to time. The workflows without a schedule
+   run only on an event or by hand, and stay enabled.
+4. **Unregister the Excel runner** when no Excel run is needed any more:
+   Settings → Actions → Runners → the runner → **Remove**, then its removal
+   command on the machine. **Excel quick check** can no longer run after it: a
+   pull request that starts it only leaves a job waiting for a runner.
+5. Bring the repository description, topics and website to the final state.
+6. Do not archive the repository during the
+   [security-only window](SECURITY.md#security-only-window), until
+   2027-12-31: an archived repository is read-only. Archiving is a separate
+   decision after that date.
+7. Record the date of each step above on the closing issue of the milestone.
 
 ## 🧾 Evidence record
 
@@ -577,4 +614,4 @@ it does not replace it.
 | 10 | GitHub Release published, its assets signed by the signing workflow and verified, and its workbook used as a user would | ☐ |
 | 11 | Website change integrated into `main`, Pages deployed, and the public page names and downloads the published release | ☐ |
 | 12 | [Wiki](#wiki) brought to the published version, its commit recorded | ☐ |
-| 13 | For the [last public release](#last-public-release): the additions to the audit done, and after publication the scheduled workflows, Dependabot, the repository settings and the archiving decided | ☐ |
+| 13 | For the [last public release](#last-public-release): the additions to the audit done, and after publication `dependabot.yml` removed, the four scheduled workflows disabled, the Excel runner unregistered and the repository settings brought to the final state | ☐ |
