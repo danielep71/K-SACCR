@@ -23253,25 +23253,44 @@ Private Sub RefreshResultsStatus()
 '   Overview, the Counterparty type view and the Top 10 view of the Reports
 '   sheet (#834, #835, #836), the Limits view (#837) and the Netting set
 '   view (#838). The Cover is recalculated whole: its status block reads
-'   the Dashboard (#1038).
+'   the Dashboard (#1038). The helper cells of the summary tiles of each
+'   reconciliation sheet are recalculated too: they read the table the
+'   operation wrote or emptied, and in manual calculation the tiles would
+'   keep the counts and sums of the recalculation before the operation
+'   (#1096, review of #733). Each tile shows the helper cell it is linked
+'   to. ReconSummary is recalculated after them: its figures per measure
+'   read both tables and the tile helper R1 of each sheet.
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
 '   the next recalculation, and the outcome of the operation is unchanged.
+'   A workbook without the name of the tiles is left as it is.
 '
 ' UPDATED
-'   2026-12-19
+'   2026-12-30
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'COREP sheet, workbook name
     Dim Index       As Long       'COREP sheet
         On Error GoTo Failed
         GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Calculate
+    'The tiles read the table and the summary line, never the status, so
+    'the order of the two does not matter; Range.Calculate orders the
+    'helpers that read one another
         If ReconciliationSheetsPresent(RECON_NS) Then
             GetSheet(SH_RECON).Range(RECON_STATUS_CELL).Calculate
+            If NameExists(NM_RECON_TILES) Then
+                ThisWorkbook.Names(NM_RECON_TILES).RefersToRange.Calculate
+            End If
         End If
         If ReconciliationSheetsPresent(RECON_TR) Then
             GetSheet(SH_TRADE_RECON).Range(RECON_STATUS_CELL).Calculate
+            If NameExists(NM_TRECON_TILES) Then
+                ThisWorkbook.Names(NM_TRECON_TILES).RefersToRange.Calculate
+            End If
+        End If
+        If SheetExists(SH_RECON_SUMMARY) Then
+            GetSheet(SH_RECON_SUMMARY).Range(RECON_SUMMARY_FIGURES).Calculate
         End If
         If SheetExists(SH_DASHBOARD) Then
             GetSheet(SH_DASHBOARD).Calculate
