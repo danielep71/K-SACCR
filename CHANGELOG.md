@@ -104,6 +104,8 @@ Use only the categories needed by a release.
 - The website points to release 1.3.6 (downloads, checksums, sixteen suites, release and manual links) and says it is the
   last public release; `SECURITY.md`, `CONTRIBUTING.md` and `docs/GOVERNANCE.md` say no new version or contribution is
   taken up here.
+- `release/1.3.7` is the active release branch, for 1.3.7, the last public release (#1095): `docs/GOVERNANCE.md`,
+  `.github/dependabot.yml` and `INSTALLATION.md` name it.
 
 ## [1.3.6] - 2026-12-29
 
