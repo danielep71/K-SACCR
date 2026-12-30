@@ -501,8 +501,9 @@ it also checks that:
 
 1. **Issues, pull requests and notifications are settled.** Every issue is
    closed as completed or not planned, with its reason, or left open with the
-   reason recorded in the audit; every milestone is closed; no pull request
-   is open; every review thread is resolved or answered; no notification of
+   reason recorded in the audit; every milestone with no open issue is
+   closed, and one that still has open issues stays open with them; no pull
+   request is open; every review thread is resolved or answered; no notification of
    the repository is left unread; no tool footer is left in an issue, a pull
    request, a comment or a review.
 2. **The repository stands on its own.** No file, issue, pull request,
@@ -511,8 +512,10 @@ it also checks that:
    the name, not deleted. What stays is what the code needs (the pinned
    GitHub Actions and the Python packages) and the regulatory and reference
    sources the documents cite.
-3. **The wording is impersonal.** No text refers to the person who maintains
-   the repository in the third person; it says what is done, without naming who does it.
+3. **The wording is impersonal.** No file and no open issue refers to the
+   person who maintains the repository in the third person; it says what is
+   done, without naming who does it. Closed issues and pull requests stay as
+   they were written.
    "Maintainer" stays only where a role is needed, such as the recipient of a
    security report in [`SECURITY.md`](SECURITY.md).
 4. **The text describes a finished repository.** No document promises later
