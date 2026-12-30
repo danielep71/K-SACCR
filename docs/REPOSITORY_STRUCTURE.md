@@ -44,7 +44,7 @@ The engine imported from the prototype does not meet this yet: see
                     configuration
 docs/               contracts, architecture, governance, evidence record
   index.html        public project landing page (GitHub Pages); WEBSITE.md is its runbook
-  licenses/         notices for files adapted from software under other licenses
+  licenses/         third-party notices (none at present)
   assets/           images and diagrams of the documentation, with their sources
     screenshots/    pictures of a quick Excel run, named after its commit
   excel-runs/       dated records of quick Excel runs and phase benchmarks (not certifications)

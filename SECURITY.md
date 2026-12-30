@@ -48,8 +48,11 @@ Do **not** disclose a suspected vulnerability in an issue, pull request, commit
 message, sample workbook or screenshot.
 
 Report it privately through GitHub: the repository's **Security** tab →
-**Report a vulnerability**. If that is unavailable, email
-**danielep71@gmail.com** with the subject **Private security report — K-SACCR**.
+**Report a vulnerability**
+([form](https://github.com/danielep71/K-SACCR/security/advisories/new)). It is
+the only channel: a report needs a GitHub account and reaches the maintainer
+alone. If the form does not open, do not write the details anywhere public;
+try again later.
 
 Include:
 

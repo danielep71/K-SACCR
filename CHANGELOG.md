@@ -140,6 +140,8 @@ Use only the categories needed by a release.
   the result, shown by a badge in the README. The first score appears with the first run on `main`.
 - **K-SACCR Desktop** says that it is an unfinished preview, not continued after 1.3.7, in its status bar and its READMEs;
   the texts no longer promise screens or a Python engine (#1096).
+- `SECURITY.md` and `CODE_OF_CONDUCT.md` give GitHub's own reporting tools, and no e-mail address: private vulnerability
+  reporting for security, **Report content** and **Report abuse** for conduct (#1096).
 
 ## [1.3.6] - 2026-12-29
 
@@ -2822,8 +2824,8 @@ Use only the categories needed by a release.
   workflow removes a pull request's milestone when it is opened, reopened,
   edited or given one, and clears any left on open or closed pull requests
   daily. It runs trusted inline code with no checkout and `pull-requests:
-  write` in its job only. It is adapted under the MIT License, whose notice is
-  in `docs/licenses/THIRD_PARTY_NOTICES.md`.
+  write` in its job only. Its license, first MIT, is the repository's MPL-2.0
+  since 2026-12-30.
 - Audit the open issues on every issue event (#485): the read-only
   `Issue triage` workflow runs `tools/check_issues.py`, which requires the
   assignee, exactly one priority (`P1` only with `bug`), a milestone,

@@ -785,8 +785,7 @@ runs only on the schedule and the default branch. It has no
 repositories by default (#967), and the policy is not relaxed, so a milestone
 set on a pull request by mistake stays until the next daily run. The inline
 script still clears a single pull request when its event names one; the
-tests cover that path. Its license notice is in
-[`docs/licenses/THIRD_PARTY_NOTICES.md`](../docs/licenses/THIRD_PARTY_NOTICES.md).
+tests cover that path.
 
 ### Settings drift workflow
 
