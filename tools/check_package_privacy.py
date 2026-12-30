@@ -80,6 +80,69 @@ def cell_findings(root: ElementTree.Element, shared: dict[int, bool],
             yield f"cell {cell.get('r', '?')} holds a local path"
 
 
+def comment_findings(root: ElementTree.Element, allowed: frozenset[str]) -> Iterator[str]:
+    """Authors outside the allow-list, and local paths in the text, of a legacy comments part."""
+    for number, author in enumerate(named(root, "author"), start=1):
+        if (author.text or "").strip() not in allowed | {""}:
+            yield f"comment author {number} is not in the allow-list"
+    for element in named(root, "comment"):
+        if LOCAL_PATH.search("".join(element.itertext())):
+            yield f"comment {element.get('ref', '?')} holds a local path"
+
+
+def workbook_findings(root: ElementTree.Element, allowed: frozenset[str]) -> Iterator[str]:
+    """The save folder and the file-sharing user of xl/workbook.xml."""
+    for _ in named(root, "absPath"):
+        yield "absPath records the folder the file was saved from"
+    for element in named(root, "fileSharing"):
+        if element.get("userName", "") not in allowed | {""}:
+            yield "fileSharing names a user"
+
+
+def person_findings(root: ElementTree.Element, allowed: frozenset[str]) -> Iterator[str]:
+    """The persons of threaded comments outside the allow-list."""
+    for number, person in enumerate(named(root, "person"), start=1):
+        identities = {person.get("displayName", ""), person.get("userId", "")}
+        if not identities <= allowed | {""}:
+            yield f"comment person {number} is not in the allow-list"
+
+
+def relationship_findings(root: ElementTree.Element) -> Iterator[str]:
+    """External links of a relationships part that point to a local path."""
+    for element in named(root, "Relationship"):
+        if element.get("TargetMode") == "External" and LOCAL_PATH.search(unquote(element.get("Target", ""))):
+            yield f"external link {element.get('Id', '?')} points to a local path"
+
+
+def part_findings(part: str, root: ElementTree.Element, shared: dict[int, bool], used: set[int],
+                  allowed: frozenset[str]) -> Iterable[str]:
+    """The findings of one part of the package, by the kind of part; none for a part not read."""
+    if part == "docProps/core.xml":
+        return property_findings(root, ("creator", "lastModifiedBy"), allowed)
+    if part == "docProps/app.xml":
+        return property_findings(root, ("Company", "Manager"), frozenset())
+    if part == "xl/workbook.xml":
+        return workbook_findings(root, allowed)
+    if re.fullmatch(r"xl/worksheets/[^/]+\.xml", part):
+        return cell_findings(root, shared, used)
+    if re.fullmatch(r"xl/(?:.+/)?comments?\d*\.xml", part):
+        return comment_findings(root, allowed)
+    if re.fullmatch(r"xl/threadedComments/[^/]+\.xml", part):
+        return (f"comment {element.get('ref', '?')} holds a local path"
+                for element in named(root, "threadedComment")
+                if LOCAL_PATH.search("".join(element.itertext())))
+    if re.fullmatch(r"xl/persons/[^/]+\.xml", part):
+        return person_findings(root, allowed)
+    return relationship_findings(root)
+
+
+def is_read(part: str) -> bool:
+    """Whether check_package reads a part: the properties, the workbook, sheets, comments and relationships."""
+    return (part in ("docProps/core.xml", "docProps/app.xml", "xl/workbook.xml") or part.endswith(".rels")
+            or bool(re.fullmatch(r"xl/(?:worksheets/[^/]+|(?:.+/)?comments?\d*|threadedComments/[^/]+"
+                                 r"|persons/[^/]+)\.xml", part)))
+
+
 def check_package(path: Path, allowed: frozenset[str] = frozenset()) -> list[Finding]:
     """Return the findings of one workbook; raise ValueError if it is not one."""
     findings: list[Finding] = []
@@ -87,58 +150,16 @@ def check_package(path: Path, allowed: frozenset[str] = frozenset()) -> list[Fin
         names = sorted(package.namelist())
         if "xl/workbook.xml" not in names:
             raise ValueError("not an .xlsx or .xlsm workbook: no xl/workbook.xml")
-
-        def parse(part: str) -> ElementTree.Element:
-            return ElementTree.fromstring(package.read(part))
-
-        def add(part: str, found: Iterable[str]) -> None:
-            findings.extend((part, finding) for finding in found)
-
         shared: dict[int, bool] = {}
         if "xl/sharedStrings.xml" in names:
-            for index, item in enumerate(named(parse("xl/sharedStrings.xml"), "si")):
+            for index, item in enumerate(named(ElementTree.fromstring(package.read("xl/sharedStrings.xml")), "si")):
                 shared[index] = bool(LOCAL_PATH.search(text_of(item)))
         used: set[int] = set()
-
-        for part in names:
-            if part == "docProps/core.xml":
-                add(part, property_findings(parse(part), ("creator", "lastModifiedBy"), allowed))
-            elif part == "docProps/app.xml":
-                add(part, property_findings(parse(part), ("Company", "Manager"), frozenset()))
-            elif part == "xl/workbook.xml":
-                root = parse(part)
-                add(part, ("absPath records the folder the file was saved from"
-                           for _ in named(root, "absPath")))
-                add(part, ("fileSharing names a user" for element in named(root, "fileSharing")
-                           if element.get("userName", "") not in allowed | {""}))
-            elif re.fullmatch(r"xl/worksheets/[^/]+\.xml", part):
-                add(part, cell_findings(parse(part), shared, used))
-            elif re.fullmatch(r"xl/(?:.+/)?comments?\d*\.xml", part):
-                root = parse(part)
-                add(part, (f"comment author {number} is not in the allow-list"
-                           for number, author in enumerate(named(root, "author"), start=1)
-                           if (author.text or "").strip() not in allowed | {""}))
-                add(part, (f"comment {element.get('ref', '?')} holds a local path"
-                           for element in named(root, "comment")
-                           if LOCAL_PATH.search("".join(element.itertext()))))
-            elif re.fullmatch(r"xl/threadedComments/[^/]+\.xml", part):
-                add(part, (f"comment {element.get('ref', '?')} holds a local path"
-                           for element in named(parse(part), "threadedComment")
-                           if LOCAL_PATH.search("".join(element.itertext()))))
-            elif re.fullmatch(r"xl/persons/[^/]+\.xml", part):
-                for number, person in enumerate(named(parse(part), "person"), start=1):
-                    identities = {person.get("displayName", ""), person.get("userId", "")}
-                    if not identities <= allowed | {""}:
-                        add(part, [f"comment person {number} is not in the allow-list"])
-            elif part.endswith(".rels"):
-                add(part, (f"external link {element.get('Id', '?')} points to a local path"
-                           for element in named(parse(part), "Relationship")
-                           if element.get("TargetMode") == "External"
-                           and LOCAL_PATH.search(unquote(element.get("Target", "")))))
-
-        add("xl/sharedStrings.xml",
-            (f"string {index} holds a local path (no cell uses it)"
-             for index, local in shared.items() if local and index not in used))
+        for part in filter(is_read, names):
+            root = ElementTree.fromstring(package.read(part))
+            findings.extend((part, finding) for finding in part_findings(part, root, shared, used, allowed))
+    findings.extend(("xl/sharedStrings.xml", f"string {index} holds a local path (no cell uses it)")
+                    for index, local in shared.items() if local and index not in used)
     return findings
 
 
