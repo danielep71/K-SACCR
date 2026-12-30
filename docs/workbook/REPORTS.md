@@ -39,7 +39,7 @@ The bar is a group of five flat tabs, `rptBar`, side by side, one per view:
 `rptBar_Overview`, `rptBar_CounterpartyType`, `rptBar_Top10`,
 `rptBar_Limits`, `rptBar_NettingSet`. The active view's tab is teal
 (`2A9D8F`) with white text; the others light grey (`DDE2E8`) with navy text
-(`1F3864`), after the owner's references of 2026-12-14. Each tab runs its
+(`1F3864`), after the references of 2026-12-14. Each tab runs its
 macro, `ShowReport<View>`, which shows the press (#928) and then the view.
 Every command that changes the view is a tab of this bar.
 
@@ -72,7 +72,7 @@ one line. The template opens on Overview.
 
 ## 🎨 The views
 
-The owner's references of 2026-12-14 set the pattern each view's issue
+The references of 2026-12-14 set the pattern each view's issue
 follows, on the 16:9 area of its block:
 
 | View | Issue | Reference |

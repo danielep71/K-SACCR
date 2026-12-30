@@ -44,8 +44,8 @@ from .contract import (
     ProgressCallback,
     RunProgress,
     RunRequest,
-    SupervisoryFactor,
     RunResult,
+    SupervisoryFactor,
 )
 
 ENGINE_NAME = "excel-vba"
@@ -443,17 +443,23 @@ class ExcelVBAEngine:
         except Exception as exc:    # COM raises many kinds of error; none may escape unclassified
             raise self._translate(HostError("other", str(exc)), timed_out, timeout_s, stopped) from exc
         finally:
-            if timer is not None:
-                timer.cancel()
-            if cancel is not None and on_cancel is not None:
-                cancel.unsubscribe(on_cancel)
-            try:
-                report("Closing the engine")
-            except Exception:    # a caller's progress callback never stops the cleanup
-                pass
-            self._close(host)
-            if not self._keep:
-                shutil.rmtree(run_dir, ignore_errors=True)
+            self._finish_run(host, run_dir, timer, cancel, on_cancel, report)
+
+    def _finish_run(self, host: ExcelHost | None, run_dir: Path, timer: threading.Timer | None,
+                    cancel: CancelToken | None, on_cancel: Callable[[], None] | None,
+                    report: Callable[[str], None]) -> None:
+        """The cleanup of every run, whatever its outcome: stop the timer, close Excel, remove the run folder."""
+        if timer is not None:
+            timer.cancel()
+        if cancel is not None and on_cancel is not None:
+            cancel.unsubscribe(on_cancel)
+        try:
+            report("Closing the engine")
+        except Exception:    # a caller's progress callback never stops the cleanup
+            pass
+        self._close(host)
+        if not self._keep:
+            shutil.rmtree(run_dir, ignore_errors=True)
 
     # -- steps --------------------------------------------------------------------------------
     def _validate(self, request: RunRequest) -> None:
@@ -461,16 +467,8 @@ class ExcelVBAEngine:
             raise EngineError(INPUT_REJECTED, f"Contract version {request.contract_version} is not supported.")
         if not request.run_id or any(ch in request.run_id for ch in '\\/:*?"<>|'):
             raise EngineError(INPUT_REJECTED, "The run identifier is empty or not usable in a file name.")
-        for kind, path in request.inputs.items():
-            if kind not in INPUT_KINDS:
-                raise EngineError(INPUT_REJECTED, f"Unknown input kind {kind!r}.")
-            if not Path(path).is_file():
-                raise EngineError(INPUT_REJECTED, f"The {kind} file was not found.", str(path))
-        for kind, path in request.history.items():
-            if kind not in HISTORY_KINDS:
-                raise EngineError(INPUT_REJECTED, f"Unknown history kind {kind!r}.")
-            if not Path(path).is_file():
-                raise EngineError(INPUT_REJECTED, f"The {kind} file was not found.", str(path))
+        self._validate_files(request.inputs, INPUT_KINDS, "input")
+        self._validate_files(request.history, HISTORY_KINDS, "history")
         for kind in ("NettingSets", "Trades"):
             if kind not in request.inputs:
                 raise EngineError(INPUT_REJECTED, f"The {kind} file is required.")
@@ -484,6 +482,15 @@ class ExcelVBAEngine:
             self._validate_fx(request.fx_rates)
         if request.factors is not None:
             self._validate_factors(request.factors)
+
+    @staticmethod
+    def _validate_files(files: Mapping[str, Path], kinds: Sequence[str], label: str) -> None:
+        # Each file of a kind the workbook knows, and present.
+        for kind, path in files.items():
+            if kind not in kinds:
+                raise EngineError(INPUT_REJECTED, f"Unknown {label} kind {kind!r}.")
+            if not Path(path).is_file():
+                raise EngineError(INPUT_REJECTED, f"The {kind} file was not found.", str(path))
 
     @staticmethod
     def _validate_fx(rates: Sequence[FxRate]) -> None:

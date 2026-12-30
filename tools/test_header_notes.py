@@ -24,7 +24,7 @@ TEMPLATE = ROOT / "src" / "workbook" / "SACCR_Template.xlsx"
 CONTRACT = ROOT / "docs" / "csv" / "contract.json"
 INPUT_SHEETS = {"Params": "Params_Code", "NettingSets": "NettingSets_Header", "Trades": "Trades_Header"}
 HEADER_ROW = {"Params": 5, "NettingSets": 4, "Trades": 4}  # NettingSets and Trades: in the frozen rows (#811)
-FROZEN_ROWS = 4  # rows 1 to 4 (owner, 2026-11-25)
+FROZEN_ROWS = 4  # rows 1 to 4 (decided on 2026-11-25)
 # Rows 3 and 4 of NettingSets and Trades, and 3 to 5 of Params: row 4 is raised for the navigation bar's top
 # block, which holds four input buttons since #831; row 3 and the header of Params keep 30.
 TOP_ROW_HEIGHTS = {3: 30.0, 4: 40.65, 5: 30.0}
@@ -95,7 +95,7 @@ class HeaderNoteTests(unittest.TestCase):
         panes = {name: self.sheet(name).find(f"{MAIN}sheetViews/{MAIN}sheetView/{MAIN}pane") for name in INPUT_SHEETS}
         self.assertEqual({name: pane.attrib.get("topLeftCell") for name, pane in panes.items() if pane is not None},
                          {"Params": "D5", "NettingSets": "D5", "Trades": "E5"})
-        # Home freezes the same four rows, as high as on the input sheets (owner, 2026-11-25)
+        # Home freezes the same four rows, as high as on the input sheets (decided on 2026-11-25)
         frozen = {}
         for name in ("Home", *INPUT_SHEETS):
             sheet = self.sheet(name)
@@ -107,7 +107,7 @@ class HeaderNoteTests(unittest.TestCase):
         self.assertEqual(len({tuple(rows) for rows in frozen.values()}), 1, frozen)
 
     def test_the_two_staging_sheets_freeze_rows_of_the_same_height(self) -> None:
-        # Moving between Import_NettingSets and Import_Trades leaves the view where it was (owner, 2026-11-25).
+        # Moving between Import_NettingSets and Import_Trades leaves the view where it was (decided on 2026-11-25).
         frozen = {}
         for name in ("Import_NettingSets", "Import_Trades"):
             sheet = self.sheet(name)

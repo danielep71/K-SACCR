@@ -1,7 +1,7 @@
 # Desktop application architecture
 
 **Decision record ADR-001 for the K-SACCR desktop application (#694).**
-Status: accepted by the owner on 2026-12-07 (#694, #943). Milestone: v2.0.0 - Python Desktop Application.
+Status: accepted on 2026-12-07 (#694, #943). Milestone: v2.0.0 - Python Desktop Application.
 Revised on 2026-12-08: in the run sequence the settings are written before the input files are loaded, as the adapter does, because the staging checks read them (Codex review of #943).
 
 This record fixes the platform, the layers and the engine contract of the
@@ -173,7 +173,7 @@ recorded itself.
 
 **Macros and governance.** The workbook's macros stay within the repository's
 macro rules: they start no program. Starting Excel is done by the desktop
-application, not by a macro. This use of a hidden Excel instance is an owner
+application, not by a macro. This use of a hidden Excel instance is a
 decision of 2026-12-07, recorded in [`SECURITY.md`](../../SECURITY.md) (#696) and described in
 [`ENGINE.md`](ENGINE.md). Where a policy blocks automation or macros, the adapter reports
 `ENGINE-UNAVAILABLE` with the reason and does not try to work around it.

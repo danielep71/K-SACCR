@@ -9,7 +9,7 @@ reproduces: every identifier and name is invented, every amount, date and
 price is changed, and synthetic trades fill what the portfolio lacked. It runs
 on a workbook made from the template with no manual step, and gives content to
 every report view and to every row of COREP C 34 that the workbook fills.
-Its CRR EAD is spread as the owner asked on reviewing it (2026-12-26), the
+Its CRR EAD is spread as asked on review (2026-12-26), the
 profile of a universal bank: about 32% banks (8% of the group), 3% clearing
 brokers, 20% NBFIs, 30% corporates and 15% CCPs.
 
@@ -77,7 +77,7 @@ without a finding and with no manual step, and gave:
 Every difference is one of the errors below, and every error but one shows
 (an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance):
 the differences and missing rows are those of the run of the files of #847
-(owner, 2026-11-30, on commit `f3de3c8`), which #916 left as they were. The
+(decided on 2026-11-30, on commit `f3de3c8`), which #916 left as they were. The
 ten netting sets #916 adds are in the bank file with the figures of the
 simplified calculation, and the workbook matches them: the 110 MATCH
 figures more than in that run are theirs. The cleared swaps of the three
@@ -120,9 +120,9 @@ The completion of #916 adds what the portfolio of #847 left empty:
   corporates and an NBFI of the group as before; the five report categories
   are all there; the ten largest counterparties hold about three fifths of
   the EAD, the largest about a sixth.
-- **Mix of the EAD.** On reviewing the completed files, the owner asked for
-  the profile of a universal bank with a large business in derivatives
-  (2026-12-26): banks 32% with 8% of the group, NBFIs 20%, CCPs 14%, the
+- **Mix of the EAD.** On review of the completed files (2026-12-26), the
+  profile asked for is that of a universal bank with a large business in
+  derivatives: banks 32% with 8% of the group, NBFIs 20%, CCPs 14%, the
   corporates the rest, about 31%, which stands also for the 6% of the public
   sector and other counterparties the report categories do not have yet.
   Three qualifying CCPs, each with a netting set of cleared interest-rate

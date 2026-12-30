@@ -33,7 +33,7 @@ class NavigationBarTests(unittest.TestCase):
         self.assertEqual(bar.problems(self.folder), [])
 
     def test_blocks_put_home_and_the_inputs_on_top(self) -> None:
-        # The owner's request of 2026-11-26: Home at the top of the bar, above Inputs; the Cover beside it (#1038).
+        # The request of 2026-11-26: Home at the top of the bar, above Inputs; the Cover beside it (#1038).
         top, rest = bar.blocks(bar.sections(self.contract().read_text(encoding="utf-8")))
         self.assertEqual([[name for name, _ in items] for _, items in top],
                          [["Cover", "Home"], ["Params", "Counterparties", "NettingSets", "Trades"]])  # #863

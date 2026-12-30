@@ -175,14 +175,13 @@ Excel are in `QuickCheck-Report.ps1`; `test_quick_check_script.py` tests them an
 runs the script end to end against a fake verification; see the
 [automatic quick check](../docs/EXCEL_EVIDENCE.md#automatic-quick-check).
 
-`ExcelRunnerLock.ps1` keeps the Excel jobs of my repositories, whose self-hosted
-runners share one machine, from driving Excel at once: a check of one repository crashed with
+`ExcelRunnerLock.ps1` keeps the Excel jobs of the self-hosted runners that share one
+machine from driving Excel at once: a check crashed with
 RPC 0x800706BE while another runner had Excel open. `excel-quick.yml` runs it with `-Acquire`
 right after the checkout and with `-Release` in a last step that always runs. The lock is the
 file `C:\ProgramData\excel-runner-lock\excel.lock`, which names the job's `Runner.Worker`; a
 job waits up to 90 minutes while another holds it, takes over a lock whose job is gone, then
-waits up to 10 minutes for an Excel already open and fails without closing it. The file is a
-byte-for-byte copy of `ci/ExcelRunnerLock.ps1` in VBA-PROBABILITY-DISTRIBUTIONS, the reference;
+waits up to 10 minutes for an Excel already open and fails without closing it.
 `test_excel_runner_lock.py` tests it. `Certify-SACCR.ps1` takes the same lock for a local
 certification, tied to its own PowerShell process (`-OwnerProcessId`), and skips it inside a
 workflow job, which already holds it (#869).
@@ -190,7 +189,7 @@ workflow job, which already holds it (#869).
 `Close-SACCR-Excel.ps1` is the last step but one of `excel-quick.yml` (#999): it runs whenever
 the job took the lock (`steps.lock.outcome == 'success'`), also after a failure, right before the
 lock is released, and ends every `EXCEL` process on the machine, with a window
-or hidden, also one opened by hand, as the owner chose. The run log and the job summary list
+or hidden, also one opened by hand, as decided. The run log and the job summary list
 each one ended, with its ID, its start time and whether it had a window (never the window's
 title, which names the workbook); the step fails when an Excel is still running after it.
 `check_workflows.py` requires the step in that place, and `test_close_excel.py` runs the script
@@ -675,7 +674,7 @@ job:
 
 | Step | Checks |
 | --- | --- |
-| Ruff | `ruff check tools` with the rules in `pyproject.toml`; a probe proves the complexity ceiling of 15 is active |
+| Ruff | `ruff check tools desktop`, all the Python of the repository, with the rules in `pyproject.toml`; a probe proves the complexity ceiling of 15 is active |
 | mypy | `mypy --strict` over every module in `tools/`, tests included; a probe proves an unannotated function is rejected |
 | actionlint | Every workflow in `.github/workflows/`, including shellcheck on `run:` scripts |
 
@@ -686,8 +685,47 @@ the uploaded report. To run Ruff and mypy locally, with Python 3.10:
 
 ```sh
 python -m pip install --require-hashes --only-binary=:all: -r tools/requirements-quality-ci.txt
-ruff check tools
+ruff check tools desktop
 mypy
+```
+
+The Python packages used outside CI are pinned in `tools/requirements-local.txt`:
+PySide6 for the desktop application and preview, pywin32 for the desktop
+application's Excel engine (Windows only), Pillow for `ribbon_icons.py --write`
+and `screenshots.py`, and the ORE release of `ore_saccr_probe.py`. CI installs
+none of them; the tests that need PySide6 or Pillow are skipped without them.
+Install what is needed into the checkout's environment, for example
+`python -m pip install -r tools/requirements-local.txt`. Between the two files
+every external Python package the code imports is listed.
+
+<a id="test-coverage"></a>
+
+### Test coverage
+
+The Python tests cover **88%** of the statements of `tools/` and `desktop/`
+with PySide6 and Pillow installed, and **72%** without them, as in CI, where
+the tests that need them are skipped. Measured on 2026-12-30 on
+`release/1.3.7`, with coverage.py 7.18.1 and Python 3.13, over 21,368
+statements:
+
+| Environment | Tests run | Skipped | `tools/` | `desktop/` | Total |
+| --- | --- | --- | --- | --- | --- |
+| PySide6 6.12.1 and Pillow installed | 1475 | 64 | 88% | 88% | 88% |
+| Without them, as in CI | 1475 | 141 | 87% | 44% | 72% |
+
+Not counted: the test modules themselves (`tools/test_*.py`) and files without
+a statement. The Python that the tests start in a subprocess is counted too.
+Outside the measure: VBA, which no free tool measures (its suites run in
+Excel; see [`tests/README.md`](../tests/README.md)), PowerShell and the
+JavaScript label scripts; the tests that need PowerShell 7 (`pwsh`) were
+skipped in both runs. The settings are under `[tool.coverage]` in
+`pyproject.toml`. To measure again, from the repository root:
+
+```sh
+python -m pip install coverage
+python -m coverage run -m unittest discover -s tools -p 'test_*.py'
+python -m coverage combine
+python -m coverage report
 ```
 
 ### Label workflows
@@ -733,7 +771,7 @@ report to the job summary. It is not a required check.
 
 The workflow's token cannot read every value: the merge settings and the
 bypass lists of the rulesets are listed as not checked, never as a match. An
-administrator's token reads them all, so the owner runs the same tool with one,
+administrator's token reads them all, so the same tool is run by hand with one,
 for example before an integration, from an up-to-date clone of `main`:
 
 ```powershell
@@ -824,7 +862,7 @@ new App, a new key or a re-installation:
    configuration, token, fetch and push steps, then verify a new commit on
    `traffic-history` with the expected updated `data/` CSVs.
 5. Delete any replaced key or personal token, such as an old `TRAFFIC_TOKEN`
-   secret in `analytics`. These steps are performed by the owner.
+   secret in `analytics`. These steps are performed by hand.
 
 Missing credentials fail with an error naming the `analytics` environment.
 Token creation failures require checking the Client ID, private key and App
@@ -836,7 +874,7 @@ manual run; do not restore a PAT fallback. Missed data older than GitHub's
 ### Private-key rotation
 
 Rotate every 90 days, immediately on suspected exposure, or when someone other
-than the owner changes the workflow. Generate a new App key, replace
+than the maintainer changes the workflow. Generate a new App key, replace
 `TRAFFIC_APP_PRIVATE_KEY` in **analytics**, and run the workflow on `main`.
 Verify successful fetching and the data commit, then delete the old key from
 App settings after checking its fingerprint. If a key is compromised, revoke
@@ -850,9 +888,10 @@ set `skip-token-revoke`.
 Monday at 06:00 Europe/Rome:
 
 - GitHub Actions pinned in the workflows.
-- Python quality-tool dependencies in `/tools`, including the hash-locked
-  `requirements-quality-ci.txt`. Eligible Python updates are grouped into one
-  `python-tools` pull request.
+- Python dependencies in `/tools`: the hash-locked
+  `requirements-quality-ci.txt` of CI and `requirements-local.txt`, the
+  packages used outside CI (the desktop application among them). Eligible
+  Python updates are grouped into one `python-tools` pull request.
 - The steps of `github/codeql-action` are grouped into one `codeql-action`
   pull request: CodeQL fails when `init` and `analyze` run different versions.
 

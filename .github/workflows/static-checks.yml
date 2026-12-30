@@ -90,11 +90,11 @@ jobs:
 
       # The quality steps below run even when an earlier check failed, so one run
       # reports every problem. Any failing step fails the job.
-      - name: Lint Python tooling (ruff)
+      - name: Lint Python (ruff)
         if: ${{ !cancelled() }}
         run: |
           set -o pipefail
-          ruff check tools 2>&1 | tee test-results/ruff.txt
+          ruff check tools desktop 2>&1 | tee test-results/ruff.txt
           # Prove the complexity ceiling in pyproject.toml is active: a synthetic
           # complexity-15 function passes and one at 16 is rejected.
           probe() {

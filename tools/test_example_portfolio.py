@@ -217,7 +217,7 @@ class CompleteTests(unittest.TestCase):
 
 @unittest.skipUnless((EXAMPLES / FILES["Trades"]).is_file(), "the example files are not in the repository yet")
 class RebalanceTests(unittest.TestCase):
-    """The rebalance the owner asked for on reviewing the completed files (#916, 2026-12-26), on files built from
+    """The rebalance asked for on review of the completed files (#916, 2026-12-26), on files built from
     invented bank files and completed."""
 
     def run_command(self, *args: str) -> tuple[int, str]:
@@ -267,7 +267,7 @@ class RebalanceTests(unittest.TestCase):
 
 
 class NationalCodeTests(unittest.TestCase):
-    """The synthetic national codes hold digits that no register holds (#916, owner's review of 2026-12-27)."""
+    """The synthetic national codes hold digits that no register holds (#916, review of 2026-12-27)."""
 
     @staticmethod
     def with_check(stem: str, valid: object) -> str:
@@ -357,7 +357,7 @@ class CommittedExamplesTests(unittest.TestCase):
         self.assertEqual(ep.check_files(files, ep.template_context()), [])
 
     def test_no_national_code_is_valid_in_a_register(self) -> None:
-        # Synthetic national codes could match a real company's VAT number by chance (#916, owner's review).
+        # Synthetic national codes could match a real company's VAT number by chance (#916, review).
         codes = [p.national_code for p in self.portfolio.counterparties if p.national_code]
         self.assertEqual(len(codes), len(set(codes)))
         for code in codes:
@@ -404,7 +404,7 @@ class CommittedExamplesTests(unittest.TestCase):
                          {"EARLY WARNING": 20, "BREACH": 10, "ESCALATION": 5})
 
     def test_the_shares_of_the_ead_are_those_the_owner_asked_for(self) -> None:
-        # The owner's review of the completed files (#916, 2026-12-26): the profile of a universal bank.
+        # The review of the completed files (#916, 2026-12-26): the profile of a universal bank.
         shares = ep.category_ead(self.portfolio, self.figures)
         whole = sum(shares.values())
         self.assertAlmostEqual(shares["BANK"] / whole, ep.TARGET_SHARES["BANK"], delta=0.01)
