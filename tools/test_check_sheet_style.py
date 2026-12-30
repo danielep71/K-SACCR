@@ -75,7 +75,7 @@ class SheetStyleTests(unittest.TestCase):
 
 class LineCountTests(unittest.TestCase):
     def test_estimate_never_counts_fewer_lines_than_excel(self) -> None:
-        # Headers of the template and the lines Excel showed in the owner's run of 29b29be (#708).
+        # Headers of the template and the lines Excel showed in a run of 29b29be (#708).
         seen = [("SF effective (IR / FX / OT)", 9.75, 4), ("SF (effective)", 8.75, 3),
                 ("Stand-alone add-on", 10.625, 3), ("Multiplier (cap basis)", 11.75, 2),
                 ("Idiosyncratic: sqrt(sum (1-rho^2) A^2)", 17.75, 3), ("Effective notional (IR / FX / OT)", 15.75, 2),

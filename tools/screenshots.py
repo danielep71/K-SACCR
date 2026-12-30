@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Process the documentation screenshots of an Excel run (#616) into docs/assets.
 
-tools/Take-SACCR-Screenshots.ps1 pictures the sheets of the documentation on the owner's
+tools/Take-SACCR-Screenshots.ps1 pictures the sheets of the documentation on the self-hosted
 Windows runner, through the Excel quick check workflow in its mode ``screenshots``; the
 pictures come in the run's artifact, folder ``screenshots``. This script reduces each
 picture to a 256-colour PNG palette without dithering, the processing of docs/assets

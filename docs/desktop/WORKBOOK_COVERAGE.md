@@ -17,7 +17,7 @@ Decisions:
 - *workbook only*: the sheet serves the workbook itself and has no place in
   the window.
 
-The owner decided every row the window lacked on 2026-12-17; the *add* rows
+Every row the window lacked was decided on 2026-12-17; the *add* rows
 are built in #1014.
 
 ## 🗂️ The sheets

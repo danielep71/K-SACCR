@@ -4,7 +4,7 @@ The day-count convention is chosen from a list kept in hidden cells; the FX tabl
 pair and a closing-price column that the engine does not read; the table of closing days sits right of
 them, and the names, the validations and the editable cells follow the layout. The source of the rates
 Download prices writes is chosen beside the button and stated with their date (#745). Every position is
-read from a workbook name (#756): the owner may move rows in Excel, which keeps the names on their cells.
+read from a workbook name (#756): rows may be moved in Excel, which keeps the names on their cells.
 """
 
 from __future__ import annotations

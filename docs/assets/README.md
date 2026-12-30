@@ -19,7 +19,8 @@ taken in Excel for Windows on 2026-12-23 by
 of #1015 (run 51303840820). Two are older: `SACCR_Ribbon.png`, taken
 by hand on 2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its
 eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The Cover
-shows the version of the workbook, 1.3.5 in these pictures, taken before the 1.3.6 release.
+shows 1.3.5, the version the workbook carried on 2026-12-23: the version became
+1.3.6 only when the release was prepared (#1084).
 
 | Image | Shows |
 | --- | --- |
@@ -223,7 +224,7 @@ from exposures to capital requirements, in four steps:
 CVA risk appears below them as a memo item only: it belongs to market risk
 and is excluded from that total.
 
-- **Origin:** drawn on 2026-10-26 at the maintainer's request (#462), as one
+- **Origin:** drawn on 2026-10-26 on request (#462), as one
   picture of the whole framework. It is an orientation
   picture, not a source: it does not certify implemented functionality, and
   K-SACCR calculates only the K-SA-CCR box.

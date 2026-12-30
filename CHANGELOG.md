@@ -104,14 +104,35 @@ Use only the categories needed by a release.
 - **Clear staging** (#1091): a button on `Import_NettingSets` and `Import_Trades`, and two entries of the Import CSV menu,
   put a staging sheet back as the template ships it after a confirmation, its staged rows, source file path, load time
   and record count gone; NettingSets, Trades and the outputs do not change. Automation: `ClearStaging_Silent`.
+- A release step checks that a published workbook names no person and no local folder,
+  with `tools/check_package_privacy.py` (#1094).
+- A release asset `K-SACCR_X.Y.Z_pseudo-real_example.xlsm`, the release workbook with the pseudo-real portfolio run and
+  its history recorded, built and checked on the Excel runner (mode `example`, `tools/Build-SACCR-Example.ps1`; #1093).
+
+### Changed
+
+- **Calculator** (#1092): the Trade check, Netting set check and Status rows are at the sheet's row height and so are the
+  inputs beside them; a regime that gives no figure shows `Rejected`, the reason in the Rule and reference column.
+  `Calc_Status` and the other named outputs are unchanged.
+
+### Fixed
+
+- In manual calculation, the summary tiles of `Reconciliation` and `TradeReconciliation` and the figures of `ReconSummary`
+  show the counts and sums of the reconciliation just written by Run SA-CCR, and the cleared state after Clear outputs,
+  without F9 (#1096; review of #733).
 
 ### Documentation
 
+- `RELEASING.md` has the steps of the last public release: what the audit adds (no other repository named, impersonal
+  wording, a finished repository, OpenSSF Silver) and what follows publication (#1096).
 - The website points to release 1.3.6 (downloads, checksums, sixteen suites, release and manual links) and says it is the
   last public release; `SECURITY.md`, `CONTRIBUTING.md` and `docs/GOVERNANCE.md` say no new version or contribution is
   taken up here.
 - `release/1.3.7` is the active release branch, for 1.3.7, the last public release (#1095): `docs/GOVERNANCE.md`,
   `.github/dependabot.yml` and `INSTALLATION.md` name it.
+- Audit corrections (#1096): no other repository is named, the wording is impersonal, a release history replaces the
+  roadmap, statements later work made untrue are corrected; CI lints `desktop/` with Ruff, the packages used outside CI
+  are pinned in `tools/requirements-local.txt`, and the test coverage and the repeatable build are documented.
 
 ## [1.3.6] - 2026-12-29
 
@@ -488,9 +509,8 @@ Use only the categories needed by a release.
   `RowIndex`) in every loop that is added or changed, instead of a single
   letter. Existing loops keep their counters until they are changed; there is
   no bulk rename.
-- The GitHub settings table records that auto-merge is off by owner decision,
-  a deliberate difference from the template, and that the CodeQL default setup
-  is now off.
+- The GitHub settings table records that auto-merge is off, by decision, and
+  that the CodeQL default setup is now off.
 - The release guide has a wiki step (#1006): once a release is published, the
   wiki is brought to it (the version it states, the pages of what changed, the
   screenshots, links to `main` only) and its commit is recorded with the
@@ -525,7 +545,7 @@ Use only the categories needed by a release.
   each have a run of their own and no longer cancel one another, so every push
   keeps its **Repository integrity** result. `tools/check_workflows.py` checks
   the concurrency group.
-- **Keep milestones issue-only** is recorded as the schedule-only variant of the K-TEMPLATE standard
+- **Keep milestones issue-only** is recorded as schedule-only, with no pull request event
   (#1033): an HTTP error fails with an annotation naming its kind, and a watch job, also run daily by
   `labels-drift.yml`, fails when the scheduled scan is missing, late or unsuccessful.
 - **Keep milestones issue-only** no longer has a `pull_request_target`
@@ -1130,11 +1150,11 @@ Use only the categories needed by a release.
 
 - Set `release/1.3.5` as the active development branch and the target for
   Dependabot, after release 1.3.0; `release/1.3.0` is retained and takes no new work.
-- **One Excel at a time across the owner's runners.** The owner's PC hosts the self-hosted runners
-  of more than one repository; an Excel quick check crashed with RPC 0x800706BE after 3 minutes while
+- **One Excel at a time on the runner machine.** The machine hosts more than one self-hosted
+  runner; an Excel quick check crashed with RPC 0x800706BE after 3 minutes while
   another runner drove Excel. The quick check job now takes the machine-wide Excel runner lock right
-  after its checkout and releases it in a last step that always runs (`tools/ExcelRunnerLock.ps1`, a
-  byte-for-byte copy of the script the owner's other repositories use; it replaces the mutex
+  after its checkout and releases it in a last step that always runs (`tools/ExcelRunnerLock.ps1`;
+  it replaces the mutex
   `Local\SACCR-ExcelAutomation`). A job waits up to 90 minutes while another holds the lock, takes
   over a lock whose job is gone, then waits up to 10 minutes for an Excel already open and fails
   without closing it; the job's time limit grows from 120 to 220 minutes. No administrator rights, no
@@ -2590,9 +2610,8 @@ Use only the categories needed by a release.
   contract and the 1.2.0 manual source; INSTALLATION and src/README name the
   Ribbon where they named the removed buttons.
 
-- Say in the README that K-SACCR is part of a broader framework, K-Risk
-  Engines, with a link to its website, near the title and in *Where K-SACCR
-  belongs* (#555).
+- Say in the README that K-SACCR is one part of a broader counterparty credit
+  risk framework, near the title and in *Where K-SACCR belongs* (#555).
 
 - Describe an unlisted multi-name credit position as not supported in the
   methodology (#580). The support matrix and the list of unsupported rules
@@ -3095,10 +3114,10 @@ Use only the categories needed by a release.
   release dates; and the manual's evidence-gate caption and quick-reference
   card match the workbook.
 - Describe measurements, screenshots, sources and test derivations without
-  referring to the author in the third person: descriptive text no longer
-  names "the owner" or "the maintainer", and the expected-value notes of the
-  illustrative cases say "derived within the project". Process rules that
-  name the owner's role are unchanged.
+  referring to the author in the third person: the derivation notes of the
+  illustrative cases say "derived within the project"; the `derived_by` field
+  of each expected value still records the account that derived it. Process
+  rules that name the maintainer's role are unchanged.
 - Record the owner-authorized retirement of historical branches `release/1.0.1`
   and `release/1.0.2`, preserving all commits in `main`, published tags and
   release artifacts, and retaining `traffic-history` for automation.

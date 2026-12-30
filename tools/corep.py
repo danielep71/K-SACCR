@@ -58,7 +58,7 @@ COUNTERPARTY_MEASURES = {"name", "code", "code_type", "national_code", "sector",
 MEASURES = {"C_34.02.a": NETTING_SET_MEASURES, "C_34.03": LEG_MEASURES, "C_34.06": COUNTERPARTY_MEASURES}
 
 # C 34.06 enumerations: the EBA DPM 4.2 member of each value, as the "enumerations" of the mapping record
-# them with their hierarchy and source (owner's decision of 2026-11-28; docs/corep/C34.md).
+# them with their hierarchy and source (decision of 2026-11-28; docs/corep/C34.md).
 CODE_TYPE_LEI = "eba_qCO:qx2000"
 CODE_TYPE_NATIONAL = "eba_qCO:qx2001"
 # OFC is reported by its detailed member, from the counterparty's investment-firm flag (#873): qTE:qx2024 Investment

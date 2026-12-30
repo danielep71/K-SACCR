@@ -301,7 +301,78 @@ From a clean checkout of the candidate, build:
   `binding=VERIFIED` qualifies it;
 - `K-SACCR_User_Manual_X.Y.Z.pdf`: built from `docs/user-manual/vX.Y.Z/` at
   the candidate, with the command in that folder's README;
-- `SHA256SUMS.txt`: the SHA-256 of both files, in `sha256sum` format.
+- `K-SACCR_X.Y.Z_pseudo-real_example.xlsm`: the
+  [example workbook](#example-workbook) built on the runner from the
+  candidate;
+- `SHA256SUMS.txt`: the SHA-256 of the three files, in `sha256sum` format,
+  written only after the package check below passes.
+
+<a id="example-workbook"></a>
+
+**The example workbook** (#1093) is the release workbook with the files of
+[`examples/pseudo-real`](examples/pseudo-real/README.md) imported in the order
+of their README, run, the run of the reporting date recorded on `RunHistory`
+and `ResultsHistory`, both staging sheets cleared and saved on Cover. It is
+built on the self-hosted runner, never by hand:
+
+1. With `main` at the candidate, start **Actions → Excel quick check → Run
+   workflow** with branch `main` and mode `example`. The run builds the
+   production workbook of the commit and makes it the release workbook as
+   above (compile, a run of the demonstration portfolio, **Clear outputs**,
+   saved), then `tools/Build-SACCR-Example.ps1 -Prepare` builds the example
+   from it with the workbook's silent entry points, the staging sheets
+   cleared with `ClearStaging_Silent`, and saves it on Cover. Once Excel has
+   closed, it removes from the package the author, the last author, the
+   company, the manager and the folder Excel records on saving (`absPath`).
+   Excel's own setting, **Remove personal information from file properties
+   on save**, is not used there: on a workbook with macros it holds the save
+   on a privacy warning.
+2. Check the run's summary: `Commit` is the candidate SHA, and `Result` is
+   `PASS`, which needs all three of:
+   - `Example build: RESULT=PASS`: every `CHECK` line of `example-build.txt`
+     agrees with the run of the files that the full Excel check records, the
+     table *A run of the files* of the
+     [pseudo-real README](examples/pseudo-real/README.md#-a-run-of-the-files):
+     the rows of each import, 18,181 legs and 9,611 economic trades used,
+     737 CRR and 1 BCBS netting sets, the total EAD of both regimes, 0
+     errors, 15 warnings and 33 INFO lines on Checks; five CRR periods on
+     `RunHistory`; both staging sheets `EMPTY` with no file; Results
+     `CURRENT`;
+   - `Round trip: RESULT=PASS ... binding=VERIFIED`: the
+     [source round trip](docs/EXCEL_EVIDENCE.md#source-round-trip) of the
+     example in production mode against the candidate, so its VBA project
+     is the release workbook's and holds no test module;
+   - `Package privacy: PASS`: `tools/check_package_privacy.py --allow-author
+     K-SACCR` finds no person and no local folder in it.
+3. Download the artifact `K-SACCR-pseudo-real-example-RUN-ATTEMPT` (kept 30
+   days), run the package check below on the downloaded file, and attach it
+   with the other assets, under its own name.
+
+On a failure, fix through a task PR and integrate again; never edit the
+example by hand. `Build-SACCR-Example.ps1` without `-Prepare` builds the
+same example from a release workbook given to it, on any Windows Excel with
+`powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+.\tools\Build-SACCR-Example.ps1 -WorkbookPath K-SACCR_X.Y.Z.xlsm -OutputPath
+OUT\K-SACCR_X.Y.Z_pseudo-real_example.xlsm`, followed by the round trip and
+the package check; the runner's build is the one released.
+
+Before writing `SHA256SUMS.txt`, check that no workbook to be published names
+a person or a local folder (#1094). Give it the release workbook and, when the
+release has one, the example workbook:
+
+```sh
+python tools/check_package_privacy.py --allow-author K-SACCR K-SACCR_X.Y.Z.xlsm [EXAMPLE.xlsm]
+```
+
+To make a workbook pass, before its last save turn on **Remove personal
+information from file properties on save** (in the Immediate window:
+`ActiveWorkbook.RemovePersonalInformation = True`), save it from a neutral
+folder that names no user, and leave no cell, such as a staging sheet's source
+file, holding a local path. The effect of the setting has not been verified in
+Excel for this project: the check decides, not the setting. If the setting
+replaces the author of the notes with a generic word, allow that word with a
+second `--allow-author`. After any later save, run the check again, then the
+round trip and the hashes.
 
 Check the **development** workbook certified in step 6 the same way: export
 it and run the source round trip in development mode against the candidate
@@ -343,13 +414,19 @@ delete and recreate a published tag.
 ### 9. Publish and verify
 
 Create the GitHub Release from the tag as a **draft**, attach the certified
-artifacts and `SHA256SUMS.txt`, and only then publish it. Publishing starts
+artifacts, the example workbook and `SHA256SUMS.txt`, and only then publish
+it. The release notes say what the example workbook holds (the pseudo-real
+portfolio of `examples/pseudo-real` imported and run on the reporting date,
+with the four recorded quarters of its history, for the views, the history,
+the limits and the reconciliation at a bank's scale) and that it is an
+example, not the certified workbook: the certified workbook is
+`K-SACCR_X.Y.Z.xlsm`, and the example's bank figures and errors are invented. Publishing starts
 **Sign release assets** (`.github/workflows/release-signing.yml`). It
 downloads the assets and refuses them unless `SHA256SUMS.txt` lists exactly
 the other assets, every hash matches and no signature is attached yet. It
 then signs each file with Sigstore keyless signing under the workflow's
 GitHub identity, verifies each signature and attaches `<file>.sigstore.json`
-for each: three bundles. Check that the run passed and that the release lists
+for each: four bundles, with the example workbook. Check that the run passed and that the release lists
 the bundles. If it failed because an asset was attached after publication,
 run the workflow by hand: **Actions → Sign release assets → Run workflow**,
 from `main`, with the tag. Do not turn on GitHub's immutable releases: an
@@ -409,6 +486,58 @@ fails when it lags behind; this step is what keeps it current:
 Record the wiki commit with the release evidence. The wiki counts as updated
 when no page states an older version as the current one.
 
+<a id="last-public-release"></a>
+
+## 🧊 The last public release
+
+1.3.7 is the last version of this repository (#1095). After it the repository
+is left as it is, with its releases, source and history, and receives no new
+version, so what it says then stays said. For this release the steps above
+are done with the additions below.
+
+**With step 1.** The maintenance audit covers the whole repository, its
+history and its GitHub settings (#1096), not only the release milestone, and
+it also checks that:
+
+1. **Issues, pull requests and notifications are settled.** Every issue is
+   closed as completed or not planned, with its reason, or left open with the
+   reason recorded in the audit; every milestone is closed; no pull request
+   is open; every review thread is resolved or answered; no notification of
+   the repository is left unread; no tool footer is left in an issue, a pull
+   request, a comment or a review.
+2. **The repository stands on its own.** No file, issue, pull request,
+   release note or wiki page names or links another repository of the
+   project, the changelog included: a historical entry is reworded without
+   the name, not deleted. What stays is what the code needs (the pinned
+   GitHub Actions and the Python packages) and the regulatory and reference
+   sources the documents cite.
+3. **The wording is impersonal.** No text refers to the person who maintains
+   the repository in the third person, as "the owner" or "the user" meaning
+   that person; it says what is done, without naming who does it.
+   "Maintainer" stays only where a role is needed, such as the recipient of a
+   security report in [`SECURITY.md`](SECURITY.md).
+4. **The text describes a finished repository.** No document promises later
+   work here: no roadmap of later versions, "next release", "planned" or open
+   follow-up. The README, the website and [`CONTRIBUTING.md`](CONTRIBUTING.md)
+   say that 1.3.7 is the last version and that no contribution is taken.
+5. **Every file has been read.** Every Markdown file against the code and the
+   released workbook, and every other file (workflows, tools and their tests,
+   templates and generated files, examples, the website, the wiki, the
+   `.github` configuration), with privacy checked over the whole history.
+6. **The OpenSSF entries are current.** The Best Practices entry is at Silver,
+   each criterion answered with the evidence in the repository, or the
+   criteria still missing are listed with what each needs; the Scorecard
+   score is recorded per check, with what was raised.
+
+**After step 9.** Once the website and the wiki name 1.3.7:
+
+1. Decide for each scheduled workflow and for Dependabot whether it keeps
+   running, and stop the others; record the decision.
+2. Bring the repository description, topics and website to the final state.
+3. Archive the repository if that is decided: an archived repository is
+   read-only, so this comes last, after the last integration into `main` and
+   the website deployment.
+
 ## 🧾 Evidence record
 
 Retain at least: candidate SHA, previous tag, static-check result, Excel
@@ -443,8 +572,9 @@ it does not replace it.
 | 6 | Static checks pass locally and in CI on the candidate | ☐ |
 | 7 | Excel certification passes for the harness and every policy suite on the candidate, and the manual protection checks pass | ☐ |
 | 7a | [Ribbon walk-through](#ribbon-walk-through) done on the certified development workbook and recorded | ☐ |
-| 8 | Artifacts built from the candidate, tested and hashed; production and development round trips `PASS` with `binding=VERIFIED` | ☐ |
+| 8 | Artifacts built from the candidate, tested and hashed; production and development round trips `PASS` with `binding=VERIFIED`; the [example workbook](#example-workbook) built on the runner from the candidate, its run `PASS` | ☐ |
 | 9 | Annotated tag targets the candidate | ☐ |
 | 10 | GitHub Release published, its assets signed by the signing workflow and verified, and its workbook used as a user would | ☐ |
 | 11 | Website change integrated into `main`, Pages deployed, and the public page names and downloads the published release | ☐ |
 | 12 | [Wiki](#wiki) brought to the published version, its commit recorded | ☐ |
+| 13 | For the [last public release](#last-public-release): the additions to the audit done, and after publication the scheduled workflows, Dependabot, the repository settings and the archiving decided | ☐ |

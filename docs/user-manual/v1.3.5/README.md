@@ -57,11 +57,12 @@ updated for the changes of 1.3.5:
   the troubleshooting table, the known limitations, the checklists, the
   delivered files, the sources, the glossary and the quick-reference card.
 
-Screenshots to retake from the 1.3.5 workbook before the PDF is built, if
-time allows: the K-SACCR tab, `Home`, `Params` (`WeekendMask`, the Pair
-column), `NettingSets` (Counterparty ID), `Import_NettingSets`, `Results`
-(EAD pre-CRM), `Checks`, the Dashboard, the bank and reconciliation sheets
-(Help); and new pictures of `Counterparties` and of a COREP sheet.
+The screenshots were not retaken for 1.3.5: the manual was released with the
+pictures of the 1.3.0 manual, so `Home`, `Params`, `NettingSets`,
+`Import_NettingSets`, `Results`, `Checks`, the Dashboard and the bank and
+reconciliation sheets show the 1.3.0 workbook (without `WeekendMask`, the Pair
+column, the Counterparty ID, EAD pre-CRM and the Help buttons), and neither
+`Counterparties` nor a COREP sheet is pictured.
 
 As before, the manual is written for someone who receives only the workbook
 `K-SACCR_1.3.5.xlsm` and `SHA256SUMS.txt`: it does not mention the source
@@ -91,6 +92,6 @@ pandoc K-SACCR_v1.3.5_User_Manual.md \
   --resource-path=. -o K-SACCR_User_Manual_1.3.5.pdf
 ```
 
-Edit the Markdown, not the PDF. A later version of the manual goes in its own
-folder (`docs/user-manual/v1.3.6/` and so on); once 1.3.5 is released, this
-one stays as released.
+Edit the Markdown, not the PDF. Each later version of the manual has its own
+folder (`docs/user-manual/v1.3.6/` and so on); 1.3.5 is released, so this one
+stays as released.

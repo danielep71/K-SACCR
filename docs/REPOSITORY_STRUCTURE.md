@@ -194,8 +194,8 @@ this does not permit the core to acquire that dependency. Classes may depend on
 core; forms on the facade/classes/host. Dynamic or late-bound targets still need
 review, so this gate does not certify complete host independence.
 
-Each deviation is removed by a reviewed change, not by reformatting. Their
-removal is planned in #220 (v1.4.0).
+Each deviation is removed by a reviewed change, not by reformatting. They
+remain in the last version.
 
 ## 🚦 Placement rules
 
