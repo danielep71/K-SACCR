@@ -36,7 +36,7 @@ Attribute VB_Name = "CORE_Export"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -283,11 +283,11 @@ Public Function LimitationTexts() As Variant
 '   None
 '
 ' NOTES
-'   The formatted run report (#259) has no limitations sheet: the owner
-'   found it of no use (2026-11-26)
+'   The formatted run report (#259) has no limitations sheet (decision of
+'   2026-11-26)
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1091,7 +1091,7 @@ Public Function ReportCodeOrder( _
 '   the summary of their codes
 '
 ' WHY THIS EXISTS
-'   The report gives Checks by code (#259, owner's decision of
+'   The report gives Checks by code (#259, decision of
 '   2026-11-26): a row per code, then the rows grouped by code.
 '   tools/report.py (checks_by_code, checks_in_code_order) is the reference
 '
@@ -1129,7 +1129,7 @@ Public Function ReportCodeOrder( _
 '   Checks holds few codes, so the codes are sorted by insertion
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1316,7 +1316,7 @@ Public Function ReportOmittedNote( _
 '   says how many MATCH rows it leaves out; "" when none
 '
 ' WHY THIS EXISTS
-'   The PDF shows the rows that are not MATCH (#259, owner's decision of
+'   The PDF shows the rows that are not MATCH (#259, decision of
 '   2026-11-26), and an omission is never silent. tools/report.py
 '   (omitted_note) is the reference
 '
@@ -1340,7 +1340,7 @@ Public Function ReportOmittedNote( _
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1375,8 +1375,8 @@ Public Function ReportDifferencesNote( _
 '   out; "" when none
 '
 ' WHY THIS EXISTS
-'   A real portfolio gave a PDF of 163 pages: the PDF now shows the
-'   largest differences only (#259, owner's decision of 2026-11-26), and
+'   A large portfolio gave a PDF of 163 pages: the PDF now shows the
+'   largest differences only (#259, decision of 2026-11-26), and
 '   an omission is never silent. tools/report.py (differences_note) is
 '   the reference
 '
@@ -1408,7 +1408,7 @@ Public Function ReportDifferencesNote( _
 '   The summary line above the table counts the rows by result
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -1460,8 +1460,8 @@ Public Function ReportChecksNote( _
 '   left out; "" when none
 '
 ' WHY THIS EXISTS
-'   With a real portfolio Checks can hold a row per trade: the PDF shows a
-'   few of each code (#259, owner's decision of 2026-11-26), and an
+'   With a large portfolio Checks can hold a row per trade: the PDF shows
+'   a few of each code (#259, decision of 2026-11-26), and an
 '   omission is never silent. tools/report.py (checks_note) is the
 '   reference
 '
@@ -1488,7 +1488,7 @@ Public Function ReportChecksNote( _
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------

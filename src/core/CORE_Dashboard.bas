@@ -38,7 +38,7 @@ Attribute VB_Name = "CORE_Dashboard"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -756,11 +756,11 @@ Private Sub SetScales()
 '
 ' WHY THIS EXISTS
 '   The Dashboard showed its amounts in thousands, millions or billions,
-'   chosen from the largest amount of each family; on a real portfolio a
+'   chosen from the largest amount of each family; on a large portfolio a
 '   gross positive value above a billion put an EAD of about 500 million at
-'   "0,5" (#810). The owner asked for the measure of the input and output
-'   sheets. The divisors stay, at 1, so that Dashboard_Scale and the
-'   blocks keep their shape
+'   "0,5" (#810). The Dashboard now uses the measure of the input and
+'   output sheets. The divisors stay, at 1, so that Dashboard_Scale and
+'   the blocks keep their shape
 '
 ' INPUTS
 '   None
@@ -781,7 +781,7 @@ Private Sub SetScales()
 '   tools/dashboard.py writes the same factor (docs/workbook/dashboard.json)
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------

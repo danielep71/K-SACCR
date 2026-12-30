@@ -114,6 +114,8 @@ Use only the categories needed by a release.
 - **Calculator** (#1092): the Trade check, Netting set check and Status rows are at the sheet's row height and so are the
   inputs beside them; a regime that gives no figure shows `Rejected`, the reason in the Rule and reference column.
   `Calc_Status` and the other named outputs are unchanged.
+- **COREP C 34** (#1096): the 218 cells of simplified SA-CCR and of the original exposure method read `Not yet` no more:
+  like every cell not filled they are grey, with the reason in a note. No figure changes.
 
 ### Fixed
 
@@ -152,6 +154,8 @@ Use only the categories needed by a release.
   shows no folder of the runner. The pictures now in `docs/assets` are not retaken yet (#1096).
 - The remaining third-person wording is gone from `RELEASING.md`, the workflows, the scripts and this changelog, with the
   last mentions of another repository outside the VBA comments; facts and dates are kept (#1096).
+- The comments of the VBA modules are impersonal too, and the tip of **K-SACCR Desktop** says that the preview is not
+  continued after 1.3.7 (#1096). No code changes.
 
 ## [1.3.6] - 2026-12-29
 

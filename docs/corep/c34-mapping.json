@@ -1,7 +1,7 @@
 {
  "schema": "k-saccr-corep-c34-mapping",
  "version": 1,
- "description": "How K-SACCR fills each reportable cell of the COREP C 34 sheets of #666: FILLED from a run's CRR results (with its measure and scope), NOT_YET (simplified SA-CCR, #850; original exposure method, #851) or NOT_FILLED with the reason. See docs/corep/C34.md; tools/corep.py computes every FILLED cell and checks this file against c34-layout.json.",
+ "description": "How K-SACCR fills each reportable cell of the COREP C 34 sheets of #666: FILLED from a run's CRR results (with its measure and scope) or NOT_FILLED with the reason. See docs/corep/C34.md; tools/corep.py computes every FILLED cell and checks this file against c34-layout.json.",
  "regime": "CRR",
  "scopes": {
   "sa_ccr": "Netting sets of the run under the CRR regime with status VALID (derivatives under full SA-CCR).",
@@ -66,90 +66,80 @@
    "row": "0010",
    "column": "0010",
    "datapoint": "5486773",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0020",
    "datapoint": "457074",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0030",
    "datapoint": "456519",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0040",
    "datapoint": "457537",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0050",
    "datapoint": "457683",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0100",
    "datapoint": "457454",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0110",
    "datapoint": "457003",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0150",
    "datapoint": "456115",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0160",
    "datapoint": "456087",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0010",
    "column": "0170",
    "datapoint": "456165",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
@@ -204,117 +194,104 @@
    "row": "0020",
    "column": "0020",
    "datapoint": "457075",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0030",
    "datapoint": "456520",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0040",
    "datapoint": "457538",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0050",
    "datapoint": "457684",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0060",
    "datapoint": "457785",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0070",
    "datapoint": "457783",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0080",
    "datapoint": "457793",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0090",
    "datapoint": "457791",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0100",
    "datapoint": "457455",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0110",
    "datapoint": "457004",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0150",
    "datapoint": "456116",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0160",
    "datapoint": "456088",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
    "row": "0020",
    "column": "0170",
    "datapoint": "456166",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0001)",
@@ -542,81 +519,72 @@
    "row": "0010",
    "column": "0020",
    "datapoint": "457088",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0030",
    "datapoint": "456533",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0040",
    "datapoint": "457551",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0050",
    "datapoint": "457697",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0100",
    "datapoint": "457457",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0110",
    "datapoint": "457006",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0150",
    "datapoint": "456126",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0160",
    "datapoint": "456101",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0010",
    "column": "0170",
    "datapoint": "456179",
-   "status": "NOT_YET",
-   "issue": 851,
-   "reason": "Original exposure method, filled after #111."
+   "status": "NOT_FILLED",
+   "reason": "The original exposure method (Article 282 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
@@ -687,117 +655,104 @@
    "row": "0020",
    "column": "0020",
    "datapoint": "457089",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0030",
    "datapoint": "456534",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0040",
    "datapoint": "457552",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0050",
    "datapoint": "457698",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0060",
    "datapoint": "457789",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0070",
    "datapoint": "457787",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0080",
    "datapoint": "457797",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0090",
    "datapoint": "457795",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0100",
    "datapoint": "457458",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0110",
    "datapoint": "457007",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0150",
    "datapoint": "456127",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0160",
    "datapoint": "456102",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
    "row": "0020",
    "column": "0170",
    "datapoint": "456180",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.02.a(0002)",
@@ -1906,7 +1861,7 @@
    "column": "0010",
    "datapoint": "456639",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1914,7 +1869,7 @@
    "column": "0020",
    "datapoint": "457079",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1922,7 +1877,7 @@
    "column": "0030",
    "datapoint": "456524",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1930,7 +1885,7 @@
    "column": "0040",
    "datapoint": "457542",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1938,7 +1893,7 @@
    "column": "0050",
    "datapoint": "457688",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1946,7 +1901,7 @@
    "column": "0150",
    "datapoint": "456120",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1954,7 +1909,7 @@
    "column": "0160",
    "datapoint": "456092",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1962,7 +1917,7 @@
    "column": "0170",
    "datapoint": "456170",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1970,7 +1925,7 @@
    "column": "0180",
    "datapoint": "443150",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1978,7 +1933,7 @@
    "column": "0190",
    "datapoint": "442118",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1986,7 +1941,7 @@
    "column": "0200",
    "datapoint": "457918",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -1994,7 +1949,7 @@
    "column": "0210",
    "datapoint": "445950",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2002,7 +1957,7 @@
    "column": "0220",
    "datapoint": "442255",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2010,7 +1965,7 @@
    "column": "0230",
    "datapoint": "3292674",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2018,7 +1973,7 @@
    "column": "0240",
    "datapoint": "3295031",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2026,7 +1981,7 @@
    "column": "0250",
    "datapoint": "3295830",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2106,7 +2061,7 @@
    "column": "0020",
    "datapoint": "457083",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2114,7 +2069,7 @@
    "column": "0030",
    "datapoint": "456528",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2122,7 +2077,7 @@
    "column": "0040",
    "datapoint": "457546",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2130,7 +2085,7 @@
    "column": "0050",
    "datapoint": "457692",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2138,7 +2093,7 @@
    "column": "0160",
    "datapoint": "456096",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2146,7 +2101,7 @@
    "column": "0170",
    "datapoint": "456174",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2154,7 +2109,7 @@
    "column": "0200",
    "datapoint": "457922",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2162,7 +2117,7 @@
    "column": "0230",
    "datapoint": "3292671",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2170,7 +2125,7 @@
    "column": "0240",
    "datapoint": "3295212",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2178,7 +2133,7 @@
    "column": "0250",
    "datapoint": "3295584",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2186,7 +2141,7 @@
    "column": "0020",
    "datapoint": "457084",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2194,7 +2149,7 @@
    "column": "0030",
    "datapoint": "456529",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2202,7 +2157,7 @@
    "column": "0040",
    "datapoint": "457547",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2210,7 +2165,7 @@
    "column": "0050",
    "datapoint": "457693",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2218,7 +2173,7 @@
    "column": "0160",
    "datapoint": "456097",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2226,7 +2181,7 @@
    "column": "0170",
    "datapoint": "456175",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2234,7 +2189,7 @@
    "column": "0200",
    "datapoint": "457923",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2242,7 +2197,7 @@
    "column": "0230",
    "datapoint": "3292658",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2250,7 +2205,7 @@
    "column": "0240",
    "datapoint": "3295183",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0001)",
@@ -2258,7 +2213,7 @@
    "column": "0250",
    "datapoint": "3295679",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3130,7 +3085,7 @@
    "column": "0010",
    "datapoint": "456640",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3138,7 +3093,7 @@
    "column": "0020",
    "datapoint": "457093",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3146,7 +3101,7 @@
    "column": "0030",
    "datapoint": "456538",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3154,7 +3109,7 @@
    "column": "0040",
    "datapoint": "457556",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3162,7 +3117,7 @@
    "column": "0050",
    "datapoint": "457702",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3170,7 +3125,7 @@
    "column": "0150",
    "datapoint": "456131",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3178,7 +3133,7 @@
    "column": "0160",
    "datapoint": "456106",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3186,7 +3141,7 @@
    "column": "0170",
    "datapoint": "456184",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3194,7 +3149,7 @@
    "column": "0180",
    "datapoint": "443161",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3202,7 +3157,7 @@
    "column": "0190",
    "datapoint": "442129",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3210,7 +3165,7 @@
    "column": "0200",
    "datapoint": "457932",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3218,7 +3173,7 @@
    "column": "0210",
    "datapoint": "445961",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3226,7 +3181,7 @@
    "column": "0220",
    "datapoint": "442266",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3234,7 +3189,7 @@
    "column": "0230",
    "datapoint": "3292675",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3242,7 +3197,7 @@
    "column": "0240",
    "datapoint": "3295030",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3250,7 +3205,7 @@
    "column": "0250",
    "datapoint": "3295586",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3330,7 +3285,7 @@
    "column": "0020",
    "datapoint": "457097",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3338,7 +3293,7 @@
    "column": "0030",
    "datapoint": "456542",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3346,7 +3301,7 @@
    "column": "0040",
    "datapoint": "457560",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3354,7 +3309,7 @@
    "column": "0050",
    "datapoint": "457706",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3362,7 +3317,7 @@
    "column": "0160",
    "datapoint": "456110",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3370,7 +3325,7 @@
    "column": "0170",
    "datapoint": "456190",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3378,7 +3333,7 @@
    "column": "0200",
    "datapoint": "457938",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3386,7 +3341,7 @@
    "column": "0230",
    "datapoint": "3292673",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3394,7 +3349,7 @@
    "column": "0240",
    "datapoint": "3295032",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3402,7 +3357,7 @@
    "column": "0250",
    "datapoint": "3295585",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3410,7 +3365,7 @@
    "column": "0020",
    "datapoint": "457098",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3418,7 +3373,7 @@
    "column": "0030",
    "datapoint": "456543",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3426,7 +3381,7 @@
    "column": "0040",
    "datapoint": "457561",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3434,7 +3389,7 @@
    "column": "0050",
    "datapoint": "457707",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3442,7 +3397,7 @@
    "column": "0160",
    "datapoint": "456111",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3450,7 +3405,7 @@
    "column": "0170",
    "datapoint": "456191",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3458,7 +3413,7 @@
    "column": "0200",
    "datapoint": "457939",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3466,7 +3421,7 @@
    "column": "0210",
    "datapoint": "5488486",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3474,7 +3429,7 @@
    "column": "0230",
    "datapoint": "3292657",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3482,7 +3437,7 @@
    "column": "0240",
    "datapoint": "3294916",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.02.b(0002)",
@@ -3490,7 +3445,7 @@
    "column": "0250",
    "datapoint": "3295890",
    "status": "NOT_FILLED",
-   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods); filling it from K-SACCR alone would understate it. A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds approaches K-SACCR does not compute (IMM, SFT methods, simplified SA-CCR, original exposure method), and K-SACCR does not record whether any is used: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.03(0001)",
@@ -5227,1557 +5182,1384 @@
    "row": "0010",
    "column": "0030",
    "datapoint": "457152",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0010",
    "column": "0040",
    "datapoint": "456610",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0010",
    "column": "0050",
    "datapoint": "457615",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0010",
    "column": "0060",
    "datapoint": "457761",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0010",
    "column": "0070",
    "datapoint": "457881",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0020",
    "column": "0030",
    "datapoint": "457144",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0020",
    "column": "0040",
    "datapoint": "456602",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0020",
    "column": "0050",
    "datapoint": "457607",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0020",
    "column": "0060",
    "datapoint": "457753",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0030",
    "column": "0030",
    "datapoint": "457145",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0030",
    "column": "0040",
    "datapoint": "456603",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0030",
    "column": "0050",
    "datapoint": "457608",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0030",
    "column": "0060",
    "datapoint": "457754",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0040",
    "column": "0030",
    "datapoint": "457146",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0040",
    "column": "0040",
    "datapoint": "456604",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0040",
    "column": "0050",
    "datapoint": "457609",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0040",
    "column": "0060",
    "datapoint": "457755",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0050",
    "column": "0030",
    "datapoint": "457154",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0050",
    "column": "0040",
    "datapoint": "456612",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0050",
    "column": "0050",
    "datapoint": "457617",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0050",
    "column": "0060",
    "datapoint": "457763",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0050",
    "column": "0070",
    "datapoint": "457883",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0060",
    "column": "0030",
    "datapoint": "457147",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0060",
    "column": "0040",
    "datapoint": "456605",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0060",
    "column": "0050",
    "datapoint": "457610",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0060",
    "column": "0060",
    "datapoint": "457756",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0070",
    "column": "0010",
    "datapoint": "456953",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0070",
    "column": "0030",
    "datapoint": "457099",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0070",
    "column": "0040",
    "datapoint": "456544",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0070",
    "column": "0050",
    "datapoint": "457562",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0070",
    "column": "0060",
    "datapoint": "457708",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0070",
    "column": "0070",
    "datapoint": "457851",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0080",
    "column": "0010",
    "datapoint": "456957",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0080",
    "column": "0030",
    "datapoint": "457103",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0080",
    "column": "0040",
    "datapoint": "456548",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0080",
    "column": "0050",
    "datapoint": "457566",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0080",
    "column": "0060",
    "datapoint": "457712",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0080",
    "column": "0070",
    "datapoint": "457855",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0090",
    "column": "0010",
    "datapoint": "456961",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0090",
    "column": "0030",
    "datapoint": "457107",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0090",
    "column": "0040",
    "datapoint": "456552",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0090",
    "column": "0050",
    "datapoint": "457570",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0090",
    "column": "0060",
    "datapoint": "457716",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0090",
    "column": "0070",
    "datapoint": "457859",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0100",
    "column": "0010",
    "datapoint": "456965",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0100",
    "column": "0030",
    "datapoint": "457111",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0100",
    "column": "0040",
    "datapoint": "456556",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0100",
    "column": "0050",
    "datapoint": "457574",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0100",
    "column": "0060",
    "datapoint": "457720",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0100",
    "column": "0070",
    "datapoint": "457863",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0110",
    "column": "0010",
    "datapoint": "456969",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0110",
    "column": "0030",
    "datapoint": "457115",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0110",
    "column": "0040",
    "datapoint": "456560",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0110",
    "column": "0050",
    "datapoint": "457578",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0110",
    "column": "0060",
    "datapoint": "457724",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0110",
    "column": "0070",
    "datapoint": "457867",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0120",
    "column": "0030",
    "datapoint": "457157",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0120",
    "column": "0040",
    "datapoint": "456615",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0120",
    "column": "0050",
    "datapoint": "457620",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0120",
    "column": "0060",
    "datapoint": "457766",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0120",
    "column": "0070",
    "datapoint": "457886",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0130",
    "column": "0030",
    "datapoint": "457148",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0130",
    "column": "0040",
    "datapoint": "456606",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0130",
    "column": "0050",
    "datapoint": "457611",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0130",
    "column": "0060",
    "datapoint": "457757",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0140",
    "column": "0010",
    "datapoint": "456954",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0140",
    "column": "0020",
    "datapoint": "457841",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0140",
    "column": "0030",
    "datapoint": "457100",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0140",
    "column": "0040",
    "datapoint": "456545",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0140",
    "column": "0050",
    "datapoint": "457563",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0140",
    "column": "0060",
    "datapoint": "457709",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0140",
    "column": "0070",
    "datapoint": "457852",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0150",
    "column": "0010",
    "datapoint": "456958",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0150",
    "column": "0020",
    "datapoint": "457843",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0150",
    "column": "0030",
    "datapoint": "457104",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0150",
    "column": "0040",
    "datapoint": "456549",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0150",
    "column": "0050",
    "datapoint": "457567",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0150",
    "column": "0060",
    "datapoint": "457713",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0150",
    "column": "0070",
    "datapoint": "457856",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0160",
    "column": "0010",
    "datapoint": "456962",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0160",
    "column": "0020",
    "datapoint": "457845",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0160",
    "column": "0030",
    "datapoint": "457108",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0160",
    "column": "0040",
    "datapoint": "456553",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0160",
    "column": "0050",
    "datapoint": "457571",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0160",
    "column": "0060",
    "datapoint": "457717",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0160",
    "column": "0070",
    "datapoint": "457860",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0170",
    "column": "0010",
    "datapoint": "456966",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0170",
    "column": "0020",
    "datapoint": "457847",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0170",
    "column": "0030",
    "datapoint": "457112",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0170",
    "column": "0040",
    "datapoint": "456557",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0170",
    "column": "0050",
    "datapoint": "457575",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0170",
    "column": "0060",
    "datapoint": "457721",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0170",
    "column": "0070",
    "datapoint": "457864",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0180",
    "column": "0010",
    "datapoint": "456970",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0180",
    "column": "0020",
    "datapoint": "457849",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0180",
    "column": "0030",
    "datapoint": "457116",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0180",
    "column": "0040",
    "datapoint": "456561",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0180",
    "column": "0050",
    "datapoint": "457579",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0180",
    "column": "0060",
    "datapoint": "457725",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0180",
    "column": "0070",
    "datapoint": "457868",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0190",
    "column": "0030",
    "datapoint": "457153",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0190",
    "column": "0040",
    "datapoint": "456611",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0190",
    "column": "0050",
    "datapoint": "457616",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0190",
    "column": "0060",
    "datapoint": "457762",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0190",
    "column": "0070",
    "datapoint": "457882",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0200",
    "column": "0030",
    "datapoint": "457149",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0200",
    "column": "0040",
    "datapoint": "456607",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0200",
    "column": "0050",
    "datapoint": "457612",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0200",
    "column": "0060",
    "datapoint": "457758",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0210",
    "column": "0030",
    "datapoint": "457119",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0210",
    "column": "0040",
    "datapoint": "456577",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0210",
    "column": "0050",
    "datapoint": "457582",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0210",
    "column": "0060",
    "datapoint": "457728",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0220",
    "column": "0030",
    "datapoint": "457123",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0220",
    "column": "0040",
    "datapoint": "456581",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0220",
    "column": "0050",
    "datapoint": "457586",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0220",
    "column": "0060",
    "datapoint": "457732",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0230",
    "column": "0030",
    "datapoint": "457156",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0230",
    "column": "0040",
    "datapoint": "456614",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0230",
    "column": "0050",
    "datapoint": "457619",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0230",
    "column": "0060",
    "datapoint": "457765",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0230",
    "column": "0070",
    "datapoint": "457885",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0240",
    "column": "0030",
    "datapoint": "457150",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0240",
    "column": "0040",
    "datapoint": "456608",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0240",
    "column": "0050",
    "datapoint": "457613",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0240",
    "column": "0060",
    "datapoint": "457759",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0250",
    "column": "0030",
    "datapoint": "457120",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0250",
    "column": "0040",
    "datapoint": "456578",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0250",
    "column": "0050",
    "datapoint": "457583",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0250",
    "column": "0060",
    "datapoint": "457729",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0260",
    "column": "0030",
    "datapoint": "457124",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0260",
    "column": "0040",
    "datapoint": "456582",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0260",
    "column": "0050",
    "datapoint": "457587",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0260",
    "column": "0060",
    "datapoint": "457733",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0270",
    "column": "0030",
    "datapoint": "457155",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0270",
    "column": "0040",
    "datapoint": "456613",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0270",
    "column": "0050",
    "datapoint": "457618",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0270",
    "column": "0060",
    "datapoint": "457764",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0270",
    "column": "0070",
    "datapoint": "457884",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0280",
    "column": "0030",
    "datapoint": "457151",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0280",
    "column": "0040",
    "datapoint": "456609",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0280",
    "column": "0050",
    "datapoint": "457614",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0280",
    "column": "0060",
    "datapoint": "457760",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0290",
    "column": "0030",
    "datapoint": "457127",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0290",
    "column": "0040",
    "datapoint": "456585",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0290",
    "column": "0050",
    "datapoint": "457590",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0290",
    "column": "0060",
    "datapoint": "457736",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0290",
    "column": "0070",
    "datapoint": "457871",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0300",
    "column": "0030",
    "datapoint": "457129",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0300",
    "column": "0040",
    "datapoint": "456587",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0300",
    "column": "0050",
    "datapoint": "457592",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0300",
    "column": "0060",
    "datapoint": "457738",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0300",
    "column": "0070",
    "datapoint": "457873",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0310",
    "column": "0030",
    "datapoint": "457131",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0310",
    "column": "0040",
    "datapoint": "456589",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0310",
    "column": "0050",
    "datapoint": "457594",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0310",
    "column": "0060",
    "datapoint": "457740",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0310",
    "column": "0070",
    "datapoint": "457875",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0320",
    "column": "0030",
    "datapoint": "457133",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0320",
    "column": "0040",
    "datapoint": "456591",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0320",
    "column": "0050",
    "datapoint": "457596",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0320",
    "column": "0060",
    "datapoint": "457742",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0320",
    "column": "0070",
    "datapoint": "457877",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0330",
    "column": "0030",
    "datapoint": "457135",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0330",
    "column": "0040",
    "datapoint": "456593",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0330",
    "column": "0050",
    "datapoint": "457598",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0330",
    "column": "0060",
    "datapoint": "457744",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0330",
    "column": "0070",
    "datapoint": "457879",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0340",
    "column": "0030",
    "datapoint": "457158",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0340",
    "column": "0040",
    "datapoint": "456616",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0340",
    "column": "0050",
    "datapoint": "457621",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0340",
    "column": "0060",
    "datapoint": "457767",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.03(0002)",
    "row": "0340",
    "column": "0070",
    "datapoint": "457887",
-   "status": "NOT_YET",
-   "issue": 850,
-   "reason": "Simplified SA-CCR, filled after #107."
+   "status": "NOT_FILLED",
+   "reason": "Simplified SA-CCR (Article 281 CRR) is not implemented in K-SACCR."
   },
   {
    "sheet": "C_34.06",
@@ -6918,7 +6700,7 @@
    "column": "0010",
    "datapoint": "456204",
    "status": "NOT_FILLED",
-   "reason": "The row adds instruments K-SACCR does not compute (SFTs). A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds instruments K-SACCR does not compute (SFTs), and K-SACCR does not record whether there are any: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.10",
@@ -6934,7 +6716,7 @@
    "column": "0010",
    "datapoint": "456199",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
   },
   {
    "sheet": "C_34.10",
@@ -6950,7 +6732,7 @@
    "column": "0010",
    "datapoint": "456201",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
   },
   {
    "sheet": "C_34.10",
@@ -7062,7 +6844,7 @@
    "column": "0010",
    "datapoint": "456195",
    "status": "NOT_FILLED",
-   "reason": "The row adds instruments K-SACCR does not compute (SFTs). A statement that the bank's whole CCR is in K-SACCR (#858) would allow it."
+   "reason": "The row adds instruments K-SACCR does not compute (SFTs), and K-SACCR does not record whether there are any: a figure from K-SACCR alone could understate it."
   },
   {
    "sheet": "C_34.10",
@@ -7078,7 +6860,7 @@
    "column": "0010",
    "datapoint": "456185",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
   },
   {
    "sheet": "C_34.10",
@@ -7094,7 +6876,7 @@
    "column": "0010",
    "datapoint": "456192",
    "status": "NOT_FILLED",
-   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart. An exchange-traded flag on Trades (#858) would allow it."
+   "reason": "K-SACCR does not record whether a derivative is exchange-traded, so OTC and exchange-traded derivatives cannot be told apart."
   },
   {
    "sheet": "C_34.10",

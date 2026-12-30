@@ -277,7 +277,7 @@
         <group id="ksGrpDesktop" label="Python app">
           <button id="ksOpenDesktopPreview" label="K-SACCR Desktop" size="large" image="ksiDesktopLarge" keytip="D"
                   screentip="K-SACCR Desktop"
-                  supertip="Copy the path of the launcher of K-SACCR Desktop, the Python application (#861), to the clipboard, to paste in File Explorer: a preview of the v2.0.0 application on the five CRE99 examples. Excel starts no program."
+                  supertip="Copy the path of the launcher of K-SACCR Desktop, the Python application (#861), to the clipboard, to paste in File Explorer: a preview on the five CRE99 examples, not completed and not continued after 1.3.7. Excel starts no program."
                   onAction="RibbonAction" getEnabled="RibbonGetEnabled"/>
         </group>
 

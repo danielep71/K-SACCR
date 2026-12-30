@@ -17,7 +17,7 @@ Attribute VB_Name = "TEST_Corep"
 '   C 34.02.a and C 34.03 agree with the netting sets of Results; every
 '   active EBA rule of C 34.03 holds on the sheet (#922); C 34.06
 '   is ranked by exposure value and covers every linked netting set; the
-'   cells waiting for #850 and #851 keep their text; and the completeness
+'   cells that are not filled stay empty with their note; and the completeness
 '   indicator counts the CRR netting sets read and withheld. Clear outputs
 '   empties every filled cell, and a run that fails leaves none.
 '
@@ -42,7 +42,7 @@ Attribute VB_Name = "TEST_Corep"
 '   Run TEST_Corep.RunCorepTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-14
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -74,7 +74,7 @@ Attribute VB_Name = "TEST_Corep"
         Private Const LAST_COLUMN   As Long = 40                                    'Last column searched for a column code
         Private Const STATUS_CELL   As String = "C8"                                'Completeness indicator
         Private Const RESULTS_CELL  As String = "C5"                                'Status formula
-        Private Const NOT_YET       As String = "Not yet"                           'Start of the text of a waiting cell
+        Private Const NOT_FILLED    As String = "Not filled"                        'Title of the note of a cell that is not filled
     'Columns of TradeCalc and HedgingSets that CORE_Config does not name.
         Private Const HS_COL_NS     As Long = 1                                     'HedgingSets: NettingSetID
         Private Const HS_COL_AC     As Long = 2                                     'HedgingSets: asset class
@@ -106,7 +106,7 @@ Attribute VB_Name = "TEST_Corep"
         Private mValues      As Variant       'Sheet, row code, column code, value
         Private mIndex       As Collection    'Position of each value by sheet|row|column
         Private mDifference  As String        'The first difference of a group of figures
-        Private mNotYet      As Long          'Waiting cells on the sheets before any run
+        Private mNotFilled   As Long          'Cells that are not filled, before any run
 
 
 Public Sub RunCorepTests()
@@ -118,7 +118,7 @@ Public Sub RunCorepTests()
 '   Run every case and report through TEST_CaseRunner.
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '==============================================================================
 '
     Dim Result        As String    'Result line of a run
@@ -126,7 +126,7 @@ Public Sub RunCorepTests()
 
         If Not TEST_CaseRunner.BeginSuite("TEST_Corep", CASES, CHECKS) Then Exit Sub
         On Error GoTo Failed
-        mNotYet = NotYetCount()
+        mNotFilled = NotFilledCount()
 
     'The portfolio of tools/test_corep.py: CRR N1 (bank, margined, V 500),
     'N2 (corporate, V -200) and N3 (a QCCP); the BCBS set N4 and the
@@ -221,8 +221,8 @@ Public Sub RunCorepTests()
         Result = M_Main.RunSACCR_Silent()
         M_Main.ClearOutputs
         TEST_CaseRunner.ExpectTrue "empty", FirstFilled() = vbNullString, FirstFilled(), CLASS_TAG
-        TEST_CaseRunner.ExpectTrue "not-yet", NotYetCount() = mNotYet, _
-            NotYetCount() & " waiting cells, " & mNotYet & " before", CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "not-filled", mNotFilled > 0 And NotFilledCount() = mNotFilled, _
+            NotFilledCount() & " empty cells with a reason, " & mNotFilled & " before", CLASS_TAG
 
     'A run that fails after the cells were withdrawn leaves them empty. The
     'silent entry point raises the failure to its caller.
@@ -894,11 +894,11 @@ Private Sub CheckDemo()
 '   After a run of the demonstration portfolio: every filled cell against
 '   the figure computed from the sheets; C 34.02.a and C 34.03 against the
 '   CRR netting sets of Results; the active EBA rules of C 34.03 (#922);
-'   the ranking of C 34.06; the waiting cells; the completeness indicator
+'   the ranking of C 34.06; the cells not filled; the completeness indicator
 '   and the status formula.
 '
 ' UPDATED
-'   2026-12-14
+'   2026-12-30
 '==============================================================================
 '
 
@@ -992,10 +992,10 @@ Private Sub CheckDemo()
         TEST_CaseRunner.ExpectTrue "top-order", Len(Detail) = 0, Detail, CLASS_TAG
 
 '------------------------------------------------------------------------------
-' WAITING CELLS, INDICATOR AND STATUS
+' CELLS NOT FILLED, INDICATOR AND STATUS
 '------------------------------------------------------------------------------
-        TEST_CaseRunner.ExpectTrue "not-yet", NotYetCount() = mNotYet, _
-            NotYetCount() & " waiting cells, " & mNotYet & " before", CLASS_TAG
+        TEST_CaseRunner.ExpectTrue "not-filled", mNotFilled > 0 And NotFilledCount() = mNotFilled, _
+            NotFilledCount() & " empty cells with a reason, " & mNotFilled & " before", CLASS_TAG
         Expected = ExpectedCompleteness(Results)
         Detail = vbNullString
         SheetPairs = CORE_Engine.CorepSheetNames()
@@ -1572,38 +1572,29 @@ Private Function FirstFilled() As String
 End Function
 
 
-Private Function NotYetCount() As Long
+Private Function NotFilledCount() As Long
 '
 '==============================================================================
-'                                 NotYetCount
+'                                NotFilledCount
 '------------------------------------------------------------------------------
 ' PURPOSE
-'   The cells of the COREP sheets that wait for another issue: their text
-'   starts with "Not yet".
+'   The cells of the COREP sheets that no run fills: empty, with a note
+'   titled "Not filled" that gives the reason (docs/corep/C34.md).
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-30
 '==============================================================================
 '
     Dim SheetPairs   As Variant    'COREP sheet, workbook name
-    Dim Values       As Variant    'The values of its used range
+    Dim CellNote     As Comment    'A note of the sheet
     Dim Index        As Long       'Sheet
-    Dim RowIndex     As Long       'Row
-    Dim Column       As Long       'Column
         SheetPairs = CORE_Engine.CorepSheetNames()
         For Index = 1 To UBound(SheetPairs, 1)
-            Values = GetSheet(CStr(SheetPairs(Index, 1))).UsedRange.Value2
-            If IsArray(Values) Then
-                For RowIndex = 1 To UBound(Values, 1)
-                    For Column = 1 To UBound(Values, 2)
-                        If VarType(Values(RowIndex, Column)) = vbString Then
-                            If Left$(Values(RowIndex, Column), Len(NOT_YET)) = NOT_YET Then
-                                NotYetCount = NotYetCount + 1
-                            End If
-                        End If
-                    Next Column
-                Next RowIndex
-            End If
+            For Each CellNote In GetSheet(CStr(SheetPairs(Index, 1))).Comments
+                If Left$(CellNote.Text, Len(NOT_FILLED)) = NOT_FILLED Then
+                    If IsEmpty(CellNote.Parent.Value2) Then NotFilledCount = NotFilledCount + 1
+                End If
+            Next CellNote
         Next Index
 
 End Function
