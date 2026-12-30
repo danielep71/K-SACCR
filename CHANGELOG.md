@@ -109,6 +109,8 @@ Use only the categories needed by a release.
 
 ### Documentation
 
+- `RELEASING.md` has the steps of the last public release: what the audit adds (no other repository named, impersonal
+  wording, a finished repository, OpenSSF Silver) and what follows publication (#1096).
 - The website points to release 1.3.6 (downloads, checksums, sixteen suites, release and manual links) and says it is the
   last public release; `SECURITY.md`, `CONTRIBUTING.md` and `docs/GOVERNANCE.md` say no new version or contribution is
   taken up here.
