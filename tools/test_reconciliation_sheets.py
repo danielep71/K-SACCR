@@ -336,6 +336,30 @@ class ReconSummaryTests(unittest.TestCase):
                         self.assertTrue(self.formula(f"{column}{row}").startswith(f'IF(E{row}+F{row}=0,"",'),
                                         (sheet, measure))
 
+    def test_the_figures_are_recalculated_after_the_tiles(self) -> None:
+        # In manual calculation the sheet kept the figures of the recalculation before Run SA-CCR or Clear outputs
+        # (#1096): RefreshResultsStatus recalculates RECON_SUMMARY_FIGURES, which holds every formula of the sheet,
+        # after the tiles of both reconciliation sheets, whose helper R1 the formulas read.
+        config = (ROOT / "src" / "core" / "CORE_Config.bas").read_text(encoding="cp1252")
+        self.assertRegex(config, r'Public Const SH_RECON_SUMMARY\s+As String = "ReconSummary"')
+        match = re.search(r'Public Const RECON_SUMMARY_FIGURES\s+As String = "([A-Z])(\d+):([A-Z])(\d+)"', config)
+        assert match is not None
+        left, top, right, bottom = match.group(1), int(match.group(2)), match.group(3), int(match.group(4))
+        formulas = [cell.attrib["r"] for cell in self.sheet.iter(MAIN + "c") if cell.find(MAIN + "f") is not None]
+        self.assertTrue(formulas)
+        for ref in formulas:
+            column, row = re.fullmatch(r"([A-Z]+)(\d+)", ref).groups()  # type: ignore[union-attr]
+            self.assertTrue(len(column) == 1 and left <= column <= right and top <= int(row) <= bottom, ref)
+        main = (ROOT / "src" / "workbook" / "M_Main.bas").read_text(encoding="cp1252")
+        body = re.search(r"\nPrivate Sub RefreshResultsStatus\(\).*?\nEnd Sub", main, re.S)
+        assert body is not None
+        call = ("\n        If SheetExists(SH_RECON_SUMMARY) Then\n"
+                "            GetSheet(SH_RECON_SUMMARY).Range(RECON_SUMMARY_FIGURES).Calculate\n")
+        self.assertIn(call, body.group(0))
+        for constant in ("NM_RECON_TILES", "NM_TRECON_TILES"):
+            self.assertLess(body.group(0).index(f"Names({constant}).RefersToRange.Calculate"),
+                            body.group(0).index(call), constant)
+
     def test_home_links_to_every_other_sheet_in_tab_order(self) -> None:
         workbook = self.package.read("xl/workbook.xml").decode("utf-8")
         names = [re.search(r'name="([^"]+)"', element).group(1)  # type: ignore[union-attr]

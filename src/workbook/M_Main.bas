@@ -23258,7 +23258,8 @@ Private Sub RefreshResultsStatus()
 '   operation wrote or emptied, and in manual calculation the tiles would
 '   keep the counts and sums of the recalculation before the operation
 '   (#1096, review of #733). Each tile shows the helper cell it is linked
-'   to.
+'   to. ReconSummary is recalculated after them: its figures per measure
+'   read both tables and the tile helper R1 of each sheet.
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
@@ -23287,6 +23288,9 @@ Private Sub RefreshResultsStatus()
             If NameExists(NM_TRECON_TILES) Then
                 ThisWorkbook.Names(NM_TRECON_TILES).RefersToRange.Calculate
             End If
+        End If
+        If SheetExists(SH_RECON_SUMMARY) Then
+            GetSheet(SH_RECON_SUMMARY).Range(RECON_SUMMARY_FIGURES).Calculate
         End If
         If SheetExists(SH_DASHBOARD) Then
             GetSheet(SH_DASHBOARD).Calculate

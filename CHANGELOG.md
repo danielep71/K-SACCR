@@ -115,8 +115,9 @@ Use only the categories needed by a release.
 
 ### Fixed
 
-- In manual calculation, the summary tiles of `Reconciliation` and `TradeReconciliation` show the counts and sums of the
-  reconciliation just written by Run SA-CCR, and the cleared state after Clear outputs, without F9 (#1096; review of #733).
+- In manual calculation, the summary tiles of `Reconciliation` and `TradeReconciliation` and the figures of `ReconSummary`
+  show the counts and sums of the reconciliation just written by Run SA-CCR, and the cleared state after Clear outputs,
+  without F9 (#1096; review of #733).
 
 ### Documentation
 
