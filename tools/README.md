@@ -633,7 +633,7 @@ release, [`INSTALLATION.md`](../INSTALLATION.md#released-workbook) the user's
 verification.
 
 `.github/workflows/codeql.yml`, **CodeQL**, is the code scanning advanced
-setup, laid out as in the template: `actions`, `javascript-typescript` and
+setup, with three languages: `actions`, `javascript-typescript` and
 `python` with the `security-extended` suite. Pushes to `main`, the weekly run
 and manual runs upload to code scanning from a job holding
 `security-events: write`; pull requests into `main` or `release/**` run a job
@@ -813,8 +813,8 @@ The comparison ignores the order of rules, refs and other arrays and the
 response metadata (ids, links, dates); a ruleset that is on the repository but
 not in the manifest is drift too. A change to a ruleset or a merge setting
 updates the manifest and the [GitHub settings](../docs/GOVERNANCE.md#github-settings)
-table in the same pull request; the manifest records K-SACCR's deliberate
-differences from the template as they are.
+table in the same pull request; the manifest records the settings as decided
+for K-SACCR.
 
 ### Issue triage workflow
 

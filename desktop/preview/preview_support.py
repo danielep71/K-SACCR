@@ -510,7 +510,7 @@ def fx_code(pair: str) -> str:
 
 
 def fx_rate_header(source: str) -> str:
-    """The name of the rate column of the FX Rates page (#887, owner 2026-12-01): Fixing for the ECB reference
+    """The name of the rate column of the FX Rates page (#887, 2026-12-01): Fixing for the ECB reference
     rates, Closing for closing prices."""
     return "Fixing" if source == "ECB reference rate" else "Closing"
 

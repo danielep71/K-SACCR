@@ -150,6 +150,8 @@ Use only the categories needed by a release.
   through the Security tab. The labels `good first issue` and `help wanted` leave the catalogue, now of 18 (#1096).
 - The documentation screenshots load the staging files from the public documents of Windows, so that the Source file cell
   shows no folder of the runner. The pictures now in `docs/assets` are not retaken yet (#1096).
+- The remaining third-person wording is gone from `RELEASING.md`, the workflows, the scripts and this changelog, with the
+  last mentions of another repository outside the VBA comments; facts and dates are kept (#1096).
 
 ## [1.3.6] - 2026-12-29
 
@@ -171,7 +173,7 @@ Use only the categories needed by a release.
 
 - **Desktop settings closer to Params** (#1003): Supervisory Parameters edits the factor, correlation and option volatility of the factor table, within the engine's ranges, and a changed one makes the run WHAT-IF; FX Rates adds a currency with its rate and names the source and price date of the rates; every Settings table copies to and pastes from Excel, each value checked as a typed one.
   The adapter writes the factors beside their keys in `SF_Table` and an added currency below the last row of `FX_Table` (at most 200), refusing a key the table lacks; the run record and its exports list both.
-  The source and date stay in the run record: the workbook keeps calling hand-typed rates Manual. Offscreen tests only: the Excel run is the owner's.
+  The source and date stay in the run record: the workbook keeps calling hand-typed rates Manual. Offscreen tests only: not run on a real Excel.
 
 - **Cover** (#1038): a new first sheet, `Cover`, on which the workbook opens: version, reporting date, currency and regime, the time, EAD and netting sets of the last run, links to Home, Dashboard, Reports and README, and an entity and classification for the printout.
   Formulas only, so it reads the same with macros disabled, when a line says the commands need them; with macros the line is hidden and every save shows it again. The mosaic is cell fills written by `tools/cover_sheet.py`.
@@ -179,7 +181,7 @@ Use only the categories needed by a release.
 
 - **Desktop workbook pages** (#1014): Report views, History, Limits, Reconciliation, COREP (CSV export per template) and Basel vs CRR show what the engine workbook wrote, read by the adapter; nothing is recomputed.
   History records the run shown, exports and imports the CSV v7 files and gives them to the engine at each run (portfolio file schema 2); the limit levels are in Run settings.
-  Offscreen tests only: a run on real Excel is the owner's. Inventory: `docs/desktop/WORKBOOK_COVERAGE.md`.
+  Offscreen tests only: not run on a real Excel. Inventory: `docs/desktop/WORKBOOK_COVERAGE.md`.
 
 - **Netting set view** (#838): the Netting set view of Reports shows the SA-CCR breakdown of a netting set you choose, by counterparty and netting set (two drop-downs, the only cells you type on the sheet): RC, add-on of each asset class, multiplier, PFE, alpha, EAD, the unmargined cap of a margined set, and the last five periods of ResultsHistory.
   Every figure is a formula on the netting set's row of Results, with the difference from the engine's output; a selection leaves the results current.
@@ -278,7 +280,7 @@ Use only the categories needed by a release.
   without a new run; every operation empties the view first, and an edited
   input shows it **OUT OF DATE**. The figures are computed by a new core
   module, `CORE_Reports`, reached through `CORE_Engine.ReportOverview`. The
-  table *Exposure concentration* of the owner's reference comes with #836;
+  table *Exposure concentration* of the reference design comes with #836;
   the chart *EAD by counterparty type* came with #835. A new suite,
   `TEST_ReportViews` (10 cases, 43 checks), checks the view; `Test_RunAll`
   now runs fifteen suites after the harness, and `tools/test_report_overview.py`
@@ -292,8 +294,8 @@ Use only the categories needed by a release.
   shows only its charts and shapes and selects its top, so the report always
   sits in the same place under the bar; a second click on the active tab
   changes nothing. Each view shows a placeholder until its issue fills it
-  (#834–#838); the layout and the pattern of the views, from the owner's
-  references, are in `docs/workbook/REPORTS.md`. The Go to menu, the
+  (#834–#838); the layout and the pattern of the views, from reference
+  designs, are in `docs/workbook/REPORTS.md`. The Go to menu, the
   navigation bar, Home, the README sheet and Sheet help list the sheet.
   `TEST_MainState` checks every view and a repeated click (51 cases, 809
   checks) and `TEST_Buttons` clicks two tabs (11 cases, 32 checks), the
@@ -398,7 +400,7 @@ Use only the categories needed by a release.
   of the tables can be dragged wider or narrower: it starts at the width of
   its contents and keeps the user's width when the table is refreshed
   (`tools/test_desktop_settings.py`). Static checks and offscreen tests only:
-  the run on a real Excel is the owner's.
+  not run on a real Excel.
 
 - **Desktop portfolios in SQLite** (#865): the desktop application keeps each
   portfolio in one SQLite file, `portfolio.sqlite` in the data folder by
@@ -419,15 +421,15 @@ Use only the categories needed by a release.
   refused unchanged. **Back up** on Calculation copies the open file. A
   portfolio folder of an earlier version is read into a new file once. See
   `docs/desktop/PORTFOLIO_DATABASE.md`; `tools/test_portfolio_store.py`
-  (25 tests) and the desktop tests. Offscreen tests only: the run on a real
-  Excel is the owner's.
+  (25 tests) and the desktop tests. Offscreen tests only: not run on a real
+  Excel.
 
 ### Changed
 
 - **The quick check's run at scale reads `Checks` and the bank reconciliations** (#864, #916): it runs Validate inputs before the run, fails on any reference line of `Checks` after either, and records the rows of each reconciliation result.
   `examples/pseudo-real/README.md` now gives the run of the completed files.
 
-- **Pseudo-real portfolio rebalanced on the owner's review** (#916): `example_portfolio.py rebalance` gives the profile of a universal bank: about 32% banks (8% of the group), 20% NBFIs, 30% corporates, 15% CCPs and 3% clearing brokers of the CRR EAD; every EAD of the earlier files stays.
+- **Pseudo-real portfolio rebalanced on review** (#916): `example_portfolio.py rebalance` gives the profile of a universal bank: about 32% banks (8% of the group), 20% NBFIs, 30% corporates, 15% CCPs and 3% clearing brokers of the CRR EAD; every EAD of the earlier files stays.
 
 - **Pseudo-real national codes no register holds** (#916): `example_portfolio.py recode` gives the 205 national codes the office code `000` and a check digit that fails the Italian VAT number and the French SIREN and VAT key; 16 of them had a valid Italian check digit, so they could have been a real company's. No other value changes.
 
@@ -547,7 +549,7 @@ Use only the categories needed by a release.
   (`tools/Close-SACCR-Excel.ps1`), runs whenever the job took the Excel runner lock,
   also after a failure, right before the lock is released; a job that could not take the
   lock ends nothing, as the Excel running is then another job's. It ends every `EXCEL`
-  process on the machine, also one opened by hand, as the owner chose; an opened
+  process on the machine, also one opened by hand, by decision; an opened
   workbook's unsaved work is lost. The run log and the job summary list each process
   ended, with its ID, its start time and whether it had a window, never the window's
   title. The step fails, and names the process, when an Excel is still running after it.
@@ -571,8 +573,8 @@ Use only the categories needed by a release.
   the policy that would allow it stays as it is. The daily run, unaffected,
   clears any milestone a pull request carries, so one set by mistake stays at
   most until the next run.
-- Code scanning moves to a versioned CodeQL workflow, `.github/workflows/codeql.yml`,
-  as in the template: it adds JavaScript (the label scripts) to the workflows and the
+- Code scanning moves to a versioned CodeQL workflow, `.github/workflows/codeql.yml`:
+  it adds JavaScript (the label scripts) to the workflows and the
   Python tools and runs the `security-extended` query suite. Pull requests into
   `main` and the release branches are analyzed without uploading results; pushes to
   `main` and a weekly run upload them. The default setup is turned off when the
@@ -581,7 +583,7 @@ Use only the categories needed by a release.
   compares the live rulesets and merge settings with
   `docs/setup/repository-settings.json` and fails on any difference (#978).
   What its token cannot read, the merge settings and the bypass lists, is
-  listed as not checked; the owner runs `tools/check_settings.py` with an
+  listed as not checked; `tools/check_settings.py` is run with an
   administrator's token before an integration. `tools/check.py` validates the
   manifest, and `tools/check_workflows.py` keeps the workflow read-only.
 
@@ -686,13 +688,13 @@ Use only the categories needed by a release.
   - it changes no security setting: the macros run only if the Trust Center allows them, or in that one Excel
     session if the user chose `SESSION_LOW`; where a policy blocks them the run stops with `ENGINE-UNAVAILABLE`;
   - `docs/desktop/ENGINE.md` documents the requirements, macro trust, failure messages and the tests;
-    SECURITY.md records the owner's decision of 2026-12-07;
+    SECURITY.md records the decision of 2026-12-07;
   - `tools/test_desktop_engine.py` runs the flow against a fake Excel (32 tests) and ties the adapter to the
     workbook source; `python -m ksaccr_engine.live_check` is the check on a real Excel, which no pull
     request runs. `pyproject.toml` gives mypy the `desktop` folder as its module path.
 
 - Desktop preview: a Settings group in its navigation splits the workbook's Params sheet in three
-  pages, as the owner designed it (#871): **Run Settings** (reporting date, reporting currency,
+  pages (#871): **Run Settings** (reporting date, reporting currency,
   default regime, day count, calendar and its closing days), **Supervisory Parameters** (the
   regulatory parameters and the supervisory-factor table with their references, read-only until
   **Edit**, with a WHAT-IF banner when a value leaves the regulatory set) and **FX Rates** (the FX
@@ -704,7 +706,7 @@ Use only the categories needed by a release.
   note. Closing days are picked with a calendar, kept sorted and never duplicated, with **Remove all**
   and **Reset to template**; **Reset all settings to template** is on the Application page. The
   navigation groups fold, and the pages fit 125 and 150% scaling. No workbook change.
-- **The K-SACCR tab, the navigation bar and the row heights reorganised** (#905), on the owner's
+- **The K-SACCR tab, the navigation bar and the row heights reorganised** (#905), on the
   screenshots of 2026-12-03:
   - **Ribbon.** The split button **Run** is named **Run SA-CCR**. The bank's figures leave the
     Import CSV menu for a new **Reconciliation** group: an **Import bank figures** menu
@@ -725,7 +727,7 @@ Use only the categories needed by a release.
     BankTrades, and their Clear commands give every row they write or clear the template's height,
     20.1 points
     (`INPUT_ROW_HEIGHT`); four rows of NettingSets that the template saved at 28.5 points are 20.1.
-  - **Validation.** `python tools/check.py` passes. The owner's Excel check is listed in the pull
+  - **Validation.** `python tools/check.py` passes. The Excel check is listed in the pull
     request.
 - **A default currency list for the reporting currency** (#875): the euro, then the 29
   currencies of the ECB reference rates by code, written once in `docs/csv/currencies.csv` and
@@ -745,13 +747,12 @@ Use only the categories needed by a release.
   `CALENDAR+TABLE`, and **Copy to table**. No workbook change.
 - **Day count: a weekend mask** (#892). A new run setting, `WeekendMask` on Params below `Calendar`,
   holds the days of the weekend of the business-day calendars (`TARGET`, `TARGET+TABLE`, `WEEKENDS`,
-  `WEEKENDS+TABLE`). It uses K-PRICING's convention: Monday 1, Tuesday 2, Wednesday 4, Thursday 8,
-  Friday 16, Saturday 32, Sunday 64, added up. The default 96 (Saturday and Sunday) leaves every
+  `WEEKENDS+TABLE`). The mask is a sum of bits: Monday 1, Tuesday 2, Wednesday 4, Thursday 8,
+  Friday 16, Saturday 32, Sunday 64. The default 96 (Saturday and Sunday) leaves every
   result as before, and 48 is a Friday and Saturday weekend.
   - **Input.** The cell takes a whole number from 0 to 126; a note beside it names the closed days.
   - **Reading.** The engine reads it with the new worksheet function `SACCR_WeekendMask`, which
-    accepts what K-PRICING's `Resolve_WeekendMask` accepts, day names included, with two exceptions.
-    It refuses 127, which would leave no business day, and a text of seven 0s and 1s such as
+    accepts a mask as a number or as day names. It refuses 127, which would leave no business day, and a text of seven 0s and 1s such as
     `"0000011"` (Excel's `NETWORKDAYS.INTL` form), which as a number would be another mask. Both are
     refused with `PRM-WEEKEND`.
   - **Counting.** `SACCR_BusinessDays` takes the mask as an optional argument, and the engine's fast
@@ -780,7 +781,7 @@ Use only the categories needed by a release.
   check follow. The calendar note of Params now names `NONE` and `WEEKENDS` too (#884).
 - **Default FX table: the euro and the 29 ECB currencies, with a pair label** (#887). The FX table
   of Params now holds the same currencies as the currency list of #875: EUR first, then AUD to ZAR,
-  at the ECB fixings of the template's reporting date, 2026-09-30, that the owner gave. The 10
+  at the ECB fixings of the template's reporting date, 2026-09-30. The 10
   currencies that are new to the table are CZK, HUF, IDR, ILS, ISK, MYR, PHP, RON, THB and TRY.
   TWD is removed: the ECB does not publish it, so Download ECB rates could not fill it. A locked
   column F shows the pair of each row, `ReportingCcy/code` (`EUR/USD`), as a label only: the engine
@@ -820,7 +821,7 @@ Use only the categories needed by a release.
   (from the design branch of #694): the launcher `desktop\preview\Start-Desktop-Preview.cmd` to
   open: its full path is copied to the clipboard, as Excel copies a cell, and a message says to
   paste it in the File Explorer address bar or in Run (Windows+R). The group is the last of the tab. The workbook starts no program,
-  since managed endpoints block Office macros that do (owner, 2026-11-30). The launcher runs the
+  since managed endpoints block Office macros that do (decision of 2026-11-30). The launcher runs the
   script's new `--check` with the checkout's `.venv` (exit 0 ready, 2 PySide6 missing, 3 demo data
   missing), says what to install when something is missing, and otherwise starts the preview with
   `pythonw.exe`, without a console; start-up errors of the preview go to
@@ -875,7 +876,7 @@ Use only the categories needed by a release.
   counterparty limits that give every status of the limits of #837. `tools/example_portfolio.py`
   builds the files from Trades and NettingSets input files and sets the limits from a run; the
   input files, any mapping and the seed are never in the repository. A run of the files in Excel 365
-  64-bit (owner, 2026-11-30) imported them without a finding and calculated every netting set
+  64-bit (2026-11-30) imported them without a finding and calculated every netting set
   `VALID` with no error or warning; the reconciliation shows exactly the errors of the key. The files
   are examples, not validation evidence. `tools/test_example_portfolio.py` checks the script and
   that the committed files are valid and consistent.
@@ -898,7 +899,7 @@ Use only the categories needed by a release.
   to the right, and the status formulas watch `Counterparties!$C:$L`. The demonstration portfolio and
   the example files give the flag to their OFC counterparties (the pseudo-real generator draws it
   without the seed, so a seed still gives the same other files). `docs/corep/C34.md` records the
-  owner's decision of 2026-11-30 as decision 17. `TEST_Corep` has 7 cases and 23 checks,
+  decision of 2026-11-30 as decision 17. `TEST_Corep` has 7 cases and 23 checks,
   `TEST_InputValidation` 217 and 400, `TEST_CsvReader` 162 and 446.
 
 - **COREP C 34 sheets filled by every run** (#666, third of three parts). After a run that
@@ -913,7 +914,7 @@ Use only the categories needed by a release.
   `docs/corep/c34-mapping.json` by `python tools/corep.py --vba` and checked by `--check`. New suite
   `TEST_Corep` (6 cases, 21 checks): the figures of the Python reference portfolios, then a run of
   the demonstration portfolio against Results, Clear outputs and a failed run. The sign of C 34.03
-  column 0060 stays negative; no EBA Q&A asks otherwise. On the owner's decision of 2026-12-05
+  column 0060 stays negative; no EBA Q&A asks otherwise. By the decision of 2026-12-05
   (#912, decision 18 of `docs/corep/C34.md`), the CMV of C 34.03 nets credit and equity legs per
   single-name or multi-name sub-set of each hedging set, so that rows 0190 and 0230 equal the sums
   of rows 0210 and 0220, and of 0250 and 0260, as EBA rule v09821_m requires; a hedging set that
@@ -925,7 +926,7 @@ Use only the categories needed by a release.
   one or several categories, and the transaction count and notional of the currency rows.
 
 - **COREP C 34 aligned with the EBA instructions before the writer** (#903, before the third part
-  of #666), on the owner's decisions of 2026-12-04, recorded in `docs/corep/C34.md`:
+  of #666), on the decisions of 2026-12-04, recorded in `docs/corep/C34.md`:
   - **Results** gains the column **EAD pre-CRM** (`AD`, before Status in `AE`): alpha times the
     replacement cost and the PFE computed as if no collateral were held (`C = 0`, with the
     multiplier recomputed), which C 34.02.a reports in column 0150. Its total follows the regime
@@ -957,8 +958,8 @@ Use only the categories needed by a release.
   is hatched. The sheets are empty until part C writes them; each has a workbook name over its
   value cells, the status cell of Results, a link on Home and README, a **Reporting** section in
   **Go to** and the navigation bar, and a protected Output role. `tools/test_corep_sheets.py` checks
-  every sheet against `docs/corep/c34-layout.json` and `c34-mapping.json`. The owner confirmed the
-  decisions of `docs/corep/C34.md` on 2026-11-28: C 34.06 now writes the EBA DPM member codes of its
+  every sheet against `docs/corep/c34-layout.json` and `c34-mapping.json`. The decisions of
+  `docs/corep/C34.md` were confirmed on 2026-11-28: C 34.06 now writes the EBA DPM member codes of its
   enumerated cells (type of code `eba_qCO:qx2000`/`qx2001`, the six sectors `eba_qSR:...`, the CCP type
   `eba_qTE:qx2057`/`qx2058`/`qx2059`, the residency `eba_GA:` and the country), taken with their
   hierarchies from the EBA DPM glossary and checked by `tools/corep.py`; the exchange-traded flag
@@ -991,12 +992,12 @@ Use only the categories needed by a release.
   comment only is not a counterparty and gives no line (Codex on #855). The released 1.3.0
   user manual is not changed.
 - Describe the counterparties in a **Counterparties** sheet and link each netting set to one (#831,
-  first part), as the owner decided on 2026-11-28. The sheet, after NettingSets, holds the
+  first part), as decided on 2026-11-28. The sheet, after NettingSets, holds the
   counterparty ID and name (required), the report category (BANK, NBFI, CORPORATE, CCP or
   CLEARING_BROKER; blank means not classified), the intragroup flag, an internal EAD limit (0 or
   more; blank means no limit, 0 is a limit of zero), the LEI (ISO 17442, its check digits tested
   with ISO 7064 MOD 97-10), the national code of a counterparty without an LEI (COREP C 34.06 reports
-  the type of code, LEI or national code; owner, 2026-11-28), the country (ISO 3166-1 alpha-2) and a
+  the type of code, LEI or national code; decision of 2026-11-28), the country (ISO 3166-1 alpha-2) and a
   comment. It is loaded directly
   from `K-SACCR_Counterparties_v1.csv` as the bank sheets are: **Import CSV**, **Export CSV
   template** and **Clear counterparties** on the sheet and in the Ribbon (`ksImportCounterparties`,
@@ -1010,7 +1011,7 @@ Use only the categories needed by a release.
   Counterparties under Inputs, so row 4 of the sheets that freeze four rows is 40.65 points high
   instead of 30.
 
-- **Desktop preview: one professional style for every page** (#897). The owner chose it on
+- **Desktop preview: one professional style for every page** (#897). It was chosen on
   2026-12-02 from four mock-ups of Run Settings. The pages keep their contents and behaviour; only
   the style sheet and a few object names change.
   - **Headings.** The title of a card is a navy bar with white bold text.
@@ -1085,7 +1086,7 @@ Use only the categories needed by a release.
 
 - **Export evidence and Export report no longer refuse right after a run** (#930). Both refused as soon
   as Excel reported its calculation unfinished, which Excel can do just after a run with nothing left
-  to calculate. In the owner's certification of 833d219, `TEST_Report` run on its own was refused the
+  to calculate. In the certification of 833d219, `TEST_Report` run on its own was refused the
   PDF export ("Excel has not finished recalculating") and failed 6 checks, while the same suite passed
   inside `Test_RunAll`, so the evidence was `EVIDENCE_INVALID`. The export now recalculates every dirty
   cell first, as a run does, and refuses only a recalculation that never reports done.
@@ -1103,7 +1104,7 @@ Use only the categories needed by a release.
   the FX table of the ECB currencies (#875, #887), the CSV contract version 5 and the exports that
   recalculate first (#930). The screenshots are those of 1.3.0, without the one of the K-SACCR tab, whose
   nine groups the text describes. The README, the repository structure and the CSV contract link to it.
-- The README roadmap follows the milestones as reorganised by the owner on 2026-12-07:
+- The README roadmap follows the milestones as reorganised on 2026-12-07:
   - v1.3.7 is removed: the pseudo-real portfolio (#916) and its benchmark (#917) move
     to v1.3.6, which becomes the certified release, due by 22 January 2027; the calculator sheet
     (#848) moves to v1.4.0; the demonstration package (#918) is kept outside the repository;
@@ -1113,7 +1114,7 @@ Use only the categories needed by a release.
     move to the new v2.1.0.
 
 - The Markdown files were reviewed against the release branch and brought up to date:
-  - README: twelve `SACCR_*` functions, the CSV contract version 5, the v1.3.6 Limits and Dashboard row, the latest Excel run, and the ECB request among the owner-approved exceptions;
+  - README: twelve `SACCR_*` functions, the CSV contract version 5, the v1.3.6 Limits and Dashboard row, the latest Excel run, and the ECB request among the approved exceptions;
   - RELEASING, INSTALLATION and the Ribbon contract: the nine Ribbon groups, the full command list, the sheet buttons, the Templates menu and the K-SACCR Desktop command;
   - SECURITY and the assurance case: the bank and counterparty files, the temporary files of the suites, and the ECB answer as its own trust boundary;
   - the CSV contract, the evidence guide, the repository structure, the methodology support matrix and test-case format (`Calendar`, `WeekendMask`, `ACTUAL`, `exposure_value_pre_crm`), the tools guide (the lock of a local certification, the benchmark of a quick run, the helper scripts, every tool test), and the FX step of the pseudo-real example.
@@ -1136,14 +1137,14 @@ Use only the categories needed by a release.
   application started in March, and the plan of 2026-11-28. The rows name what was added: the COREP
   C 34 sheets and the counterparty input in v1.3.5 (#666, #831), example portfolios (#847), a single-trade calculator (#848, #849) and the COREP cells of the simplified
   SA-CCR and of the original exposure method (#850, #851). The audit report of v1.3.0 records that
-  the owner handled the notifications and renamed the milestone of the desktop application and the
-  Python engine.
-- `SECURITY.md` states the two owner-approved exceptions to the rule that workbook macros start no
+  the notifications were handled and the milestone of the desktop application and the
+  Python engine was renamed.
+- `SECURITY.md` states the two approved exceptions to the rule that workbook macros start no
   program, create no shell object and call no Windows API: `RtlMoveMemory` of `kernel32` in
   `M_Ribbon` (#216) and the `MSXML2.XMLHTTP.6.0` request for the ECB reference rates in `M_Main`
-  (#745), kept by owner decision on 2026-12-05. No other exception is allowed without a new decision.
+  (#745), kept by decision of 2026-12-05. No other exception is allowed without a new decision.
 - The milestone of the Python desktop application and the standalone Python engine is v2.0.0, renamed
-  from v1.7.0 by the owner on 2026-11-30: the README roadmap, the Ribbon's tip of Desktop preview,
+  from v1.7.0 on 2026-11-30: the README roadmap, the Ribbon's tip of Desktop preview,
   RIBBON.md and the open issues say v2.0.0; released entries and the v1.3.0 audit keep the name they
   had.
 - The website's download buttons, checksum link, status line, certification note and release link
@@ -1174,7 +1175,7 @@ Use only the categories needed by a release.
   over a lock whose job is gone, then waits up to 10 minutes for an Excel already open and fails
   without closing it; the job's time limit grows from 120 to 220 minutes. No administrator rights, no
   new program or setting. Script tests only so far.
-- **The protection checks on a desktop in use** (#869). On the owner's desktop check 13 failed three
+- **The protection checks on a desktop in use** (#869). On a desktop in use check 13 failed three
   times, passing on the runner for the same commits: the edit saved before the last reopen was not in
   the reopened workbook, and Excel windows stayed open afterwards. `Check-SACCR-Protection.ps1` now
   releases every Excel object it holds when it closes a workbook, so that Excel can exit, and waits up
@@ -1193,7 +1194,7 @@ Use only the categories needed by a release.
   lock (`tools/ExcelRunnerLock.ps1`, tied to its own PowerShell process) before it uses Excel and
   releases it after the protection checks, so a certification and a runner job never drive Excel at
   the same time; inside a workflow job, which holds the lock already, it does not take it again. On
-  the owner's desktop the certification of 833d219 still asked to enable macros and stopped check 13
+  a desktop in use the certification of 833d219 still asked to enable macros and stopped check 13
   on a read-only reopen: a cell written by the checks schedules a refresh of the K-SACCR tab with
   `Application.OnTime`, and the workbook closed at once was reopened by Excel to run it, under the
   Trust Center setting. The protection checks now leave Excel idle for five seconds before each close,
@@ -1231,15 +1232,15 @@ Use only the categories needed by a release.
   refusal through the test seam `gTestFault = "running"` (`bank.clear`, 24 cases, 249 checks).
   The README describes the indicator. 558 cases and 2566 checks in all.
 
-- Add **Clear bank figures** to BankNettingSets and BankTrades, and ship both sheets empty, as the
-  owner asked (#815): the bank figures of the demonstration portfolio stayed after a real one was
+- Add **Clear bank figures** to BankNettingSets and BankTrades, and ship both sheets
+  empty (#815): the bank figures of the demonstration portfolio stayed after a real one was
   committed and spoiled its reconciliation, with no clear way to remove them. A rounded button
   beside Import CSV on each bank sheet, and Clear BankNettingSets... and Clear BankTrades... in
   the Import CSV menu of the Ribbon (`ksClearBankNettingSets`, `ksClearBankTrades`), clear every
   figure and comment after a confirmation, No being the default; the amount scale and the
   tolerances stay. `ClearBank_Silent(kind)` is the automation entry point; `TEST_Reconcile` checks
   it (`bank.clear`, 24 cases, 247 checks); a sheet of comments alone is cleared too (Codex on #817).
-- Show the progress of the long commands in Excel's status bar (#807), as the owner asked: the
+- Show the progress of the long commands in Excel's status bar (#807): the
   command, a bar of 20 blocks, the percentage and the step. **Run** and Validate inputs follow
   the engine's phases and its trades; **Import CSV**, for the four files, and the Check macros
   follow the file record by record; **Validate staging** follows the rows of each staging sheet
@@ -1250,7 +1251,7 @@ Use only the categories needed by a release.
   late-bound object they are given (`ThisWorkbook`), so the core layer gains no call to Excel; the
   silent entry points and the tests give none and show nothing. The text is a pure function,
   `CORE_Util.ProgressText`; `TEST_MainState` checks it (`progress.text`, 49 cases, 731 checks).
-- Give the K-SACCR Ribbon tab icons of its own, as the owner asked and approved (#803): a navy
+- Give the K-SACCR Ribbon tab icons of its own (#803): a navy
   rounded tile, the header fill `1F3864` of the workbook's tables, with a white glyph, for Run,
   Validate inputs, Clear outputs, Import CSV, Validate staging, Commit import, Templates, Export
   evidence, Export report, Restore parameters, Go to and the Navigation bar toggle, in place of the
@@ -1262,14 +1263,14 @@ Use only the categories needed by a release.
   beside Export evidence in the Evidence group runs `ExportReport`, enabled in the same cases as
   Export evidence, while Results is current. `TEST_MainState` checks its enabled states (724
   checks). README, INSTALLATION, SECURITY and the Ribbon contract document the command, and the
-  Home and README sheets name it. After the owner's verification in Excel, the PDF's charts are
+  Home and README sheets name it. After a check by hand in Excel, the PDF's charts are
   pictured with the Dashboard shown, as Excel exported them empty from a sheet it did not show, and
   the report takes the font, header fill, tab colors and hidden gridlines of the K-SACCR sheets.
-- Finish the formatted run report after the owner's verification in Excel (#259): the PDF's charts
+- Finish the formatted run report after a check by hand in Excel (#259): the PDF's charts
   are pictured with the Dashboard zoomed to 300%, at three times the screen's resolution, and laid
   out in rows that never cross a page (the Charts sheet is printed at a computed zoom, with a page
   break before a row that would cross one; every report sheet gets the same margins). The report
-  no longer has a Limitations sheet, which the owner found of no use: the limitations stay in the
+  no longer has a Limitations sheet, which was found of no use: the limitations stay in the
   evidence CSV. `TEST_Report` checks that no such sheet is written (still 54 checks).
 - Keep the PDF of a real portfolio short (#259): a real portfolio gave 163 pages. The PDF now shows
   of the reconciliation of trade legs only the 50 rows with the result `DIFFERENCE` and the largest
@@ -1372,7 +1373,7 @@ Use only the categories needed by a release.
   55 and 150. `TEST_Cases` has 41 cases and 261 checks, `TEST_MainState` 711 checks and
   `TEST_Reconcile` 239.
 
-- Reworked the three input sheets for the owner (#756). `Params`, `NettingSets` and `Trades` have the
+- Reworked the three input sheets (#756). `Params`, `NettingSets` and `Trades` have the
   header on row 5, below an empty row 4, data from row 6 and rows 3 to 5 30 points high, and freeze
   rows 1 to 4 (the header scrolls with the data), as `Home` does, whose rows 3 and 4 are as high,
   so that the frozen rows are the same height and the view does not jump from one sheet to the next; `Params` also keeps the `Code` column in view. The
@@ -1446,12 +1447,12 @@ Use only the categories needed by a release.
   the source: like the FX table, it is an input. Last price is not offered yet, and the source
   is not yet recorded on the run and in the evidence.
 
-- Take the second round of the owner's changes to the Params sheet into the template, and add Download prices
-  (#721). The parameters are in the owner's order, with Regime first (row 8), and the two day-count
+- Take the second round of changes to the Params sheet into the template, and add Download prices
+  (#721). The parameters are in a new order, with Regime first (row 8), and the two day-count
   codes are renamed: `DaycountConvention` for the numerator (`ACTUAL`, row 25, formerly
   `DayCountNumerator`) and `YearConvention` for the days of the year (row 26, formerly
   `DayCountConvention`), in the workbook names, the engine, the fixtures, the checks and the docs. The
-  headers of the tables are the owner's too: Currency Code and Currency Description for the FX table and
+  headers of the tables are new too: Currency Code and Currency Description for the FX table and
   Bank Holiday for the table of closing days, which the engine checks. The FX table holds the euro and the
   20 currencies most traded against it, with the Refinitiv closing prices as rates.
   The new **Download prices** button, beside the FX table (`DownloadClosingPrices`), looks up
@@ -1474,13 +1475,13 @@ Use only the categories needed by a release.
   validations follow their cells (Regime keeps its list, the currency check covers only the reporting
   currency, the code and rate checks cover the FX table). The table of closing days is 100 rows again, the
   rows under the FX table are editable, and the instruction for new currencies is back under the last row. The rate header E60 is 10 pt, the one exception to the 11 pt of every header (`header_size_exceptions` in
-  `sheet-style.json`). The texts of the Home sheet are the owner's (the descriptions of the steps are
-  broken into lines). The formats the owner gave the cells are kept: the
+  `sheet-style.json`). The texts of the Home sheet are rewritten (the descriptions of the steps are
+  broken into lines). The formats given to the cells are kept: the
   reporting date in bold blue and centred, the day-count numerator and the added rates centred, the currency
   codes in bold, the heading Bank Holiday
   centred, and the added currency rows as high as the first ones.
 
-- Take the owner's changes to the Params sheet into the template (#721, follow-up). The list of day-count
+- Take further changes to the Params sheet into the template (#721, follow-up). The list of day-count
   denominators is 366, 365, 364, 360, 252 and 250 (365.25 and 264 are removed, 364 is added) and is kept
   in the hidden cells AQ20:AQ25; the engine, the checks and the docs follow. The note of `Calendar`
   runs over two rows, so every row below it moved down by one: the factor table starts on row 31, the FX
@@ -1669,7 +1670,7 @@ Use only the categories needed by a release.
   Params, the worksheet function and the evidence follow in the same issue.
 
 - Run the quick Excel check of a pull request automatically (#713). The workflow
-  `excel-quick.yml` runs `Verify-SACCR-Branch.ps1 -Quick` on the owner's
+  `excel-quick.yml` runs `Verify-SACCR-Branch.ps1 -Quick` on a
   self-hosted Windows runner for a pull request from a branch of this repository,
   or by hand, and posts the result in the pull request, one comment per commit.
   The sheet pictures and the text results go into an artifact, kept for 14 days,
@@ -1854,25 +1855,25 @@ Use only the categories needed by a release.
 
 ### Changed
 
-- Stop Export evidence from flickering, and show the progress of Commit import, as the owner
-  reported (#814): Export evidence checks the run and writes the CSV with screen updating off, and
+- Stop Export evidence from flickering, and show the progress of Commit import
+  (#814): Export evidence checks the run and writes the CSV with screen updating off, and
   says its two steps in the status bar; Commit import shows the staged rows read, each input sheet
   written and formatted, column by column, and the rows read back (#807, #811).
 - Show the Dashboard's amounts in units of the reporting currency, as on the input and output
-  sheets, with a thousands separator and no decimals (#810), as the owner asked. Each family of
+  sheets, with a thousands separator and no decimals (#810). Each family of
   amounts used to take a scale of thousands, millions or billions from its largest amount; on a
   real portfolio a gross positive value above a billion put an EAD of about 500 million at `0.5`.
   `Dashboard_Scale` now gives the factor 1 and the currency (`EUR`), which the cards and titles
   name; the charts' axes and labels show whole units. `docs/workbook/dashboard.json`, its Python
   reference, `CORE_Dashboard`, `TEST_Dashboard` and the report's Dashboard section follow.
-- Run a smoke check of every pull request in Excel instead of the quick check, as the owner asked
+- Run a smoke check of every pull request in Excel instead of the quick check
   (#801): the build, the compile and the calculation suites (`TEST_Suite.Smoke`: the harness,
   `TEST_Formulas`, `TEST_Cases`, `TEST_Aggregation` and `TEST_Invariants`), a few minutes instead
   of 8 to 16. The full quick check (every suite, the sheet review and the protection checks) runs
   by hand, mode `full` of the workflow, and before a release with the certification
   (`tools/Verify-SACCR-Branch.ps1 -Smoke`, `tools/Run-SACCR-QuickCheck.ps1`,
   `.github/workflows/excel-quick.yml`).
-- Put Home at the top of the navigation bar of every sheet, above Inputs, as the owner asked (#798): the
+- Put Home at the top of the navigation bar of every sheet, above Inputs (#798): the
   Start and Inputs sections form the bar's top block, within the frozen rows, which hold it without
   a taller row; the other sections follow below in the order of the Go to menu
   (`tools/navigation_bar.py`, `docs/workbook/RIBBON.md`).
@@ -2042,7 +2043,7 @@ Use only the categories needed by a release.
 - Set `release/1.3.0` as the active development branch and the target for
   Dependabot updates.
 - Record in GOVERNANCE that `release/1.1.0` and `release/1.2.0` were deleted
-  after owner-authorized cleanup; their tags, releases and assets remain, and
+  in an authorized cleanup; their tags, releases and assets remain, and
   their content is in `main`.
 
 ### Fixed
@@ -2059,7 +2060,7 @@ Use only the categories needed by a release.
   documentation of the quick check speak of the self-hosted runner and the maintainer.
 
 - Sum only the rows compared in the tiles of Reconciliation and TradeReconciliation, as ReconSummary
-  does (#821), as the owner asked: Sum of bank figures, Sum of calc. figures and Sum of abs. diff.
+  does (#821): Sum of bank figures, Sum of calc. figures and Sum of abs. diff.
   counted every row shown of the measure, also those with a figure on one side only, so that the
   two sums covered different rows (5,969.47 for the bank against 89,480,300.66 for the calculator
   in the documentation example, which holds 15 netting sets the bank file does not have). They now
@@ -2072,8 +2073,8 @@ Use only the categories needed by a release.
   evaluate it row by row. It is now multiplied by the condition that the row holds a result, as in
   the formulas of ReconSummary, and the documentation picture of Reconciliation is retaken.
 
-- Keep the column headers of NettingSets and Trades in view, and format every committed row, as the
-  owner reported with a real portfolio of 920 netting sets (#811). The header is now on row 4, the
+- Keep the column headers of NettingSets and Trades in view, and format every committed row, after a
+  report on a real portfolio of 920 netting sets (#811). The header is now on row 4, the
   last of the frozen rows, and the data starts on row 5: the empty row 4 is gone, the frozen rows
   and their heights and the navigation bar are as they were (#798). Commit import gives every row
   it writes the format of the first data row (`FormatInputRows`): the template formats 200
@@ -2116,14 +2117,14 @@ Use only the categories needed by a release.
   with 66 notional rows of which 3 compared, the calculator's sum held 63 notionals the bank did
   not have. The note above the tables and the two headers ("Sum of bank figures compared",
   "Sum of calculator figures compared") say so; `test_reconciliation_sheets.py` checks the
-  formulas. Found by the owner in Excel.
+  formulas. Found by hand in Excel.
 
 - Set the rate of the reporting currency to 1 when Download prices writes the rates (#745), with
   either source. The row of the reporting currency has no pair, so it kept the rate it had: after
   the reporting currency was changed, to USD for example, USD kept its rate against the euro and
   a run refused the table, which needs 1 for the reporting currency. The 1 is written with the
   other rates and put back with them when the lookup fails. `TEST_MainState` sets that rate to
-  1.5 before each lookup and checks that it comes back as 1. Found by the owner in Excel.
+  1.5 before each lookup and checks that it comes back as 1. Found by hand in Excel.
 
 - Post the report of the automatic quick Excel check on a pull request that has
   no comment yet (#713): Windows PowerShell 5.1 returns an empty string for the
@@ -2132,7 +2133,7 @@ Use only the categories needed by a release.
   artifact but not the pull request. A test covers an empty string and a
   comment without a body.
 
-- Correct the formatting the first sheet review found (#708), with the owner's
+- Correct the formatting the first sheet review found (#708), with the
   decisions of 2026-11-15:
   - column A, the navigation bar, is vertically centered like every other
     cell; `tools/navigation_bar.py` writes its style that way;
@@ -2237,8 +2238,8 @@ Use only the categories needed by a release.
   parallel tracks of v1.7.0: a Python desktop application, first on the Excel/VBA engine and then
   on the Python engine (#694–#700), and the standalone Python engine (#450–#459).
 
-- Retake the documentation screenshots with a script on the owner's runner (#616), as the owner
-  chose: the Excel quick check has a mode `screenshots`, run by hand, that runs the smoke check
+- Retake the documentation screenshots with a script on the self-hosted runner
+  (#616): the Excel quick check has a mode `screenshots`, run by hand, that runs the smoke check
   and then `tools/Take-SACCR-Screenshots.ps1`, which prepares the template, the staged example
   files, a run of the demonstration portfolio and the bank figures of the reconciliation through
   the workbook's silent entry points and pictures each sheet to the rows and columns of its plan;
@@ -2249,8 +2250,8 @@ Use only the categories needed by a release.
   DIFFERENCE.
 
 - State in the methodology where the business-day convention of the day count comes from (#721).
-  The owner checked Articles 279a to 279c of the CRR consolidated text in force on 2026-11-26
-  (26.06.2026) word for word: T (279a(1)(a)), S and E (279b(1)(a)), M (279c(1)(a)) and
+  Articles 279a to 279c of the CRR consolidated text in force on 2026-11-26
+  (26.06.2026) were checked word for word: T (279a(1)(a)), S and E (279b(1)(a)), M (279c(1)(a)) and
   OneBusinessYear (279b(1)(a), 279c(1)(a) and (b)) are expressed "using the relevant business day
   convention" ("pertinente convenzione sui giorni lavorativi"), with no calendar or divisor named.
   The methodology now cites each point, calls 250 business days a model assumption in the unit the
@@ -2289,8 +2290,8 @@ Use only the categories needed by a release.
   README describes it and the methodology links it.
 
 - Describe in GOVERNANCE how the project continues without its one
-  maintainer: a successor designated in the owner's GitHub account who, after
-  the owner's death and GitHub's waiting period, transfers the repository and
+  maintainer: a successor designated in the maintainer's GitHub account who, after
+  the maintainer's death and GitHub's waiting period, transfers the repository and
   maintains it there; what a lasting incapacity leaves (a fork); the
   OpenSSF Best Practices entry; and nothing else to hand over (no signing
   key, no custom domain, one analytics-only secret).
@@ -2999,7 +3000,7 @@ Use only the categories needed by a release.
   `CORE_CsvSchema` and `CORE_ImportSpec`, and gives the CSV import steps.
   The import specification states that a number has no leading zero.
 - Retry the recalculation before a run, a staging validation and a commit
-  up to three times when Excel does not report it finished. An owner
+  up to three times when Excel does not report it finished. A
   certification run saw Excel report a completed `Calculate` as unfinished
   and refuse two runs as if the user had interrupted them; only a
   recalculation that never finishes now refuses the operation.
@@ -3133,7 +3134,7 @@ Use only the categories needed by a release.
   illustrative cases say "derived within the project"; the `derived_by` field
   of each expected value still records the account that derived it. Process
   rules that name the maintainer's role are unchanged.
-- Record the owner-authorized retirement of historical branches `release/1.0.1`
+- Record the authorized retirement of historical branches `release/1.0.1`
   and `release/1.0.2`, preserving all commits in `main`, published tags and
   release artifacts, and retaining `traffic-history` for automation.
 - Correct the branch governance: retain and safely fast-forward the active
@@ -3224,7 +3225,7 @@ Use only the categories needed by a release.
   conservative limitation), the client's floor doubled by disputes (10 under
   CRR, 20 under BCBS) and an MPOR override below and above the clearing
   member's floor. `tools/check_test_cases.py` accepts `CRE54.<paragraph>`
-  rule IDs. The owner decided that there will be no independent reviewer,
+  rule IDs. It was decided that there will be no independent reviewer,
   so these values stay illustrative and #359's criterion on independently
   reviewed values is recorded as not met (decision 8 of the clearing
   coverage). Totals: `TEST_Cases` 24 cases and 71 checks,
@@ -3243,7 +3244,7 @@ Use only the categories needed by a release.
   illiquid flag when it raises the floor; an unmargined one says that no
   floor applies. The role and method are thus in the run's evidence without a
   new Results column (#359).
-- Basel_vs_CRR (#389): eight rows completed or qualified after the owner's
+- Basel_vs_CRR (#389): eight rows completed or qualified after a
   review: Basel's lambda is one value per currency for IR options, and the
   engine accepts an entered lambda for other options only as a technical
   shift; listed credit indices and other multi-name positions under CRR
@@ -3262,8 +3263,8 @@ Use only the categories needed by a release.
   1.38 below the published 5,406: its 9-month leg is 274 days, 0.7507 years,
   because no date gives 0.75 years at 365 days; tolerance 2 covers this
   input difference, not engine rounding, and the case `cre99-example-3`
-  reproduces the example exactly with `DaysPerYear` 360. The owner kept the
-  274-day input.
+  reproduces the example exactly with `DaysPerYear` 360. The 274-day input
+  is kept.
 - Results: a conditional format highlights in light red every netting-set
   row whose status is `INVALID` or `INCOMPLETE`, so withheld EADs stand out;
   `VALID`, `NO TRADES` and the `TOTAL` rows are not highlighted. It is part of
@@ -3428,7 +3429,7 @@ Use only the categories needed by a release.
   their MPOR floors under both regimes, QCCP and non-QCCP treatment,
   products, collateral and segregation, settlement and reset, the mapping of
   each supported rule to its input, code and test, the cases still to be
-  rejected, and the owner's decisions: a `BCBS` client keeps 10 days as a
+  rejected, and the decisions: a `BCBS` client keeps 10 days as a
   conservative interpretation of CRE54.2; CCP-facing netting sets get their
   own role, QCCP, retained-VM and protection inputs, with CCP trade EAD in the
   EAD totals and risk weights and capital outside them; the single *large or
@@ -3478,7 +3479,7 @@ Use only the categories needed by a release.
 - The benchmark `TEST_Benchmark` covers all six CRR asset classes (#309):
   its mix of 21 legs adds an other-risks (OT) forward on three indices, long
   and short, to the interest-rate, FX, credit, equity and commodity legs.
-  On the owner's Windows Excel host, 1,000 and 10,000 legs and the
+  On a Windows Excel host, 1,000 and 10,000 legs and the
   inflated used range passed with every leg used and every netting set
   `VALID` (23 checks, restoration PASS). `INSTALLATION.md` gives those
   timings, states that the published larger sizes were measured on the
@@ -3573,7 +3574,7 @@ Use only the categories needed by a release.
   `INSTALLATION.md`, and its "Build the workbook" button reads "Build from
   source" and opens the build steps.
 - The website opens with a banner under the navigation: a photograph supplied
-  by the owner, `docs/assets/SACCR_banner.webp`, behind the text "SA-CCR for
+  for the project, `docs/assets/SACCR_banner.webp`, behind the text "SA-CCR for
   derivatives, Basel CRE52 · EU CRR", set as HTML.
 - Troubleshooting in `INSTALLATION.md` explains that Results C5 can keep its
   earlier status after only the workbook's date system is switched, until a
@@ -3594,7 +3595,7 @@ linked issues and pull requests.
 
 ### Added
 
-- Add the owner-supplied Google Search Console verification tag to the project
+- Add the Google Search Console verification tag to the project
   website, enabling ownership verification after deployment (#287).
 
 - Public GitHub Pages project website with a workflow overview, workbook

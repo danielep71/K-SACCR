@@ -557,7 +557,7 @@ class BarChart(QWidget):
 # Main window
 # ---------------------------------------------------------------------------
 # The left navigation: pages, and a heading (no builder) over the pages of a group. Settings holds the
-# three parts of the workbook's Params sheet and the application's own settings (owner, 2026-11-30, #871).
+# three parts of the workbook's Params sheet and the application's own settings (decision of 2026-11-30, #871).
 NAV = [("Dashboard", "dashboard"), ("Counterparties", "counterparties"), ("Trades", "trades"),
        ("Netting Sets", "netting_sets"), ("Calculation", "calculation"), ("Results", "results"),
        ("Reports", "reports"), ("Settings", None), ("Run Settings", "run_settings"),
@@ -1419,7 +1419,7 @@ class MainWindow(QMainWindow):
             names = preview_support.weekend_names(self.weekend_mask)
             last = self.calendar_days[-1]["date"] if self.calendar_days else start
             if calendar == preview_support.WEEKENDS:
-                # The days of the weekend, listed as TARGET's holidays are (owner, 2026-12-01).
+                # The days of the weekend, listed as TARGET's holidays are (decision of 2026-12-01).
                 summary.setText(f"{len(self.calendar_days):,} closing days from {start} to {last} ({years} years): "
                                 f"every {names.replace(', ', ' and ')}.")
                 rule.setText(f"WEEKENDS closes on the days of the Weekend above ({names}) and no holiday, in "
@@ -1593,7 +1593,7 @@ class MainWindow(QMainWindow):
         inner.addWidget(download, 0, Qt.AlignTop)
         layout.addWidget(frame)
 
-        # Each row is its currency pair (#887, owner 2026-12-01): the reporting currency over the code, as
+        # Each row is its currency pair (#887, 2026-12-01): the reporting currency over the code, as
         # column F of Params shows it, and the rate is the market quote of that pair. Typing EUR/XYZ or XYZ
         # gives the code XYZ; the rate column is named after the source of the rates.
         rows = [(preview_support.fx_pair(reporting, row["code"]), row["description"],

@@ -950,7 +950,7 @@ Excel error (`#NUM!`, `#VALUE!` or `#REF!`) instead of a misleading number.
 | `SACCR_Multiplier(VminusC, AddOn, [FloorPct])` | PFE multiplier | CRE52.23; CRR Art. 278(3) |
 | `SACCR_ReplacementCost(V, C, [Margined], [TH], [MTA], [NICA])` | Replacement cost | CRE52.10, .18; CRR Art. 275 |
 | `SACCR_BusinessDays(StartDate, EndDate, [Holidays], [UseTarget], [WeekendMask])` | Business days between two dates on the EUR TARGET calendar, with an optional table of closing days (the first date excluded, the last included) and an optional weekend mask (#892) | ECB TARGET closing days; `docs/methodology/README.md` |
-| `SACCR_WeekendMask([Mask])` | The days of the weekend as a 7-bit number, Monday 1 to Sunday 64 (96 = Saturday and Sunday), from a number or day names such as `FRI,SAT` (#892) | The convention of K-PRICING's `KPR_Cal_IsWeekend` |
+| `SACCR_WeekendMask([Mask])` | The days of the weekend as a 7-bit number, Monday 1 to Sunday 64 (96 = Saturday and Sunday), from a number or day names such as `FRI,SAT` (#892) | A bit per day of the week |
 | `SACCR_NormCDF(x)` | Standard normal distribution | — |
 
 Everything in `src/core/` is internal and may change without notice.

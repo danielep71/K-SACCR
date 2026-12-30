@@ -39,11 +39,11 @@ from PySide6.QtWidgets import (
 )
 
 LIMIT_LABELS = ("early warning", "breach", "escalation")
-# The width of every field of Run Settings, so that the form does not run across the page (owner, 2026-12-20).
+# The width of every field of Run Settings, so that the form does not run across the page (decision of 2026-12-20).
 FIELD_WIDTH = 220
-# The width of the labels of Run Settings, so that each stays on one line (owner, 2026-12-20).
+# The width of the labels of Run Settings, so that each stays on one line (decision of 2026-12-20).
 LABEL_WIDTH = 190
-# A date field shows a whole yyyy-MM-dd date beside its arrow, and its calendar every day (owner, 2026-12-20).
+# A date field shows a whole yyyy-MM-dd date beside its arrow, and its calendar every day (decision of 2026-12-20).
 DATE_FIELD_WIDTH = 150
 CALENDAR_SIZE = (320, 230)
 DAY_NAMES = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")

@@ -93,7 +93,7 @@ def target_holidays(year: int) -> frozenset[dt.date]:
     return frozenset(days)
 
 
-# The weekend mask (#892), as K-PRICING's KPR_Cal_IsWeekend and SACCR_WeekendMask: a bit per day, Monday 1,
+# The weekend mask (#892), as SACCR_WeekendMask: a bit per day, Monday 1,
 # Tuesday 2, Wednesday 4, Thursday 8, Friday 16, Saturday 32, Sunday 64. 96 is Saturday and Sunday.
 WEEKEND_DEFAULT = 96
 WEEKEND_ALL_DAYS = 127

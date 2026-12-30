@@ -1,14 +1,14 @@
 # 🚀 K-SACCR Release Guide
 
-This is the maintainer runbook for **releasing a version**. The branch model
+This is the runbook for **releasing a version**. The branch model
 and the integration of the release branch into `main` are in
 [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md#branches); day-to-day contribution is
 in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 [`CHANGELOG.md`](CHANGELOG.md#date-and-version-rules).
 
 > [!IMPORTANT]
-> Nothing is released, versioned or tagged unless the owner asks for it
-> explicitly. Closing a milestone does not authorize a release, and unreleased
+> Nothing is released, versioned or tagged without an explicit
+> request. Closing a milestone does not authorize a release, and unreleased
 > work stays under `## [Unreleased]` in the changelog.
 
 <a id="current-status"></a>
@@ -31,7 +31,7 @@ in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 | Item | Convention |
 | --- | --- |
 | Version | Semantic Versioning `MAJOR.MINOR.PATCH`; rules in [`CHANGELOG.md`](CHANGELOG.md#date-and-version-rules) |
-| Release branch | `release/X.Y.Z`, without `v`, opened only by owner decision |
+| Release branch | `release/X.Y.Z`, without `v`, opened only by an explicit decision |
 | Milestone | `vX.Y.Z - <title>`, matching the release branch |
 | `VERSION` | Root file holding one `X.Y.Z` line. Created in the release-preparation PR, never before; afterwards it always names the newest released version |
 | Changelog | Work stays under `## [Unreleased]` until release preparation is approved; the release PR moves it to `## [X.Y.Z] - YYYY-MM-DD` |
@@ -65,7 +65,7 @@ rerun. Never compensate by editing an already-tested artifact.
 
 ## 📦 Releasing a version
 
-Performed only on the owner's explicit request.
+Performed only on an explicit request.
 
 The candidate is the merge commit that brings the release branch into `main`:
 it is certified, the artifacts are built from it, and the tag is put on it, so
@@ -120,9 +120,9 @@ every acceptance criterion is met.
    copied from another repository. Remove or correct references that do not
    apply, do not fit or are wrong. Keep real dependencies, source
    attribution, provenance, licence notices, comparisons and deliberate links
-   to other repositories. In editable text written for the maintainer, prefer
-   direct, impersonal wording, or the first person, to references in the third
-   person such as "the owner" or "the user". Keep the records of authorship,
+   to other repositories. In editable text, say what is done without naming who
+   does it, instead of referring to the person who maintains the repository in
+   the third person. Keep the records of authorship,
    responsibility and approval that are needed. Never invent a statement or
    an approval, and never change a quotation or another contributor's words.
 
@@ -463,7 +463,7 @@ Once the release assets exist, update the website as
 [`docs/WEBSITE.md`](docs/WEBSITE.md#maintenance-and-checks) describes: the
 release named on the page, the download buttons and the `SHA256SUMS.txt` link.
 The change goes through a task PR into the active release branch and then an
-owner-authorized integration into `main`, from which Pages deploys `/docs`.
+authorized integration into `main`, from which Pages deploys `/docs`.
 The website counts as updated only when that deployment has succeeded and the
 public page names the new release and starts its downloads.
 
@@ -512,8 +512,7 @@ it also checks that:
    GitHub Actions and the Python packages) and the regulatory and reference
    sources the documents cite.
 3. **The wording is impersonal.** No text refers to the person who maintains
-   the repository in the third person, as "the owner" or "the user" meaning
-   that person; it says what is done, without naming who does it.
+   the repository in the third person; it says what is done, without naming who does it.
    "Maintainer" stays only where a role is needed, such as the recipient of a
    security report in [`SECURITY.md`](SECURITY.md).
 4. **The text describes a finished repository.** No document promises later
@@ -596,11 +595,11 @@ it does not replace it.
   corrected patch, record the problem in the changelog, and use
   [`SECURITY.md`](SECURITY.md) for vulnerabilities.
 
-## ☑️ Maintainer checklist
+## ☑️ Release checklist
 
 | # | Gate | Done |
 | ---: | --- | :---: |
-| 1 | Owner requested the release | ☐ |
+| 1 | Release explicitly requested | ☐ |
 | 1a | Maintenance audit done and its report recorded; every finding fixed, moved out of the release or accepted | ☐ |
 | 2 | Changelog, `VERSION` and the user manual of the version finalized | ☐ |
 | 3 | Social preview checked | ☐ |
