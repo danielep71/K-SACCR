@@ -58,6 +58,20 @@ For the branch of a pull request, with one command on the Windows host:
    smoke check passed and every step of every portfolio gave its expected
    result and left Excel's state as it was. It is started by hand from the
    Excel quick check workflow, mode benchmark;
+   With -Example (#1093), the pseudo-real example workbook, in the folder
+   saccr-example-SHORTSHA, unattended and without the suites: the
+   production workbook built from the commit (tools\Sync-SACCR-VBA.ps1
+   -Mode Production -FromTemplate) and made the release workbook as step 7
+   of RELEASING.md makes it, then the example built from it by
+   tools\Build-SACCR-Example.ps1 -Prepare (the files of examples\pseudo-real
+   imported, run, recorded, the staging sheets cleared, saved on Cover
+   without personal information, its figures checked against the run the
+   full check records), its source round trip in production mode
+   (tools\Export-SACCR-VBA.ps1, tools\compare_vba_export.py) and
+   tools\check_package_privacy.py --allow-author K-SACCR on it. The result
+   is PASS only when the build, the round trip with binding=VERIFIED and
+   the privacy check pass. It is started by hand from the Excel quick check
+   workflow, mode example, which keeps the example as an artifact;
    With -Smoke, the smoke check of a pull request (#801), in the folder
    saccr-smoke-SHORTSHA: the quick check cut to the build, the Auto_Open,
    the compile and one pass of the harness and the calculation suites
@@ -101,6 +115,8 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Bra
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Smoke
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Benchmark
+.EXAMPLE
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch release/1.3.7 -Example
 #>
 [CmdletBinding()]
 param(
@@ -114,6 +130,8 @@ param(
     [switch]$Screenshots,
     [Parameter(Mandatory = $false)]
     [switch]$Benchmark,
+    [Parameter(Mandatory = $false)]
+    [switch]$Example,
     [Parameter(Mandatory = $false)]
     [string]$Python = "python",
     [Parameter(Mandatory = $false)]
@@ -131,6 +149,10 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
+# The example workbook (#1093) is a mode of its own: it builds and checks a production workbook, and runs no suite.
+if ($Example -and ($Quick -or $Smoke -or $Screenshots -or $Benchmark -or -not [string]::IsNullOrWhiteSpace($BenchmarkSizes))) {
+    throw "-Example runs on its own, without -Quick, -Smoke, -Screenshots, -Benchmark or -BenchmarkSizes."
+}
 # The smoke check of a pull request (#801) is the quick check cut to the build, the compile and the
 # calculation suites: -Smoke runs the quick check's steps up to its suites, through TEST_Suite.Smoke.
 # The documentation screenshots (#616) follow the smoke check in its Excel session.
@@ -173,6 +195,8 @@ $screenshotSeconds = 600   # the watchdog of the documentation screenshots (#616
 $phaseSeconds = 1800       # the watchdog of one portfolio of the phase benchmark (#917)
 $benchmarkLadder = @(1000, 10000, 50000, 100000)   # legs of the size ladder (#917): up to the contract's Trades limit
 $script:phaseLine = "Phase benchmark: NOT RUN"
+$exampleChildSeconds = 600     # the longest a step of the example run may take (#1093), the build excepted
+$exampleBuildSeconds = 1200    # the longest the example's build may take; its own watchdog ends its Excel at 900 s
 
 function Invoke-GitRaw {
     # Run git in the checkout; returns its exit code and its output, stdout
@@ -844,6 +868,170 @@ function Invoke-PhaseBenchmark {
     return $result
 }
 
+function Invoke-ExampleChild {
+    # Run a script or program of the example run (#1093) in a process of its own, with an empty standard
+    # input, so that a question it asks ends it instead of waiting, and at most Seconds: a child still
+    # running then is ended, with every Excel started after it (the job holds the Excel runner lock, so no
+    # other job's Excel is among them). Its output, stdout then stderr, goes to the log and, when OutFile
+    # is given, to that file. Returns its exit code, or -1 when it was ended.
+    param([string]$Label, [string]$Program, [string[]]$Arguments, [string]$OutFile, [int]$Seconds)
+    $base = Join-Path $script:exampleBundle ("child-" + ($Label -replace '[^A-Za-z0-9]+', '-'))
+    $stdin = Join-Path $script:exampleBundle "child-stdin.txt"
+    [System.IO.File]::WriteAllText($stdin, "", $script:utf8NoBom)
+    $quoted = @($Arguments | ForEach-Object {
+        if ($_ -eq "" -or $_ -match '[\s"]') { '"' + $_.Replace('"', '\"') + '"' } else { $_ }
+    })
+    $started = Get-Date
+    Write-Log ("  " + $Label + ": started, at most " + $Seconds + " s")
+    $process = Start-Process -FilePath $Program -ArgumentList $quoted -NoNewWindow -PassThru `
+        -RedirectStandardInput $stdin -RedirectStandardOutput ($base + ".out.txt") -RedirectStandardError ($base + ".err.txt")
+    # Reading the handle now keeps the exit code readable once the process has exited.
+    $handle = $process.Handle
+    $exitCode = -1
+    if ($process.WaitForExit($Seconds * 1000)) {
+        $process.WaitForExit()
+        $exitCode = [int]$process.ExitCode
+    }
+    else {
+        Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue
+        $ended = @()
+        foreach ($excel in @(Get-Process -Name "EXCEL" -ErrorAction SilentlyContinue)) {
+            try {
+                if ($excel.StartTime -ge $started -and (Stop-ExcelProcess ([uint32]$excel.Id))) {
+                    $ended += $excel.Id
+                }
+            }
+            catch {
+            }
+        }
+        Write-Log ("  " + $Label + ": still running after " + $Seconds + " s; ended, with the Excel process(es) " +
+                   "it started: " + ($ended -join ", "))
+    }
+    $handle = $null
+    $lines = @()
+    foreach ($stream in @(($base + ".out.txt"), ($base + ".err.txt"))) {
+        if (Test-Path -LiteralPath $stream) {
+            $lines += @([System.IO.File]::ReadAllLines($stream) | ForEach-Object { [string]$_ })
+        }
+    }
+    foreach ($line in $lines) {
+        Write-Log ("  " + $Label + ": " + $line)
+    }
+    Write-Log ("  " + $Label + ": exit code " + $exitCode + " after " +
+               [int]((Get-Date) - $started).TotalSeconds + " s")
+    if (-not [string]::IsNullOrWhiteSpace($OutFile)) {
+        [System.IO.File]::WriteAllText($OutFile, (($lines -join "`r`n") + "`r`n"), $script:utf8NoBom)
+    }
+    return $exitCode
+}
+
+function Invoke-ExampleRun {
+    # The pseudo-real example workbook (#1093): the production workbook of the commit made the release
+    # workbook, the example built from it and checked (tools\Build-SACCR-Example.ps1 -Prepare), its
+    # source round trip in production mode, and the package privacy check. Returns 0 only when the
+    # build passed, the round trip printed RESULT=PASS with binding=VERIFIED and the privacy check
+    # found nothing.
+    param([string]$Bundle, [string]$Sha)
+    New-Item -ItemType Directory -Path $Bundle | Out-Null
+    $script:exampleBundle = $Bundle
+    $script:verifyLog = Join-Path $Bundle "verify.log"
+    $script:exampleLine = "Example build: NOT RUN"
+    $script:roundTripLine = "Round trip: NOT RUN"
+    $script:privacyLine = "Package privacy: NOT RUN"
+    Write-Log "K-SACCR example workbook of ${Sha}: built on the runner, a release asset only from the certified candidate"
+    Write-Log "Started at $((Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')); folder $Bundle"
+    $built = $false
+    try {
+        $version = ([System.IO.File]::ReadAllText((Join-Path $RepoRoot "VERSION"))).Trim()
+        if ($version -cnotmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "VERSION does not hold one X.Y.Z line."
+        }
+        $script:releaseWorkbook = Join-Path $Bundle ("K-SACCR_" + $version + ".xlsm")
+        $script:exampleWorkbook = Join-Path $Bundle ("K-SACCR_" + $version + "_pseudo-real_example.xlsm")
+
+        # The production workbook, from the template and the source of the commit.
+        Write-Log "Building the production workbook: tools\Sync-SACCR-VBA.ps1 -Mode Production -FromTemplate"
+        $syncCode = Invoke-ExampleChild "sync" "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+            (Join-Path $RepoRoot "tools\Sync-SACCR-VBA.ps1"), "-WorkbookPath", $script:releaseWorkbook, "-Mode",
+            "Production", "-FromTemplate", "-NoBackup", "-RepoRoot", $RepoRoot) "" $exampleChildSeconds
+        if ($syncCode -ne 0 -or -not (Test-Path -LiteralPath $script:releaseWorkbook)) {
+            throw "The production workbook could not be built (Sync-SACCR-VBA exited with code $syncCode)."
+        }
+
+        # The release workbook made from it, and the example from that, with its figures checked.
+        $buildScript = Join-Path $RepoRoot "tools\Build-SACCR-Example.ps1"
+        if (-not (Test-Path -LiteralPath $buildScript)) {
+            throw "This branch has no tools\Build-SACCR-Example.ps1."
+        }
+        Write-Log "Building the example workbook: tools\Build-SACCR-Example.ps1 -Prepare, into example-build.txt"
+        $buildCode = Invoke-ExampleChild "build" "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+            $buildScript, "-WorkbookPath", $script:releaseWorkbook, "-OutputPath", $script:exampleWorkbook,
+            "-ReportPath", (Join-Path $Bundle "example-build.txt"), "-RepoRoot", $RepoRoot, "-Prepare") "" $exampleBuildSeconds
+        $buildText = Get-FileText (Join-Path $Bundle "example-build.txt")
+        $buildResult = @($buildText -split "\r?\n" | Where-Object { $_ -match '^RESULT=' } | Select-Object -Last 1)
+        if ($buildResult.Count -eq 1) {
+            $script:exampleLine = "Example build: " + $buildResult[0]
+        }
+        else {
+            $script:exampleLine = "Example build: RESULT=FAIL; no result line (exit code $buildCode)"
+        }
+        Write-Log $script:exampleLine
+        $built = ($buildCode -eq 0) -and $script:exampleLine.StartsWith("Example build: RESULT=PASS;")
+        if (-not $built) {
+            throw "The example workbook was not built."
+        }
+
+        # Its VBA project is the commit's production source: the source round trip.
+        $exportDir = Join-Path $Bundle "example-export"
+        Write-Log "Exporting the example's VBA: tools\Export-SACCR-VBA.ps1"
+        $exportCode = Invoke-ExampleChild "export" "powershell.exe" @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+            (Join-Path $RepoRoot "tools\Export-SACCR-VBA.ps1"), "-WorkbookPath", $script:exampleWorkbook, "-OutDir",
+            $exportDir) "" $exampleChildSeconds
+        if ($exportCode -ne 0) {
+            $script:roundTripLine = "Round trip: RESULT=FAIL; the export exited with code $exportCode"
+        }
+        else {
+            Write-Log "Comparing it with the source: tools\compare_vba_export.py --mode production, into round-trip.txt"
+            [void](Invoke-ExampleChild "round trip" $Python @((Join-Path $RepoRoot "tools\compare_vba_export.py"),
+                "--root", $RepoRoot, "--export", $exportDir, "--mode", "production", "--candidate-sha", $Sha,
+                "--workbook", $script:exampleWorkbook) (Join-Path $Bundle "round-trip.txt") $exampleChildSeconds)
+            $compared = @((Get-FileText (Join-Path $Bundle "round-trip.txt")) -split "\r?\n" |
+                          Where-Object { $_ -match '^RESULT=' } | Select-Object -Last 1)
+            if ($compared.Count -eq 1) {
+                $script:roundTripLine = "Round trip: " + $compared[0]
+            }
+            else {
+                $script:roundTripLine = "Round trip: RESULT=FAIL; no result line"
+            }
+        }
+        Write-Log $script:roundTripLine
+
+        # No person and no local folder in the package.
+        Write-Log "Checking the package: tools\check_package_privacy.py --allow-author K-SACCR, into package-privacy.txt"
+        [void](Invoke-ExampleChild "privacy" $Python @((Join-Path $RepoRoot "tools\check_package_privacy.py"),
+            "--allow-author", "K-SACCR", $script:exampleWorkbook) (Join-Path $Bundle "package-privacy.txt") $exampleChildSeconds)
+        $privacy = @((Get-FileText (Join-Path $Bundle "package-privacy.txt")) -split "\r?\n" |
+                     Where-Object { $_ -match '^Package privacy: ' } | Select-Object -Last 1)
+        if ($privacy.Count -eq 1) {
+            $script:privacyLine = $privacy[0]
+        }
+        else {
+            $script:privacyLine = "Package privacy: FAIL (no result line)"
+        }
+        Write-Log $script:privacyLine
+    }
+    catch {
+        Write-Log ("Stopped: " + $_.Exception.Message)
+    }
+    Write-Log "Finished at $((Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz'))"
+    $roundTripPassed = $script:roundTripLine.StartsWith("Round trip: RESULT=PASS;") -and
+        $script:roundTripLine.EndsWith("binding=VERIFIED")
+    if ($built -and $roundTripPassed -and $script:privacyLine.StartsWith("Package privacy: PASS ")) {
+        return 0
+    }
+    return 1
+}
+
 # ----------------------------------------------------------------------------
 # Branch
 # ----------------------------------------------------------------------------
@@ -908,7 +1096,10 @@ else {
 # ----------------------------------------------------------------------------
 $parent = Split-Path -Parent $RepoRoot
 $prefix = "saccr-evidence-"
-if ($Smoke) {
+if ($Example) {
+    $prefix = "saccr-example-"
+}
+elseif ($Smoke) {
     $prefix = "saccr-smoke-"
 }
 elseif ($Quick) {
@@ -920,7 +1111,12 @@ if (Test-Path -LiteralPath $bundle) {
 }
 $started = Get-Date
 Write-Host ""
-if ($Quick) {
+if ($Example) {
+    $mode = "example: the production workbook, then the pseudo-real example workbook (#1093)"
+    $exampleResult = @(Invoke-ExampleRun -Bundle $bundle -Sha $sha)
+    $code = [int]$exampleResult[-1]
+}
+elseif ($Quick) {
     $mode = "quick: a pull-request check, not a release certification"
     if ($Smoke) {
         $mode = "smoke: a pull-request check of the build, the compile and the calculation suites"
@@ -978,7 +1174,11 @@ if ($code -eq 0) {
 }
 $title = "K-SACCR branch verification"
 $resultLine = "Result: " + $verdict + " (Certify-SACCR exit code " + $code + ")"
-if ($Smoke) {
+if ($Example) {
+    $title = "K-SACCR example workbook (#1093): built on the runner, not a release certification"
+    $resultLine = "Result: " + $verdict + " (example workbook; its build and figures, the round trip and the package privacy)"
+}
+elseif ($Smoke) {
     $title = "K-SACCR branch verification (smoke): a pull-request check, not a release certification"
     $resultLine = "Result: " + $verdict + " (smoke run; compile and the calculation suites)"
     if ($Screenshots) {
@@ -1002,7 +1202,13 @@ $lines = @(
     ("Duration: " + [int][Math]::Floor($elapsed.TotalMinutes) + " min " + $elapsed.Seconds + " s"),
     $resultLine
 )
-if ($Smoke) {
+if ($Example) {
+    $lines += @($script:exampleLine, $script:roundTripLine, $script:privacyLine,
+                "", "Example build (example-build.txt):", (Get-FileText (Join-Path $bundle "example-build.txt")),
+                "", "Round trip (round-trip.txt):", (Get-FileText (Join-Path $bundle "round-trip.txt")),
+                "", "Package privacy (package-privacy.txt):", (Get-FileText (Join-Path $bundle "package-privacy.txt")))
+}
+elseif ($Smoke) {
     $lines += @($script:compileLine)
     if ($Screenshots) {
         $lines += @($script:screenshotLine)
