@@ -982,11 +982,10 @@ and the VBA references are listed in `INSTALLATION.md`.
 ## ⚠️ Known limitations
 
 - **Released versions only are stable.** Behaviour on the
-  [active release branch](docs/GOVERNANCE.md#branches) can change until the
-  next release; use the `v1.3.6` tag or its workbook for stable results.
-- **No public release after 1.3.6.** Corrections and the milestones of the
-  [roadmap](#roadmap) are developed privately; this repository does not
-  receive them.
+  [active release branch](docs/GOVERNANCE.md#branches) can change before it is
+  released; use the `v1.3.6` tag or its workbook for stable results.
+- **No public release after 1.3.6.** Corrections and later milestones are
+  developed privately; this repository does not receive them.
 - **CRR validation covers what two sources exercise.** The only published
   reference values are Basel examples. The CRR calculation is validated by a
   production reconciliation on a real bank portfolio (#667) and by an
@@ -1006,9 +1005,9 @@ and the VBA references are listed in `INSTALLATION.md`.
   from local market practice.
 - **Not supported:** digital options (#120), the optional reductions for sold
   options and sold credit protection, several margin agreements in one netting
-  set, the 1904 date system, and the simplified SA-CCR and OEM (planned,
-  v1.5.0 and v1.7.0). SFTs, CVA risk, risk-weighted assets and default-fund
-  contributions to a CCP are outside K-SACCR (see the [roadmap](#roadmap)).
+  set, the 1904 date system, and the simplified SA-CCR and the original
+  exposure method. SFTs, CVA risk, risk-weighted assets and default-fund
+  contributions to a CCP are outside K-SACCR.
 - **CSV import replaces whole sheets.** A commit replaces `NettingSets`,
   `Trades` or both with the staged rows of a `VALID` validation: there is no
   incremental merge or update by key, rows with findings are never committed,
@@ -1028,15 +1027,13 @@ The full list is in the
 
 ---
 
-<a id="roadmap"></a>
+<a id="release-history"></a>
 
-## 🗺️ Roadmap
+## 🗓️ Release history
 
 K-SACCR calculates the risk-based SA-CCR exposure value. The CRR uses that
 value, or the same method with its own adjustments, well beyond counterparty
-credit risk; the diagram shows where, and which part K-SACCR covers. Its
-milestones stay with the derivatives exposure value and the workbook that
-produces it.
+credit risk; the diagram shows where, and which part K-SACCR covers.
 
 <p align="center">
   <a href="docs/assets/SACCR_uses_in_CRR.svg">
@@ -1046,85 +1043,21 @@ produces it.
   </a>
 </p>
 
-The plan below shows each released version on its release date and each
-planned one up to its
-[milestone](https://github.com/danielep71/K-SACCR/milestones)'s due date as
-of 2026-12-05, the client readiness plan for a bank demonstration in January
-or February 2027. The due dates are planning targets, not release
-commitments. After 1.3.6 the milestones are developed privately: the plan
-shows them for reference, and none of them will be released in this
-repository.
+| Version | Released | Scope |
+| --- | --- | --- |
+| [1.0.0](https://github.com/danielep71/K-SACCR/releases/tag/v1.0.0) | 2026-10-17 | First supported Excel release: the engine with its evidence |
+| [1.0.1](https://github.com/danielep71/K-SACCR/releases/tag/v1.0.1) | 2026-10-18 | Post-release hardening of the evidence export, the Results status and the troubleshooting |
+| [1.0.2](https://github.com/danielep71/K-SACCR/releases/tag/v1.0.2) | 2026-10-23 | Clearing coverage and CCP trade exposures |
+| [1.1.0](https://github.com/danielep71/K-SACCR/releases/tag/v1.1.0) | 2026-11-05 | CSV import and staging for Trades and NettingSets, workbook protection against accidental edits |
+| [1.2.0](https://github.com/danielep71/K-SACCR/releases/tag/v1.2.0) | 2026-11-07 | Excel Ribbon interface and Home landing page |
+| [1.3.0](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0) | 2026-11-28 | Diagnostics and independent validation: stable Checks codes, the R package `SACCR` cross-check, a production reconciliation, the Dashboard and the run report |
+| [1.3.5](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5) | 2026-12-08 | COREP C 34 sheets, the Counterparties input, calendars and conventions, example portfolios |
+| [1.3.6](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6) | 2026-12-29 | Limits and the Reports sheet, the single-trade Calculator, the pseudo-real example portfolio and its measured run times |
+| 1.3.7 | In preparation, the last version | |
 
-```mermaid
-gantt
-    title K-SACCR release plan (release dates; planned due dates as of 2026-12-29)
-    dateFormat YYYY-MM-DD
-    axisFormat %b %Y
-    todayMarker on
-    section Released
-    v1.0.0 First supported release           :done, 2026-10-17, 1d
-    v1.0.1 Post-release hardening            :done, 2026-10-18, 1d
-    v1.0.2 Clearing coverage and CCPs        :done, 2026-10-23, 1d
-    v1.1.0 CSV import, staging, protection   :done, v11, 2026-11-05, 1d
-    v1.2.0 Excel Ribbon interface            :done, v12, 2026-11-07, 1d
-    v1.3.0 Diagnostics, independent validation :done, v13, 2026-11-28, 1d
-    v1.3.5 COREP C 34 sheets, examples       :done, v135, 2026-12-08, 1d
-    v1.3.6 Limits, Dashboard, benchmark      :done, v136, 2026-12-29, 1d
-    section Planned
-    v1.4.0 Engine separation, incremental EAD :v14, 2027-02-01, 2027-03-31
-    v1.5.0 Simplified SA-CCR                 :v15, after v14, 2027-04-30
-    v1.6.0 Exposure analytics                :v16, after v15, 2027-05-31
-    v1.7.0 Original exposure method, products :v17, after v16, 2027-09-30
-    v2.0.0 Python desktop application        :v20, 2026-12-14, 2027-06-30
-    v2.1.0 Standalone Python engine          :v21, 2027-02-01, 2027-06-30
-```
-
-| Milestone | Scope |
-| --- | --- |
-| v1.0.0 | First supported Excel release: the current engine with its evidence |
-| v1.0.1 | Post-release hardening: evidence export that keeps the previous file until the new one is written (#312), export bound to its workbook (#313), Results status `EDITED` (#315), troubleshooting (#317), reconciliation error kept (#318), Other Risks in the benchmark (#309), package checks as standing release steps (#308) |
-| v1.0.2 | Clearing coverage and CCP completeness: coverage matrix and regulatory contract (#358), listed futures and options across client-clearing roles (#359), settlement and reset inputs (#360), CCP trade exposures (#112), reconciliation evidence and published perimeter (#361) |
-| v1.1.0 | CSV import and staging for Trades and NettingSets (#206–#211, #468, #473), workbook protection against accidental edits (#420–#422), and integration/release evidence (#212) |
-| v1.2.0 | Excel Ribbon interface (#213–#218), Home landing page (#330), sheet navigation from the Ribbon (#329) and a Restore regulatory parameters command (#357) |
-| v1.3.0 | Diagnostics and independent validation: stable Checks codes (#81), independent cross-check (#100, #352), production reconciliation evidence (#667, #668), randomised FormulaTest inputs (#165), counterparty sector (#674), a Dashboard sheet (#675), formatted run report next to the CSV evidence (#259), one shared harness for the suites (#536), accuracy contracts for derived expected values (#537), each regime's credit scale (#659), the FX notional rule in the CSV checks (#678), a navigation bar on every sheet (#615, #620, #664), new screenshots (#616) and the user manual (#686) |
-| v1.3.5 | **COREP C 34 sheets** in the workbook (C 34.03, C 34.02, C 34.06, C 34.10; #666), aligned with the EBA instructions (#903, #912, #873). A run fills C 34.03 SA-CCR, C 34.02.a and C 34.06; the simplified SA-CCR and original-exposure-method cells wait for #850 and #851; C 34.02.b and C 34.10 are carried with the reason K-SACCR cannot fill them. **Inputs:** a counterparty input with identifier, category, intragroup flag, internal EAD limit, LEI and country (#831, #863). **Conventions:** NONE and WEEKENDS calendars, a weekend mask and the ACT/ACT denominator (#884, #885, #892), and a default FX table of the 29 ECB currencies (#887). **Examples:** portfolios built from sanitized real data (#847). **Workbook:** a Help button on every sheet, the COREP section of the Ribbon, and pressed-looking buttons (#905, #926, #928) |
-| v1.3.6 | Limits and Dashboard: a history of recorded run totals (#832), a Reports sheet with five views behind a bar of tabs: Overview, Counterparty type, Top 10, Limits and Netting set (#833–#839), the referential rules between the input sheets (#864), the single-trade calculator as a sheet of the workbook (#848), and the certified release: the pseudo-real example portfolio completed (#916) and its run times measured and published (#917) |
-| v1.4.0 | After the demonstration: engine separated from Excel I/O first (#220), then the business-day date arithmetic left from #328 (advancing a date, the indicative MPOR end date), the regulatory validation matrix (#1023) and the incremental EAD of a candidate trade (#1024) |
-| v1.5.0 | Simplified SA-CCR (#107) and its cells of the COREP C 34 sheets (#850) |
-| v1.6.0 | Exposure analytics on the separated engine: the explanation of the EAD difference against a bank's engine, driver by driver (#1025), CSA scenarios (#1027) and the movement analysis of the EAD between two dates (#1026) |
-| v1.7.0 | Original exposure method (#111) and its cells of the COREP C 34 sheets (#851), then FX quote import (#157), digital options (#120) and the single-trade calculator on the website (#849) |
-| v2.0.0 | Python desktop application on the certified Excel/VBA engine, from December 2026: the architecture and the versioned engine contract (#694), a hidden, dedicated Excel instance that runs the workbook (#696), the shell with the workbook's style (#695), runs with the dashboard and results (#698), input screens (#697), a database (#865) and a Windows package (#699). It calculates nothing itself |
-| v2.1.0 | Standalone Python engine, from February 2027: the full SA-CCR without Excel, with its own reference tests and a reconciliation of its intermediates and EAD with the workbook's (#450–#459), and the switch of the desktop application to it (#700) |
-
-The [milestones](https://github.com/danielep71/K-SACCR/milestones)
-hold the current scope of each release. Securities financing transactions,
-risk-weighted assets and capital, default-fund contributions to CCPs and CVA
-risk are outside K-SACCR and on no milestone of its roadmap.
-
-### v1.3.0 — Diagnostics and independent validation
-
-Released on 2026-11-28. Delivered: a stable code and field on every Checks line, reported by the silent
-entry points (#81); a navigation bar on every sheet that works without
-macros (#615), with a Ribbon toggle that hides it for the session (#620)
-and its description on the README sheet (#664); a quick, unattended branch
-verification for pull requests (#618); one shared lifecycle for the Excel
-suites (#536); the R package `SACCR` registered as an independent
-implementation, with eight `independent` CRR cases, two on business days (#352, #100, #721); a CRR
-production reconciliation recorded as validation evidence (#667, #668); the
-derivation and accuracy-contract gates (#537); each regime's own credit
-scale (#659); the FX notional rule in the CSV checks (#678); and repository
-checks of VBA identifiers, dependency direction and ASCII source (#538),
-issue planning dates (#539), labels and pull-request milestones (#540,
-#541, #591), workflow pins and runtimes (#542), local and external
-documentation links (#592, #649) and the traffic workflow (#593). Delivered
-since: the counterparty sector (#674), randomised FormulaTest inputs (#165),
-the measured differences of the accuracy contracts (#537), a Dashboard sheet
-(#675), a formatted run report (#259) and the rest of the independent
-cross-check (#100); then new screenshots (#616), whose wiki page follows
-the integration into `main`, and the user manual (#686). The engine
-separation (#220) moved to v1.4.0. One calculation rule changed:
-since #659, a single-name credit trade on the other regime's scale is
-rejected.
+Each release is described in the [changelog](CHANGELOG.md). Securities
+financing transactions, risk-weighted assets and capital, default-fund
+contributions to CCPs and CVA risk are outside K-SACCR.
 
 ---
 

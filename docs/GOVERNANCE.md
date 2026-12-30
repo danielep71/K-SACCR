@@ -29,7 +29,6 @@ and corrects what using 1.3.6 showed. Work for it is squash-merged into
 | `main` | Default branch. Receives the active release branch only through a requested PR merged with a merge commit. Nothing is committed to main directly. |
 | Short-lived task branches | Every change: branch from the active release branch, open the PR against it and squash-merge it. Use a descriptive name such as `feat/<issue>-<slug>` for new behavior, `fix/<issue>-<slug>`, `docs/<slug>` or `chore/<slug>`. |
 | `traffic-history` | Retained for the traffic-export automation; not a release branch or cleanup target. |
-| Other `release/*` branches | Reserved for explicitly agreed future milestones; do not infer a new development target from a version number. |
 
 The default branch remains `main`; this does not make it the active development
 branch. Check the PR base explicitly. Nothing is committed directly to the
@@ -38,13 +37,9 @@ released without explicit authorization. Closing a milestone does
 not publish a tag, release or workbook, or authorize a merge into main. Never
 force-push or reset shared branches.
 
-When a new release branch is created, update this section, the
-release-deletion row under [GitHub settings](#github-settings),
-`target-branch` in `.github/dependabot.yml`, which Dependabot reads from
-`main`, the `git switch` command under
-[Get the source](../INSTALLATION.md#get-the-source) in `INSTALLATION.md`, and
-the section of the current milestone in the
-[README roadmap](../README.md#roadmap), which describes its scope and status.
+No release branch follows `release/1.3.7`: once 1.3.7 is published it is
+retained, like the completed branches above, and takes no new work; no other
+version number is a development target.
 
 <a id="integrating-the-release-branch-into-main"></a>
 
@@ -63,10 +58,9 @@ not opened just to record progress.
    branches** has no bypass, so the branch cannot be moved by a direct push;
    the PR carries only the integration merge commit, never new development.
    Do not delete/recreate the branch or weaken the separate
-   **Prevent release branch deletion** ruleset for this operation. At an
-   approved milestone transition, retain the completed branch and
-   create the next `release/X.Y.Z` from the integration commit, then update
-   [Branches](#branches) and Dependabot's `target-branch`.
+   **Prevent release branch deletion** ruleset for this operation. The
+   completed branch is retained; no next `release/X.Y.Z` is created
+   (see [Branches](#branches)).
 
    The sync PR needs no new automated review when all of these hold:
    - its head is the integration merge commit;
@@ -121,7 +115,8 @@ approval for outside collaborators.
 
 ### Continuity
 
-K-SACCR has one maintainer. So that the project can go on without the maintainer:
+K-SACCR has one maintainer. So that the repository stays available without the
+maintainer:
 
 - A successor is designated in the maintainer's GitHub account (**Settings →
   Account → Successor settings**) and has accepted. The successor has no
@@ -130,8 +125,10 @@ K-SACCR has one maintainer. So that the project can go on without the maintainer
   seven days (21 with an obituary), can transfer this public repository to
   their own account or to an organization, or archive it. The successor
   cannot sign in to the maintainer's account; once the repository is transferred,
-  they administer it there: triage issues, merge pull requests and publish
-  releases. GitHub redirects the old repository address to the new one.
+  they keep it available there, with its releases, source and history, and
+  answer security reports as [`SECURITY.md`](../SECURITY.md) describes, but
+  publish no new version: 1.3.7 is the last. GitHub redirects the old
+  repository address to the new one.
 - A lasting incapacity of the maintainer is not covered by GitHub's process,
   and no one else holds the maintainer's credentials. In that case the project can
   only continue as a fork, which its licence allows.
@@ -146,9 +143,6 @@ K-SACCR has one maintainer. So that the project can go on without the maintainer
   with the repository. The one repository secret serves only the
   [traffic history](../tools/README.md#traffic-history), never CI; a
   successor replaces it with an App of their own.
-- Releasing needs Excel on Windows and follows
-  [`RELEASING.md`](../RELEASING.md); nothing in it depends on one particular
-  machine.
 
 <a id="issue-metadata-and-completion"></a>
 
