@@ -73,9 +73,8 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || inputs.branch }}
           persist-credentials: false
-      # One Excel job at a time on the machine, across the owner's repositories: the lock is the same
-      # script, byte for byte, in each of them (the reference is ci/ExcelRunnerLock.ps1 in
-      # VBA-PROBABILITY-DISTRIBUTIONS). It is held until the last step, which always runs.
+      # One Excel job at a time on the runner machine, whichever job asks for Excel: the lock is
+      # machine-wide (tools/ExcelRunnerLock.ps1). It is held until the last step, which always runs.
       - name: Take the Excel runner lock
         id: lock
         shell: powershell -NoProfile -ExecutionPolicy Bypass -File {0}

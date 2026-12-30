@@ -5,13 +5,12 @@
 # pull-requests: write in its job alone. Adapted under the MIT License; see
 # docs/licenses/THIRD_PARTY_NOTICES.md.
 #
-# This is the schedule-only variant of the K-TEMPLATE standard (#1033): it has
-# no pull request trigger at all. There is no pull_request_target trigger:
+# It has no pull request trigger at all (#1033). There is no pull_request_target trigger:
 # GitHub refuses that event on public repositories by default (#967), and the
 # policy that allows it is not relaxed. A milestone set on a pull request by
 # mistake stays until the next daily run, or until a manual run from the
 # default branch. docs/GOVERNANCE.md ("Keep milestones issue-only") records
-# why, and every difference from the standard.
+# why.
 #
 # Every HTTP error fails the job with an annotation that names its kind. The
 # watch job fails when the scheduled scan is missing, late or unsuccessful;

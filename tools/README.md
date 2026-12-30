@@ -175,14 +175,13 @@ Excel are in `QuickCheck-Report.ps1`; `test_quick_check_script.py` tests them an
 runs the script end to end against a fake verification; see the
 [automatic quick check](../docs/EXCEL_EVIDENCE.md#automatic-quick-check).
 
-`ExcelRunnerLock.ps1` keeps the Excel jobs of my repositories, whose self-hosted
-runners share one machine, from driving Excel at once: a check of one repository crashed with
+`ExcelRunnerLock.ps1` keeps the Excel jobs of the self-hosted runners that share one
+machine from driving Excel at once: a check crashed with
 RPC 0x800706BE while another runner had Excel open. `excel-quick.yml` runs it with `-Acquire`
 right after the checkout and with `-Release` in a last step that always runs. The lock is the
 file `C:\ProgramData\excel-runner-lock\excel.lock`, which names the job's `Runner.Worker`; a
 job waits up to 90 minutes while another holds it, takes over a lock whose job is gone, then
-waits up to 10 minutes for an Excel already open and fails without closing it. The file is a
-byte-for-byte copy of `ci/ExcelRunnerLock.ps1` in VBA-PROBABILITY-DISTRIBUTIONS, the reference;
+waits up to 10 minutes for an Excel already open and fails without closing it.
 `test_excel_runner_lock.py` tests it. `Certify-SACCR.ps1` takes the same lock for a local
 certification, tied to its own PowerShell process (`-OwnerProcessId`), and skips it inside a
 workflow job, which already holds it (#869).

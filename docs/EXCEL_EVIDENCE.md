@@ -227,7 +227,7 @@ hand when a change calls for it, and certification on the release candidate.
 
 It never starts for the branch of a fork. The job takes the machine's Excel runner lock right
 after its checkout and releases it in a last step that always runs (`tools/ExcelRunnerLock.ps1`,
-the same file in each of my repositories whose runners share the machine, so that two
+a machine-wide lock, so that two
 jobs never drive Excel at once; it waits up to 90 minutes for another job, then up to 10 for an
 Excel already open, which it never closes). `tools/Run-SACCR-QuickCheck.ps1` runs
 `Verify-SACCR-Branch.ps1 -Smoke -Commit` or `-Quick -Commit` on the commit the workflow checked out (the

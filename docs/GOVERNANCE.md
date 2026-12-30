@@ -191,28 +191,25 @@ change to them takes effect after the next integration into `main`.
 
 ### Keep milestones issue-only
 
-`pr-milestones.yml` is the **schedule-only variant of the K-TEMPLATE
-standard** for this workflow (#1033). The standard, in K-TEMPLATE's
-`docs/repo_governance/MILESTONE_WORKFLOW.md`, also removes a milestone at once
-on each event of a pull request from the repository. Here a milestone set on a
-pull request by mistake stays until the next daily scan, or a manual run of the
-workflow on `main`. The variant is kept because no need for the faster path
-has been shown: since the pull request trigger was removed (#967), the scan
-has removed one milestone (#981), a milestone on a pull request harms nothing
-for a day, and without a pull request
-event no run started by a pull request holds `pull-requests: write`. GitHub's
-default Actions policy is not relaxed for it.
+`pr-milestones.yml` is **schedule-only, with no pull request event** (#1033).
+A milestone set on a pull request by mistake stays until the next daily scan,
+or a manual run of the workflow on `main`. No faster path is kept because no
+need for one has been shown: since the pull request trigger was removed
+(#967), the scan has removed one milestone (#981), a milestone on a pull
+request harms nothing for a day, and without a pull request event no run
+started by a pull request holds `pull-requests: write`. GitHub's default
+Actions policy is not relaxed for it.
 
-| Area | K-TEMPLATE standard | K-SACCR |
-| --- | --- | --- |
-| Events | `push` of the file, `pull_request` (opened, reopened, edited, milestoned), schedule `17 3 * * *`, manual run | `push` of the file to `main`, schedule `17 3 * * *`, manual run; no pull request event |
-| When a milestone is removed | At the pull request event; at the next scan for a pull request from a fork or Dependabot | At the next scan or manual run |
-| Concurrency | One group per pull request, one for the scans | One group, `pr-milestones`, that never cancels a scan |
-| Refusal the job accepts | HTTP 403 on the event of a pull request from a fork or Dependabot | None: every HTTP error fails the job |
-| Watch of the scheduled scan | Job `watch`, on pull request events, pushes and manual runs | Job `watch`, on pushes to `main` and manual runs on `main`; job `milestone-scan` of `labels-drift.yml`, daily at 05:17 UTC and on manual runs |
-| Workflow the watch reads | From `GITHUB_WORKFLOW_REF` | From the step variable `WATCHED_WORKFLOW`, because `labels-drift.yml` runs the same check |
+| Area | Behaviour |
+| --- | --- |
+| Events | `push` of the file to `main`, schedule `17 3 * * *`, manual run; no pull request event |
+| When a milestone is removed | At the next scan or manual run |
+| Concurrency | One group, `pr-milestones`, that never cancels a scan |
+| Refusal the job accepts | None: every HTTP error fails the job |
+| Watch of the scheduled scan | Job `watch`, on pushes to `main` and manual runs on `main`; job `milestone-scan` of `labels-drift.yml`, daily at 05:17 UTC and on manual runs |
+| Workflow the watch reads | From the step variable `WATCHED_WORKFLOW`, because `labels-drift.yml` runs the same check |
 
-Everything else is the standard's: inline Python with no checkout, no
+The scan is inline Python with no checkout, no
 dependency and no secret; `permissions: {}` at the top, `issues: read` and
 `pull-requests: write` for the scan, `actions: read` for the watch; every page
 of `state=all`, so closed and merged pull requests are scanned; a pull request
@@ -324,7 +321,7 @@ configuration.
 | Control | State and working response |
 | --- | --- |
 | Repository visibility | Public. |
-| Pull request settings | Updating a pull request branch from its base is offered. Auto-merge is off by owner decision, a deliberate difference from the template: every pull request merges only after the owner's explicit approval of that pull request, so there is no merge to schedule in advance. Projects and the legacy downloads feature are off. |
+| Pull request settings | Updating a pull request branch from its base is offered. Auto-merge is off by owner decision: every pull request merges only after the owner's explicit approval of that pull request, so there is no merge to schedule in advance. Projects and the legacy downloads feature are off. |
 | Branch rulesets | **Protect main** (the default branch): pull request required with no approvals, conversations resolved, merge commits only, **Repository integrity** required, up to date and enforced on branch creation, no force pushes or deletion, no bypass. **Protect release branches** (`release/**`): the same, except that squash and merge commits are allowed and the check is not enforced when a branch is created; task PRs are squash-merged and the PR that brings the branch up to date with `main` is merged with a merge commit. **Protect traffic history** (`traffic-history`): no force pushes or deletion, no bypass. The separate **Prevent release branch deletion** ruleset blocks deletion of matching release branches with no bypass. Keep following the review checklist for what rulesets cannot check. |
 | Release deletion coverage | **Prevent release branch deletion** is active for `release/**`, with no branch exclusions and no bypass actors. It protects the active `release/1.3.7`, the retained `release/1.3.6`, `release/1.3.5` and `release/1.3.0` and future matching branches. Historical `release/1.0.0`, `release/1.0.1`, `release/1.0.2`, `release/1.1.0` and `release/1.2.0` have been deleted; their published tags and artifacts remain. Any future historical-branch deletion requires separate owner authorization, commit-reachability and link checks, and immediate removal of temporary ruleset exceptions. |
 | Tag ruleset | `v*` tags: updates, deletions and force pushes blocked, so a published tag cannot move. |
@@ -339,7 +336,7 @@ configuration.
 | Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the owner's review. |
 | Repository integrity CI | See [GitHub Actions](../tools/README.md#github-actions). Static checks only; no Excel execution. |
 | Self-hosted runner | The owner's Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |
-| Settings drift | `docs/setup/repository-settings.json` records the rulesets and the merge settings above, K-SACCR's deliberate differences from the template included: auto-merge off, the **Copilot review for default branch** ruleset, and **Protect main** naming `refs/heads/main` rather than the default-branch placeholder. **Detect settings drift** (`settings-drift.yml`) compares them with the live repository every week, read-only, and lists what its token cannot read (the merge settings and the bypass lists) as not checked. Before an integration, the owner runs `tools/check_settings.py` with an administrator's token, which reads every value; see [Settings drift workflow](../tools/README.md#settings-drift-workflow). A settings change updates the manifest and this table in the same pull request. |
+| Settings drift | `docs/setup/repository-settings.json` records the rulesets and the merge settings above, including auto-merge off, the **Copilot review for default branch** ruleset, and **Protect main** naming `refs/heads/main` rather than the default-branch placeholder. **Detect settings drift** (`settings-drift.yml`) compares them with the live repository every week, read-only, and lists what its token cannot read (the merge settings and the bypass lists) as not checked. Before an integration, the owner runs `tools/check_settings.py` with an administrator's token, which reads every value; see [Settings drift workflow](../tools/README.md#settings-drift-workflow). A settings change updates the manifest and this table in the same pull request. |
 | Labels | See [Labels](#labels). |
 | Pull-request milestones | Removed by the **Keep milestones issue-only** workflow; see [Issue metadata and completion](#issue-metadata-and-completion). |
 | Traffic history | See [Traffic history](../tools/README.md#traffic-history). Analytics only, never CI. |
