@@ -142,6 +142,8 @@ Use only the categories needed by a release.
   the texts no longer promise screens or a Python engine (#1096).
 - `SECURITY.md` and `CODE_OF_CONDUCT.md` give GitHub's own reporting tools, and no e-mail address: private vulnerability
   reporting for security, **Report content** and **Report abuse** for conduct (#1096).
+- The sources of the released manuals and the dated records are impersonal and link to the repository's present name; a
+  grey box covers the runner's folder in one picture of three manuals. Each has a dated note; no result changed (#1096).
 
 ## [1.3.6] - 2026-12-29
 

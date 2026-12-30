@@ -156,7 +156,8 @@ bank figures per leg, unfiltered and filtered to the Notional measure (#819,
 #821), and the Dashboard of the demonstration portfolio with every notional and
 MtM times 70, an EAD near a billion (#810). `screenshots.py` then reduces them to
 the palette of `docs/assets` and writes them there
-([screenshots](../docs/assets/README.md#screenshots)). Either way
+([screenshots](../docs/assets/README.md#screenshots)); its `--redact` covers one
+rectangle of a picture with a visible grey box and changes no other pixel (#1096). Either way
 the script never pushes or discards changes, and checks made by eye, such
 as the Ribbon's labels, stay with the operator. With `-Quick -BenchmarkSizes 1000,10000` the
 quick run also runs `TEST_Benchmark` in the same Excel session, after the sheet review, into

@@ -2,7 +2,7 @@
 
 The source of the user manual for K-SACCR 1.0.1. The PDF built from it is
 attached to the
-[1.0.1 GitHub Release](https://github.com/danielep71/VBA-SACCR-Toolkit/releases/tag/v1.0.1);
+[1.0.1 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.0.1);
 it is not stored in this repository.
 
 | File | Contents |
@@ -25,6 +25,10 @@ gives only the summary result, not the suite inventory. The repository's
 own documentation covers those. The release's PDF is built from this
 folder at the tag, and its SHA-256 is in the release's `SHA256SUMS.txt`.
 The 1.0.0 manual stays as released in [`../v1.0.0/`](../v1.0.0/README.md).
+
+**Corrected on 2026-12-30** (#1096): the link to the release at the top of this
+page uses the present name of the repository. The manual and the released PDF
+are unchanged.
 
 ## Building the PDF
 
