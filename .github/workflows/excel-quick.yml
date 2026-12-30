@@ -1,6 +1,6 @@
 name: Excel quick check
 
-# The Excel check of a pull request on the owner's self-hosted Windows runner (#713), reported as a
+# The Excel check of a pull request on the self-hosted Windows runner (#713), reported as a
 # comment of the pull request: on a pull request the smoke check (tools/Verify-SACCR-Branch.ps1 -Smoke,
 # #801: the build, the compile and the calculation suites), and by hand the full quick check (-Quick,
 # #618, #706: every suite, the sheet review and the protection checks) or the smoke check, and the
@@ -123,7 +123,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       # No Excel is left on the machine, with a window or hidden (#999): every EXCEL process is ended, also
-      # one opened by hand, as the owner chose. It runs only when this job took the lock, and before it is
+      # one opened by hand, by decision. It runs only when this job took the lock, and before it is
       # released, so no other job's Excel is running: a job that could not take the lock ends nothing.
       - name: Close every Excel on the runner
         if: always() && steps.lock.outcome == 'success'

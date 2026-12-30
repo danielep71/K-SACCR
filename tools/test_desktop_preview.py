@@ -432,6 +432,7 @@ print(sorted(sections))
 print("Reporting date:" in forms and "Days of the year:" in forms, views > 0)
 print(sorted(primaries))
 print("#0B2545" in gui.STYLE and "border-radius: 14px" in gui.STYLE)
+print("not completed, not continued after 1.3.7" in window.statusBar().currentMessage())
 """
 
     def test_every_page_has_header_bars_bold_labels_alternating_rows_and_main_buttons(self) -> None:
@@ -441,7 +442,7 @@ print("#0B2545" in gui.STYLE and "border-radius: 14px" in gui.STYLE)
                                 text=True, timeout=180, check=False,
                                 env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
         self.assertEqual(result.returncode, 0, result.stderr)
-        lines = result.stdout.strip().splitlines()[-4:]
+        lines = result.stdout.strip().splitlines()[-5:]
         for title in ("Calendar", "EAD by netting set", "Latest run", "Run", "Saved settings", "Table of closing days",
                       "Trade details"):
             self.assertIn(f"'{title}'", lines[0])
@@ -450,6 +451,7 @@ print("#0B2545" in gui.STYLE and "border-radius: 14px" in gui.STYLE)
                        "Run SA-CCR"):
             self.assertIn(f"'{button}'", lines[2])
         self.assertEqual(lines[3], "True")
+        self.assertEqual(lines[4], "True")    # the status bar says what the preview is (#1096)
 
 
 class SettingsFileTests(unittest.TestCase):

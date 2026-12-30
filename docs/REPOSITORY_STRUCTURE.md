@@ -44,7 +44,7 @@ The engine imported from the prototype does not meet this yet: see
                     configuration
 docs/               contracts, architecture, governance, evidence record
   index.html        public project landing page (GitHub Pages); WEBSITE.md is its runbook
-  licenses/         notices for files adapted from software under other licenses
+  licenses/         third-party notices (none at present)
   assets/           images and diagrams of the documentation, with their sources
     screenshots/    pictures of a quick Excel run, named after its commit
   excel-runs/       dated records of quick Excel runs and phase benchmarks (not certifications)
@@ -71,8 +71,8 @@ tools/              static checks, case generator, VBA synchronizer and
                     exporter, one-command Excel certification, Excel
                     evidence writer and validator
 examples/           example portfolios as CSV files
-  pseudo-real/      the pseudo-real example portfolio built from sanitized data (#847)
-desktop/            Python desktop preview and the engine package of the v2.0.0 application
+  pseudo-real/      the pseudo-real example portfolio, realistic in size and composition (#847)
+desktop/            Python desktop application, an unfinished preview not continued after 1.3.7
   preview/          the preview and its launcher (#861)
 ```
 

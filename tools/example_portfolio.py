@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Build the pseudo-real example portfolio from a bank's own files (#847).
+"""Build the pseudo-real example portfolio: invented names and changed figures, realistic composition (#847).
 
     python tools/example_portfolio.py build --trades TRADES.csv --netting-sets NETTINGSETS.csv
         --seed SEED --out DIR [--source-as-of 2026-06-30]
 
-The inputs are a bank's Trades and NettingSets files in the format of the CSV
+The inputs are the Trades and NettingSets files of a portfolio in the format of the CSV
 contract (docs/csv/CSV_CONTRACT.md). The command writes into DIR the files of
 the example portfolio in examples/pseudo-real:
 
@@ -18,14 +18,15 @@ the example portfolio in examples/pseudo-real:
 
 The figures assume the FX table of the template. Two more commands work on
 the example files: ``limits`` sets the counterparties' limits from the EAD of a
-run, and ``complete`` completes the files for the bank demonstration (#916):
+run, and ``complete`` completes the files (#916):
 the FX table of the template, banks of the reporting group, synthetic netting
 sets for the COREP C 34 rows the portfolio left empty, and a history of four
 recorded quarters (``K-SACCR_RunHistory_example.csv`` and
 ``K-SACCR_ResultsHistory_example.csv``).
 
-How the real files are changed, so that no trade, counterparty or position of
-the bank can be recognised:
+How the input files are changed, so that every identifier and name is invented, the amounts, dates
+and prices are not those of any real portfolio, and no trade, counterparty or position of the input
+can be recognised:
 
 - **sanitized:** every netting-set, trade and counterparty identifier is
   replaced by a sequence number given in a random order, every name is
@@ -36,7 +37,7 @@ the bank can be recognised:
   that keeps each option's moneyness;
 - **modified:** netting sets and economic trades are left out at random, and
   netting sets are grouped into counterparties at random;
-- **supplemented:** synthetic trades and netting sets for what the bank's
+- **supplemented:** synthetic trades and netting sets for what the input
   portfolio lacks: credit and commodity trades, more equity trades, basis and
   volatility interest-rate trades, settled-to-market and other-risk trades,
   CCP and clearing-member netting sets, richer margin terms and netting sets
@@ -48,7 +49,7 @@ purpose for some netting sets and trades: an MtM, a missing trade, the
 collateral of another day. They stand for a bank's system in an example of the
 reconciliation; they are not reference values and validate nothing.
 
-The seed, the real files and any mapping from real to invented identifiers
+The seed, the input files and any mapping from their identifiers to the invented ones
 never enter the repository: the seed is a private argument kept outside it, and the
 command writes no mapping. The same seed and inputs give the same files.
 """
@@ -83,13 +84,13 @@ LEI_PREFIX = "K5ACCR"
 NATIONAL_OFFICE = "000"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
-# Share of the bank's netting sets, and of the economic trades of a large netting set, left out.
+# Share of the input's netting sets, and of the economic trades of a large netting set, left out.
 DROP_NETTING_SETS = 0.08
 DROP_TRADES = 0.08
 # Share of netting sets that join a counterparty already drawn instead of a new one.
 SHARED_COUNTERPARTY = 0.18
 
-# Invented English-sounding names: two parts from these lists, never a name taken from the bank's files.
+# Invented English-sounding names: two parts from these lists, never a name taken from the input files.
 NAME_STARTS = ("Ash", "Bram", "Brook", "Cald", "Carr", "Dun", "Elm", "Fair", "Fern", "Glen", "Hart", "Hollin",
                "Kes", "Lang", "Lark", "Marl", "Nor", "Oak", "Pen", "Quill", "Rad", "Red", "Rook", "Sel", "Shel",
                "Stan", "Thorn", "Tal", "Wel", "Wren", "Yar", "Whit")
@@ -109,7 +110,7 @@ COUNTRIES = {
 }
 SECTOR = {"BANK": "CI", "CLEARING_BROKER": "CI", "NBFI": "OFC", "CCP": "OFC", "CORPORATE": "NFC"}
 EQUITY_NAMES: dict[str, str] = {}
-# Invented names of the other references of the bank's trades, by kind and original name; never written out.
+# Invented names of the other references of the input trades, by kind and original name; never written out.
 REFERENCE_NAMES: dict[tuple[str, str], str] = {}
 CURRENCY_KEY = re.compile(r"[A-Z]{3}(-INFL)?")
 
@@ -312,7 +313,7 @@ def national_code(rng: random.Random, country: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Sanitizing and modifying the bank's files
+# Sanitizing and modifying the input files
 # ---------------------------------------------------------------------------
 
 def group_trades(trades: list[dict[str, str]]) -> dict[str, list[dict[str, str]]]:
@@ -359,7 +360,7 @@ def rename_reference(kind: str, original: str) -> str:
 
 
 def rename_references(leg: dict[str, str]) -> None:
-    """Rename every reference of a leg that may name a real entity or an internal key of the bank.
+    """Rename every reference of a leg that may name a real entity or an internal key.
 
     Currencies and currency pairs are standard and stay; an IR risk factor stays when it is a currency
     or a currency's inflation key such as EUR-INFL. Equity keeps its own names (rename_equity).
@@ -376,7 +377,7 @@ def rename_references(leg: dict[str, str]) -> None:
 
 def sanitize(netting_sets: list[dict[str, str]], trades: list[dict[str, str]], rng: random.Random,
              source_as_of: date, context: Context) -> Portfolio:
-    """The bank's netting sets and trades with new identifiers, amounts, dates and prices."""
+    """The input's netting sets and trades with new identifiers, amounts, dates and prices."""
     base = (context.as_of - source_as_of).days
     kept = [row for row in netting_sets if rng.random() >= DROP_NETTING_SETS]
     rng.shuffle(kept)
@@ -512,7 +513,7 @@ def link_counterparties(portfolio: Portfolio, rng: random.Random) -> None:
 
 
 def enrich_margins(portfolio: Portfolio, rng: random.Random) -> None:
-    """Margin terms the bank's file lacks: NICA, thresholds, weekly calls, illiquid and disputed sets."""
+    """Margin terms the input file lacks: NICA, thresholds, weekly calls, illiquid and disputed sets."""
     margined = [row for row in portfolio.netting_sets if row["margined"] == "Y" and row["clearing_role"] == "N"]
     rng.shuffle(margined)
     for row in margined[:15]:
@@ -1219,7 +1220,7 @@ def set_limits(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Completing the examples for the bank demonstration (#916)
+# Completing the examples (#916)
 # ---------------------------------------------------------------------------
 
 EXAMPLE_FILES = {
@@ -1399,7 +1400,7 @@ class CorepSupplement(Supplement):
 
     def currencies(self) -> None:
         rng = self.rng
-        # Interest-rate swaps in the currencies the bank's portfolio lacked, so that C 34.03 ranks five, in gain
+        # Interest-rate swaps in the currencies the portfolio lacked, so that C 34.03 ranks five, in gain
         # with one counterparty and in loss with another; and FX forwards in loss in the pairs it ranks first.
         gaining = self.netting_set("NS-IR-3", "NBFI")["netting_set_id"]
         losing = self.netting_set("NS-IR-4", "NBFI")["netting_set_id"]
@@ -1671,7 +1672,7 @@ def history_problems(runs: list[dict[str, str]], results: list[dict[str, str]]) 
 
 
 def complete(args: argparse.Namespace) -> int:
-    """Complete the example files of #847 for the bank demonstration (#916); examples/pseudo-real/README.md says how."""
+    """Complete the example files of #847 (#916); examples/pseudo-real/README.md says how."""
     if (args.source / EXAMPLE_FILES["RunHistory"]).is_file():
         print(f"{args.source} holds completed files already: complete the files of #847", file=sys.stderr)
         return 2
@@ -1920,12 +1921,12 @@ def recode(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
-    command = commands.add_parser("build", help="write the example files from a bank's files")
-    command.add_argument("--trades", type=Path, required=True, help="the bank's Trades file")
-    command.add_argument("--netting-sets", type=Path, required=True, help="the bank's NettingSets file")
+    command = commands.add_parser("build", help="write the example files from those of an input portfolio")
+    command.add_argument("--trades", type=Path, required=True, help="the input Trades file")
+    command.add_argument("--netting-sets", type=Path, required=True, help="the input NettingSets file")
     command.add_argument("--seed", type=int, required=True, help="the private seed; never commit it")
     command.add_argument("--out", type=Path, required=True, help="the folder for the example files")
-    command.add_argument("--source-as-of", default="2026-06-30", help="the reporting date of the bank's files")
+    command.add_argument("--source-as-of", default="2026-06-30", help="the reporting date of the input files")
     command = commands.add_parser("limits", help="set the example limits from the EAD of a run")
     command.add_argument("--counterparties", type=Path, required=True, help="the example Counterparties file")
     command.add_argument("--netting-sets", type=Path, required=True, help="the example NettingSets file")

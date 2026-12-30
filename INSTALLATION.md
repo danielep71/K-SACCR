@@ -1367,8 +1367,8 @@ Suspected security problems follow [`SECURITY.md`](SECURITY.md), not issues.
 ## 🖥️ Desktop preview (optional)
 
 **K-SACCR Desktop** on the Ribbon (Python app group, #861, #905) copies to the
-clipboard the path of the launcher of a Python mock-up of the planned desktop
-application: `desktop\preview\Start-Desktop-Preview.cmd`
+clipboard the path of the launcher of a Python mock-up of a desktop application,
+not completed and not continued after 1.3.7: `desktop\preview\Start-Desktop-Preview.cmd`
 in the repository checkout, which needs a Python 3.10+ environment with PySide6
 in `.venv`. The workbook starts no program, and nothing else of it depends on
 the preview. Setup, how the workbook finds the checkout (`KSACCR_HOME`) and

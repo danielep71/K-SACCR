@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.3.6 (tag `v1.3.6`) | The last public release: reports are received, but no fix is published in this repository |
+| 1.3.6 (tag `v1.3.6`) | The last public release: security reports only, accepted and assessed until 2027-12-31 ([security-only window](#security-only-window)) |
 | 1.3.5 (tag `v1.3.5`) | No: superseded by 1.3.6 |
 | 1.3.0 (tag `v1.3.0`) | No: superseded by 1.3.5 |
 | 1.2.0 (tag `v1.2.0`) | No: superseded by 1.3.0 |
@@ -22,6 +22,17 @@ Modified copies and unofficial mirrors are unsupported
 unless the problem is reproduced in this repository. Reports must identify a
 full commit SHA.
 
+<a id="security-only-window"></a>
+
+### Security-only window
+
+Until **2027-12-31** suspected vulnerabilities of the last public release and
+of this repository's workflows are accepted and assessed, as described below.
+Nothing else is taken up: no new feature, no calculation change and no other
+correction. No date for a fix and no new version is promised: the reporter is
+told what the assessment found and what follows from it. Reports received
+after 2027-12-31 are not assessed.
+
 The [security assurance case](docs/ASSURANCE_CASE.md) states the security
 requirements, threats and trust boundaries, and argues how the design and the
 code meet them.
@@ -37,8 +48,11 @@ Do **not** disclose a suspected vulnerability in an issue, pull request, commit
 message, sample workbook or screenshot.
 
 Report it privately through GitHub: the repository's **Security** tab →
-**Report a vulnerability**. If that is unavailable, email
-**danielep71@gmail.com** with the subject **Private security report — K-SACCR**.
+**Report a vulnerability**
+([form](https://github.com/danielep71/K-SACCR/security/advisories/new)). It is
+the only channel: a report needs a GitHub account and reaches the maintainer
+alone. If the form does not open, do not write the details anywhere public;
+try again later.
 
 Include:
 
@@ -49,11 +63,12 @@ Include:
 
 ## Response targets
 
-K-SACCR is maintained by one person; targets are best effort, not a contractual
-SLA: acknowledgement within 5 business days, an initial assessment within 10
-business days after sufficient evidence, and an update at least every 14 days
-while investigating. Remediation and disclosure timing are agreed with the
-reporter according to severity.
+K-SACCR is maintained by one person; the targets hold during the
+[security-only window](#security-only-window) and are best effort, not a
+contractual SLA: acknowledgement within 5 business days, an initial assessment
+within 10 business days after sufficient evidence, and an update at least every
+14 days while investigating. They cover the answer to a report, not a fix.
+Disclosure timing is agreed with the reporter according to severity.
 
 ## Scope
 
@@ -147,7 +162,7 @@ exposure figure, which are reported as issues.
   repository's test fixtures only and writes nothing but its log of start-up
   errors, `%TEMP%\K-SACCR_desktop_preview.log`.
 - **Hidden Excel of the desktop application** (#696, decision of
-  2026-12-07). The Python desktop application of v2.0.0 runs the engine
+  2026-12-07). The Python desktop application, an unfinished preview, runs the engine
   workbook in an Excel process of its own, started with `DispatchEx` through
   `pywin32`: invisible, with alerts off, on a copy of the workbook in a private
   run folder, never on the user's own workbook. This is the application's

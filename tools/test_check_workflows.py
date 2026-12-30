@@ -169,6 +169,43 @@ class ViolationTests(unittest.TestCase):
             with self.subTest(fragment=fragment):
                 self.assertFinds(cw.check_settings_drift(mutated(change)), fragment)
 
+    def test_scorecard(self) -> None:
+        name, analysis = "scorecard.yml", "analysis"
+
+        def scan(w: dict[str, Any]) -> dict[str, Any]:
+            found: dict[str, Any] = job(w, name, analysis)["steps"][1]
+            return found
+
+        cases: list[tuple[Callable[[dict[str, Any]], None], str]] = [
+            (lambda w: w.pop(name), "scorecard.yml is missing"),
+            (lambda w: cw.events(w[name]).__setitem__("pull_request", {"branches": ["main"]}), "events"),
+            (lambda w: cw.events(w[name]).pop("schedule"), "events"),
+            (lambda w: cw.events(w[name])["push"].__setitem__("branches", ["main", "release/**"]),
+             "push is not limited to main"),
+            (lambda w: w[name].__setitem__("permissions", "read-all"), "top-level permissions"),
+            (lambda w: w[name].__setitem__("env", {"A": "b"}), "top-level 'env'"),
+            (lambda w: w[name].__setitem__("defaults", {"run": {"shell": "bash"}}), "top-level 'defaults'"),
+            (lambda w: job(w, name, analysis).pop("if"), "default branch"),
+            (lambda w: job(w, name, analysis)["permissions"].__setitem__("security-events", "write"),
+             "permissions are not"),
+            (lambda w: job(w, name, analysis)["permissions"].pop("id-token"), "permissions are not"),
+            (lambda w: job(w, name, analysis).__setitem__("runs-on", "windows-2025"), "Ubuntu runner"),
+            (lambda w: job(w, name, analysis).__setitem__("env", {"A": "b"}), "has 'env'"),
+            (lambda w: job(w, name, analysis).__setitem__("container", "alpine"), "has 'container'"),
+            (lambda w: job(w, name, analysis)["steps"].append({"run": "echo done"}), "step 'run' is not one of"),
+            (lambda w: job(w, name, analysis)["steps"].append({"uses": "actions/cache@" + "0" * 40}),
+             "step 'actions/cache' is not one of"),
+            (lambda w: scan(w)["with"].__setitem__("publish_results", False), "publish_results: true"),
+            (lambda w: scan(w)["with"].pop("fail_on_publish_error"), "fail_on_publish_error: true"),
+            (lambda w: job(w, name, analysis)["steps"].pop(1), "publish_results: true"),
+            (lambda w: w[name]["jobs"].__setitem__("other", w[name]["jobs"].pop(analysis)),
+             "job 'analysis' is missing"),
+        ]
+        for change, fragment in cases:
+            with self.subTest(fragment=fragment):
+                self.assertFinds(cw.check_scorecard(mutated(change)), fragment)
+        self.assertEqual(cw.check_scorecard(WORKFLOWS), [])
+
     def test_no_pull_request_target(self) -> None:
         for trigger in ({"pull_request_target": {"types": ["opened"]}}, "pull_request_target",
                         ["push", "pull_request_target"]):

@@ -11,8 +11,9 @@ its pictures showed when looked at, and links the pictures kept in
 `tools/check_excel_evidence.py` and is never release evidence: a release is
 certified as [`RELEASING.md`](../../RELEASING.md) describes.
 
-A record is written once, after the run, and not edited afterwards; a later
-run gets its own record. The name is `YYYY-MM-DD-quick-SHORTSHA.md`, or
+A record is written once, after the run; a later run gets its own record. Only
+its wording may be corrected afterwards, with a dated note in the record: never
+a figure, a result, a date or a finding. The name is `YYYY-MM-DD-quick-SHORTSHA.md`, or
 `YYYY-MM-DD-benchmark-SHORTSHA.md` for the phase benchmark.
 
 | Date | Commit | Pull request | Result | Record |

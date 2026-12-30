@@ -403,7 +403,7 @@ class CommittedExamplesTests(unittest.TestCase):
         self.assertEqual({k: statuses[k] for k in ("EARLY WARNING", "BREACH", "ESCALATION")},
                          {"EARLY WARNING": 20, "BREACH": 10, "ESCALATION": 5})
 
-    def test_the_shares_of_the_ead_are_those_the_owner_asked_for(self) -> None:
+    def test_the_shares_of_the_ead_are_those_of_a_universal_bank(self) -> None:
         # The review of the completed files (#916, 2026-12-26): the profile of a universal bank.
         shares = ep.category_ead(self.portfolio, self.figures)
         whole = sum(shares.values())

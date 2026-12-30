@@ -62,7 +62,7 @@ the user. They never replace those gates.
 | Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in seven titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
 | COREP | Menu **COREP**: the eight COREP C 34 sheets, as in the COREP section of Go to (#905) |
 | Help | **Sheet help**, which shows the help of the active sheet in a message box (#988) · **README** · **Checks**, which open those sheets |
-| Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (decided on 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
+| Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (decided on 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview, not completed and not continued after 1.3.7, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
 `ActivateTab` for it (#726), and a failure never stops the load. An add-in that
@@ -165,8 +165,8 @@ Ribbon is now the only way to the help, so with macros disabled there is
 none, as before.
 
 **K-SACCR Desktop** (#861; called Desktop preview before #905) helps start
-`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v2.0.0 desktop
-application on the five CRE99 examples; the preview reads no workbook data. The
+`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of a desktop
+application, not completed and not continued after 1.3.7, on the five CRE99 examples; the preview reads no workbook data. The
 workbook starts no program: managed endpoints block Office macros that do
 (decided on 2026-11-30). The launcher of the checkout, run by the user, starts it
 ([`desktop/preview/README.md`](../../desktop/preview/README.md)):

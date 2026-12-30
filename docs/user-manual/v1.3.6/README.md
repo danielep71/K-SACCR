@@ -129,6 +129,11 @@ is listed in the release's `SHA256SUMS.txt`. The 1.0.0, 1.0.1, 1.0.2, 1.1.0,
 [`../v1.2.0/`](../v1.2.0/README.md), [`../v1.3.0/`](../v1.3.0/README.md) and
 [`../v1.3.5/`](../v1.3.5/README.md).
 
+**Corrected on 2026-12-30** (#1096): in `assets/import_nettingsets.png` a grey
+box covers the folder of the machine that took the picture; nothing else in the
+picture changed. The text of the manual and the released PDF are unchanged, so
+a PDF built from this folder now differs from the released one in that picture.
+
 ## Building the PDF
 
 Requires pandoc 3 and a XeLaTeX distribution with the `needspace` package

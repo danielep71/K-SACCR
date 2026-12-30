@@ -640,9 +640,17 @@ class WindowTest(unittest.TestCase):
     def test_every_page_is_built_and_says_what_it_depends_on(self) -> None:
         assert QT is not None
         window = self.window(demo.DemoEngine())
-        self.assertEqual([ticket for _, _, ticket in QT[2].SECTIONS], [None] * len(QT[2].SECTIONS))
+        self.assertEqual(list(window.views), [name for name, _ in QT[2].SECTIONS])
         for name in ("Counterparties", "Trades", "Netting Sets", "Settings", "Reports", "Calculation"):
             self.assertEqual(window.views[name].mode, "content", name)
+
+    def test_the_status_bar_says_the_preview_is_not_completed_and_not_continued(self) -> None:
+        assert QT is not None
+        window = self.window(demo.DemoEngine())
+        self.assertIn("not completed", QT[2].STATUS)
+        self.assertIn("not continued after 1.3.7", QT[2].STATUS)
+        notes = [child.text() for child in window.statusBar().children() if hasattr(child, "text")]
+        self.assertEqual(notes, [QT[2].STATUS])
 
     # -- the input pages (#697) ----------------------------------------------------------------------
     def live_window(self, folder: Path) -> Any:

@@ -65,22 +65,24 @@ from .tokens import LIGHT, THEMES, Tokens
 from .widgets import addon_table, figures_cards, label, netting_set_table, rows_table
 from .workbook_pages import PartsPage, ReportViewsPage
 
-# (section, what it depends on, where it is built when not yet). A planned page is shown as planned.
+# What the application is, shown in the status bar: an unfinished preview.
+STATUS = "Preview: not completed, not continued after 1.3.7"
+# (section, what it depends on).
 SECTIONS = (
-    ("Dashboard", "Reads the engine's result", None),
-    ("Counterparties", "Edits the portfolio", None),
-    ("Trades", "Edits the portfolio", None),
-    ("Netting Sets", "Edits the portfolio", None),
-    ("Calculation", "Needs the engine", None),
-    ("Results", "Reads the engine's result", None),
-    ("Report views", "Reads the engine workbook", None),
-    ("History", "Keeps the recorded runs", None),
-    ("Limits", "Reads the engine workbook", None),
-    ("Reconciliation", "Reads the engine workbook", None),
-    ("COREP", "Reads the engine workbook", None),
-    ("Basel vs CRR", "Reads the engine workbook", None),
-    ("Reports", "Writes the run out", None),
-    ("Settings", "Independent", None),
+    ("Dashboard", "Reads the engine's result"),
+    ("Counterparties", "Edits the portfolio"),
+    ("Trades", "Edits the portfolio"),
+    ("Netting Sets", "Edits the portfolio"),
+    ("Calculation", "Needs the engine"),
+    ("Results", "Reads the engine's result"),
+    ("Report views", "Reads the engine workbook"),
+    ("History", "Keeps the recorded runs"),
+    ("Limits", "Reads the engine workbook"),
+    ("Reconciliation", "Reads the engine workbook"),
+    ("COREP", "Reads the engine workbook"),
+    ("Basel vs CRR", "Reads the engine workbook"),
+    ("Reports", "Writes the run out"),
+    ("Settings", "Independent"),
 )
 # The pages of the parts of the engine workbook (#1014), filled from a run's result like Results.
 WORKBOOK_PAGES = ("Report views", "Limits", "Reconciliation", "COREP", "Basel vs CRR")
@@ -151,20 +153,21 @@ class MainWindow(QMainWindow):
         self.nav.setObjectName("nav")
         self.nav.setFrameShape(QFrame.NoFrame)
         self.nav.setAccessibleName("Sections")
-        for name, _, _ in SECTIONS:
+        for name, _ in SECTIONS:
             self.nav.addItem(QListWidgetItem(name))
         column.addWidget(self.nav, 1)
 
         self.stack = QStackedWidget()
         self.views: dict[str, StateView] = {}
-        for name, depends, ticket in SECTIONS:
+        for name, depends in SECTIONS:
             self.views[name] = StateView()
-            self.stack.addWidget(self._page(name, depends, ticket, self.views[name]))
+            self.stack.addWidget(self._page(name, depends, self.views[name]))
         self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
         outer.addWidget(self.sidebar)
         outer.addWidget(self.stack, 1)
         self.setCentralWidget(root)
         self.setStatusBar(QStatusBar())
+        self.statusBar().addPermanentWidget(label(STATUS, "note"))
         self._build_calculation()
         self._reset_pages()
         self.nav.setCurrentRow(0)
@@ -177,7 +180,7 @@ class MainWindow(QMainWindow):
         self._apply_sidebar()
 
     # -- pages -------------------------------------------------------------------------------------
-    def _page(self, name: str, depends: str, ticket: str | None, view: StateView) -> QWidget:
+    def _page(self, name: str, depends: str, view: StateView) -> QWidget:
         page = QWidget()
         page.setObjectName("page")
         layout = QVBoxLayout(page)
@@ -187,8 +190,7 @@ class MainWindow(QMainWindow):
         menu.setAccessibleName("Show or hide the sections (Ctrl+B)")
         menu.clicked.connect(self.toggle_sidebar)
         top.addWidget(label(name, "title"))
-        badge = label(depends + (f" ({ticket})" if ticket else ""), "planned" if ticket else "badge")
-        top.addWidget(badge)
+        top.addWidget(label(depends, "badge"))
         top.addStretch(1)
         top.addWidget(menu)
         layout.addLayout(top)
@@ -196,10 +198,6 @@ class MainWindow(QMainWindow):
         return page
 
     def _reset_pages(self) -> None:
-        for name, _, ticket in SECTIONS:
-            view = self.views[name]
-            if ticket:
-                view.show_empty(f"{name} is planned", f"This screen is not built yet; it comes with {ticket}.")
         run = "Start a run on the Calculation page (F5)."
         if not self.demo:
             run = "Choose the engine workbook in Settings, Application, and enter the portfolio. " + run

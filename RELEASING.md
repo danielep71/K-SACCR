@@ -1,14 +1,14 @@
 # 🚀 K-SACCR Release Guide
 
-This is the maintainer runbook for **releasing a version**. The branch model
+This is the runbook for **releasing a version**. The branch model
 and the integration of the release branch into `main` are in
 [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md#branches); day-to-day contribution is
 in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 [`CHANGELOG.md`](CHANGELOG.md#date-and-version-rules).
 
 > [!IMPORTANT]
-> Nothing is released, versioned or tagged unless the owner asks for it
-> explicitly. Closing a milestone does not authorize a release, and unreleased
+> Nothing is released, versioned or tagged without an explicit
+> request. Closing a milestone does not authorize a release, and unreleased
 > work stays under `## [Unreleased]` in the changelog.
 
 <a id="current-status"></a>
@@ -31,7 +31,7 @@ in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 | Item | Convention |
 | --- | --- |
 | Version | Semantic Versioning `MAJOR.MINOR.PATCH`; rules in [`CHANGELOG.md`](CHANGELOG.md#date-and-version-rules) |
-| Release branch | `release/X.Y.Z`, without `v`, opened only by owner decision |
+| Release branch | `release/X.Y.Z`, without `v`, opened only by an explicit decision |
 | Milestone | `vX.Y.Z - <title>`, matching the release branch |
 | `VERSION` | Root file holding one `X.Y.Z` line. Created in the release-preparation PR, never before; afterwards it always names the newest released version |
 | Changelog | Work stays under `## [Unreleased]` until release preparation is approved; the release PR moves it to `## [X.Y.Z] - YYYY-MM-DD` |
@@ -65,7 +65,7 @@ rerun. Never compensate by editing an already-tested artifact.
 
 ## 📦 Releasing a version
 
-Performed only on the owner's explicit request.
+Performed only on an explicit request.
 
 The candidate is the merge commit that brings the release branch into `main`:
 it is certified, the artifacts are built from it, and the tag is put on it, so
@@ -120,9 +120,9 @@ every acceptance criterion is met.
    copied from another repository. Remove or correct references that do not
    apply, do not fit or are wrong. Keep real dependencies, source
    attribution, provenance, licence notices, comparisons and deliberate links
-   to other repositories. In editable text written for the maintainer, prefer
-   direct, impersonal wording, or the first person, to references in the third
-   person such as "the owner" or "the user". Keep the records of authorship,
+   to other repositories. In editable text, say what is done without naming who
+   does it, instead of referring to the person who maintains the repository in
+   the third person. Keep the records of authorship,
    responsibility and approval that are needed. Never invent a statement or
    an approval, and never change a quotation or another contributor's words.
 
@@ -463,7 +463,7 @@ Once the release assets exist, update the website as
 [`docs/WEBSITE.md`](docs/WEBSITE.md#maintenance-and-checks) describes: the
 release named on the page, the download buttons and the `SHA256SUMS.txt` link.
 The change goes through a task PR into the active release branch and then an
-owner-authorized integration into `main`, from which Pages deploys `/docs`.
+authorized integration into `main`, from which Pages deploys `/docs`.
 The website counts as updated only when that deployment has succeeded and the
 public page names the new release and starts its downloads.
 
@@ -501,8 +501,9 @@ it also checks that:
 
 1. **Issues, pull requests and notifications are settled.** Every issue is
    closed as completed or not planned, with its reason, or left open with the
-   reason recorded in the audit; every milestone is closed; no pull request
-   is open; every review thread is resolved or answered; no notification of
+   reason recorded in the audit; every milestone with no open issue is
+   closed, and one that still has open issues stays open with them; no pull
+   request is open; every review thread is resolved or answered; no notification of
    the repository is left unread; no tool footer is left in an issue, a pull
    request, a comment or a review.
 2. **The repository stands on its own.** No file, issue, pull request,
@@ -511,9 +512,10 @@ it also checks that:
    the name, not deleted. What stays is what the code needs (the pinned
    GitHub Actions and the Python packages) and the regulatory and reference
    sources the documents cite.
-3. **The wording is impersonal.** No text refers to the person who maintains
-   the repository in the third person, as "the owner" or "the user" meaning
-   that person; it says what is done, without naming who does it.
+3. **The wording is impersonal.** No file and no open issue refers to the
+   person who maintains the repository in the third person; it says what is
+   done, without naming who does it. Closed issues and pull requests stay as
+   they were written.
    "Maintainer" stays only where a role is needed, such as the recipient of a
    security report in [`SECURITY.md`](SECURITY.md).
 4. **The text describes a finished repository.** No document promises later
@@ -531,12 +533,49 @@ it also checks that:
 
 **After step 9.** Once the website and the wiki name 1.3.7:
 
-1. Decide for each scheduled workflow and for Dependabot whether it keeps
-   running, and stop the others; record the decision.
-2. Bring the repository description, topics and website to the final state.
-3. Archive the repository if that is decided: an archived repository is
-   read-only, so this comes last, after the last integration into `main` and
-   the website deployment.
+1. **Remove the version updates in the last integration into `main`**, the one
+   that carries the website change. The same pull request changes together:
+   - `.github/dependabot.yml`: deleted. Alerts and security updates are
+     repository settings, not this file, and stay on;
+   - `tools/check_workflows.py`, which reads the file and fails without it:
+     `check_dependabot`, the target-branch check of `check_supply_chain`,
+     their two calls in `all_findings` and the constants `PINNED_ECOSYSTEMS`
+     and `COOLDOWN_DAYS`; and `tools/test_check_workflows.py`: `DEPENDABOT`,
+     `test_dependabot` and the uses of the file in
+     `test_supply_chain_violations`;
+   - the texts that describe the file or the workflows stopped in point 2:
+     `tools/README.md`, `docs/GOVERNANCE.md`, `docs/ASSURANCE_CASE.md` and the
+     comments of `tools/requirements-local.txt` and
+     `.github/workflows/codeql.yml`.
+2. **Disable four scheduled workflows** once that integration is on `main`:
+   Actions → the workflow → **⋯** → **Disable workflow**. Their files stay, as
+   the record of how the repository was run and because
+   `tools/check_workflows.py` reads them, so nothing else has to change:
+
+   | Workflow | Order and effect |
+   | --- | --- |
+   | **Detect issue-label drift** (`labels-drift.yml`) | First: its daily job `milestone-scan` fails when `pr-milestones.yml` is not active |
+   | **Keep milestones issue-only** (`pr-milestones.yml`) | On the same day, after `labels-drift.yml` |
+   | **External documentation links** (`external-links.yml`) | Any time; close its open report issue, if there is one |
+   | **Detect settings drift** (`settings-drift.yml`) | Any time; `tools/check_settings.py` can still be run by hand |
+
+3. **Keep three scheduled workflows running:** CodeQL (`codeql.yml`),
+   Scorecard (`scorecard.yml`) and the daily traffic export
+   (`daily-traffic.yml`), whose App key keeps its
+   [rotation](tools/README.md#private-key-rotation). GitHub disables the
+   schedules of a public repository after 60 days without activity: look at
+   the three in Actions from time to time. The workflows without a schedule
+   run only on an event or by hand, and stay enabled.
+4. **Unregister the Excel runner** when no Excel run is needed any more:
+   Settings → Actions → Runners → the runner → **Remove**, then its removal
+   command on the machine. **Excel quick check** can no longer run after it: a
+   pull request that starts it only leaves a job waiting for a runner.
+5. Bring the repository description, topics and website to the final state.
+6. Do not archive the repository during the
+   [security-only window](SECURITY.md#security-only-window), until
+   2027-12-31: an archived repository is read-only. Archiving is a separate
+   decision after that date.
+7. Record the date of each step above on the closing issue of the milestone.
 
 ## 🧾 Evidence record
 
@@ -559,11 +598,11 @@ it does not replace it.
   corrected patch, record the problem in the changelog, and use
   [`SECURITY.md`](SECURITY.md) for vulnerabilities.
 
-## ☑️ Maintainer checklist
+## ☑️ Release checklist
 
 | # | Gate | Done |
 | ---: | --- | :---: |
-| 1 | Owner requested the release | ☐ |
+| 1 | Release explicitly requested | ☐ |
 | 1a | Maintenance audit done and its report recorded; every finding fixed, moved out of the release or accepted | ☐ |
 | 2 | Changelog, `VERSION` and the user manual of the version finalized | ☐ |
 | 3 | Social preview checked | ☐ |
@@ -577,4 +616,4 @@ it does not replace it.
 | 10 | GitHub Release published, its assets signed by the signing workflow and verified, and its workbook used as a user would | ☐ |
 | 11 | Website change integrated into `main`, Pages deployed, and the public page names and downloads the published release | ☐ |
 | 12 | [Wiki](#wiki) brought to the published version, its commit recorded | ☐ |
-| 13 | For the [last public release](#last-public-release): the additions to the audit done, and after publication the scheduled workflows, Dependabot, the repository settings and the archiving decided | ☐ |
+| 13 | For the [last public release](#last-public-release): the additions to the audit done, and after publication `dependabot.yml` removed, the four scheduled workflows disabled, the Excel runner unregistered and the repository settings brought to the final state | ☐ |
