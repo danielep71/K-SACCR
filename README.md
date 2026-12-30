@@ -1223,7 +1223,7 @@ organisation's macro policy. The workbook calls one function that is part of
 Windows, `RtlMoveMemory`, to keep its Ribbon tab working after a VBA state
 reset, and **Download prices** with the ECB source sends one HTTPS request
 through `MSXML2.XMLHTTP.6.0`, carrying only currency codes and dates; both are
-owner-approved exceptions, and the workbook installs nothing
+approved exceptions, and the workbook installs nothing
 ([details](SECURITY.md#runtime-risk-surface)).
 Report suspected vulnerabilities privately as described in
 [`SECURITY.md`](SECURITY.md).

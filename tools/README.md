@@ -189,7 +189,7 @@ workflow job, which already holds it (#869).
 `Close-SACCR-Excel.ps1` is the last step but one of `excel-quick.yml` (#999): it runs whenever
 the job took the lock (`steps.lock.outcome == 'success'`), also after a failure, right before the
 lock is released, and ends every `EXCEL` process on the machine, with a window
-or hidden, also one opened by hand, as the owner chose. The run log and the job summary list
+or hidden, also one opened by hand, as decided. The run log and the job summary list
 each one ended, with its ID, its start time and whether it had a window (never the window's
 title, which names the workbook); the step fails when an Excel is still running after it.
 `check_workflows.py` requires the step in that place, and `test_close_excel.py` runs the script
@@ -732,7 +732,7 @@ report to the job summary. It is not a required check.
 
 The workflow's token cannot read every value: the merge settings and the
 bypass lists of the rulesets are listed as not checked, never as a match. An
-administrator's token reads them all, so the owner runs the same tool with one,
+administrator's token reads them all, so the same tool is run by hand with one,
 for example before an integration, from an up-to-date clone of `main`:
 
 ```powershell
@@ -823,7 +823,7 @@ new App, a new key or a re-installation:
    configuration, token, fetch and push steps, then verify a new commit on
    `traffic-history` with the expected updated `data/` CSVs.
 5. Delete any replaced key or personal token, such as an old `TRAFFIC_TOKEN`
-   secret in `analytics`. These steps are performed by the owner.
+   secret in `analytics`. These steps are performed by hand.
 
 Missing credentials fail with an error naming the `analytics` environment.
 Token creation failures require checking the Client ID, private key and App
@@ -835,7 +835,7 @@ manual run; do not restore a PAT fallback. Missed data older than GitHub's
 ### Private-key rotation
 
 Rotate every 90 days, immediately on suspected exposure, or when someone other
-than the owner changes the workflow. Generate a new App key, replace
+than the maintainer changes the workflow. Generate a new App key, replace
 `TRAFFIC_APP_PRIVATE_KEY` in **analytics**, and run the workflow on `main`.
 Verify successful fetching and the data commit, then delete the old key from
 App settings after checking its fingerprint. If a key is compromised, revoke

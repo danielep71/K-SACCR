@@ -223,7 +223,7 @@ from exposures to capital requirements, in four steps:
 CVA risk appears below them as a memo item only: it belongs to market risk
 and is excluded from that total.
 
-- **Origin:** drawn on 2026-10-26 at the maintainer's request (#462), as one
+- **Origin:** drawn on 2026-10-26 on request (#462), as one
   picture of the whole framework. It is an orientation
   picture, not a source: it does not certify implemented functionality, and
   K-SACCR calculates only the K-SA-CCR box.

@@ -194,7 +194,7 @@ git switch release/1.3.7
 
 The branch to switch to is the
 [active release branch](docs/GOVERNANCE.md#branches); `main` receives it only
-on the owner's request. For the released source, run
+through a requested integration. For the released source, run
 `git switch --detach v1.3.6` instead.
 
 Do not use **Code → Download ZIP**. `.gitattributes` excludes repository

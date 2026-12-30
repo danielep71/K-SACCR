@@ -8,7 +8,7 @@ calculator or a software release.
 ## Publishing
 
 After the normal task PR into the active release branch, integrate the reviewed
-website change into `main` through an owner-authorized integration PR. In
+website change into `main` through an authorized integration PR. In
 **Settings > Pages**, use **Deploy from a branch**, branch **main**, folder
 **/docs**. GitHub's built-in Pages deployment publishes this directory.
 `.nojekyll` disables Jekyll processing: the landing page needs no
@@ -49,11 +49,11 @@ Markdown is not converted to HTML by this static deployment.
 
 Publishing does not submit the site to Google or guarantee indexing. Add the
 site as a URL-prefix property in Google Search Console. Add the exact HTML
-verification tag supplied by the owner to the page's `head` through the normal
-PR workflow; never insert an invented token. After verification, the owner can
-submit `sitemap.xml` and request indexing of the landing page. Do not put a
+verification tag supplied for the property to the page's `head` through the normal
+PR workflow; never insert an invented token. After verification, `sitemap.xml`
+can be submitted and indexing of the landing page requested. Do not put a
 project-level `robots.txt` here: crawlers use the host-root `/robots.txt`.
 
-The owner-supplied HTML verification tag is maintained in `index.html`. Keep
+The supplied HTML verification tag is maintained in `index.html`. Keep
 it in the page after verification so Google can recheck ownership. Its presence
-does not establish that the owner has completed verification in Search Console.
+does not establish that verification in Search Console is complete.

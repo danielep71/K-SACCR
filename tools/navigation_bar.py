@@ -9,7 +9,7 @@ Go to menu (src/workbook/customUI14.xml), with the menu's tooltips:
   is a 2-wide margin (#777), so no table, header or input cell moves;
 * the Start (Cover and Home) and Inputs sections open a top block anchored in
   row 1, within the frozen rows, so it never scrolls: Home is at the top of
-  the bar (owner's request of 2026-11-26). The buttons of the Start section
+  the bar (requested on 2026-11-26). The buttons of the Start section
   share one row, Cover and Home side by side (#1038), so that the block keeps
   its height;
 * the Cover (#1038) is listed on the bar of every other sheet and carries

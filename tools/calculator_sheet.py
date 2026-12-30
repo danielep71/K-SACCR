@@ -5,7 +5,7 @@ The Calculator takes one trade and the netting set it sits alone in, and shows
 every SA-CCR step under the EU CRR and under Basel CRE52 side by side, from
 the notional in the reporting currency to the EAD. It is made of Excel
 formulas only, with no call to the workbook's VBA, so that it works with
-macros disabled and changes as the user types (owner's decision of
+macros disabled and changes as the user types (decision of
 2026-12-28). It reads Params as the engine does: the reporting date and
 currency, the FX rates, the supervisory table, alpha, the floors and the
 closing days of the calendar table.

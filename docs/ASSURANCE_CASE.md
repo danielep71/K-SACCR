@@ -24,7 +24,7 @@ What a user can expect from the workbook and its releases:
 | R3 | **Input integrity.** A CSV file is accepted or rejected as a whole against a published contract, and staged rows reach the input sheets only after a validation that still holds and an explicit confirmation. |
 | R4 | **Result integrity.** Results that no longer match their inputs are shown as out of date, and the evidence export refuses them, so stale or hand-edited results are not exported as a run. |
 | R5 | **Bounded resources.** A malformed or oversized file is rejected before it can exhaust memory or time. |
-| R6 | **Host settings.** The workbook changes no Excel Trust Center setting, installs nothing, and goes beyond Excel only through the two owner-approved exceptions of [`SECURITY.md`](../SECURITY.md): the Windows function `RtlMoveMemory` and the `MSXML2.XMLHTTP.6.0` request of Download prices. |
+| R6 | **Host settings.** The workbook changes no Excel Trust Center setting, installs nothing, and goes beyond Excel only through the two approved exceptions of [`SECURITY.md`](../SECURITY.md): the Windows function `RtlMoveMemory` and the `MSXML2.XMLHTTP.6.0` request of Download prices. |
 | R7 | **Delivery integrity.** Releases are delivered over HTTPS with published SHA-256 sums and a Sigstore signature of every file; the source is public and every change reaches it through a reviewed pull request with required checks. |
 | R8 | **No secrets in the repository.** The repository and the releases hold no credentials and no real portfolio data. |
 
@@ -87,7 +87,7 @@ The principles of Saltzer and Schroeder, as applied here:
 | Fail-safe defaults | A file is rejected as a whole on any finding; an unreadable value makes a trade invalid rather than taking a default; a status that cannot be read leaves a Ribbon control enabled while the macro still refuses the operation; the commit confirmation defaults to Cancel | [CSV contract](csv/CSV_CONTRACT.md), `TEST_InputValidation`, `TEST_Import` |
 | Complete mediation | Every run validates every input row; every commit re-checks that the validation is still current; every evidence export re-checks that the results match their inputs | `M_Main.StagingValidationCurrent`, `M_Main.ResultsStatus`, `TEST_MainState`, `TEST_Import` |
 | Open design | All source, contracts, tests and evidence rules are public; no secret is part of the design | This repository |
-| Separation of privilege | A change to the release branch needs a pull request and the required check **Repository integrity**; VBA changes also need an Excel run by the owner before merge | [`docs/GOVERNANCE.md`](GOVERNANCE.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md#validation-and-evidence) |
+| Separation of privilege | A change to the release branch needs a pull request and the required check **Repository integrity**; VBA changes also need an Excel run before merge | [`docs/GOVERNANCE.md`](GOVERNANCE.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md#validation-and-evidence) |
 | Least privilege | Workflows default to no or read-only permissions and grant write scopes per job; the traffic export uses a GitHub App with only Administration: read, a short-lived token and an environment secret seen by one step | `.github/workflows/`, [`tools/README.md`](../tools/README.md#github-actions) |
 | Least common mechanism | The workbook shares no state with other workbooks: every callback acts on `ThisWorkbook`; the Ribbon pointer is kept per Excel session and removed before every save | [`docs/workbook/RIBBON.md`](workbook/RIBBON.md), `M_Ribbon` |
 | Psychological acceptability | Findings name the CSV line, the record and the field and link to the staged cell; protection guards against mistakes without a password the user must manage | [`docs/workbook/WORKBOOK_PROTECTION.md`](workbook/WORKBOOK_PROTECTION.md) |
@@ -118,14 +118,14 @@ The principles of Saltzer and Schroeder, as applied here:
 - **Protection is not a security boundary.** The sheets are protected
   without a password, against accidental edits only.
 - **The workflow signs, not the builder.** The workbook is built and
-  certified on the owner's machine; the release workflow signs the files
+  certified on a Windows machine with desktop Excel; the release workflow signs the files
   attached to the release after checking them against `SHA256SUMS.txt`. A
   signature shows that a file is the one this repository's workflow signed
   for the release, not who built it: anyone able to publish a release here
   could have it signed. A release published before the workflow existed is
   signed only when the workflow is run for it by hand.
 - **One maintainer.** Every change is reviewed by automated checks and by
-  the owner, not by a second person.
+  the maintainer alone, not by a second person.
 - **No dynamic analysis tool.** There is no fuzzer; the CSV cases, the
   input-validation suite and the randomized FormulaTest inputs of #165
   (`TEST_FormulaRandom`) cover malformed and random input.

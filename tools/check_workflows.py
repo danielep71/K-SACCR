@@ -65,7 +65,7 @@ MILESTONE_SCAN_FILE = "labels-drift.yml"
 MILESTONE_SCAN_JOB = "milestone-scan"
 MILESTONE_SCAN_GUARD = "github.event_name != 'pull_request'"
 MILESTONE_VARIANT = "schedule-only, with no pull request event"
-# The one job that may run on a self-hosted runner, and what keeps it safe (#713): the owner's machine
+# The one job that may run on a self-hosted runner, and what keeps it safe (#713): the runner machine
 # runs the code of the branch, so only a branch of this repository, or a run started by hand, may start it.
 SELF_HOSTED_FILE = "excel-quick.yml"
 SELF_HOSTED_JOB = "quick"

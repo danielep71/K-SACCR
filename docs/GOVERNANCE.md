@@ -1,6 +1,6 @@
 # Repository governance
 
-Owner and maintainer: **@danielep71**. This document is the single home for
+Maintainer: **@danielep71**. This document is the single home for
 the branch model, issue metadata and triage, the GitHub settings and the issue
 labels. Contribution steps are in [`CONTRIBUTING.md`](../CONTRIBUTING.md); the
 release runbook is in [`RELEASING.md`](../RELEASING.md).
@@ -21,12 +21,12 @@ and corrects what using 1.3.6 showed. Work for it is squash-merged into
 | `release/1.3.6` | Completed: release 1.3.6 was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Retained, as the branch-deletion ruleset requires; it takes no new work. |
 | `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
 | `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
-| `release/1.2.0` | Deleted after owner-authorized cleanup on 2026-11-07. Published history remains available through tag `v1.2.0` and its release artifacts; all former branch content is retained in `main`. |
-| `release/1.1.0` | Deleted after owner-authorized cleanup on 2026-11-07. Published history remains available through tag `v1.1.0` and its release artifacts; all former branch content is retained in `main`. |
-| `release/1.0.2` | Deleted after owner-authorized cleanup. Published history remains available through tag `v1.0.2` and its release artifacts; all former branch commits are retained in `main`. |
-| `release/1.0.1` | Deleted after owner-authorized cleanup. Published history remains available through tag `v1.0.1` and its release artifacts; all former branch commits are retained in `main`. |
+| `release/1.2.0` | Deleted after authorized cleanup on 2026-11-07. Published history remains available through tag `v1.2.0` and its release artifacts; all former branch content is retained in `main`. |
+| `release/1.1.0` | Deleted after authorized cleanup on 2026-11-07. Published history remains available through tag `v1.1.0` and its release artifacts; all former branch content is retained in `main`. |
+| `release/1.0.2` | Deleted after authorized cleanup. Published history remains available through tag `v1.0.2` and its release artifacts; all former branch commits are retained in `main`. |
+| `release/1.0.1` | Deleted after authorized cleanup. Published history remains available through tag `v1.0.1` and its release artifacts; all former branch commits are retained in `main`. |
 | `release/1.0.0` | Deleted after release. Published history remains available through tag `v1.0.0` and its release artifacts. |
-| `main` | Default branch. Receives the active release branch only through an owner-requested PR merged with a merge commit. Nothing is committed to main directly. |
+| `main` | Default branch. Receives the active release branch only through a requested PR merged with a merge commit. Nothing is committed to main directly. |
 | Short-lived task branches | Every change: branch from the active release branch, open the PR against it and squash-merge it. Use a descriptive name such as `feat/<issue>-<slug>` for new behavior, `fix/<issue>-<slug>`, `docs/<slug>` or `chore/<slug>`. |
 | `traffic-history` | Retained for the traffic-export automation; not a release branch or cleanup target. |
 | Other `release/*` branches | Reserved for explicitly agreed future milestones; do not infer a new development target from a version number. |
@@ -34,7 +34,7 @@ and corrects what using 1.3.6 showed. Work for it is squash-merged into
 The default branch remains `main`; this does not make it the active development
 branch. Check the PR base explicitly. Nothing is committed directly to the
 release branch or to main, and nothing is integrated, versioned, tagged or
-released without the owner's explicit authorization. Closing a milestone does
+released without explicit authorization. Closing a milestone does
 not publish a tag, release or workbook, or authorize a merge into main. Never
 force-push or reset shared branches.
 
@@ -50,7 +50,7 @@ the section of the current milestone in the
 
 ### Integrating the release branch into main
 
-Done only when the owner asks. This is an integration, not a release, and it is
+Done only on request. This is an integration, not a release, and it is
 not opened just to record progress.
 
 1. Confirm the release branch is green and has no open review findings.
@@ -64,7 +64,7 @@ not opened just to record progress.
    the PR carries only the integration merge commit, never new development.
    Do not delete/recreate the branch or weaken the separate
    **Prevent release branch deletion** ruleset for this operation. At an
-   owner-approved milestone transition, retain the completed branch and
+   approved milestone transition, retain the completed branch and
    create the next `release/X.Y.Z` from the integration commit, then update
    [Branches](#branches) and Dependabot's `target-branch`.
 
@@ -84,7 +84,8 @@ not opened just to record progress.
 
 ## Ownership, authorization and review
 
-The owner sets scope, priorities, exceptions and release decisions. Contributors
+Scope, priorities, exceptions and release decisions are set by the
+maintainer. Contributors
 work within the authorized issue. Every change reaches the active release
 branch through a PR. Inspect the diff and run the applicable checks before
 pushing. An author's self-check is not an independent review.
@@ -106,12 +107,12 @@ before closing the issue. Never rewrite shared history to conceal the failed
 candidate.
 
 The Excel check of a pull request, a smoke check (#801; the full quick check by
-hand), also runs on the owner's self-hosted Windows runner and reports in the pull request
+hand), also runs on the self-hosted Windows runner and reports in the pull request
 ([`excel-quick.yml`](../.github/workflows/excel-quick.yml); see
 [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). It is a
 pull-request check, never release evidence, and not a required check. It counts
 as the Excel verification that a VBA or template change needs before its merge
-only when the owner says so in the pull request; the release certification stays
+only when the pull request records that it does; the release certification stays
 manual. Write access to the repository is write access to that machine, so the
 workflow starts only for branches of this repository, and Actions requires
 approval for outside collaborators.
@@ -120,19 +121,19 @@ approval for outside collaborators.
 
 ### Continuity
 
-K-SACCR has one maintainer. So that the project can go on without the owner:
+K-SACCR has one maintainer. So that the project can go on without the maintainer:
 
-- A successor is designated in the owner's GitHub account (**Settings →
+- A successor is designated in the maintainer's GitHub account (**Settings →
   Account → Successor settings**) and has accepted. The successor has no
-  access while the owner can act. GitHub's process covers the owner's death:
+  access while the maintainer can act. GitHub's process covers the maintainer's death:
   the successor contacts GitHub Support with a death certificate and, after
   seven days (21 with an obituary), can transfer this public repository to
   their own account or to an organization, or archive it. The successor
-  cannot sign in to the owner's account; once the repository is transferred,
+  cannot sign in to the maintainer's account; once the repository is transferred,
   they administer it there: triage issues, merge pull requests and publish
   releases. GitHub redirects the old repository address to the new one.
-- A lasting incapacity of the owner is not covered by GitHub's process, and
-  no one else holds the owner's credentials. In that case the project can
+- A lasting incapacity of the maintainer is not covered by GitHub's process,
+  and no one else holds the maintainer's credentials. In that case the project can
   only continue as a fork, which its licence allows.
 - The successor can also edit the project's
   [OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605)
@@ -146,7 +147,7 @@ K-SACCR has one maintainer. So that the project can go on without the owner:
   [traffic history](../tools/README.md#traffic-history), never CI; a
   successor replaces it with an App of their own.
 - Releasing needs Excel on Windows and follows
-  [`RELEASING.md`](../RELEASING.md); nothing in it depends on the owner's
+  [`RELEASING.md`](../RELEASING.md); nothing in it depends on one particular
   machine.
 
 <a id="issue-metadata-and-completion"></a>
@@ -321,22 +322,22 @@ configuration.
 | Control | State and working response |
 | --- | --- |
 | Repository visibility | Public. |
-| Pull request settings | Updating a pull request branch from its base is offered. Auto-merge is off by owner decision: every pull request merges only after the owner's explicit approval of that pull request, so there is no merge to schedule in advance. Projects and the legacy downloads feature are off. |
+| Pull request settings | Updating a pull request branch from its base is offered. Auto-merge is off by decision: every pull request merges only after the explicit approval of that pull request, so there is no merge to schedule in advance. Projects and the legacy downloads feature are off. |
 | Branch rulesets | **Protect main** (the default branch): pull request required with no approvals, conversations resolved, merge commits only, **Repository integrity** required, up to date and enforced on branch creation, no force pushes or deletion, no bypass. **Protect release branches** (`release/**`): the same, except that squash and merge commits are allowed and the check is not enforced when a branch is created; task PRs are squash-merged and the PR that brings the branch up to date with `main` is merged with a merge commit. **Protect traffic history** (`traffic-history`): no force pushes or deletion, no bypass. The separate **Prevent release branch deletion** ruleset blocks deletion of matching release branches with no bypass. Keep following the review checklist for what rulesets cannot check. |
-| Release deletion coverage | **Prevent release branch deletion** is active for `release/**`, with no branch exclusions and no bypass actors. It protects the active `release/1.3.7`, the retained `release/1.3.6`, `release/1.3.5` and `release/1.3.0` and future matching branches. Historical `release/1.0.0`, `release/1.0.1`, `release/1.0.2`, `release/1.1.0` and `release/1.2.0` have been deleted; their published tags and artifacts remain. Any future historical-branch deletion requires separate owner authorization, commit-reachability and link checks, and immediate removal of temporary ruleset exceptions. |
+| Release deletion coverage | **Prevent release branch deletion** is active for `release/**`, with no branch exclusions and no bypass actors. It protects the active `release/1.3.7`, the retained `release/1.3.6`, `release/1.3.5` and `release/1.3.0` and future matching branches. Historical `release/1.0.0`, `release/1.0.1`, `release/1.0.2`, `release/1.1.0` and `release/1.2.0` have been deleted; their published tags and artifacts remain. Any later historical-branch deletion requires separate explicit authorization, commit-reachability and link checks, and immediate removal of temporary ruleset exceptions. |
 | Tag ruleset | `v*` tags: updates, deletions and force pushes blocked, so a published tag cannot move. |
 | Automatic head-branch deletion | Enabled for eligible merged PR branches. It does not remove release branches covered by **Prevent release branch deletion**; retain the active release branch after integration and bring it up to date with `main` through a pull request. |
-| Wiki | Editable by collaborators only. Maintained directly in the Wiki repository, outside this repository's source and checks (owner decision); it links to files and images of this repository only on `main`. Brought to each published version by a step of the release ([`RELEASING.md`](../RELEASING.md#wiki), #1006). Authoritative documentation stays in versioned `docs/`. |
+| Wiki | Editable by collaborators only. Maintained directly in the Wiki repository, outside this repository's source and checks (by decision); it links to files and images of this repository only on `main`. Brought to each published version by a step of the release ([`RELEASING.md`](../RELEASING.md#wiki), #1006). Authoritative documentation stays in versioned `docs/`. |
 | Private vulnerability reporting | Enabled; the primary reporting channel in [`SECURITY.md`](../SECURITY.md). |
 | Code scanning | CodeQL advanced setup, versioned in `.github/workflows/codeql.yml`: `actions`, `javascript-typescript` and `python` with the `security-extended` query suite. It uploads results for pushes to `main`, the weekly run and manual runs; pull requests into `main` or `release/**` are analyzed without upload, and their SARIF is kept as an artifact. It covers the workflows, the label scripts and the Python tools; VBA is not a CodeQL language. The default setup is off: GitHub refuses uploads from a workflow while it is on. It is not a required check in the rulesets; review its alerts under Security → Code scanning. |
 | Secret scanning and push protection | Enabled. Push protection blocks a push that contains a detected secret; never bypass it for a real credential, remove the secret and rotate it instead. Non-provider patterns and validity checks are off. |
 | Dependency graph, Dependabot alerts and security updates | Enabled. Review alerts rather than assuming a clean dependency graph proves application security. Security update pull requests target `main`; see [Dependency updates](../tools/README.md#dependency-updates). |
-| Low-impact development-dependency alert auto-dismissal | Disabled by explicit owner decision. Keep those alerts visible. |
+| Low-impact development-dependency alert auto-dismissal | Disabled by explicit decision. Keep those alerts visible. |
 | Automatic Dependabot updates | See [Dependency updates](../tools/README.md#dependency-updates). Alerts and update PRs are separate features. |
-| Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the owner's review. |
+| Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the maintainer's review. |
 | Repository integrity CI | See [GitHub Actions](../tools/README.md#github-actions). Static checks only; no Excel execution. |
-| Self-hosted runner | The owner's Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |
-| Settings drift | `docs/setup/repository-settings.json` records the rulesets and the merge settings above, including auto-merge off, the **Copilot review for default branch** ruleset, and **Protect main** naming `refs/heads/main` rather than the default-branch placeholder. **Detect settings drift** (`settings-drift.yml`) compares them with the live repository every week, read-only, and lists what its token cannot read (the merge settings and the bypass lists) as not checked. Before an integration, the owner runs `tools/check_settings.py` with an administrator's token, which reads every value; see [Settings drift workflow](../tools/README.md#settings-drift-workflow). A settings change updates the manifest and this table in the same pull request. |
+| Self-hosted runner | A Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |
+| Settings drift | `docs/setup/repository-settings.json` records the rulesets and the merge settings above, including auto-merge off, the **Copilot review for default branch** ruleset, and **Protect main** naming `refs/heads/main` rather than the default-branch placeholder. **Detect settings drift** (`settings-drift.yml`) compares them with the live repository every week, read-only, and lists what its token cannot read (the merge settings and the bypass lists) as not checked. Before an integration, `tools/check_settings.py` is run with an administrator's token, which reads every value; see [Settings drift workflow](../tools/README.md#settings-drift-workflow). A settings change updates the manifest and this table in the same pull request. |
 | Labels | See [Labels](#labels). |
 | Pull-request milestones | Removed by the **Keep milestones issue-only** workflow; see [Issue metadata and completion](#issue-metadata-and-completion). |
 | Traffic history | See [Traffic history](../tools/README.md#traffic-history). Analytics only, never CI. |

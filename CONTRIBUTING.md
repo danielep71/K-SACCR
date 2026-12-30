@@ -61,8 +61,8 @@ label, milestone, dependency section) and the issue triage check are described i
    merging. If the target advances, incorporate its latest changes and rerun
    validation. The pull request is squash-merged once **Repository integrity**
    is green on the updated candidate and every review conversation, including
-   the automated code review, is resolved. For a VBA or template change, the
-   owner's Excel verification still counts after such an update only if the
+   the automated code review, is resolved. For a VBA or template change, an
+   Excel verification made before the update still counts only if the
    incoming changes touch nothing in `src/`, `tests/modules/` or the
    template; otherwise compile and the affected suites are run again. For
    that check, the smoke check of the pull request is enough: the build, the
