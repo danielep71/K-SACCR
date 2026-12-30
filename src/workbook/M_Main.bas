@@ -293,8 +293,8 @@ Attribute VB_Name = "M_Main"
         Private Const RPT_PRINT_HEIGHT        As Double = 487#          'Page height less the end margins
         Private Const RPT_CHART_GAP           As Double = 12#           'Points around and between pictures
         Private Const RPT_CHART_ZOOM          As Long = 300             'Window zoom the charts are pictured at
-    'What the PDF keeps of long tables, as report.json gives it (owner's
-    'decision of 2026-11-26, after a real portfolio gave 163 pages).
+    'What the PDF keeps of long tables, as report.json gives it
+    '(decision of 2026-11-26, after a large portfolio gave 163 pages).
         Private Const RPT_PDF_TRADE_DIFFERENCES As Long = 50            'Largest differences of the trade legs
         Private Const RPT_PDF_CHECKS_PER_CODE   As Long = 10            'Rows of Checks of each code
 
@@ -4640,7 +4640,7 @@ Private Function WriteReportCharts( _
 '   does not show, with screen updating off, a chart came out empty, its
 '   frame and title alone. Exported at the window's 100% zoom a chart is
 '   pictured at screen resolution, which the PDF showed blurred, and a
-'   row of charts could be cut by a page break (owner's verification of
+'   row of charts could be cut by a page break (seen on
 '   2026-11-26)
 '
 ' INPUTS
@@ -4682,7 +4682,7 @@ Private Function WriteReportCharts( _
 '   its selection is not changed
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4811,7 +4811,7 @@ Private Function LayOutReportCharts( _
 '
 ' WHY THIS EXISTS
 '   A row of charts cut by a page break showed half charts on two pages
-'   (owner's verification of 2026-11-26, #259). Excel ignores manual page
+'   (seen on 2026-11-26, #259). Excel ignores manual page
 '   breaks on a sheet printed to fit a number of pages, so the Charts
 '   sheet is printed at a zoom computed here instead
 '
@@ -4847,7 +4847,7 @@ Private Function LayOutReportCharts( _
 '   the fit to one page wide did
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -5670,8 +5670,8 @@ Private Function WriteReportChecks( _
 '   code in the PDF
 '
 ' WHY THIS EXISTS
-'   The owner's decisions of 2026-11-26 on Checks by code (#259): with a
-'   real portfolio Checks can hold a row per trade
+'   The decisions of 2026-11-26 on Checks by code (#259): with a
+'   large portfolio Checks can hold a row per trade
 '
 ' INPUTS
 '   ReportSheet
@@ -5703,7 +5703,7 @@ Private Function WriteReportChecks( _
 '   starts the next code
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -5833,8 +5833,8 @@ Private Function WriteReportReconciliation( _
 '   trade legs, with a line saying what is left out
 '
 ' WHY THIS EXISTS
-'   The owner's decisions of 2026-11-26 on the reconciliation rows (#259):
-'   a real portfolio gave a PDF of 163 pages, most of them trade legs
+'   The decisions of 2026-11-26 on the reconciliation rows (#259):
+'   a large portfolio gave a PDF of 163 pages, most of them trade legs
 '   not in the bank's file
 '
 ' INPUTS
@@ -5869,7 +5869,7 @@ Private Function WriteReportReconciliation( _
 '   the result the eleventh in both tables
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -5969,7 +5969,7 @@ Private Function LargestDifferences( _
 '   order on the sheet
 '
 ' WHY THIS EXISTS
-'   The PDF shows the largest differences of the trade legs (#259, owner's
+'   The PDF shows the largest differences of the trade legs (#259,
 '   decision of 2026-11-26); tools/report.py (pdf_trade_rows) is the
 '   reference
 '
@@ -6005,7 +6005,7 @@ Private Function LargestDifferences( _
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11852,7 +11852,7 @@ Public Sub ImportCounterpartiesCsv()
 '   follows the CSV contract, and nothing changes otherwise
 '
 ' WHY THIS EXISTS
-'   The counterparty input of a real portfolio is too long to type; the
+'   The counterparty input of a large portfolio is too long to type; the
 '   file has no staging sheet, as a bank file has none
 '
 ' INPUTS
@@ -11877,7 +11877,7 @@ Public Sub ImportCounterpartiesCsv()
 '   dialog
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -12109,10 +12109,10 @@ Public Sub OpenDesktopPreview()
 '   Explorer, or the command to run in a terminal (#861)
 '
 ' WHY THIS EXISTS
-'   The preview of the v2.0.0 desktop application (#694) is reached from
-'   the workbook. Managed endpoints block Office macros that start a
-'   program, so the workbook starts none: the launcher of the checkout,
-'   run by the user, starts the preview (owner, 2026-11-30)
+'   The Python desktop preview (#694) is reached from the workbook.
+'   Managed endpoints block Office macros that start a program, so the
+'   workbook starts none: the launcher of the checkout, run by the user,
+'   starts the preview (decided on 2026-11-30)
 '
 ' INPUTS
 '   None
@@ -12127,8 +12127,8 @@ Public Sub OpenDesktopPreview()
 '   - Says so when the checkout has no launcher, an older checkout
 '   - Otherwise copies the launcher's full path to the clipboard, from a
 '     cell of the hidden Lists sheet, and says so in a message box, with
-'     where to paste it: File Explorer's address bar or Run (owner,
-'     2026-11-30)
+'     where to paste it: File Explorer's address bar or Run
+'     (decided on 2026-11-30)
 '
 ' ERROR POLICY
 '   An error is reported in a message box, never raised: the macro runs
@@ -12145,7 +12145,7 @@ Public Sub OpenDesktopPreview()
 '   missing; SECURITY.md describes it
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -12267,7 +12267,7 @@ Private Function DesktopCheckout() As String
 '   with it
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -12309,7 +12309,7 @@ Private Function DesktopCheckout() As String
 ' ASK THE USER
 '------------------------------------------------------------------------------
     'Say first which folder to choose and why, since the picker alone does not
-    'tell a user who has never seen it (owner, 2026-11-30); Cancel stops here
+    'tell a user who has never seen it (decided on 2026-11-30); Cancel stops
         If MsgBox("The desktop preview is not part of the workbook: it is a Python program in the " & _
             "K-SACCR repository, the folder you cloned from GitHub or unpacked from the source " & _
             "archive (for example C:\Dev\K-SACCR). It holds the folders desktop, docs, src and " & _
@@ -16100,13 +16100,13 @@ Private Function InputsRecalculated() As Boolean
 ' RETURNS
 '   True when Excel finished recalculating; False when it did not, for
 '   example after Esc. Excel can report the calculation unfinished just
-'   after Calculate returns, also with nothing left to interrupt it: an
-'   owner certification run of 2026-11-05 refused two runs this way. So
+'   after Calculate returns, also with nothing left to interrupt it: a
+'   certification run of 2026-11-05 refused two runs this way. So
 '   Calculate is tried up to RECALC_ATTEMPTS times, and only a
 '   recalculation that never reports done returns False.
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-30
 '==============================================================================
 '
 '------------------------------------------------------------------------------
@@ -24689,7 +24689,7 @@ Public Function ClickDeferred( _
 '   moved them has returned and Excel has been idle: a message box, a
 '   file dialog or a question opened by the same macro, or by a macro
 '   scheduled for at once, left the button drawn pressed behind it,
-'   whatever redraw was asked for before it (owner's check, 2026-12-06)
+'   whatever redraw was asked for before it (checked on 2026-12-06)
 '
 ' INPUTS
 '   MacroName
@@ -24727,7 +24727,7 @@ Public Function ClickDeferred( _
 '   rounded, and the wait is always between 0.25 and 1.25 seconds
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------

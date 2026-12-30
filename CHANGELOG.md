@@ -133,6 +133,7 @@ Use only the categories needed by a release.
 - Audit corrections (#1096): no other repository is named, the wording is impersonal, a release history replaces the
   roadmap, statements later work made untrue are corrected; CI lints `desktop/` with Ruff, the packages used outside CI
   are pinned in `tools/requirements-local.txt`, and the test coverage and the repeatable build are documented.
+- The comments of the VBA modules are impersonal too (#1096): comments only, the code is unchanged.
 
 ## [1.3.6] - 2026-12-29
 

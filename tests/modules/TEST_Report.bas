@@ -32,7 +32,7 @@ Attribute VB_Name = "TEST_Report"
 '   Run TEST_Report.RunReportTests from the Immediate window.
 '
 ' UPDATED
-'   2026-12-25
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -265,7 +265,7 @@ Private Sub CheckWorkbookReport()
 '   presses F9: the report refuses while one is pending.
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '==============================================================================
 '
     Dim Result          As String       'Result line
@@ -353,7 +353,7 @@ Private Sub CheckWorkbookReport()
         End With
         TEST_CaseRunner.ExpectTrue "checks-summary", CountedRows = CheckRows, _
             CountedRows & " rows counted, " & CheckRows & " on Checks", CLASS_TAG
-    'The report has no Limitations sheet (owner's verification of 2026-11-26)
+    'The report has no Limitations sheet (verified on 2026-11-26)
         TEST_CaseRunner.ExpectTrue "no-limitations", _
             InStr(1, "|" & SheetNames & "|", "|Limitations|", vbBinaryCompare) = 0, SheetNames, CLASS_TAG
         Report.Close SaveChanges:=False
@@ -534,10 +534,10 @@ Private Sub CheckPdfReport()
 ' PURPOSE
 '   A PDF report of the demonstration run: a PDF file, the Dashboard's
 '   charts pictured, the K-SACCR workbook left as it was. The pages are
-'   checked by the owner (REPORT.md). 4 checks.
+'   checked by eye (REPORT.md). 4 checks.
 '
 ' UPDATED
-'   2026-11-28
+'   2026-12-30
 '==============================================================================
 '
     Dim Result     As String    'Result line

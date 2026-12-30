@@ -234,7 +234,7 @@ Attribute VB_Name = "CORE_Config"
         Public Const REPORT_WIDTHS_LIMITS           As String = "6|24|12|13|14|14|12|14|15|4|3|3"        'Limits (#837)
         Public Const REPORT_WIDTHS_NETTINGSET       As String = "11|11|11|11|11|11|11|11|11|11|11|11"    'Netting set (#838)
     'The tab colours: the active view's tab is teal with white text, the
-    'others light grey with navy text (owner's reference, 2026-12-14).
+    'others light grey with navy text (reference of 2026-12-14).
         Public Const REPORT_TAB_ACTIVE_FILL   As Long = &H8F9D2A    'RGB(42, 157, 143), teal
         Public Const REPORT_TAB_ACTIVE_TEXT   As Long = &HFFFFFF    'White
         Public Const REPORT_TAB_FILL          As Long = &HE8E2DD    'RGB(221, 226, 232), light grey
