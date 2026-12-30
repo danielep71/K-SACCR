@@ -144,6 +144,8 @@ Use only the categories needed by a release.
   reporting for security, **Report content** and **Report abuse** for conduct (#1096).
 - The sources of the released manuals and the dated records are impersonal and link to the repository's present name; a
   grey box covers the runner's folder in one picture of three manuals. Each has a dated note; no result changed (#1096).
+- The pseudo-real example portfolio is described by what it holds: invented identifiers and names, amounts, dates and
+  prices that are not those of any real portfolio, and a realistic size and composition. Its files do not change (#1096).
 
 ## [1.3.6] - 2026-12-29
 
@@ -861,14 +863,14 @@ Use only the categories needed by a release.
     clicks of the commands that open no file dialog. `test_button_press.py` checks that every
     button macro starts with the press, and the rules of the press and of the simulated click.
 - Add a pseudo-real example portfolio in `examples/pseudo-real` (#847): 613 counterparties, 728
-  netting sets and 18,091 trade legs built from a real bank portfolio that no file reproduces
-  (invented identifiers and English names, rescaled amounts, shifted dates and prices, netting sets
-  and trades left out, synthetic credit, commodity, equity, other-risk, CCP and clearing-member
-  supplements), with the bank's netting-set and trade-level figures for the reconciliation, which
+  netting sets and 18,091 trade legs of a realistic size and composition (invented identifiers and
+  English names; amounts, dates and prices that are not those of any real portfolio; synthetic
+  credit, commodity, equity, other-risk, CCP and clearing-member
+  supplements), with invented bank netting-set and trade-level figures for the reconciliation, which
   carry typical errors on purpose, a key of those errors, the FX table the figures assume, and
   counterparty limits that give every status of the limits of #837. `tools/example_portfolio.py`
-  builds the files from a bank's Trades and NettingSets files and sets the limits from a run; the
-  real files, any mapping and the seed are never in the repository. A run of the files in Excel 365
+  builds the files from Trades and NettingSets input files and sets the limits from a run; the
+  input files, any mapping and the seed are never in the repository. A run of the files in Excel 365
   64-bit (owner, 2026-11-30) imported them without a finding and calculated every netting set
   `VALID` with no error or warning; the reconciliation shows exactly the errors of the key. The files
   are examples, not validation evidence. `tools/test_example_portfolio.py` checks the script and
@@ -1098,7 +1100,7 @@ Use only the categories needed by a release.
   recalculate first (#930). The screenshots are those of 1.3.0, without the one of the K-SACCR tab, whose
   nine groups the text describes. The README, the repository structure and the CSV contract link to it.
 - The README roadmap follows the milestones as reorganised by the owner on 2026-12-07:
-  - v1.3.7 Client Ready is removed: the pseudo-real portfolio (#916) and its benchmark (#917) move
+  - v1.3.7 is removed: the pseudo-real portfolio (#916) and its benchmark (#917) move
     to v1.3.6, which becomes the certified release, due by 22 January 2027; the calculator sheet
     (#848) moves to v1.4.0; the demonstration package (#918) is kept outside the repository;
   - v2.0.0 is the Python desktop application on the Excel/VBA engine, from December 2026, and takes
@@ -1120,17 +1122,15 @@ Use only the categories needed by a release.
   - the example portfolios and the sheet buttons.
   The milestone description now covers all 17 issues.
 
-- The README roadmap follows the client readiness plan of 2026-12-05, made for a bank demonstration
-  in January or February 2027: v1.3.5 by 13 December 2026; v1.3.6 by 23 December; two new
-  milestones, v1.3.7 Client Ready by 22 January 2027 (the completed pseudo-real portfolio #916, the
+- The README roadmap follows the plan of 2026-12-05: v1.3.5 by 13 December 2026; v1.3.6 by 23 December; two new
+  milestones, v1.3.7 by 22 January 2027 (the completed pseudo-real portfolio #916, the
   benchmark #917, the demonstration package #918 and the calculator sheet #848) and v2.0.0-preview
   by 29 January (the desktop application run on the Excel/VBA engine: #694, #695, #696, #698); then
   v1.4.0 by 31 March, with #220 first and the web calculator #849, v1.5.0 by 30 April, v1.6.0 by 31
   May and v2.0.0 by 30 June 2027, with the Python engine (#450) starting in February. It replaces
   the plan made earlier the same day, in which the versions ran one after another and the desktop
   application started in March, and the plan of 2026-11-28. The rows name what was added: the COREP
-  C 34 sheets and the counterparty input in v1.3.5 (#666, #831), example portfolios from sanitized
-  real data (#847), a single-trade calculator (#848, #849) and the COREP cells of the simplified
+  C 34 sheets and the counterparty input in v1.3.5 (#666, #831), example portfolios (#847), a single-trade calculator (#848, #849) and the COREP cells of the simplified
   SA-CCR and of the original exposure method (#850, #851). The audit report of v1.3.0 records that
   the owner handled the notifications and renamed the milestone of the desktop application and the
   Python engine.

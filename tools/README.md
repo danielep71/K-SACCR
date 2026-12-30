@@ -70,9 +70,9 @@ or `WEEKENDS+TABLE`, #884), on a weekend mask (#892), over the days of the conve
 run in `tool-tests`.
 
 `example_portfolio.py` builds the pseudo-real example portfolio of
-[`examples/pseudo-real`](../examples/pseudo-real/README.md) from a bank's own files (#847):
+[`examples/pseudo-real`](../examples/pseudo-real/README.md), with invented identifiers and names and a realistic size and composition (#847):
 `build` writes the example files from a seed kept outside the repository, `limits` sets the example
-limits from the EAD of a run, and `complete` completes them for the bank demonstration (#916): the template's
+limits from the EAD of a run, and `complete` completes them (#916): the template's
 FX table, banks of the reporting group, netting sets for the empty COREP C 34 rows and a history of four quarters. `template_layout.py` finds a header row, a table or a parameter
 cell of the template from its workbook name, never from a row number (#756), and `_gatelib.py`
 holds primitives the gates share. None of the three is a gate.
