@@ -107,6 +107,12 @@ Use only the categories needed by a release.
 - A release step checks that a published workbook names no person and no local folder,
   with `tools/check_package_privacy.py` (#1094).
 
+### Changed
+
+- **Calculator** (#1092): the Trade check, Netting set check and Status rows are at the sheet's row height and so are the
+  inputs beside them; a regime that gives no figure shows `Rejected`, the reason in the Rule and reference column.
+  `Calc_Status` and the other named outputs are unchanged.
+
 ### Documentation
 
 - `RELEASING.md` has the steps of the last public release: what the audit adds (no other repository named, impersonal
