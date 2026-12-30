@@ -136,6 +136,8 @@ Use only the categories needed by a release.
   are pinned in `tools/requirements-local.txt`, and the test coverage and the repeatable build are documented.
 - Security-only window until 2027-12-31 (#1096): security reports are accepted and assessed, no new feature is added, and
   no date for a fix or new version is promised ([`SECURITY.md`](SECURITY.md#security-only-window)).
+- **OpenSSF Scorecard** (#1096, #974): a workflow scores the repository's supply-chain practices from `main` and publishes
+  the result, shown by a badge in the README. The first score appears with the first run on `main`.
 
 ## [1.3.6] - 2026-12-29
 

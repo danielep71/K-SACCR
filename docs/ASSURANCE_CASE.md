@@ -111,7 +111,7 @@ The principles of Saltzer and Schroeder, as applied here:
 | Memory safety (CWE-119) | VBA and Python are memory-safe. The one Windows call, `RtlMoveMemory`, copies only a pointer the same Excel session stored, checked against that session's window handle | `M_Ribbon.CurrentRibbon`; `TEST_MainState` case `ribbon.pointer` |
 | Integrity of results (CWE-345) | An input fingerprint binds results to their inputs; out-of-date or edited results are flagged and refused by the evidence export; the evidence record binds logs to a commit with SHA-256 digests | `CORE_Engine.InputFingerprint`, `M_Main.ResultsStatus`; [`docs/EXCEL_EVIDENCE.md`](EXCEL_EVIDENCE.md) |
 | Download without an integrity check (CWE-494) | Each release file has a SHA-256 in `SHA256SUMS.txt` and a Sigstore signature, `<file>.sigstore.json`, bound to the repository's signing workflow and recorded in Sigstore's public transparency log; the user checks both before unblocking the workbook | `.github/workflows/release-signing.yml`; [`INSTALLATION.md`](../INSTALLATION.md#released-workbook) |
-| Untrusted code in CI and the supply chain (CWE-494, CWE-829) | Actions pinned by full commit SHA with version comments; Python tools installed from hash-locked requirements; Dependabot alerts and updates; actionlint and CodeQL on the workflows; no `pull_request_target` workflow | `tools/check_workflows.py`; `tools/requirements-quality-ci.txt`; [`docs/GOVERNANCE.md`](GOVERNANCE.md) |
+| Untrusted code in CI and the supply chain (CWE-494, CWE-829) | Actions pinned by full commit SHA with version comments; Python tools installed from hash-locked requirements; Dependabot alerts and updates; actionlint and CodeQL on the workflows; no `pull_request_target` workflow; OpenSSF Scorecard measures these practices from outside the repository's own gates and publishes the result | `tools/check_workflows.py`; `.github/workflows/scorecard.yml`; `tools/requirements-quality-ci.txt`; [`docs/GOVERNANCE.md`](GOVERNANCE.md) |
 | Credentials in the repository (CWE-798, CWE-522) | No credential is stored in the repository; secret scanning and push protection are enabled; the only automation key is an environment secret, rotated as `SECURITY.md` prescribes | [`SECURITY.md`](../SECURITY.md#runtime-risk-surface); [`docs/GOVERNANCE.md`](GOVERNANCE.md) |
 | Static analysis gaps | CodeQL (`security-extended`) covers the Python tooling, the label scripts and the workflows; VBA, which CodeQL does not support, is covered by the repository's own gates: undeclared identifiers, call resolution, dependency direction, jump targets, conditional compilation and public API | [`tools/README.md`](../tools/README.md#gates) |
 
@@ -144,8 +144,9 @@ written, a new workflow with write access or a secret) and before each
 release. Last reviewed: 2026-12-30, on `release/1.3.7`, against what changed
 since the review of 2026-12-06 on `release/1.3.5`: the workflows added or
 changed since then (the versioned CodeQL workflow, the read-only settings
-drift check, the schedule-only milestone workflow and its watch, the step of
-the Excel quick check that ends every Excel on the runner), the files the run
+drift check, the schedule-only milestone workflow and its watch, the OpenSSF
+Scorecard workflow, whose one write scope signs the published score, the step
+of the Excel quick check that ends every Excel on the runner), the files the run
 report writes, and the signatures of the published releases. The review
 added the Excel quick check to trust boundary 4, the temporary chart pictures
 of the PDF report to R1 and the first signed release, 1.2.0, to R7.

@@ -16,6 +16,7 @@
 [![Regression](https://img.shields.io/badge/Regression-703_cases_%C2%B7_3438_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605/badge)](https://www.bestpractices.dev/projects/16605)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/danielep71/K-SACCR/badge)](https://scorecard.dev/viewer/?uri=github.com/danielep71/K-SACCR)
 
 <br>
 
