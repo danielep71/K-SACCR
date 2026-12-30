@@ -38,16 +38,6 @@
       "description": "New capability or meaningful improvement to supported behavior"
     },
     {
-      "name": "good first issue",
-      "color": "7057FF",
-      "description": "Well-scoped task suitable for a first contribution"
-    },
-    {
-      "name": "help wanted",
-      "color": "008672",
-      "description": "I welcome external investigation, implementation, validation, or review"
-    },
-    {
       "name": "invalid",
       "color": "E4E669",
       "description": "Report is incomplete, unsupported, or not actionable as submitted"

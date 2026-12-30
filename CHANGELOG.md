@@ -146,6 +146,8 @@ Use only the categories needed by a release.
   grey box covers the runner's folder in one picture of three manuals. Each has a dated note; no result changed (#1096).
 - The pseudo-real example portfolio is described by what it holds: invented identifiers and names, amounts, dates and
   prices that are not those of any real portfolio, and a realistic size and composition. Its files do not change (#1096).
+- The issue forms open with a notice: no new feature or contribution requests are taken up, and a vulnerability goes
+  through the Security tab. The labels `good first issue` and `help wanted` leave the catalogue, now of 18 (#1096).
 
 ## [1.3.6] - 2026-12-29
 

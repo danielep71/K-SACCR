@@ -343,7 +343,7 @@ configuration.
 
 ## Labels
 
-K-SACCR uses a catalogue of 20 labels. Names, colours and descriptions are
+K-SACCR uses a catalogue of 18 labels. Names, colours and descriptions are
 defined in `.github/labels.json`, schema version 2: its root holds only
 `schema_version`, `prune` and the `labels` list, with no profiles or
 overlays. Its `prune: true` policy removes labels outside the catalogue during
@@ -386,8 +386,6 @@ Status and triage labels:
 | --- | --- |
 | `blocked` | Cannot proceed until a named dependency is complete |
 | `question` | I need further information or need to make a decision |
-| `help wanted` | I welcome external investigation, implementation, validation, or review |
-| `good first issue` | Well-scoped task suitable for a first contribution |
 | `duplicate` | An existing issue or pull request already covers this work |
 | `invalid` | Report is incomplete, unsupported, or not actionable as submitted |
 | `wontfix` | I have decided not to implement or continue this work |
@@ -398,7 +396,7 @@ Labels do not assign priorities or milestones automatically.
 
 Both reconciliation scripts are generic, schema-2 scripts: they read
 `.github/labels.json` and take no repository policy, so
-the live catalogue is exactly the manifest's 20 labels. Every checkout in the
+the live catalogue is exactly the manifest's 18 labels. Every checkout in the
 two workflows sets `persist-credentials: false`, so code under review never
 receives Git credentials. The workflows are K-SACCR's own in two respects:
 their pull-request checks run only for pull requests into `main` or `release/**`
