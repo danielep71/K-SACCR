@@ -156,6 +156,8 @@ Use only the categories needed by a release.
   last mentions of another repository outside the VBA comments; facts and dates are kept (#1096).
 - The comments of the VBA modules are impersonal too, and the tip of **K-SACCR Desktop** says that the preview is not
   continued after 1.3.7 (#1096). No code changes.
+- The repository audit of 2026-12-30 for v1.3.7 is recorded in `docs/release-audits/`, with the decisions taken and what
+  stays open; the counterparty credit risk picture no longer names another project (#1096).
 
 ## [1.3.6] - 2026-12-29
 
@@ -2334,7 +2336,7 @@ Use only the categories needed by a release.
   it can show, the README `Test_RunAll` output, now an executed run, and the
   roadmap section of the current milestone, v1.3.0.
 
-- Correct the CCR framework SVG and PNG labels to K-SACCR, K-SFTs and CCP CAPITAL.
+- Correct three labels of the CCR framework SVG and PNG: the derivatives, SFT and CCP capital boxes.
 
 - Describe the navigation bar and Home on the template's README sheet (#664).
   The Sheets section gains a Navigation bar row: what column A holds, that the

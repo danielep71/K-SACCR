@@ -29,7 +29,7 @@
 <rect x="112" y="409" width="191" height="28" rx="14" fill="#1F4E8C"/>
 <text x="207.5" y="428" font-size="14.5" font-weight="bold" font-style="normal" fill="#FFFFFF" text-anchor="middle">EAD per netting set</text>
 <rect x="810" y="234" width="760" height="214" rx="6" fill="#EAF1FA" stroke="#A9C1E3" stroke-width="1.5"/>
-<text x="828" y="270" font-size="21" font-weight="bold" font-style="normal" fill="#0B2A5B" text-anchor="start">K-SFTs | SECURITIES FINANCING</text>
+<text x="828" y="270" font-size="21" font-weight="bold" font-style="normal" fill="#0B2A5B" text-anchor="start">SFTs | SECURITIES FINANCING</text>
 <text x="1552" y="268" font-size="14" font-weight="normal" font-style="italic" fill="#5B6B80" text-anchor="end">CRE22; CRR Art. 220-227</text>
 <text x="828" y="302" font-size="16.5" font-weight="normal" font-style="normal" fill="#2B3A4E" text-anchor="start">Repos, reverse repos, securities lending and margin lending</text>
 <text x="828" y="328" font-size="16.5" font-weight="normal" font-style="normal" fill="#2B3A4E" text-anchor="start">Financial collateral comprehensive method, supervisory haircuts</text>
