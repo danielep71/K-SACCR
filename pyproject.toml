@@ -16,6 +16,13 @@ max-complexity = 15
 [tool.ruff.lint.per-file-ignores]
 # Three of its parser functions exceed the ceiling. Advisory only (#60).
 "tools/check_vba_calls.py" = ["C901"]
+# In the desktop preview, the page builder run_settings lays out one form field
+# after another and clean_settings checks each entry of a settings file in turn:
+# long but flat, and both covered by tools/test_desktop_preview.py (run_settings
+# when PySide6 is installed). Splitting them would change working code for no
+# change in behaviour.
+"desktop/preview/ksaccr_desktop_preview.py" = ["C901"]
+"desktop/preview/preview_support.py" = ["C901"]
 
 [tool.mypy]
 python_version = "3.10"
@@ -28,3 +35,15 @@ warn_unused_configs = true
 strict = true
 # A branch that narrowing has made unreachable is reported, not skipped.
 warn_unreachable = true
+
+# Statement coverage of the Python tests (tools/README.md, "Test coverage"):
+# coverage.py is not a CI tool and is installed by hand.
+[tool.coverage.run]
+source = ["tools", "desktop"]
+omit = ["tools/test_*.py"]
+parallel = true
+patch = ["subprocess"]
+
+[tool.coverage.report]
+omit = ["tools/test_*.py"]
+skip_empty = true

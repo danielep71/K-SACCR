@@ -122,6 +122,9 @@ Use only the categories needed by a release.
   taken up here.
 - `release/1.3.7` is the active release branch, for 1.3.7, the last public release (#1095): `docs/GOVERNANCE.md`,
   `.github/dependabot.yml` and `INSTALLATION.md` name it.
+- Audit corrections (#1096): no other repository is named, the wording is impersonal, a release history replaces the
+  roadmap, statements later work made untrue are corrected; CI lints `desktop/` with Ruff, the packages used outside CI
+  are pinned in `tools/requirements-local.txt`, and the test coverage and the repeatable build are documented.
 
 ## [1.3.6] - 2026-12-29
 
