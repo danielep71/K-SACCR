@@ -47,6 +47,21 @@ Suites (summary.log):
 RESULT=PASS; suites=5; passed=5; failed=0; seconds=21,4
 """
 
+EXAMPLE_SUMMARY = """K-SACCR example workbook (#1093): built on the runner, not a release certification
+Branch: release/1.3.7
+Commit: 0123456789abcdef0123456789abcdef01234567
+Mode: example: the production workbook, then the pseudo-real example workbook (#1093)
+Bundle: D:\\runner\\_work\\K-SACCR\\saccr-example-0123456
+Duration: 12 min 3 s
+Result: PASS (example workbook; its build and figures, the round trip and the package privacy)
+Example build: RESULT=PASS; failures=0; size_bytes=21000000
+Round trip: RESULT=PASS; components=60; differences=0; binding=VERIFIED
+Package privacy: PASS (1 file(s), 0 finding(s))
+
+Example build (example-build.txt):
+CHECK=total EAD CRR; expected=752990806.78; got=752990806.78; PASS
+"""
+
 
 def run(body: str, **env: str) -> str:
     code = "$ErrorActionPreference = 'Stop'\n. $env:QUICK_FUNCTIONS\n" + body
@@ -133,9 +148,45 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'screenshots'), "
                 "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'screenshots'), "
                 "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'benchmark'), "
-                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'benchmark')) -join ','")
-        # #616, #917: the documentation screenshots and the phase benchmark run only by hand, as the full check does.
-        self.assertEqual(run(body), "smoke,smoke,full,smoke,smoke,screenshots,smoke,benchmark,smoke")
+                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'benchmark'), "
+                "(Get-QuickCheckMode -EventName 'workflow_dispatch' -Mode 'example'), "
+                "(Get-QuickCheckMode -EventName 'pull_request' -Mode 'example')) -join ','")
+        # #616, #917, #1093: the documentation screenshots, the phase benchmark and the example workbook run only by
+        # hand, as the full check does.
+        self.assertEqual(run(body), "smoke,smoke,full,smoke,smoke,screenshots,smoke,benchmark,smoke,example,smoke")
+
+    def test_an_example_report_says_what_it_built_and_folds_its_results(self) -> None:
+        # #1093: the example workbook is not a smoke check, and its workbook is in an artifact of its own.
+        body = r"""
+$s = $env:SUMMARY
+New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Passed $true -RunUrl 'u' -ArtifactName 'a-1' -Mode 'example'
+"""
+        report = run(body, SUMMARY=EXAMPLE_SUMMARY)
+        lines = report.splitlines()
+        self.assertEqual(lines[0], "<!-- excel-quick-check:0123456789abcdef0123456789abcdef01234567:example -->")
+        self.assertEqual(lines[1], "### Excel example check of `0123456`: PASS")
+        self.assertIn("pseudo-real example workbook (#1093)", report)
+        self.assertNotIn("smoke check", report)
+        self.assertIn("<details><summary>Build, round trip and package privacy</summary>", report)
+        self.assertLess(report.index("Round trip: RESULT=PASS"), report.index("<details>"))
+        self.assertGreater(report.index("CHECK=total EAD CRR"), report.index("<details>"))
+        self.assertIn("the workbook is in an artifact of its own", report)
+
+    def test_the_example_workbook_is_copied_alone_into_its_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            bundle = Path(folder) / "saccr-example-0123456"
+            bundle.mkdir()
+            (bundle / "K-SACCR_1.3.7.xlsm").write_bytes(b"release")
+            (bundle / "K-SACCR_1.3.7_pseudo-real_example.xlsm").write_bytes(b"example")
+            (bundle / "example-build.txt").write_text("RESULT=PASS\n", encoding="utf-8")
+            destination = Path(folder) / "example-artifact"
+            self.assertEqual(run(f"Copy-QuickExample -Bundle '{bundle}' -Destination '{destination}'"),
+                             "K-SACCR_1.3.7_pseudo-real_example.xlsm")
+            self.assertEqual(sorted(p.name for p in destination.iterdir()), ["K-SACCR_1.3.7_pseudo-real_example.xlsm"])
+            self.assertEqual((destination / "K-SACCR_1.3.7_pseudo-real_example.xlsm").read_bytes(), b"example")
+            (bundle / "K-SACCR_1.3.7_pseudo-real_example.xlsm").unlink()
+            with self.assertRaisesRegex(AssertionError, "holds 0 example workbooks"):
+                run(f"Copy-QuickExample -Bundle '{bundle}' -Destination '{destination}'")
 
     def test_a_failed_report_says_fail_and_a_long_one_is_cut(self) -> None:
         failed = run("New-QuickReport -Summary 'x' -Sha 'abcdef0' -Passed $false -RunUrl 'u' -ArtifactName ''")
@@ -157,6 +208,10 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
             (bundle / "reports-scale.log").write_text("SWITCH=Overview; seconds=0.1; PASS\n", encoding="utf-8")
             (bundle / "benchmark-phases.txt").write_text("MEMORY=1000; peak_working_set_mb=512\n", encoding="utf-8")
             (bundle / "phases-1000.log").write_text("STEP=Run; seconds=1.2; RESULT=OK\n", encoding="utf-8")
+            (bundle / "example-build.txt").write_text("RESULT=PASS; failures=0\n", encoding="utf-8")
+            (bundle / "round-trip.txt").write_text("RESULT=PASS; binding=VERIFIED\n", encoding="utf-8")
+            (bundle / "package-privacy.txt").write_text("Package privacy: PASS\n", encoding="utf-8")
+            (bundle / "K-SACCR_1.3.7_pseudo-real_example.xlsm").write_bytes(b"example")
             (bundle / "benchmark-data" / "1000").mkdir(parents=True)
             (bundle / "benchmark-data" / "1000" / "K-SACCR_Trades_example.csv").write_text("trade_id\n",
                                                                                           encoding="utf-8")
@@ -165,9 +220,10 @@ New-QuickReport -Summary $s -Sha '0123456789abcdef0123456789abcdef01234567' -Pas
             destination = Path(folder) / "artifact"
             body = (f"$map = @{{ 'D:\\runner' = '<runner>' }}\n"
                     f"Copy-QuickArtifacts -Bundle '{bundle}' -Destination '{destination}' -Replacements $map")
-            self.assertEqual(run(body), "7")
+            self.assertEqual(run(body), "10")
             copied = sorted(str(p.relative_to(destination)).replace("\\", "/") for p in destination.rglob("*") if p.is_file())
-            self.assertEqual(copied, ["benchmark-phases.txt", "benchmark.log", "phases-1000.log", "reports-scale.log",
+            self.assertEqual(copied, ["benchmark-phases.txt", "benchmark.log", "example-build.txt",
+                                      "package-privacy.txt", "phases-1000.log", "reports-scale.log", "round-trip.txt",
                                       "sheets/01-Home-run.png", "summary.log", "verify-summary.txt"])
             self.assertEqual((destination / "sheets" / "01-Home-run.png").read_bytes(), picture)
             self.assertEqual((destination / "verify-summary.txt").read_text(encoding="utf-8"), "log at <runner>\\x\n")
@@ -201,8 +257,9 @@ $comments = @(
 (Get-QuickMode "Mode: smoke: a pull-request check of the build")
 (Get-QuickMode "Mode: smoke: the build, the compile and the calculation suites, then the documentation screenshots (#616)")
 (Get-QuickMode "Mode: smoke: the build, the compile and the calculation suites, then the phase benchmark (#917)")
+(Get-QuickMode "Mode: example: the production workbook, then the pseudo-real example workbook (#1093)")
 """
-        self.assertEqual(run(body).splitlines(), ["True", "21", "full", "smoke", "screenshots", "benchmark"])
+        self.assertEqual(run(body).splitlines(), ["True", "21", "full", "smoke", "screenshots", "benchmark", "example"])
 
     def test_a_report_without_a_summary_keeps_the_mode_of_its_run(self) -> None:
         # Codex on #830: a smoke run that stops before writing its summary must not take the marker of a full one.
@@ -230,15 +287,18 @@ Select-QuickPullNumber -Pulls @([pscustomobject]@{ number = 805 }, [pscustomobje
         with tempfile.TemporaryDirectory() as folder:
             parent = Path(folder)
             for name in ("saccr-verify-abcdef0", "saccr-verify-abcdef1-20261101-120000", "saccr-verify-abcdef2",
-                         "saccr-verify-xyz", "saccr-evidence-abcdef0", "saccr-smoke-abcdef4", "other"):
+                         "saccr-verify-xyz", "saccr-evidence-abcdef0", "saccr-smoke-abcdef4", "saccr-example-abcdef5",
+                         "other"):
                 (parent / name).mkdir()
                 (parent / name / "x.txt").write_text("x", encoding="utf-8")
             (parent / "saccr-verify-abcdef3").write_text("a file", encoding="utf-8")
             body = (f"$old = (Get-Date).AddDays(-30)\n"
                     f"foreach ($n in 'saccr-verify-abcdef0','saccr-verify-abcdef1-20261101-120000','saccr-verify-xyz',"
-                    f"'saccr-evidence-abcdef0','saccr-smoke-abcdef4','other') {{ (Get-Item -LiteralPath (Join-Path '{parent}' $n)).LastWriteTime = $old }}\n"
+                    f"'saccr-evidence-abcdef0','saccr-smoke-abcdef4','saccr-example-abcdef5','other') {{ (Get-Item -LiteralPath (Join-Path '{parent}' $n)).LastWriteTime = $old }}\n"
                     f"(Remove-OldQuickBundles -Parent '{parent}' -KeepDays 14 | Sort-Object) -join ','")
-            self.assertEqual(run(body), "saccr-smoke-abcdef4,saccr-verify-abcdef0,saccr-verify-abcdef1-20261101-120000")
+            # The bundles of the example workbook (#1093) hold two workbooks, and go as well.
+            self.assertEqual(run(body), "saccr-example-abcdef5,saccr-smoke-abcdef4,saccr-verify-abcdef0,"
+                                        "saccr-verify-abcdef1-20261101-120000")
             left = sorted(p.name for p in parent.iterdir())
             self.assertEqual(left, ["other", "saccr-evidence-abcdef0", "saccr-verify-abcdef2", "saccr-verify-abcdef3",
                                     "saccr-verify-xyz"])

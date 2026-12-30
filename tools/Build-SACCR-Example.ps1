@@ -91,6 +91,9 @@ $xlValues = -4163
 $xlPart = 2
 $compileControlId = 578
 $compileSeconds = 60
+# The longest the whole Excel session may take: a dialog that waits for a person would otherwise hold
+# the runner until the workflow's timeout. The pseudo-real run takes a few minutes.
+$sessionSeconds = 900
 # Seconds Excel is left idle before a save or a close, so that what it has
 # scheduled with Application.OnTime runs first (#869).
 $idleSeconds = 5
@@ -123,10 +126,44 @@ $script:report = New-Object System.Collections.Generic.List[string]
 $script:failures = 0
 
 function Write-Report {
-    # One line of the report, also on the console.
+    # One line of the report, written to the file at once, so that a session the watchdog ends leaves its
+    # last step there, and on the console.
     param([string]$Text)
     $script:report.Add($Text)
+    [System.IO.File]::AppendAllText($ReportPath, $Text + "`r`n", $utf8NoBom)
     Write-Host $Text
+}
+
+function Start-SessionWatchdog {
+    # A job that ends the Excel of this build when the marker file has not appeared after Seconds.
+    param([uint32]$ProcessId, [int]$Seconds, [string]$Marker)
+    if ($ProcessId -eq 0) {
+        return $null
+    }
+    return Start-Job -ArgumentList $ProcessId, $Seconds, $Marker -ScriptBlock {
+        param([uint32]$ProcessId, [int]$Seconds, [string]$Marker)
+        $deadline = (Get-Date).AddSeconds($Seconds)
+        while ((Get-Date) -lt $deadline) {
+            if (Test-Path -LiteralPath $Marker) {
+                return "released"
+            }
+            Start-Sleep -Milliseconds 500
+        }
+        Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
+        return "closed"
+    }
+}
+
+function Stop-SessionWatchdog {
+    # Release a watchdog and return what it did: "released", "closed", or "none" without one.
+    param($Job, [string]$Marker)
+    if ($null -eq $Job) {
+        return "none"
+    }
+    [System.IO.File]::WriteAllText($Marker, "done", $utf8NoBom)
+    $outcome = [string](Receive-Job -Job $Job -Wait -AutoRemoveJob)
+    Remove-Item -LiteralPath $Marker -Force -ErrorAction SilentlyContinue
+    return $outcome
 }
 
 function Add-Check {
@@ -277,23 +314,8 @@ function Invoke-ProjectCompile {
     # when the compile has not returned after $compileSeconds, as when a compile error opens a dialog
     # in the VBE that the command waits on.
     param($Excel, $Workbook)
-    $processId = [uint32](Get-ExcelProcessId $Excel)
     $marker = $OutputPath + ".compile.marker"
-    $job = $null
-    if ($processId -ne 0) {
-        $job = Start-Job -ArgumentList $processId, $compileSeconds, $marker -ScriptBlock {
-            param([uint32]$ProcessId, [int]$Seconds, [string]$Marker)
-            $deadline = (Get-Date).AddSeconds($Seconds)
-            while ((Get-Date) -lt $deadline) {
-                if (Test-Path -LiteralPath $Marker) {
-                    return "released"
-                }
-                Start-Sleep -Milliseconds 500
-            }
-            Stop-Process -Id $ProcessId -Force -ErrorAction SilentlyContinue
-            return "closed"
-        }
-    }
+    $job = Start-SessionWatchdog ([uint32](Get-ExcelProcessId $Excel)) $compileSeconds $marker
     $compiled = $false
     $failure = ""
     try {
@@ -317,12 +339,7 @@ function Invoke-ProjectCompile {
         $failure = $_.Exception.Message
     }
     finally {
-        $outcome = "none"
-        if ($null -ne $job) {
-            [System.IO.File]::WriteAllText($marker, "done", $utf8NoBom)
-            $outcome = [string](Receive-Job -Job $job -Wait -AutoRemoveJob)
-            Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
-        }
+        $outcome = Stop-SessionWatchdog $job $marker
     }
     if ($outcome -eq "closed") {
         throw "Debug > Compile VBAProject did not return in $compileSeconds s, as when a compile error opens a dialog; Excel was closed."
@@ -415,17 +432,21 @@ $outputFolder = Split-Path -Parent $OutputPath
 if (-not (Test-Path -LiteralPath $outputFolder -PathType Container)) {
     New-Item -ItemType Directory -Path $outputFolder | Out-Null
 }
+[System.IO.File]::WriteAllText($ReportPath, "", $utf8NoBom)
 Write-Report ("EXAMPLE=" + [System.IO.Path]::GetFileName($OutputPath) + "; from=" +
               [System.IO.Path]::GetFileName($WorkbookPath) + "; started=" + (Get-Date).ToString("yyyy-MM-ddTHH:mm:sszzz"))
 
 $excel = $null
 $book = $null
 $processId = [uint32]0
+$sessionMarker = $OutputPath + ".session.marker"
+$sessionJob = $null
 try {
     $excel = New-Object -ComObject Excel.Application
     $excel.Visible = $true
     $excel.DisplayAlerts = $false
     $processId = [uint32](Get-ExcelProcessId $excel)
+    $sessionJob = Start-SessionWatchdog $processId $sessionSeconds $sessionMarker
     $excel.AutomationSecurity = $msoAutomationSecurityLow
 
     # 1. The release workbook from a fresh production build, as step 7 of RELEASING.md makes it.
@@ -579,6 +600,10 @@ finally {
         [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
         $excel = $null
     }
+    if ((Stop-SessionWatchdog $sessionJob $sessionMarker) -eq "closed") {
+        $script:failures++
+        Write-Report "FAILURE=Excel closed by the watchdog after $sessionSeconds s; the step before is the last that ended"
+    }
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
     if (-not (Wait-ExcelExit $processId 60)) {
@@ -596,7 +621,6 @@ if ($script:failures -eq 0 -and $size -gt 0) {
     $verdict = "PASS"
 }
 Write-Report ("RESULT={0}; failures={1}; size_bytes={2}" -f $verdict, $script:failures, $size)
-[System.IO.File]::WriteAllText($ReportPath, (($script:report -join "`r`n") + "`r`n"), $utf8NoBom)
 if ($verdict -eq "PASS") {
     exit 0
 }

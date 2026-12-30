@@ -211,8 +211,10 @@ carries its result without anyone running the script by hand. It starts:
   and the mode: `full`, the default, for the **full quick check**, `smoke`,
   `screenshots`, the smoke check followed by the documentation screenshots
   (#616), whose pictures go into the artifact
-  ([screenshots](assets/README.md#screenshots)), or `benchmark`, the smoke check
-  followed by the phase benchmark (#917, [below](#phase-benchmark)).
+  ([screenshots](assets/README.md#screenshots)), `benchmark`, the smoke check
+  followed by the phase benchmark (#917, [below](#phase-benchmark)), or
+  `example`, the pseudo-real example workbook of a release (#1093,
+  [below](#example-workbook)).
 
 The two checks differ in what they run:
 
@@ -254,6 +256,28 @@ check then runs the benchmark too, in the same Excel session after the sheet rev
 into `benchmark.log`, which goes into the artifact; its BENCH lines are added to the
 summary. The benchmark measures the machine, so it never changes the result of the
 quick check, and neither a pull request nor a smoke check runs it.
+
+<a id="example-workbook"></a>
+
+### Example workbook
+
+The mode `example` (`Verify-SACCR-Branch.ps1 -Example`, #1093) builds the
+pseudo-real example workbook that a release attaches beside the certified
+workbook ([`RELEASING.md`](../RELEASING.md#example-workbook)). It runs no suite:
+in `saccr-example-SHORTSHA` it builds the production workbook of the commit and
+makes it the release workbook (compile, a run of the demonstration portfolio,
+**Clear outputs**, saved), then `tools/Build-SACCR-Example.ps1 -Prepare` imports
+the files of `examples/pseudo-real` into a copy through the workbook's public
+silent entry points, commits and clears the staging sheets, runs, records the
+run of the reporting date and saves it on Cover with personal information
+removed. Its `CHECK` lines, in `example-build.txt`, compare the figures with the
+run of the files that the README of `examples/pseudo-real` records. The run then
+exports the example's VBA and compares it with the commit's production source
+(`round-trip.txt`), and runs `tools/check_package_privacy.py --allow-author
+K-SACCR` on it (`package-privacy.txt`). It passes only when all three pass, the
+round trip with `binding=VERIFIED`; the example of a run that passed is kept as
+the artifact `K-SACCR-pseudo-real-example-RUN-ATTEMPT` for 30 days, apart from
+the text results.
 
 ### Phase benchmark
 

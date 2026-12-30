@@ -106,6 +106,8 @@ Use only the categories needed by a release.
   and record count gone; NettingSets, Trades and the outputs do not change. Automation: `ClearStaging_Silent`.
 - A release step checks that a published workbook names no person and no local folder,
   with `tools/check_package_privacy.py` (#1094).
+- A release asset `K-SACCR_X.Y.Z_pseudo-real_example.xlsm`, the release workbook with the pseudo-real portfolio run and
+  its history recorded, built and checked on the Excel runner (mode `example`, `tools/Build-SACCR-Example.ps1`; #1093).
 
 ### Changed
 

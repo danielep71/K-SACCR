@@ -163,11 +163,23 @@ quick run also runs `TEST_Benchmark` in the same Excel session, after the sheet 
 `benchmark.log` (#771); its timings never change the result of the quick check. The workflow
 input `benchmark_sizes` passes them to a full quick check run by hand.
 
+`Build-SACCR-Example.ps1` builds the pseudo-real example workbook of a release (#1093) from a
+release workbook, which it copies and never changes: in one Excel session it imports the files of
+`examples/pseudo-real` in the order of their README through the workbook's public silent entry points,
+commits and clears both staging sheets (`ClearStaging_Silent`), runs, records the run of the reporting
+date, checks the figures against the run of the files that README records (`test_build_example_script.py`
+keeps the two in step), and saves the copy on Cover with **Remove personal information from file
+properties on save** turned on, writing each step and check to `example-build.txt`. With `-Prepare` it
+first makes the release workbook from a fresh production build, as step 7 of `RELEASING.md` does.
+`Verify-SACCR-Branch.ps1 -Example` (mode `example` of the workflow) runs it on the production build of
+the commit, then the source round trip of the example in production mode and `check_package_privacy.py`
+on it; the workflow keeps the example of a run that passed as an artifact of its own.
+
 `Run-SACCR-QuickCheck.ps1` is what the workflow `excel-quick.yml` runs on the
 self-hosted runner (#713): it refuses a run that is not a branch of this
 repository, runs `Verify-SACCR-Branch.ps1 -Smoke
 -Commit SHA` (a pull request, or a run by hand in mode `smoke`), `-Screenshots -Commit SHA`
-(mode `screenshots`; #616) or `-Quick -Commit SHA`
+(mode `screenshots`; #616), `-Example -Commit SHA` (mode `example`; #1093) or `-Quick -Commit SHA`
 (a run by hand in mode `full`; #801) on the commit the workflow checked out (that switch fetches and checks
 out nothing, and stops when HEAD is another commit) and reports the result as a
 comment of the pull request and an artifact of the run. Its functions that need no
