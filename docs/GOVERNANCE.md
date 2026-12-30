@@ -9,11 +9,14 @@ release runbook is in [`RELEASING.md`](../RELEASING.md).
 
 ## Branches
 
-The active release branch is `release/1.3.6`.
+The active release branch is `release/1.3.6`. 1.3.6 is the last public release:
+no new version is developed in this repository, and the branch takes only the
+changes that follow its publication (website and documentation), which reach
+`main` through an integration.
 
 | Branch | Purpose and allowed work |
 | --- | --- |
-| `release/1.3.6` | Active integration branch for all development, created on 2026-12-08 from `release/1.3.5` at `8504ae4`, after release 1.3.5. Retained after each integration and brought up to date with `main` through a pull request. |
+| `release/1.3.6` | Completed: release 1.3.6, the last public release, was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; retained, as the branch-deletion ruleset requires, and takes only the website and documentation changes that follow the release. |
 | `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
 | `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
 | `release/1.2.0` | Deleted after owner-authorized cleanup on 2026-11-07. Published history remains available through tag `v1.2.0` and its release artifacts; all former branch content is retained in `main`. |

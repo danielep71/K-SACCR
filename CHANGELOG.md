@@ -99,6 +99,12 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Documentation
+
+- The website points to release 1.3.6 (downloads, checksums, sixteen suites, release and manual links) and says it is the
+  last public release; `SECURITY.md`, `CONTRIBUTING.md` and `docs/GOVERNANCE.md` say no new version or contribution is
+  taken up here.
+
 ## [1.3.6] - 2026-12-29
 
 ### Added
