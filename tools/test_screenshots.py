@@ -120,6 +120,17 @@ class ScreenshotPlanTests(unittest.TestCase):
         load = script[script.index("$neutral = Join-Path"):script.index('"M_Main.ImportCsv_Silent"')]
         self.assertEqual(re.findall(r"\$file = (.*)", load), ["Join-Path $neutral $name"])
 
+    def test_the_staging_step_keeps_the_files_already_in_the_shared_folder(self) -> None:
+        # The folder is outside the run: only a file this run created is written and then deleted (#1096).
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "tools" / "Take-SACCR-Screenshots.ps1").read_text(encoding="utf-8")
+        step = script[script.index("$neutral = Join-Path"):script.index('"run" {')]
+        self.assertNotIn("WriteAllText($file", step)
+        created = step.index("[System.IO.File]::Open($file, [System.IO.FileMode]::CreateNew)")
+        self.assertLess(step.index("if (Test-Path -LiteralPath $file)"), created)
+        self.assertLess(created, step.index("$copies.Add($file)"))
+        self.assertIn("if ($neutralCreated -and @(Get-ChildItem -LiteralPath $neutral", step)
+
 
 if __name__ == "__main__":
     unittest.main()

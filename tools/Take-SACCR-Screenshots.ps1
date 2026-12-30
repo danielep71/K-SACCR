@@ -274,9 +274,10 @@ function Set-ScreenshotState {
             $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
             # The files stay with the run in BUNDLE\examples; the copies loaded are in the public documents of
             # Windows, the same folder on every machine and in no user's name, since the sheet and its picture
-            # show the path (#1096). The copies are deleted after the load, and the folder too if nothing else is
-            # in it.
+            # show the path (#1096). The folder is shared: a file already there is never written over or deleted
+            # (the state fails and names it). Only what this run created is deleted after the load.
             $neutral = Join-Path ([Environment]::GetFolderPath("CommonDocuments")) "K-SACCR"
+            $neutralCreated = -not (Test-Path -LiteralPath $neutral)
             New-Item -ItemType Directory -Path $neutral -Force | Out-Null
             $copies = New-Object System.Collections.Generic.List[string]
             try {
@@ -285,8 +286,19 @@ function Set-ScreenshotState {
                     $name = "K-SACCR_" + $kind + "_example.csv"
                     [System.IO.File]::WriteAllText((Join-Path $examples $name), $text, $utf8NoBom)
                     $file = Join-Path $neutral $name
+                    if (Test-Path -LiteralPath $file) {
+                        throw ($file + " is already there and may belong to someone: move or delete it, then run again")
+                    }
+                    # CreateNew refuses a file that appeared after the check above.
+                    $stream = [System.IO.File]::Open($file, [System.IO.FileMode]::CreateNew)
                     $copies.Add($file)
-                    [System.IO.File]::WriteAllText($file, $text, $utf8NoBom)
+                    try {
+                        $bytes = $utf8NoBom.GetBytes($text)
+                        $stream.Write($bytes, 0, $bytes.Length)
+                    }
+                    finally {
+                        $stream.Dispose()
+                    }
                     $outcome = [string]$Excel.Run($qualified + "M_Main.ImportCsv_Silent", $kind, $file, $true)
                     $lines.Add(("staging: ImportCsv_Silent {0}: {1}" -f $kind, ($outcome -replace [regex]::Escape($neutral), "<public documents>\K-SACCR")))
                     $ok = $ok -and $outcome.StartsWith("RESULT=LOADED;")
@@ -296,7 +308,7 @@ function Set-ScreenshotState {
                 foreach ($copy in $copies) {
                     Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
                 }
-                if (@(Get-ChildItem -LiteralPath $neutral -Force -ErrorAction SilentlyContinue).Count -eq 0) {
+                if ($neutralCreated -and @(Get-ChildItem -LiteralPath $neutral -Force -ErrorAction SilentlyContinue).Count -eq 0) {
                     Remove-Item -LiteralPath $neutral -Force -ErrorAction SilentlyContinue
                 }
             }
