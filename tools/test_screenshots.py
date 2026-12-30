@@ -112,6 +112,14 @@ class ScreenshotPlanTests(unittest.TestCase):
         self.assertEqual(sorted(pictures - described), [])
         self.assertEqual(len(pictures), len([name for _, name in entries if name.startswith(screenshots.PREFIX)]))
 
+    def test_the_staging_files_are_loaded_from_a_folder_that_names_no_machine(self) -> None:
+        # The Source file cell of the staging sheets, and so their pictures, shows the path of the file (#1096).
+        root = Path(__file__).resolve().parents[1]
+        script = (root / "tools" / "Take-SACCR-Screenshots.ps1").read_text(encoding="utf-8")
+        self.assertIn('$neutral = Join-Path ([Environment]::GetFolderPath("CommonDocuments")) "K-SACCR"', script)
+        load = script[script.index("$neutral = Join-Path"):script.index('"M_Main.ImportCsv_Silent"')]
+        self.assertEqual(re.findall(r"\$file = (.*)", load), ["Join-Path $neutral $name"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,7 +11,10 @@ the workbook's own silent entry points:
 1. template: Clear outputs, so that the input sheets show the template's
    content;
 2. staging: the example files of the import specification loaded onto
-   Import_NettingSets and Import_Trades (ImportCsv_Silent);
+   Import_NettingSets and Import_Trades (ImportCsv_Silent), from a folder
+   K-SACCR of the public documents: the Source file cell of the pictures
+   shows the path of the file, which must not be the runner's own folder
+   (#1096);
 3. run: a run of the demonstration portfolio (RunSACCR_Silent);
 4. bank: the bank figures of the reconciliation screenshot entered on
    BankNettingSets (BCBS-EX1 as on Results, MATCH; 5,300 for BCBS-EX3,
@@ -269,13 +272,33 @@ function Set-ScreenshotState {
             $examples = Join-Path $Bundle "examples"
             New-Item -ItemType Directory -Path $examples -Force | Out-Null
             $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
-            foreach ($kind in @("NettingSets", "Trades")) {
-                $text = [string]$Excel.Run($qualified + "CORE_ImportSpec.ImportSpecExample", $kind)
-                $file = Join-Path $examples ("K-SACCR_" + $kind + "_example.csv")
-                [System.IO.File]::WriteAllText($file, $text, $utf8NoBom)
-                $outcome = [string]$Excel.Run($qualified + "M_Main.ImportCsv_Silent", $kind, $file, $true)
-                $lines.Add(("staging: ImportCsv_Silent {0}: {1}" -f $kind, ($outcome -replace [regex]::Escape($examples), "<examples>")))
-                $ok = $ok -and $outcome.StartsWith("RESULT=LOADED;")
+            # The files stay with the run in BUNDLE\examples; the copies loaded are in the public documents of
+            # Windows, the same folder on every machine and in no user's name, since the sheet and its picture
+            # show the path (#1096). The copies are deleted after the load, and the folder too if nothing else is
+            # in it.
+            $neutral = Join-Path ([Environment]::GetFolderPath("CommonDocuments")) "K-SACCR"
+            New-Item -ItemType Directory -Path $neutral -Force | Out-Null
+            $copies = New-Object System.Collections.Generic.List[string]
+            try {
+                foreach ($kind in @("NettingSets", "Trades")) {
+                    $text = [string]$Excel.Run($qualified + "CORE_ImportSpec.ImportSpecExample", $kind)
+                    $name = "K-SACCR_" + $kind + "_example.csv"
+                    [System.IO.File]::WriteAllText((Join-Path $examples $name), $text, $utf8NoBom)
+                    $file = Join-Path $neutral $name
+                    $copies.Add($file)
+                    [System.IO.File]::WriteAllText($file, $text, $utf8NoBom)
+                    $outcome = [string]$Excel.Run($qualified + "M_Main.ImportCsv_Silent", $kind, $file, $true)
+                    $lines.Add(("staging: ImportCsv_Silent {0}: {1}" -f $kind, ($outcome -replace [regex]::Escape($neutral), "<public documents>\K-SACCR")))
+                    $ok = $ok -and $outcome.StartsWith("RESULT=LOADED;")
+                }
+            }
+            finally {
+                foreach ($copy in $copies) {
+                    Remove-Item -LiteralPath $copy -Force -ErrorAction SilentlyContinue
+                }
+                if (@(Get-ChildItem -LiteralPath $neutral -Force -ErrorAction SilentlyContinue).Count -eq 0) {
+                    Remove-Item -LiteralPath $neutral -Force -ErrorAction SilentlyContinue
+                }
             }
         }
         "run" {

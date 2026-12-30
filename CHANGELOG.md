@@ -148,6 +148,8 @@ Use only the categories needed by a release.
   prices that are not those of any real portfolio, and a realistic size and composition. Its files do not change (#1096).
 - The issue forms open with a notice: no new feature or contribution requests are taken up, and a vulnerability goes
   through the Security tab. The labels `good first issue` and `help wanted` leave the catalogue, now of 18 (#1096).
+- The documentation screenshots load the staging files from the public documents of Windows, so that the Source file cell
+  shows no folder of the runner. The pictures now in `docs/assets` are not retaken yet (#1096).
 
 ## [1.3.6] - 2026-12-29
 
