@@ -66,8 +66,8 @@
     },
     {
       "entry_point": "TEST_Import.RunImportTests",
-      "cases": 40,
-      "checks": {"32-bit": 250, "64-bit": 250}
+      "cases": 44,
+      "checks": {"32-bit": 281, "64-bit": 281}
     },
     {
       "entry_point": "TEST_FormulaRandom.RunFormulaRandomTests",

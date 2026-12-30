@@ -789,7 +789,8 @@ dates and text that starts like a formula stay as written and nothing is
 calculated. A row added on the sheet has no CSV line; none is ever invented.
 
 At the top, the sheet shows the file, the time of the load, the record count
-and a status: `EMPTY` before any load, `LOADED` after one, `EDITED` once a
+and a status: `EMPTY` before any load and after **Clear staging** (#1091), which removes
+the staged rows and these details, `LOADED` after one, `EDITED` once a
 cell below the header changes, then `VALID`, `INVALID` or `OUT OF DATE`
 after a validation (below). The fingerprint of the block as loaded is kept
 in a hidden name. When the block no longer matches it, or holds a formula,
