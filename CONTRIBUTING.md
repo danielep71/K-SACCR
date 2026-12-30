@@ -4,8 +4,9 @@
 > **1.3.6 is the last public release of K-SACCR.** Development continues
 > privately, so this repository no longer takes contributions: issues, feature
 > requests and pull requests opened here are not taken up. The rules below record
-> how the project was developed up to 1.3.6. Suspected vulnerabilities still
-> follow [`SECURITY.md`](SECURITY.md).
+> how the project was developed up to 1.3.6. The one exception is a suspected
+> vulnerability: reports are accepted and assessed until **2027-12-31**, through
+> the private route of [`SECURITY.md`](SECURITY.md#security-only-window).
 
 Participation is governed by the [Code of Conduct](CODE_OF_CONDUCT.md).
 Suspected vulnerabilities must never be disclosed in an issue or pull request;

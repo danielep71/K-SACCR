@@ -78,7 +78,9 @@
 >
 > **1.3.6 is the last public release.** Development continues privately after
 > it: later versions are not published in this repository, which stays public
-> with its releases, source and history.
+> with its releases, source and history. Until **2027-12-31** it is in a
+> [security-only window](SECURITY.md#security-only-window): security reports
+> are accepted and assessed, and no new feature is added.
 
 > [!NOTE]
 > The workbook is **not stored in the repository as a macro-enabled file**. It
@@ -1103,6 +1105,13 @@ each run on its own, the evidence validator and the 14 protection checks.
 1.3.6 is the last public release. Development continues privately: this
 repository keeps the released versions, their source and their history, and
 receives no new version.
+
+**What the project does until 2027-12-31:** suspected vulnerabilities are
+accepted and assessed, as [`SECURITY.md`](SECURITY.md#security-only-window)
+describes. **What it does not do:** no new feature, no calculation change, no
+new regime and no contribution is taken up, and no date for a fix is promised.
+After that date the repository stays public as it is, and security reports are
+no longer assessed.
 
 The latest Excel run before the release is the full quick check of
 `4dd213f`, the last test change of 1.3.6 (#838), a check and not a

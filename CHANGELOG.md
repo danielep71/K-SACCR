@@ -133,6 +133,8 @@ Use only the categories needed by a release.
 - Audit corrections (#1096): no other repository is named, the wording is impersonal, a release history replaces the
   roadmap, statements later work made untrue are corrected; CI lints `desktop/` with Ruff, the packages used outside CI
   are pinned in `tools/requirements-local.txt`, and the test coverage and the repeatable build are documented.
+- Security-only window until 2027-12-31 (#1096): security reports are accepted and assessed, no new feature is added, and
+  no date for a fix or new version is promised ([`SECURITY.md`](SECURITY.md#security-only-window)).
 
 ## [1.3.6] - 2026-12-29
 

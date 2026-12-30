@@ -4,7 +4,7 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.3.6 (tag `v1.3.6`) | The last public release: reports are received, but no fix is published in this repository |
+| 1.3.6 (tag `v1.3.6`) | The last public release: security reports only, accepted and assessed until 2027-12-31 ([security-only window](#security-only-window)) |
 | 1.3.5 (tag `v1.3.5`) | No: superseded by 1.3.6 |
 | 1.3.0 (tag `v1.3.0`) | No: superseded by 1.3.5 |
 | 1.2.0 (tag `v1.2.0`) | No: superseded by 1.3.0 |
@@ -21,6 +21,17 @@ files, which the release workflow attaches.
 Modified copies and unofficial mirrors are unsupported
 unless the problem is reproduced in this repository. Reports must identify a
 full commit SHA.
+
+<a id="security-only-window"></a>
+
+### Security-only window
+
+Until **2027-12-31** suspected vulnerabilities of the last public release and
+of this repository's workflows are accepted and assessed, as described below.
+Nothing else is taken up: no new feature, no calculation change and no other
+correction. No date for a fix and no new version is promised: the reporter is
+told what the assessment found and what follows from it. Reports received
+after 2027-12-31 are not assessed.
 
 The [security assurance case](docs/ASSURANCE_CASE.md) states the security
 requirements, threats and trust boundaries, and argues how the design and the
@@ -49,11 +60,12 @@ Include:
 
 ## Response targets
 
-K-SACCR is maintained by one person; targets are best effort, not a contractual
-SLA: acknowledgement within 5 business days, an initial assessment within 10
-business days after sufficient evidence, and an update at least every 14 days
-while investigating. Remediation and disclosure timing are agreed with the
-reporter according to severity.
+K-SACCR is maintained by one person; the targets hold during the
+[security-only window](#security-only-window) and are best effort, not a
+contractual SLA: acknowledgement within 5 business days, an initial assessment
+within 10 business days after sufficient evidence, and an update at least every
+14 days while investigating. They cover the answer to a report, not a fix.
+Disclosure timing is agreed with the reporter according to severity.
 
 ## Scope
 

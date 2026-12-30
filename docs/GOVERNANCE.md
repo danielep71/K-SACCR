@@ -126,9 +126,11 @@ maintainer:
   their own account or to an organization, or archive it. The successor
   cannot sign in to the maintainer's account; once the repository is transferred,
   they keep it available there, with its releases, source and history, and
-  answer security reports as [`SECURITY.md`](../SECURITY.md) describes, but
-  publish no new version: 1.3.7 is the last. GitHub redirects the old
-  repository address to the new one.
+  until 2027-12-31, the end of the
+  [security-only window](../SECURITY.md#security-only-window), accept and
+  assess security reports as [`SECURITY.md`](../SECURITY.md) describes. They
+  add no feature and no new version is expected of them: 1.3.7 is the last.
+  GitHub redirects the old repository address to the new one.
 - A lasting incapacity of the maintainer is not covered by GitHub's process,
   and no one else holds the maintainer's credentials. In that case the project can
   only continue as a fork, which its licence allows.
@@ -322,7 +324,7 @@ configuration.
 | Tag ruleset | `v*` tags: updates, deletions and force pushes blocked, so a published tag cannot move. |
 | Automatic head-branch deletion | Enabled for eligible merged PR branches. It does not remove release branches covered by **Prevent release branch deletion**; retain the active release branch after integration and bring it up to date with `main` through a pull request. |
 | Wiki | Editable by collaborators only. Maintained directly in the Wiki repository, outside this repository's source and checks (by decision); it links to files and images of this repository only on `main`. Brought to each published version by a step of the release ([`RELEASING.md`](../RELEASING.md#wiki), #1006). Authoritative documentation stays in versioned `docs/`. |
-| Private vulnerability reporting | Enabled; the primary reporting channel in [`SECURITY.md`](../SECURITY.md). |
+| Private vulnerability reporting | Enabled; the reporting channel of [`SECURITY.md`](../SECURITY.md). It stays enabled at least until the end of the [security-only window](../SECURITY.md#security-only-window), 2027-12-31, so the repository is not archived before then. |
 | Code scanning | CodeQL advanced setup, versioned in `.github/workflows/codeql.yml`: `actions`, `javascript-typescript` and `python` with the `security-extended` query suite. It uploads results for pushes to `main`, the weekly run and manual runs; pull requests into `main` or `release/**` are analyzed without upload, and their SARIF is kept as an artifact. It covers the workflows, the label scripts and the Python tools; VBA is not a CodeQL language. The default setup is off: GitHub refuses uploads from a workflow while it is on. It is not a required check in the rulesets; review its alerts under Security → Code scanning. |
 | Secret scanning and push protection | Enabled. Push protection blocks a push that contains a detected secret; never bypass it for a real credential, remove the secret and rotate it instead. Non-provider patterns and validity checks are off. |
 | Dependency graph, Dependabot alerts and security updates | Enabled. The dependency graph reads the actions of the workflows and both requirements files of `tools/`, `requirements-quality-ci.txt` (CI) and `requirements-local.txt` (the packages used outside CI, the desktop application's among them), so the alerts monitor every external dependency independently of the version updates of `.github/dependabot.yml`. Review alerts rather than assuming a clean dependency graph proves application security. Security update pull requests target `main`; see [Dependency updates](../tools/README.md#dependency-updates). |
