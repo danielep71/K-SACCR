@@ -66,6 +66,12 @@ is listed in the release's `SHA256SUMS.txt`. The 1.0.0, 1.0.1, 1.0.2, 1.1.0,
 [`../v1.2.0/`](../v1.2.0/README.md), [`../v1.3.0/`](../v1.3.0/README.md),
 [`../v1.3.5/`](../v1.3.5/README.md) and [`../v1.3.6/`](../v1.3.6/README.md).
 
+**Corrected on 2026-12-31** (#1095), after the release: the RunHistory and
+ResultsHistory files are new in 1.3.6, not 1.3.7; the staging sheets have five
+buttons, not four; one reference names the section *Moving inputs from 1.3.6*.
+The released PDF is unchanged, so a PDF built from this folder now differs
+from it in these three phrases.
+
 ## Building the PDF
 
 Requires pandoc 3 and a XeLaTeX distribution with the `needspace` package

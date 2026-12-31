@@ -881,12 +881,11 @@ Ribbon or the staging buttons, such as a script or a test. None of them shows a 
 
 `RunSACCR_Silent` runs **Run SA-CCR**, writes its messages to the Immediate
 window and raises any failure to the caller. It returns a result line; for the
-demonstration portfolio with the bank figures of the reconciliation
-screenshot, entered on the bank sheets, which the template ships empty
-(#815):
+demonstration portfolio as the template ships it, with the bank sheets empty
+(#815), at `v1.3.7`:
 
 ```text
-RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48696280.320911; total_ead_bcbs=40784020.3398879; inputs=6423AAF0; run_class=REGULATORY; reconciliation=DONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; weekend_mask=96; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
+RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48686745.5146867; total_ead_bcbs=40784020.3398879; inputs=358360D4; run_class=REGULATORY; reconciliation=NONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; weekend_mask=96; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS
 ```
 
 `RESULT=STOPPED` means the inputs could not be loaded; see Checks. `errors`

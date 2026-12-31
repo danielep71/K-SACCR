@@ -102,6 +102,8 @@ Use only the categories needed by a release.
 ### Documentation
 
 - The website and `docs/GOVERNANCE.md` name release 1.3.7 as published and as the last public release (#1095).
+- Outdated statements corrected in `README.md`, `INSTALLATION.md` (demonstration result line), the CSV, Ribbon,
+  protection and desktop documents and three phrases of the 1.3.7 manual source; the released PDF is unchanged (#1096).
 
 ### Maintenance
 
