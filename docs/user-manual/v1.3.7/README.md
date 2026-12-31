@@ -9,13 +9,11 @@ it is not stored in this repository.
 | --- | --- |
 | [`K-SACCR_v1.3.7_User_Manual.md`](K-SACCR_v1.3.7_User_Manual.md) | The manual, in pandoc Markdown |
 | `assets/data_flow.png`, `assets/evidence_gate.png`, `assets/rc_pfe.png` | The three diagrams of the earlier manuals, unchanged from 1.2.0; `rc_pfe.png` is a copy of `docs/assets/SACCR_RC_PFE.png` |
-| `assets/home.png`, `assets/params.png`, `assets/nettingsets.png`, `assets/import_nettingsets.png`, `assets/dashboard.png`, `assets/dashboard_charts.png`, `assets/results_ead.png`, `assets/checks.png`, `assets/banknettingsets.png`, `assets/reconciliation.png`, `assets/reconsummary.png`, `assets/reports_overview.png`, `assets/runhistory.png`, `assets/resultshistory.png` | Screenshots of the 1.3.7 development workbook, copies of `docs/assets/SACCR_Home.png`, `SACCR_Params.png`, `SACCR_NettingSets.png`, `SACCR_Import_NettingSets.png`, `SACCR_Dashboard.png`, `SACCR_Dashboard_Charts.png`, `SACCR_Results_EAD.png`, `SACCR_Checks.png`, `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png`, `SACCR_ReconSummary.png`, `SACCR_Reports_Overview.png`, `SACCR_RunHistory.png` and `SACCR_ResultsHistory.png`, taken on 2026-12-23 by the screenshots mode of the Excel quick check ([provenance](../../assets/README.md#screenshots)) |
+| `assets/home.png`, `assets/params.png`, `assets/nettingsets.png`, `assets/import_nettingsets.png`, `assets/dashboard.png`, `assets/dashboard_charts.png`, `assets/results_ead.png`, `assets/checks.png`, `assets/banknettingsets.png`, `assets/reconciliation.png`, `assets/reconsummary.png`, `assets/reports_overview.png`, `assets/runhistory.png`, `assets/resultshistory.png` | Screenshots of the 1.3.7 workbook, copies of `docs/assets/SACCR_Home.png`, `SACCR_Params.png`, `SACCR_NettingSets.png`, `SACCR_Import_NettingSets.png`, `SACCR_Dashboard.png`, `SACCR_Dashboard_Charts.png`, `SACCR_Results_EAD.png`, `SACCR_Checks.png`, `SACCR_BankNettingSets.png`, `SACCR_Reconciliation.png`, `SACCR_ReconSummary.png`, `SACCR_Reports_Overview.png`, `SACCR_RunHistory.png` and `SACCR_ResultsHistory.png`, taken on 2026-12-31 by the screenshots mode of the Excel quick check ([provenance](../../assets/README.md#screenshots)) |
 | `header.tex` | The LaTeX header the PDF build needs (`\Needspace`, the link colour `KBlue`), unchanged from 1.2.0 |
 
 The images are copies, so that the folder builds on its own and keeps the
-pictures it was released with when `docs/assets/` is retaken later. They were
-taken before the `Calculator` sheet was added, so the navigation bar in them
-has no link to it, and the captions describe only what they show. The
+pictures it was released with if `docs/assets/` is retaken later. The
 screenshot of the K-SACCR tab is left out, since the tab now has eleven
 groups; the manual describes them in text. The Cover, `Limits` and the views
 of `Reports` other than the Overview are described in text only.
@@ -48,7 +46,11 @@ from the 1.3.6 manual and updated for the changes of 1.3.7:
   from 1.3.5* of the 1.3.6 manual says: since 1.3.6 it includes the limit
   levels of `Params`.
 
-@@SHOTS@@
+The screenshots are retaken from the 1.3.7 workbook: the navigation bar has its
+link to the `Calculator`, and the picture of `Import_NettingSets` the **Clear
+staging** button. The `Calculator`, `Counterparties`, a COREP sheet and the
+K-SACCR tab are described in text only; the first three are pictured in
+`docs/assets`.
 
 As before, the manual is written for someone who receives only the workbook
 `K-SACCR_1.3.7.xlsm`, the example workbook and `SHA256SUMS.txt`: it does not mention the source

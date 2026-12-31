@@ -134,6 +134,8 @@ The last public release. The SA-CCR rules and every EAD, RC and PFE are those of
   scheduled workflows disabled, CodeQL, Scorecard and the traffic export kept, the Excel runner unregistered (#1096).
 - **Last public release** (#1095): the README, `SECURITY.md`, `CONTRIBUTING.md`, the issue forms and the installation guide
   name 1.3.7 as the last public release; no new version or contribution is taken up here.
+- After the first Scorecard run on `main` (#1096): `Pillow`, used only outside CI, is pinned to 13.0.0, which corrects
+  known vulnerabilities of 12.3.0; the source archive includes `.github`, so that Scorecard finds the workflows.
 - **User manual 1.3.7** (#1095): Clear staging, the changes of the Calculator and COREP sheets, the example workbook; it
   corrects the 1.3.6 manual, which in one place said that 1.3.5 and 1.3.6 give the same inputs the same fingerprint.
 - **Screenshots of the 1.3.7 workbook** (#1095, #1096): the pictures of `docs/assets` and of the manual are retaken; the

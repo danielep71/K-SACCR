@@ -1296,7 +1296,7 @@ Press **Import CSV** on `Import_NettingSets` for a NettingSets file, or on `Impo
 
 The sheet then reads `LOADED`. `NettingSets`, `Trades`, `Results` and the run fingerprints are not changed.
 
-![Import_NettingSets after Import CSV of the example file of the import specification: the buttons, the source file, the load time, three records, the status LOADED, the row of CSV field names and the three staged netting sets as text, each with its CSV line.](assets/import_nettingsets.png){width=98%}
+![Import_NettingSets after Import CSV of the example file of the import specification: the buttons, Clear staging the last, the source file, the load time, three records, the status LOADED, the row of CSV field names and the three staged netting sets as text, each with its CSV line.](assets/import_nettingsets.png){width=98%}
 
 
 \Needspace{9\baselineskip}
