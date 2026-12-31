@@ -237,7 +237,8 @@ the following and record each result with the release evidence
    app.
 2. **Commands.** Each command runs its macro: Run, and Run SA-CCR and Validate
    inputs in its menu; Clear outputs; Import CSV > NettingSets file...,
-   Trades file..., Counterparties file... and Clear Counterparties...;
+   Trades file..., Clear Import_NettingSets..., Clear Import_Trades... (#1091),
+   Counterparties file... and Clear Counterparties...;
    Validate staging; Commit import; Templates > NettingSets, Trades,
    Counterparties, BankNettingSets and BankTrades templates and Import
    specification...; Reconciliation > Import bank figures, Clear bank figures
