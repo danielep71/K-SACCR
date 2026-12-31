@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the invariants of the GitHub workflows and the Dependabot configuration.
+"""Check the invariants of the GitHub workflows.
 
 The files are read with a real YAML parser (PyYAML, hash-locked in
 tools/requirements-quality-ci.txt). Each check returns a list of findings;
@@ -100,11 +100,6 @@ SETTINGS_FILE = "settings-drift.yml"
 SETTINGS_JOB = "detect"
 SETTINGS_EVENTS = {"schedule", "workflow_dispatch"}
 SETTINGS_READ = {"contents": "read"}
-# Every ecosystem whose versions the repository pins.
-PINNED_ECOSYSTEMS = ("github-actions", "pip")
-PRIORITIES = ("P1", "P2", "P3")
-# A version update waits this many days after its release (Dependabot cooldown); security updates do not.
-COOLDOWN_DAYS = 14
 
 Docs = dict[str, Any]
 
@@ -507,34 +502,6 @@ def check_self_hosted(workflows: Docs) -> list[str]:
     return findings + check_self_hosted_job(job)
 
 
-def configured_assignee(bug_form: str) -> str:
-    match = re.search(r"^assignees:\s*\[\s*\"?([^\"\],]+)\"?\s*\]", bug_form, re.M)
-    return match.group(1).strip() if match else ""
-
-
-def check_dependabot(config: Any, bug_form: str) -> list[str]:
-    """One block per pinned ecosystem, assigned as bug.yml, with P3 and no milestone."""
-    updates = (config or {}).get("updates") or []
-    findings = []
-    ecosystems = [str(block.get("package-ecosystem")) for block in updates]
-    for ecosystem in PINNED_ECOSYSTEMS:
-        if ecosystems.count(ecosystem) != 1:
-            findings.append(f"dependabot.yml: {ecosystems.count(ecosystem)} blocks for '{ecosystem}', not 1")
-    assignee = configured_assignee(bug_form)
-    for block in updates:
-        label = str(block.get("package-ecosystem"))
-        if "milestone" in block:
-            findings.append(f"dependabot.yml/{label}: sets a milestone")
-        if not assignee or block.get("assignees") != [assignee]:
-            findings.append(f"dependabot.yml/{label}: assignees are not ['{assignee}'] (bug.yml)")
-        if (block.get("cooldown") or {}).get("default-days") != COOLDOWN_DAYS:
-            findings.append(f"dependabot.yml/{label}: cooldown default-days is not {COOLDOWN_DAYS}")
-        priorities = [p for p in block.get("labels") or [] if p in PRIORITIES]
-        if priorities != ["P3"]:
-            findings.append(f"dependabot.yml/{label}: priority labels are {priorities}, not ['P3']")
-    return findings
-
-
 def check_triage_runtimes(workflows: Docs) -> list[str]:
     """Triage and static checks use the same explicitly installed exact runtimes."""
     findings = []
@@ -556,14 +523,9 @@ def check_minimum_python(workflows: Docs) -> list[str]:
     return findings
 
 
-def check_supply_chain(workflows: Docs, sources: Mapping[str, str],
-                       dependabot: Any, governance: str) -> list[str]:
+def check_supply_chain(workflows: Docs, sources: Mapping[str, str]) -> list[str]:
     findings = []
     findings += check_minimum_python(workflows)
-    active = re.search(r"The active release branch is `([^`]+)`", governance)
-    for block in (dependabot or {}).get("updates", []):
-        if not active or block.get("target-branch") != active.group(1):
-            findings.append("dependabot.yml: target-branch differs from active release")
     for name, source in sources.items():
         for line in source.splitlines():
             if re.search(r"\buses:\s*[^#]+@[0-9a-f]{40}", line) and not re.search(
@@ -592,7 +554,6 @@ def check_supply_chain(workflows: Docs, sources: Mapping[str, str],
 def all_findings(root: Path = ROOT) -> list[str]:
     workflows = load_workflows(root / ".github" / "workflows")
     governance = (root / "docs" / "GOVERNANCE.md").read_text(encoding="utf-8")
-    bug_form = (root / ".github" / "ISSUE_TEMPLATE" / "bug.yml").read_text(encoding="utf-8")
     checks: list[Callable[[], list[str]]] = [
         lambda: check_pins(workflows),
         lambda: check_limits(workflows),
@@ -608,9 +569,7 @@ def all_findings(root: Path = ROOT) -> list[str]:
         lambda: check_triage_runtimes(workflows),
         lambda: check_supply_chain(workflows,
                                    {name: (root / ".github/workflows" / name).read_text(encoding="utf-8")
-                                    for name in workflows},
-                                   load_yaml(root / ".github/dependabot.yml"), governance),
-        lambda: check_dependabot(load_yaml(root / ".github" / "dependabot.yml"), bug_form),
+                                    for name in workflows}),
     ]
     return [finding for check in checks for finding in check()]
 

@@ -9,15 +9,14 @@ release runbook is in [`RELEASING.md`](../RELEASING.md).
 
 ## Branches
 
-The active release branch is `release/1.3.7`. 1.3.7 becomes the last public
-release (#1095): it adds a pseudo-real example workbook to the release assets
-and corrects what using 1.3.6 showed. Work for it is squash-merged into
-`release/1.3.7` and reaches `main` through an integration; no version after
-1.3.7 is developed in this repository.
+The active release branch is `release/1.3.7`. 1.3.7 is the last public release:
+no new version is developed in this repository, and the branch takes only the
+changes that follow its publication (website, documentation and repository
+configuration), which reach `main` through an integration.
 
 | Branch | Purpose and allowed work |
 | --- | --- |
-| `release/1.3.7` | Active: release 1.3.7, the last public release (milestone v1.3.7, #1095). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. |
+| `release/1.3.7` | Completed: release 1.3.7, the last public release, was published on 2026-12-31 from `main` at `03d59a0` (tag `v1.3.7`). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. Retained, as the branch-deletion ruleset requires; it takes only the changes that follow the release. |
 | `release/1.3.6` | Completed: release 1.3.6 was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Retained, as the branch-deletion ruleset requires; it takes no new work. |
 | `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
 | `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
@@ -37,9 +36,16 @@ released without explicit authorization. Closing a milestone does
 not publish a tag, release or workbook, or authorize a merge into main. Never
 force-push or reset shared branches.
 
-No release branch follows `release/1.3.7`: once 1.3.7 is published it is
-retained, like the completed branches above, and takes no new work; no other
-version number is a development target.
+No release branch follows `release/1.3.7`: it is retained, like the completed
+branches above, and no other version number is a development target.
+
+After 1.3.7, the last public release, four scheduled workflows are disabled in
+Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
+issue-only** (`pr-milestones.yml`), **External documentation links**
+(`external-links.yml`) and **Detect settings drift** (`settings-drift.yml`).
+Their files stay, and the sections of this document describe them as they
+ran. CodeQL, Scorecard and the daily traffic export keep running; see
+[`RELEASING.md`](../RELEASING.md#last-public-release).
 
 <a id="integrating-the-release-branch-into-main"></a>
 
@@ -328,9 +334,9 @@ configuration.
 | Code scanning | CodeQL advanced setup, versioned in `.github/workflows/codeql.yml`: `actions`, `javascript-typescript` and `python` with the `security-extended` query suite. It uploads results for pushes to `main`, the weekly run and manual runs; pull requests into `main` or `release/**` are analyzed without upload, and their SARIF is kept as an artifact. It covers the workflows, the label scripts and the Python tools; VBA is not a CodeQL language. The default setup is off: GitHub refuses uploads from a workflow while it is on. It is not a required check in the rulesets; review its alerts under Security → Code scanning. |
 | OpenSSF Scorecard | `.github/workflows/scorecard.yml` publishes the score from `main` on pushes, weekly and by hand (#1096); the README badge and the [public report](https://scorecard.dev/viewer/?uri=github.com/danielep71/K-SACCR) show it. It is not a required check. Review a drop in a check; Code-Review and Contributors need more than one person and stay low. See [GitHub Actions](../tools/README.md#github-actions). |
 | Secret scanning and push protection | Enabled. Push protection blocks a push that contains a detected secret; never bypass it for a real credential, remove the secret and rotate it instead. Non-provider patterns and validity checks are off. |
-| Dependency graph, Dependabot alerts and security updates | Enabled. The dependency graph reads the actions of the workflows and both requirements files of `tools/`, `requirements-quality-ci.txt` (CI) and `requirements-local.txt` (the packages used outside CI, the desktop application's among them), so the alerts monitor every external dependency independently of the version updates of `.github/dependabot.yml`. Review alerts rather than assuming a clean dependency graph proves application security. Security update pull requests target `main`; see [Dependency updates](../tools/README.md#dependency-updates). |
+| Dependency graph, Dependabot alerts and security updates | Enabled. The dependency graph reads the actions of the workflows and both requirements files of `tools/`, `requirements-quality-ci.txt` (CI) and `requirements-local.txt` (the packages used outside CI, the desktop application's among them), so the alerts monitor every external dependency. Review alerts rather than assuming a clean dependency graph proves application security. Security update pull requests target `main`; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Low-impact development-dependency alert auto-dismissal | Disabled by explicit decision. Keep those alerts visible. |
-| Automatic Dependabot updates | See [Dependency updates](../tools/README.md#dependency-updates). Alerts and update PRs are separate features. |
+| Automatic Dependabot updates | Version updates are off: `.github/dependabot.yml` was removed after 1.3.7, the last public release. Alerts and security updates are separate features and stay on; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the maintainer's review. |
 | Repository integrity CI | See [GitHub Actions](../tools/README.md#github-actions). Static checks only; no Excel execution. |
 | Self-hosted runner | A Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |

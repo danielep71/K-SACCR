@@ -602,6 +602,14 @@ pull requests targeting `main` or `release/**`, pushes to those branches, and
 manual dispatch. It is installed on both `main` and the active release branch.
 The job is named **Repository integrity**.
 
+After 1.3.7, the last public release, four scheduled workflows are disabled in
+Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
+issue-only** (`pr-milestones.yml`), **External documentation links**
+(`external-links.yml`) and **Detect settings drift** (`settings-drift.yml`).
+Their files stay, and the sections below describe them as they
+ran. CodeQL, Scorecard and the daily traffic export keep running; see
+[`RELEASING.md`](../RELEASING.md#last-public-release).
+
 Pull requests pass their base SHA through `--base` to check the complete
 proposed change. Checkout fetches the full history and verifies the exact
 event SHA; for pull requests this is GitHub's test merge commit.
@@ -684,7 +692,6 @@ them against the repository and against a deliberate violation of each:
 | No `pull_request_target` | A workflow is triggered by `pull_request_target` |
 | Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group that never cancels a scan), its jobs (`reconcile` and `watch`) or their conditions, a job is not one inline step whose script contains no `${{`, the `milestone-scan` job of `labels-drift.yml` changes or runs another script than `watch`, either watch checks another workflow, or `docs/GOVERNANCE.md` no longer records the schedule-only variant |
 | Self-hosted runner | A job other than `excel-quick.yml`/`quick` may run on a self-hosted runner (an expression or a group counts as one), or that job is started by an event other than `pull_request` (with `branches`) and `workflow_dispatch`, loses its condition (this repository's branches, or a run by hand), holds permissions other than `contents: read` and `pull-requests: write`, has no `timeout-minutes` of at most 220, may be cancelled while running, uses a secret, has a `run` step with `${{` or a `run` step whose `shell` lacks `-ExecutionPolicy Bypass`; its workflow has top-level permissions other than `{}` |
-| Dependabot | An ecosystem the repository pins (`github-actions`, `pip`) has no block or more than one, or a block sets a milestone, lacks the `bug.yml` assignee, or has a priority other than exactly `P3` |
 
 The traffic tests also enforce step-scoped App credentials, the exact token
 action inputs and preflight ordering. Deliberate credential leaks are rejected;
@@ -912,44 +919,31 @@ set `skip-token-revoke`.
 
 ## Dependency updates
 
-`.github/dependabot.yml` asks Dependabot for weekly version updates every
-Monday at 06:00 Europe/Rome:
+After 1.3.7, the last public release, no version update is proposed:
+`.github/dependabot.yml`, which asked for them every week, was removed after
+the release. The pinned versions stay as they are: the GitHub Actions of the
+workflows, the hash-locked `requirements-quality-ci.txt` of CI and
+`requirements-local.txt`, the packages used outside CI.
 
-- GitHub Actions pinned in the workflows.
-- Python dependencies in `/tools`: the hash-locked
-  `requirements-quality-ci.txt` of CI and `requirements-local.txt`, the
-  packages used outside CI (the desktop application among them). Eligible
-  Python updates are grouped into one `python-tools` pull request.
-- The steps of `github/codeql-action` are grouped into one `codeql-action`
-  pull request: CodeQL fails when `init` and `analyze` run different versions.
+Dependabot alerts and security updates are repository settings and stay on.
+GitHub opens a security update pull request against the default branch,
+`main`. Do not merge it there: make the same dependency change on
+`release/1.3.7` in a reviewed pull request, then close the Dependabot pull
+request with a link to it. Alerts are never dismissed automatically.
 
-Both ecosystems wait 14 days after the release of a version before it is
-proposed (`cooldown`, checked by `check_workflows.py`).
-
-Both ecosystems target the active release branch (`target-branch`), use
-labels `ci` and `P3` and assign `danielep71`. Dependabot reads this
-configuration from the default branch, so changes take effect only after
-integration into `main`. Update both `target-branch` values whenever a new
-release branch is opened.
-
-Review each update pull request like any other:
+Review such a change like any other:
 
 1. Check release notes and package provenance. GitHub Actions must retain full
-   40-character SHA pins and trailing version comments. Python updates must
-   retain exact versions and reviewed hashes compatible with the CI platform;
-   the hash-checked, binary-only installation must pass.
+   40-character SHA pins and trailing version comments; the steps of
+   `github/codeql-action` change together, because CodeQL fails when `init`
+   and `analyze` run different versions. Python updates must retain exact
+   versions and reviewed hashes compatible with the CI platform; the
+   hash-checked, binary-only installation must pass.
 2. Let **Repository integrity** run, including Ruff, mypy and actionlint, and
    confirm it is green.
-3. Squash-merge it yourself. Nothing is merged or approved automatically, and
-   Dependabot alerts are never dismissed automatically.
+3. Squash-merge it by hand. Nothing is merged or approved automatically.
 
-The cooldown applies to version updates, not security updates. Dependabot
-security updates are enabled as well. GitHub opens them against the default
-branch, `main`, whatever `target-branch` says. Do not merge one there: make the
-same dependency change on the active release branch in a reviewed pull request,
-then close the Dependabot pull request with a link to it.
-
-The actionlint binary remains outside Dependabot's Python coverage. Update
+The actionlint binary is outside Dependabot's Python coverage. Update
 its version and checksum in the workflow `env` through a reviewed pull request.
 Whether GitHub blocks merging on this check depends on the repository's
 branch rulesets.
@@ -957,8 +951,8 @@ branch rulesets.
 ### Workflow guard additions (#542)
 
 The workflow checker requires semantic version comments on SHA pins,
-`--require-hashes` on pip install commands, matching declared runtime versions,
-and Dependabot targets matching the active release branch in governance.
+`--require-hashes` on pip install commands and matching declared runtime
+versions.
 The `minimum-python` job tests on Python 3.10.19 independently of the primary
 runtime policy. `check_links.py` is an offline gate in `check.py`: it checks tracked Markdown
 relative targets and fragments, explicit anchors, reference links and duplicate

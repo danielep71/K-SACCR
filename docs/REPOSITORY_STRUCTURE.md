@@ -40,8 +40,7 @@ The engine imported from the prototype does not meet this yet: see
 
 ```text
 .github/            workflows, issue and pull-request templates, label catalogue
-                    and its scripts, Excel evidence policy, Dependabot
-                    configuration
+                    and its scripts, Excel evidence policy
 docs/               contracts, architecture, governance, evidence record
   index.html        public project landing page (GitHub Pages); WEBSITE.md is its runbook
   licenses/         third-party notices (none at present)

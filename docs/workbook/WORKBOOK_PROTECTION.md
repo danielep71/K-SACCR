@@ -91,7 +91,7 @@ The matrix names cells by their workbook names wherever the template has one, so
 Selecting and copying any cell is always allowed. Deleting rows or columns,
 formatting cells and inserting columns are not: to remove an input row, clear
 its cells. Filtering works through the AutoFilter the template gives a sheet
-(`Trades`, `Basel_vs_CRR` and the six output sheets); a protected sheet cannot get a new one.
+(`Trades`, `Basel_vs_CRR` and the eight output sheets); a protected sheet cannot get a new one.
 
 ## 📏 Rules
 
@@ -128,7 +128,7 @@ its cells. Filtering works through the AutoFilter the template gives a sheet
 - Rows and columns cannot be deleted, and columns cannot be inserted,
   resized or formatted, on a protected sheet. To remove an input row, clear
   its cells; to change the layout, unprotect the sheet for maintenance.
-- Filtering works only on `Trades`, `Basel_vs_CRR` and the seven output sheets
+- Filtering works only on `Trades`, `Basel_vs_CRR` and the eight output sheets
   (`Results`, `Limits`, `HedgingSets`, `Buckets`, `TradeCalc`, `Checks`,
   `RunHistory`, `ResultsHistory`), through the
   AutoFilter the template gives them, over the rows it covers: on an output
