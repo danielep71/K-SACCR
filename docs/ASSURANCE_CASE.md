@@ -70,6 +70,7 @@ model is the boundary there, and K-SACCR does not try to replace it.
    write access can push such a branch, and write access to the repository
    is write access to that machine
    ([`GOVERNANCE.md`](GOVERNANCE.md#ownership-authorization-and-review)). The
+   runner was unregistered on 2026-12-31, which closes this exception. The
    other workflow that writes to pull requests (`pr-milestones.yml`) runs only
    on its schedule and from the default branch, and never checks out or runs
    a pull request's code. No workflow uses `pull_request_target`.
@@ -131,7 +132,8 @@ The principles of Saltzer and Schroeder, as applied here:
   could have it signed. A release published before the workflow existed is
   signed only when the workflow is run for it by hand.
 - **One maintainer.** Every change is reviewed by automated checks and by
-  the maintainer alone, not by a second person.
+  the maintainer alone, not by a second person. A second person has write
+  access for [continuity](GOVERNANCE.md#continuity) only.
 - **No dynamic analysis tool.** There is no fuzzer; the CSV cases, the
   input-validation suite and the randomized FormulaTest inputs of #165
   (`TEST_FormulaRandom`) cover malformed and random input.

@@ -202,7 +202,9 @@ report as failures.
 
 The workflow [`excel-quick.yml`](../.github/workflows/excel-quick.yml) (#713) runs
 an Excel check on the self-hosted Windows runner, so that a pull request
-carries its result without anyone running the script by hand. It starts:
+carries its result without anyone running the script by hand. The runner was
+unregistered on 2026-12-31, after 1.3.7, so this check no longer runs; this section
+stays as the record of how it worked. It starts:
 
 - for a pull request into `main` or `release/**` **from a branch of this
   repository** that changes `src/`, `tests/`, `docs/workbook/` or the scripts of
