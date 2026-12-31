@@ -121,7 +121,7 @@ only produce one:
 ### Where K-SACCR belongs
 
 K-SACCR is one calculator of a counterparty credit risk framework: it
-produces the exposure value of derivatives, the **K-SA-CCR** box of step 1,
+produces the exposure value of derivatives, the **K-SACCR** box of step 1,
 including the trade exposures to CCPs (v1.0.2). The other parts of the
 framework are outside K-SACCR and not supported: the exposure of securities
 financing transactions, risk-weighted assets and capital, default-fund
