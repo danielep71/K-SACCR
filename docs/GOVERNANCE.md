@@ -113,21 +113,28 @@ hand), also runs on the self-hosted Windows runner and reports in the pull reque
 pull-request check, never release evidence, and not a required check. It counts
 as the Excel verification that a VBA or template change needs before its merge
 only when the pull request records that it does; the release certification stays
-manual. Write access to the repository is write access to that machine, so the
-workflow starts only for branches of this repository, and Actions requires
-approval for outside collaborators.
+manual. Write access to the repository is write access to a registered machine, so
+the workflow starts only for branches of this repository, and Actions requires
+approval for outside collaborators. The runner was unregistered on 2026-12-31, after
+1.3.7: the check no longer runs, and the Excel verification is done by hand.
 
 <a id="continuity"></a>
 
 ### Continuity
 
-K-SACCR has one maintainer. So that the repository stays available without the
+K-SACCR has one maintainer. So that the project can continue without the
 maintainer:
 
+- A second person has had write access to the repository since 2026-12-31, through
+  an account they can sign in to without the maintainer, and has agreed to take over
+  if the maintainer dies, is incapacitated or can no longer act. Within a week of
+  that, they can create and close issues, merge pull requests and publish a
+  release. The settings and the secrets of the repository stay with the
+  maintainer's account.
 - A successor is designated in the maintainer's GitHub account (**Settings →
-  Account → Successor settings**) and has accepted. The successor has no
-  access while the maintainer can act. GitHub's process covers the maintainer's death:
-  the successor contacts GitHub Support with a death certificate and, after
+  Account → Successor settings**) and has accepted. The
+  designation itself gives no access while the maintainer can act. GitHub's
+  process covers the maintainer's death: the successor contacts GitHub Support with a death certificate and, after
   seven days (21 with an obituary), can transfer this public repository to
   their own account or to an organization, or archive it. The successor
   cannot sign in to the maintainer's account; once the repository is transferred,
@@ -137,9 +144,9 @@ maintainer:
   assess security reports as [`SECURITY.md`](../SECURITY.md) describes. They
   add no feature and no new version is expected of them: 1.3.7 is the last.
   GitHub redirects the old repository address to the new one.
-- A lasting incapacity of the maintainer is not covered by GitHub's process,
-  and no one else holds the maintainer's credentials. In that case the project can
-  only continue as a fork, which its licence allows.
+- A lasting incapacity of the maintainer is not covered by GitHub's process, and
+  no one else holds the maintainer's credentials. In that case the person with
+  write access continues the project in this repository.
 - The successor can also edit the project's
   [OpenSSF Best Practices](https://www.bestpractices.dev/projects/16605)
   entry.
@@ -339,7 +346,7 @@ configuration.
 | Automatic Dependabot updates | Version updates are off: `.github/dependabot.yml` was removed after 1.3.7, the last public release. Alerts and security updates are separate features and stay on; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the maintainer's review. |
 | Repository integrity CI | See [GitHub Actions](../tools/README.md#github-actions). Static checks only; no Excel execution. |
-| Self-hosted runner | A Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |
+| Self-hosted runner | None: unregistered on 2026-12-31, after 1.3.7. Until then, a Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). A pull request that starts this workflow now only leaves a job waiting. Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |
 | Settings drift | `docs/setup/repository-settings.json` records the rulesets and the merge settings above, including auto-merge off, the **Copilot review for default branch** ruleset, and **Protect main** naming `refs/heads/main` rather than the default-branch placeholder. **Detect settings drift** (`settings-drift.yml`) compares them with the live repository every week, read-only, and lists what its token cannot read (the merge settings and the bypass lists) as not checked. Before an integration, `tools/check_settings.py` is run with an administrator's token, which reads every value; see [Settings drift workflow](../tools/README.md#settings-drift-workflow). A settings change updates the manifest and this table in the same pull request. |
 | Labels | See [Labels](#labels). |
 | Pull-request milestones | Removed by the **Keep milestones issue-only** workflow; see [Issue metadata and completion](#issue-metadata-and-completion). |
