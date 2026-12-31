@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.3.6 (tag `v1.3.6`) | The last public release: security reports only, accepted and assessed until 2027-12-31 ([security-only window](#security-only-window)) |
+| 1.3.7 (tag `v1.3.7`) | The last public release: security reports only, accepted and assessed until 2027-12-31 ([security-only window](#security-only-window)) |
+| 1.3.6 (tag `v1.3.6`) | No: superseded by 1.3.7 |
 | 1.3.5 (tag `v1.3.5`) | No: superseded by 1.3.6 |
 | 1.3.0 (tag `v1.3.0`) | No: superseded by 1.3.5 |
 | 1.2.0 (tag `v1.2.0`) | No: superseded by 1.3.0 |
@@ -12,9 +13,9 @@
 | 1.0.2 (tag `v1.0.2`) | No: superseded by 1.1.0 |
 | 1.0.1 (tag `v1.0.1`) | No: superseded by 1.0.2 |
 | 1.0.0 (tag `v1.0.0`) | No: superseded by 1.0.1, which changes no calculation |
-| `main` and `release/1.3.6` after the release | No: they take only documentation changes |
+| `main` and `release/1.3.7` after the release | No: they take only documentation changes |
 
-1.3.6 is the last public release of K-SACCR: development continues privately,
+1.3.7 is the last public release of K-SACCR: development continues privately,
 and no later version, patch release included, is published in this repository.
 A published release is never changed, apart from the Sigstore signatures of its
 files, which the release workflow attaches.

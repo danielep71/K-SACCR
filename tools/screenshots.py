@@ -18,14 +18,14 @@ Usage::
 
     python tools/screenshots.py ARTIFACT/screenshots          # list what would be written
     python tools/screenshots.py ARTIFACT/screenshots --write  # write it
-    python tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.6 --write
+    python tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.7 --write
 
 ``--redact`` covers one rectangle of pictures already in the repository with a grey box, in place, when
 they show something that must not be published, such as a folder of the machine that took them (#1096).
 The box is meant to be seen: the picture says that something was covered, and nothing is painted over it
 to look like the original. Every pixel outside the box stays as it was::
 
-    python tools/screenshots.py --redact 248 112 588 129 docs/user-manual/v1.3.6/assets/import_nettingsets.png
+    python tools/screenshots.py --redact 248 112 588 129 docs/user-manual/v1.3.7/assets/import_nettingsets.png
 
 Processing needs Pillow.
 """
