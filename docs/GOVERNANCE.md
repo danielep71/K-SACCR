@@ -17,14 +17,14 @@ configuration), which reach `main` through an integration.
 | Branch | Purpose and allowed work |
 | --- | --- |
 | `release/1.3.7` | Completed: release 1.3.7, the last public release, was published on 2026-12-31 from `main` at `03d59a0` (tag `v1.3.7`). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. Retained, as the branch-deletion ruleset requires; it takes only the changes that follow the release. |
-| `release/1.3.6` | Completed: release 1.3.6 was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Retained, as the branch-deletion ruleset requires; it takes no new work. |
-| `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
-| `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Retained, as the branch-deletion ruleset requires; it takes no new work. |
-| `release/1.2.0` | Deleted after authorized cleanup on 2026-11-07. Published history remains available through tag `v1.2.0` and its release artifacts; all former branch content is retained in `main`. |
-| `release/1.1.0` | Deleted after authorized cleanup on 2026-11-07. Published history remains available through tag `v1.1.0` and its release artifacts; all former branch content is retained in `main`. |
-| `release/1.0.2` | Deleted after authorized cleanup. Published history remains available through tag `v1.0.2` and its release artifacts; all former branch commits are retained in `main`. |
-| `release/1.0.1` | Deleted after authorized cleanup. Published history remains available through tag `v1.0.1` and its release artifacts; all former branch commits are retained in `main`. |
-| `release/1.0.0` | Deleted after release. Published history remains available through tag `v1.0.0` and its release artifacts. |
+| `release/1.3.6` | Completed: release 1.3.6 was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.6` and its release page; all former branch commits are retained in `main`. |
+| `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.5` and its release page; all former branch commits are retained in `main`. |
+| `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Deleted after authorized cleanup on 2026-11-30. Published history remains available through tag `v1.3.0` and its release page; all former branch commits are retained in `main`. |
+| `release/1.2.0` | Deleted after authorized cleanup on 2026-11-07. Published history remains available through tag `v1.2.0` and its release page; all former branch content is retained in `main`. |
+| `release/1.1.0` | Deleted after authorized cleanup on 2026-11-07. Published history remains available through tag `v1.1.0` and its release page; all former branch content is retained in `main`. |
+| `release/1.0.2` | Deleted after authorized cleanup. Published history remains available through tag `v1.0.2` and its release page; all former branch commits are retained in `main`. |
+| `release/1.0.1` | Deleted after authorized cleanup. Published history remains available through tag `v1.0.1` and its release page; all former branch commits are retained in `main`. |
+| `release/1.0.0` | Deleted after release. Published history remains available through tag `v1.0.0` and its release page. |
 | `main` | Default branch. Receives the active release branch only through a requested PR merged with a merge commit. Nothing is committed to main directly. |
 | Short-lived task branches | Every change: branch from the active release branch, open the PR against it and squash-merge it. Use a descriptive name such as `feat/<issue>-<slug>` for new behavior, `fix/<issue>-<slug>`, `docs/<slug>` or `chore/<slug>`. |
 | `traffic-history` | Retained for the traffic-export automation; not a release branch or cleanup target. |
@@ -36,8 +36,8 @@ released without explicit authorization. Closing a milestone does
 not publish a tag, release or workbook, or authorize a merge into main. Never
 force-push or reset shared branches.
 
-No release branch follows `release/1.3.7`: it is retained, like the completed
-branches above, and no other version number is a development target.
+No release branch follows `release/1.3.7`: it is the one release branch that is
+retained, and no other version number is a development target.
 
 After 1.3.7, the last public release, four scheduled workflows are disabled in
 Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
@@ -246,10 +246,7 @@ it if removals exceed about one a week.
 
 **Branches.** The schedule runs the copy on `main`; a change reaches it when
 the release branch is integrated into `main`, and `main` and the release branch
-carry the same file. `release/1.3.5` keeps its older copy, with
-`pull_request_target`: it is a published release branch and is not changed for
-uniformity. A pull request into it would start that copy and end in
-`startup_failure`, which is expected.
+carry the same file.
 
 After a change reaches `main`, check a manual run on `main` (both jobs
 succeed), the next scheduled run, and the next `milestone-scan` job.
@@ -333,7 +330,7 @@ configuration.
 | Repository visibility | Public. |
 | Pull request settings | Updating a pull request branch from its base is offered. Auto-merge is off by decision: every pull request merges only after the explicit approval of that pull request, so there is no merge to schedule in advance. Projects and the legacy downloads feature are off. |
 | Branch rulesets | **Protect main** (the default branch): pull request required with no approvals, conversations resolved, merge commits only, **Repository integrity** required, up to date and enforced on branch creation, no force pushes or deletion, no bypass. **Protect release branches** (`release/**`): the same, except that squash and merge commits are allowed and the check is not enforced when a branch is created; task PRs are squash-merged and the PR that brings the branch up to date with `main` is merged with a merge commit. **Protect traffic history** (`traffic-history`): no force pushes or deletion, no bypass. The separate **Prevent release branch deletion** ruleset blocks deletion of matching release branches with no bypass. Keep following the review checklist for what rulesets cannot check. |
-| Release deletion coverage | **Prevent release branch deletion** is active for `release/**`, with no branch exclusions and no bypass actors. It protects the active `release/1.3.7`, the retained `release/1.3.6`, `release/1.3.5` and `release/1.3.0` and future matching branches. Historical `release/1.0.0`, `release/1.0.1`, `release/1.0.2`, `release/1.1.0` and `release/1.2.0` have been deleted; their published tags and artifacts remain. Any later historical-branch deletion requires separate explicit authorization, commit-reachability and link checks, and immediate removal of temporary ruleset exceptions. |
+| Release deletion coverage | **Prevent release branch deletion** is active for `release/**`, with no branch exclusions and no bypass actors. It protects `release/1.3.7`, the one release branch left, and future matching branches. The release branches from `release/1.0.0` to `release/1.3.6` have been deleted; their published tags and release pages remain, without the workbooks, which were removed after 1.3.7. Any later historical-branch deletion requires separate explicit authorization, commit-reachability and link checks, and immediate removal of temporary ruleset exceptions. |
 | Tag ruleset | `v*` tags: updates, deletions and force pushes blocked, so a published tag cannot move. |
 | Automatic head-branch deletion | Enabled for eligible merged PR branches. It does not remove release branches covered by **Prevent release branch deletion**; retain the active release branch after integration and bring it up to date with `main` through a pull request. |
 | Wiki | Editable by collaborators only. Maintained directly in the Wiki repository, outside this repository's source and checks (by decision); it links to files and images of this repository only on `main`. Brought to each published version by a step of the release ([`RELEASING.md`](../RELEASING.md#wiki), #1006). Authoritative documentation stays in versioned `docs/`. |

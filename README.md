@@ -1057,7 +1057,8 @@ credit risk; the diagram shows where, and which part K-SACCR covers.
 | [1.3.6](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6) | 2026-12-29 | Limits and the Reports sheet, the single-trade Calculator, the pseudo-real example portfolio and its measured run times |
 | [1.3.7](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7) | 2026-12-31 | The last public release: a pseudo-real example workbook, **Clear staging**, corrections of the Calculator, COREP C 34 and reconciliation sheets |
 
-Each release is described in the [changelog](CHANGELOG.md). Securities
+The workbook is published for 1.3.7 only: earlier versions stay available as
+tagged source. Each release is described in the [changelog](CHANGELOG.md). Securities
 financing transactions, risk-weighted assets and capital, default-fund
 contributions to CCPs and CVA risk are outside K-SACCR.
 

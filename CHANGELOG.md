@@ -106,6 +106,8 @@ Use only the categories needed by a release.
   protection and desktop documents and three phrases of the 1.3.7 manual source; the released PDF is unchanged (#1096).
 - `docs/GOVERNANCE.md` says how the project continues without the maintainer, through a second person with write access,
   and that the Excel runner was unregistered after 1.3.7 (#1096).
+- The workbook is published for 1.3.7 only: those of 1.0.0 to 1.3.6 are removed from their releases, whose tags, notes
+  and manuals stay. `docs/GOVERNANCE.md` records that `release/1.3.7` is the one release branch left (#1096).
 
 ### Maintenance
 
