@@ -269,14 +269,14 @@ A renamed sheet tab therefore cannot break an entry. The primary click of
 | Help group | `ksHelpReadme` | README | `shReadme` |
 | Help group | `ksHelpChecks` | Checks | `shChecks` |
 
-`shHome` is the Home sheet (#330), the first sheet of the workbook. `RibbonGoTo` reports a target sheet the
+`shHome` is the Home sheet (#330), the second sheet of the workbook, after the Cover. `RibbonGoTo` reports a target sheet the
 workbook does not have and changes nothing, so an entry can never act on
 another sheet or workbook.
 
 <a id="navigation-bar"></a>
 
-**Navigation bar (#615).** Every sheet of the template also carries this
-menu as a bar of linked shapes in column A, which is frozen, so the bar works
+**Navigation bar (#615).** Every sheet of the template but the Cover (#1038)
+also carries this menu as a bar of linked shapes in column A, which is frozen, so the bar works
 with macros disabled. Its sections, their order, the sheet labels and the
 tooltips come from this menu, in its order, with two placements:
 
@@ -318,7 +318,7 @@ bar's two shape groups, `NavBarTop` and `NavBar`, and the triangle of row 1 that
 matches the new state (#777). Every sheet changes, so the
 layout stays the same from sheet to sheet, and the sheets stay protected: the
 macros change them through their user-interface protection. Its state is read
-from the workbook (`M_Main.NavigationBarShown`: column A of the first sheet
+from the workbook (`M_Main.NavigationBarShown`: column A of Home
 is not hidden), so the toggle is right also after a VBA state reset.
 
 Hiding the bar lasts for the session only. The workbook is always saved with
@@ -367,7 +367,7 @@ step, for example `K-SACCR - Import Trades  ███████░░░░░
 | Command | Steps |
 | --- | --- |
 | **Run** (and Validate inputs) | Withdrawing the previous outputs; the engine, 80% of the bar: loading the inputs, each trade, the hedging sets, the netting sets, Buckets and HedgingSets, Checks; then the reconciliations and the Dashboard |
-| **Import CSV** (all five files) | Reading and checking the file, 90% of the bar, record by record; then writing its records to the sheet |
+| **Import CSV** (NettingSets, Trades, Counterparties and the two bank files) | Reading and checking the file, 90% of the bar, record by record; then writing its records to the sheet |
 | **Commit import** | Reading the staged rows; writing each input sheet; formatting its rows, column by column (#811); reading them back (#814) |
 | **Export evidence** | Checking the run, then writing the evidence, with screen updating off so that the sheets do not flicker (#814) |
 | **Validate staging** | The rows of Import_NettingSets, then of Import_Trades, row by row; the legs against their netting sets; Params; writing Checks and marking the cells |

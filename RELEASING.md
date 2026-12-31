@@ -535,19 +535,10 @@ it also checks that:
 **After step 9.** Once the website and the wiki name 1.3.7:
 
 1. **Remove the version updates in the last integration into `main`**, the one
-   that carries the website change. The same pull request changes together:
-   - `.github/dependabot.yml`: deleted. Alerts and security updates are
-     repository settings, not this file, and stay on;
-   - `tools/check_workflows.py`, which reads the file and fails without it:
-     `check_dependabot`, the target-branch check of `check_supply_chain`,
-     their two calls in `all_findings` and the constants `PINNED_ECOSYSTEMS`
-     and `COOLDOWN_DAYS`; and `tools/test_check_workflows.py`: `DEPENDABOT`,
-     `test_dependabot` and the uses of the file in
-     `test_supply_chain_violations`;
-   - the texts that describe the file or the workflows stopped in point 2:
-     `tools/README.md`, `docs/GOVERNANCE.md`, `docs/ASSURANCE_CASE.md` and the
-     comments of `tools/requirements-local.txt` and
-     `.github/workflows/codeql.yml`.
+   that carries the website change: `.github/dependabot.yml`, the checks of
+   `tools/check_workflows.py` that read it, with their tests, and the texts
+   that describe it or the workflows stopped in point 2. Alerts and security
+   updates are repository settings, not this file, and stay on.
 2. **Disable four scheduled workflows** once that integration is on `main`:
    Actions → the workflow → **⋯** → **Disable workflow**. Their files stay, as
    the record of how the repository was run and because

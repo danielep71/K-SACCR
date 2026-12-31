@@ -192,8 +192,8 @@ about 10 MB.
 
 A file with more records is rejected whole (`CSV-TOO-MANY-RECORDS`). These
 limits are the import's, and differ from two other numbers. The sheets'
-validation lists cover `NettingSets` rows 5 to 204 and `Trades` rows 5 to
-5,000, which bounds only typing on the sheet. The engine reads every row
+validation lists cover `NettingSets` rows 5 to 10,004 and `Trades` rows 5 to
+100,004, which bounds only typing on the sheet. The engine reads every row
 down to the last one used, and was measured with 500,000 legs
 ([portfolio size](../../INSTALLATION.md#portfolio-size)).
 
@@ -204,8 +204,10 @@ and a commit writes as many input rows. The value columns of both are
 unlocked down to the last row of the sheet
 ([workbook protection](../workbook/WORKBOOK_PROTECTION.md)). Committed rows
 below the validation lists are read and calculated like the others, without
-dropdowns. Loading, validating and committing a file at these limits has not
-been timed: `TEST_Benchmark.RunCsvBenchmark` times the reader only.
+dropdowns. At 100,000 legs, loading the Trades file took 55.0 s, validating
+the staging sheets 45.0 s and committing them 52.1 s
+([record](../excel-runs/2026-12-24-benchmark-46a301a.md));
+`TEST_Benchmark.RunCsvBenchmark` times the reader only.
 
 The two bank files hold figures a user compares with the workbook's, not inputs
 of a run, and carry no scale and no tolerance: both stay on the sheet (the amount

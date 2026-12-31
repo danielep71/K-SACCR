@@ -148,7 +148,8 @@ The check uses the synthetic files of `desktop/ksaccr_engine/live_fixtures` (six
 - The workbook has no version entry point. The engine version is the workbook's file name
   and the first 16 characters of its SHA-256; Excel's own version is in every result.
 - The FX table keeps its currencies: a rate is written beside its code, and a currency the
-  table does not hold is refused, not added.
+  table does not hold is added below its last row (#1003), up to 200 currencies; beyond
+  them it is refused.
 - Holidays: at most 100, as the workbook's table holds.
 - One run at a time. The workbook is a single-user, single-run engine.
 - Excel is slow to start and open the workbook; a run costs that time plus the calculation.
