@@ -17,9 +17,9 @@ in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 
 | Property | State |
 | --- | --- |
-| Released versions | 1.3.6 (2026-12-29), tag `v1.3.6`; 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
+| Released versions | 1.3.7 (2026-12-31), tag `v1.3.7`; 1.3.6 (2026-12-29), tag `v1.3.6`; 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
 | Active branch | See [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md#branches) |
-| Version file | `VERSION`, holding `1.3.6` ([versioning](#versioning)) |
+| Version file | `VERSION`, holding `1.3.7` ([versioning](#versioning)) |
 | Release evidence tooling | Static checks (`tools/check.py`) and the Excel evidence validator (`tools/check_excel_evidence.py`) |
 | Excel certification | The harness and every suite listed in `.github/excel-evidence-policy.json`, recorded and validated as described in [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md) |
 
@@ -237,7 +237,8 @@ the following and record each result with the release evidence
    app.
 2. **Commands.** Each command runs its macro: Run, and Run SA-CCR and Validate
    inputs in its menu; Clear outputs; Import CSV > NettingSets file...,
-   Trades file..., Counterparties file... and Clear Counterparties...;
+   Trades file..., Clear Import_NettingSets..., Clear Import_Trades... (#1091),
+   Counterparties file... and Clear Counterparties...;
    Validate staging; Commit import; Templates > NettingSets, Trades,
    Counterparties, BankNettingSets and BankTrades templates and Import
    specification...; Reconciliation > Import bank figures, Clear bank figures

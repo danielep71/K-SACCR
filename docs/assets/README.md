@@ -12,15 +12,15 @@ them.
 
 The images below show sheets of the workbook built from
 `src/workbook/SACCR_Template.xlsx`, with the demonstration portfolio. They were
-taken in Excel for Windows on 2026-12-23 by
+taken in Excel for Windows on 2026-12-31 by
 `tools/Take-SACCR-Screenshots.ps1` (#616, #1015), which the
 [Excel quick check](../EXCEL_EVIDENCE.md#automatic-quick-check) runs in its mode
-`screenshots` on the self-hosted runner, from commit `e352d97` of the branch
-of #1015 (run 51303840820). Two are older: `SACCR_Ribbon.png`, taken
+`screenshots` on the self-hosted runner, from commit `cc6a5e9` of the branch
+that prepared 1.3.7 (#1095, run 52932732119). Two are older: `SACCR_Ribbon.png`, taken
 by hand on 2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its
-eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The Cover
-shows 1.3.5, the version the workbook carried on 2026-12-23: the version became
-1.3.6 only when the release was prepared (#1084).
+eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The
+staging files were loaded from the public documents of Windows, so the Source
+file cell names no folder of the runner (#1096).
 
 | Image | Shows |
 | --- | --- |
@@ -63,7 +63,7 @@ that day.
   split sheets (Results, TradeCalc), and each view of Reports through its
   navigation routine to the end of its block, so that no window, tab, scroll
   bar or status bar is in the picture.
-  `tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.6 --write`
+  `tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.7 --write`
   then writes them here and replaces the user manual's copies of the same
   pictures. The Ribbon was taken by hand; the tabs of other add-ins were removed
   from its tab row, so that only Excel's own tabs and K-SACCR show.
@@ -321,8 +321,8 @@ It is a promotional image.
   -4 to +1.
 - **Name:** the title is the project name, K-SACCR; the method, SA-CCR, is
   named in the label beside the status.
-- **Status:** the image names the current release, "Release 1.3.6"; update
-  it with each release.
+- **Status:** the image names the current release, "Release 1.3.7", the last
+  public release.
 
 Regenerate by opening the HTML in a Chromium browser with a 1280 x 640 viewport
 at device scale factor 1, after the Google Fonts (Barlow Condensed, Barlow,

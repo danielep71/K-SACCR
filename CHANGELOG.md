@@ -99,6 +99,10 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+## [1.3.7] - 2026-12-31
+
+The last public release. The SA-CCR rules and every EAD, RC and PFE are those of 1.3.6.
+
 ### Added
 
 - **Clear staging** (#1091): a button on `Import_NettingSets` and `Import_Trades`, and two entries of the Import CSV menu,
@@ -128,11 +132,16 @@ Use only the categories needed by a release.
 - `RELEASING.md` has the steps of the last public release: what the audit adds (no other repository named, impersonal
   wording, a finished repository, OpenSSF Silver) and what follows publication: the version updates removed, four
   scheduled workflows disabled, CodeQL, Scorecard and the traffic export kept, the Excel runner unregistered (#1096).
-- The website points to release 1.3.6 (downloads, checksums, sixteen suites, release and manual links) and says it is the
-  last public release; `SECURITY.md`, `CONTRIBUTING.md` and `docs/GOVERNANCE.md` say no new version or contribution is
-  taken up here.
-- `release/1.3.7` is the active release branch, for 1.3.7, the last public release (#1095): `docs/GOVERNANCE.md`,
-  `.github/dependabot.yml` and `INSTALLATION.md` name it.
+- **Last public release** (#1095): the README, `SECURITY.md`, `CONTRIBUTING.md`, the issue forms and the installation guide
+  name 1.3.7 as the last public release; no new version or contribution is taken up here.
+- After the first Scorecard run on `main` (#1096): `Pillow`, used only outside CI, is pinned to 13.0.0, which corrects
+  known vulnerabilities of 12.3.0; the source archive includes `.github`, so that Scorecard finds the workflows.
+- **User manual 1.3.7** (#1095): Clear staging, the changes of the Calculator and COREP sheets, the example workbook; it
+  corrects the 1.3.6 manual, which in one place said that 1.3.5 and 1.3.6 give the same inputs the same fingerprint.
+- **Screenshots of the 1.3.7 workbook** (#1095, #1096): the pictures of `docs/assets` and of the manual are retaken; the
+  staging files are loaded from the public documents of Windows, so that no picture shows a folder of the runner.
+- `release/1.3.7` is the active release branch, for 1.3.7, the last public release (#1095): `docs/GOVERNANCE.md`
+  and `.github/dependabot.yml` name it.
 - Audit corrections (#1096): no other repository is named, the wording is impersonal, a release history replaces the
   roadmap, statements later work made untrue are corrected; CI lints `desktop/` with Ruff, the packages used outside CI
   are pinned in `tools/requirements-local.txt`, and the test coverage and the repeatable build are documented.
@@ -150,8 +159,6 @@ Use only the categories needed by a release.
   prices that are not those of any real portfolio, and a realistic size and composition. Its files do not change (#1096).
 - The issue forms open with a notice: no new feature or contribution requests are taken up, and a vulnerability goes
   through the Security tab. The labels `good first issue` and `help wanted` leave the catalogue, now of 18 (#1096).
-- The documentation screenshots load the staging files from the public documents of Windows, so that the Source file cell
-  shows no folder of the runner. The pictures now in `docs/assets` are not retaken yet (#1096).
 - The remaining third-person wording is gone from `RELEASING.md`, the workflows, the scripts and this changelog, with the
   last mentions of another repository outside the VBA comments; facts and dates are kept (#1096).
 - The comments of the VBA modules are impersonal too, and the tip of **K-SACCR Desktop** says that the preview is not
@@ -3865,7 +3872,8 @@ For a workbook built from `release/1.0.0` or `main` before the release:
 
 ---
 
-[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.6...HEAD
+[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.7...HEAD
+[1.3.7]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7
 [1.3.6]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6
 [1.3.5]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5
 [1.3.0]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0
