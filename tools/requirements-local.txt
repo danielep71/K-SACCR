@@ -1,6 +1,6 @@
 # Python packages used outside CI, pinned to exact versions. CI installs none
 # of them: tools/requirements-quality-ci.txt lists, hash-locked, what it does.
-# Dependabot proposes updates to both files (.github/dependabot.yml, /tools).
+# The versions stay as released with 1.3.7: no version update is proposed (tools/README.md).
 # Install the lines needed, or all of them, into the checkout's environment:
 #   python -m pip install -r tools/requirements-local.txt
 

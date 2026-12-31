@@ -99,6 +99,15 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+### Documentation
+
+- The website and `docs/GOVERNANCE.md` name release 1.3.7 as published and as the last public release (#1095).
+
+### Maintenance
+
+- `.github/dependabot.yml` and its checks are removed: no version update is proposed after the last public release.
+  Dependabot alerts and security updates stay on (#1096).
+
 ## [1.3.7] - 2026-12-31
 
 The last public release. The SA-CCR rules and every EAD, RC and PFE are those of 1.3.6.

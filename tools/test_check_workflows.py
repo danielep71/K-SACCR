@@ -1,4 +1,4 @@
-"""Tests for the workflow and Dependabot invariants (tools/check_workflows.py).
+"""Tests for the workflow invariants (tools/check_workflows.py).
 
 PyYAML is required. Without it these tests are skipped locally and fail in
 GitHub Actions, where tools/requirements-quality-ci.txt installs it.
@@ -35,9 +35,7 @@ except ModuleNotFoundError as error:  # pragma: no cover - depends on the enviro
 
 ROOT = Path(__file__).resolve().parents[1]
 GOVERNANCE = (ROOT / "docs" / "GOVERNANCE.md").read_text(encoding="utf-8")
-BUG_FORM = (ROOT / ".github" / "ISSUE_TEMPLATE" / "bug.yml").read_text(encoding="utf-8")
 WORKFLOWS = cw.load_workflows()
-DEPENDABOT = cw.load_yaml(ROOT / ".github" / "dependabot.yml")
 
 
 def mutated(change: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
@@ -391,39 +389,18 @@ class ViolationTests(unittest.TestCase):
 
     def test_supply_chain_violations(self) -> None:
         sources = {name: (ROOT / ".github/workflows" / name).read_text(encoding="utf-8") for name in WORKFLOWS}
-        self.assertEqual(cw.check_supply_chain(WORKFLOWS, sources, DEPENDABOT, GOVERNANCE), [])
-        self.assertFinds(cw.check_supply_chain({}, {}, DEPENDABOT, GOVERNANCE), "compatibility tests")
+        self.assertEqual(cw.check_supply_chain(WORKFLOWS, sources), [])
+        self.assertFinds(cw.check_supply_chain({}, {}), "compatibility tests")
         bad_sources = {"extra.yml": "uses: owner/action@" + "0" * 40}
-        self.assertFinds(cw.check_supply_chain({}, bad_sources, DEPENDABOT, GOVERNANCE), "version comment")
-        config = copy.deepcopy(DEPENDABOT)
-        config["updates"][0]["target-branch"] = "release/obsolete"
-        self.assertFinds(cw.check_supply_chain({}, {}, config, GOVERNANCE), "target-branch")
+        self.assertFinds(cw.check_supply_chain({}, bad_sources), "version comment")
         workflows: dict[str, Any]
         for command in ("pip install package", "python -m pip install package", "pip3 install package"):
             workflows = {"extra.yml": {"jobs": {"test": {"steps": [{"run": command}]}}}}
-            self.assertFinds(cw.check_supply_chain(workflows, {}, DEPENDABOT, GOVERNANCE), "require-hashes")
+            self.assertFinds(cw.check_supply_chain(workflows, {}), "require-hashes")
         for action, key in (("setup-python", "python-version"), ("setup-node", "node-version")):
             workflows = {"extra.yml": {"jobs": {"test": {"steps": [
                 {"uses": f"actions/{action}@" + "0" * 40, "with": {key: "latest"}}]}}}}
-            self.assertFinds(cw.check_supply_chain(workflows, {}, DEPENDABOT, GOVERNANCE), "inconsistent")
-
-    def test_dependabot(self) -> None:
-        cases: list[tuple[Callable[[dict[str, Any]], None], str]] = [
-            (lambda d: d["updates"].append(copy.deepcopy(d["updates"][0])), "2 blocks for 'github-actions'"),
-            (lambda d: d["updates"].pop(), "0 blocks for 'pip'"),
-            (lambda d: d["updates"][0].__setitem__("milestone", 3), "sets a milestone"),
-            (lambda d: d["updates"][1].__setitem__("assignees", ["someone"]), "assignees"),
-            (lambda d: d["updates"][0].__setitem__("labels", ["ci", "P2"]), "not ['P3']"),
-            (lambda d: d["updates"][1].__setitem__("labels", ["ci", "P3", "P2"]), "not ['P3']"),
-            (lambda d: d["updates"][0].pop("cooldown"), "github-actions: cooldown default-days is not 14"),
-            (lambda d: d["updates"][1]["cooldown"].__setitem__("default-days", 7), "pip: cooldown default-days is not 14"),
-        ]
-        for change, fragment in cases:
-            with self.subTest(fragment=fragment):
-                config = copy.deepcopy(DEPENDABOT)
-                change(config)
-                self.assertTrue(any(fragment in f for f in cw.check_dependabot(config, BUG_FORM)),
-                                cw.check_dependabot(config, BUG_FORM))
+            self.assertFinds(cw.check_supply_chain(workflows, {}), "inconsistent")
 
 
 class TrafficAppTests(unittest.TestCase):
