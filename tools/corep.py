@@ -4,7 +4,7 @@
 ``docs/corep/c34-layout.json`` records the facts of the EBA annotated table
 layouts of the eight C 34 sheets (row and column codes, labels, datapoint
 IDs, types and sign constraints). ``docs/corep/c34-mapping.json`` classifies
-each reportable cell as FILLED, NOT_YET or NOT_FILLED. This module checks the
+each reportable cell as FILLED or NOT_FILLED. This module checks the
 two files against each other and computes every FILLED cell from a run's own
 records (Results, TradeCalc, HedgingSets, NettingSets and Counterparties), so
 that the definitions in ``docs/corep/C34.md`` are executable.
@@ -39,8 +39,11 @@ VBA_BEGIN = "'BEGIN GENERATED CELL LIST"
 VBA_END = "'END GENERATED CELL LIST"
 SHEETS = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)",
           "C_34.03(0001)", "C_34.03(0002)", "C_34.06", "C_34.10")
-STATUSES = {"FILLED", "NOT_YET", "NOT_FILLED"}
-NOT_YET_ISSUES = {850, 851}
+STATUSES = {"FILLED", "NOT_FILLED"}
+# A text that promises a later fill, or names the issue that would bring it: a reason says why a cell is not
+# filled, never when it will be (#1096).
+PROMISE = re.compile(r"\bnot yet\b|\bwait(?:s|ing)? for\b|\bwould allow\b|\bfilled (?:after|by|with) #|#\d+"
+                     r"|\blater (?:version|release)|\bplanned\b|\bwill be\b", re.IGNORECASE)
 SCOPES = {"sa_ccr", "sa_ccr_excluding_ccp", "sa_ccr_by_counterparty"}
 REGIME = "CRR"
 VALID = "VALID"
@@ -58,7 +61,7 @@ COUNTERPARTY_MEASURES = {"name", "code", "code_type", "national_code", "sector",
 MEASURES = {"C_34.02.a": NETTING_SET_MEASURES, "C_34.03": LEG_MEASURES, "C_34.06": COUNTERPARTY_MEASURES}
 
 # C 34.06 enumerations: the EBA DPM 4.2 member of each value, as the "enumerations" of the mapping record
-# them with their hierarchy and source (owner's decision of 2026-11-28; docs/corep/C34.md).
+# them with their hierarchy and source (decision of 2026-11-28; docs/corep/C34.md).
 CODE_TYPE_LEI = "eba_qCO:qx2000"
 CODE_TYPE_NATIONAL = "eba_qCO:qx2001"
 # OFC is reported by its detailed member, from the counterparty's investment-firm flag (#873): qTE:qx2024 Investment
@@ -245,11 +248,10 @@ def check_entry(entry: dict[str, Any], where: str, family: str) -> list[str]:
             findings.append(f"{where}: measure {entry.get('measure')!r} is not computed for {family}")
         if entry.get("scope") not in SCOPES:
             findings.append(f"{where}: unknown scope {entry.get('scope')!r}")
-    elif status == "NOT_YET":
-        if entry.get("issue") not in NOT_YET_ISSUES or not entry.get("reason"):
-            findings.append(f"{where}: NOT_YET needs the issue (#850 or #851) and a reason")
     elif not entry.get("reason"):
         findings.append(f"{where}: NOT_FILLED needs a reason")
+    elif PROMISE.search(entry["reason"]):
+        findings.append(f"{where}: the reason promises a later fill: {entry['reason']!r}")
     return findings
 
 

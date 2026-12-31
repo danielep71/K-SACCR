@@ -109,8 +109,9 @@ The screenshots were retaken from the 1.3.6 development workbook on
 pictures of `docs/assets`: `Reports` on the Overview after two earlier quarters
 and the current run were recorded, `RunHistory` and `ResultsHistory` after those
 records, and every other picture of this folder with the navigation bar of that
-day, before the `Calculator` sheet. Still to take by hand: the K-SACCR tab with
-its eleven groups, which the manual does not picture yet. The pictures of
+day, before the `Calculator` sheet. The K-SACCR tab with its eleven groups,
+which had to be taken by hand, was not taken: the released manual does not
+picture it. The pictures of
 `Counterparties`, `Limits`, a COREP sheet, the Cover, `Calculator` and the four
 other views of `Reports` are in `docs/assets` if a chapter is to show them.
 
@@ -128,6 +129,11 @@ is listed in the release's `SHA256SUMS.txt`. The 1.0.0, 1.0.1, 1.0.2, 1.1.0,
 [`../v1.2.0/`](../v1.2.0/README.md), [`../v1.3.0/`](../v1.3.0/README.md) and
 [`../v1.3.5/`](../v1.3.5/README.md).
 
+**Corrected on 2026-12-30** (#1096): in `assets/import_nettingsets.png` a grey
+box covers the folder of the machine that took the picture; nothing else in the
+picture changed. The text of the manual and the released PDF are unchanged, so
+a PDF built from this folder now differs from the released one in that picture.
+
 ## Building the PDF
 
 Requires pandoc 3 and a XeLaTeX distribution with the `needspace` package
@@ -143,6 +149,6 @@ pandoc K-SACCR_v1.3.6_User_Manual.md \
   --resource-path=. -o K-SACCR_User_Manual_1.3.6.pdf
 ```
 
-Edit the Markdown, not the PDF. A later version of the manual goes in a folder
-of its own under `docs/user-manual/`, named after its version; once 1.3.6 is
-released, this one stays as released.
+Edit the Markdown, not the PDF. Each later version of the manual has a folder
+of its own under `docs/user-manual/`, named after its version; 1.3.6 is
+released, so this one stays as released.

@@ -1,9 +1,8 @@
-"""The machine-wide Excel runner lock, shared with the owner's other repositories.
+"""The machine-wide Excel runner lock: one Excel job at a time on the runner machine.
 
 Two parts. The workflows: every job on the Excel runner takes the lock right
 after its checkout and releases it in a last step that always runs. The
-script tools/ExcelRunnerLock.ps1 (a byte-for-byte copy of the reference in
-VBA-PROBABILITY-DISTRIBUTIONS, ci/ExcelRunnerLock.ps1): taking, waiting, taking over an abandoned lock,
+script tools/ExcelRunnerLock.ps1: taking, waiting, taking over an abandoned lock,
 refusing another job's lock, and the wait for an Excel that is already open.
 
 The script cases need PowerShell (pwsh) but neither a runner nor Excel: the

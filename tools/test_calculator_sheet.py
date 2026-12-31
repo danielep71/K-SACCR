@@ -18,6 +18,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from typing import Any
+from xml.sax.saxutils import escape
 
 import calculator_sheet as calc
 import navigation_bar as bar
@@ -151,6 +152,26 @@ class FixtureMirrorTests(unittest.TestCase):
         self.assertTrue(str(values["status"][1]).startswith("Not available under BCBS"))
         self.assertEqual(values["EAD"][1], "")
 
+    def test_the_reason_of_a_rejected_check_is_shown_beside_it(self) -> None:
+        # The check cells keep the full reason (Calc_Status reads it); the Rule and reference cell shows it (#1092).
+        rule = calc.STEPS[0].rule
+        other = calc.example_inputs() | {"AssetClass": "OT", "RiskFactor": "X", "EndDate": None, "MaturityDate": 47391}
+        values = calc.evaluate(other, self.template)
+        self.assertEqual(calc.reason_text(*values["trade_check"], rule),
+                         "BCBS: Not available under BCBS: other risks are a CRR class")
+        values = calc.evaluate(calc.example_inputs() | {"MtM": None}, self.template)
+        self.assertEqual(values["status"], ("Enter the MtM",) * 2)
+        self.assertEqual(calc.reason_text(*values["trade_check"], rule), "Enter the MtM")
+        values = calc.evaluate(calc.example_inputs() | {"VM": -1000}, self.template)
+        self.assertEqual(calc.reason_text(*values["set_check"], rule),
+                         "CRR: VM posted on an unmargined set (CRR Art. 272(7a))")
+        values = calc.evaluate(other | {"MtM": None}, self.template)
+        self.assertEqual(calc.reason_text(*values["trade_check"], rule),
+                         "CRR: Enter the MtM; BCBS: Not available under BCBS: other risks are a CRR class")
+        for valid in (calc.example_inputs(), {}):
+            values = calc.evaluate(valid, self.template)
+            self.assertEqual(calc.reason_text(*values["trade_check"], rule), rule)
+
     def test_an_option_with_every_day_to_its_expiry_closed_is_rejected(self) -> None:
         # The engine refuses it (no counted day left); the Calculator must too, not divide by zero (#1081).
         as_of = float(self.template.values["AsOfDate"])  # type: ignore[arg-type]
@@ -273,6 +294,38 @@ class CalculatorSheetTests(unittest.TestCase):
         ead = re.search(r'<c r="G%d"[^>]*><f>[^<]*</f><v>([^<]*)</v>' % calc.STEP_ROWS["EAD"], self.xml)
         assert ead is not None
         self.assertAlmostEqual(float(ead.group(1)), float(str(values["EAD"][0])), places=6)
+
+    def test_the_check_rows_and_the_inputs_beside_them_keep_the_row_height(self) -> None:
+        # A reason no longer has to fit in the narrow regime columns (#1092).
+        heights = {int(row): float(height) for row, height in re.findall(r'<row r="(\d+)"[^>]* ht="([^"]+)"', self.xml)}
+        rows = [calc.STEP_ROWS[key] for key in calc.CHECK_ROWS]
+        self.assertEqual(rows, [calc.TRADE_ROW, calc.TRADE_ROW + 1, calc.TRADE_ROW + 2])
+        for row in rows:
+            self.assertEqual(heights[row], calc.ROW_HEIGHT, row)
+        for step in calc.STEPS:
+            # The other rows keep the height their rule needs; the rule of a check row fits on one line.
+            needed = calc.lines(step.rule, calc.RULE_CHARS) * 11.0 + 4
+            self.assertEqual(heights[calc.STEP_ROWS[step.key]], max(calc.ROW_HEIGHT, needed), step.key)
+            if step.key in calc.CHECK_ROWS:
+                self.assertLessEqual(len(step.rule), calc.RULE_CHARS, step.key)
+
+    def test_a_check_cell_shows_rejected_and_its_row_the_reason(self) -> None:
+        checks = "G%d:H%d" % (calc.STEP_ROWS[calc.CHECK_ROWS[0]], calc.STEP_ROWS[calc.CHECK_ROWS[-1]])
+        rule = re.search(r'<conditionalFormatting sqref="%s"><cfRule type="expression" dxfId="(\d+)" priority="1">'
+                         r'<formula>AND\(G7&lt;&gt;"OK",G7&lt;&gt;"Enter a trade"\)</formula>' % checks, self.xml)
+        assert rule is not None
+        styles = self.package.text("xl/styles.xml")
+        dxfs = re.findall(r"<dxf>.*?</dxf>", re.search(r"<dxfs\b[^>]*>(.*?)</dxfs>", styles, re.S).group(1), re.S)  # type: ignore[union-attr]
+        self.assertIn('formatCode=";;;&quot;Rejected&quot;"', dxfs[int(rule.group(1))])
+        for step in calc.STEPS:
+            row = calc.STEP_ROWS[step.key]
+            cell = re.search(r'<c r="I%d"[^>]*>(.*?)</c>' % row, self.xml)
+            assert cell is not None
+            if step.key in calc.REASON_ROWS:
+                self.assertIn("<f>%s</f>" % escape(calc.reason_formula(row, step.rule)), cell.group(1))
+                self.assertIn("<v>%s</v>" % escape(step.rule), cell.group(1))
+            else:
+                self.assertNotIn("<f>", cell.group(1), step.key)
 
     def test_home_and_readme_list_it(self) -> None:
         with zipfile.ZipFile(ROOT / calc.TEMPLATE) as package:

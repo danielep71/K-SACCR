@@ -5,7 +5,7 @@ out. Every value is the one the workbook wrote: a part is read from fixed cells 
 the summaries, the COREP templates) or as a table found by its first header (Limits, the reconciliations,
 Basel_vs_CRR), and nothing is computed from it. Nothing here imports Excel or Qt.
 
-docs/desktop/WORKBOOK_COVERAGE.md lists the sheets and the owner's decisions.
+docs/desktop/WORKBOOK_COVERAGE.md lists the sheets and the decisions.
 """
 from __future__ import annotations
 

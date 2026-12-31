@@ -1,5 +1,8 @@
 # What the window shows of the workbook
 
+Status: an unfinished preview, not completed and not continued after 1.3.7
+([decision record](ARCHITECTURE.md)). This page describes what the code does today.
+
 **Inventory of #1014.** One row per sheet of the workbook template
 (`src/workbook/SACCR_Template.xlsx`, release 1.3.6): what the sheet gives a
 user, the page of the desktop application that gives the same, and the
@@ -13,11 +16,11 @@ by its workbook names; it never recomputes a figure.
 Decisions:
 
 - *add*: the window gains the page in #1014;
-- *later*: worth having, left to a later issue;
+- *later*: worth having, and left out of #1014; it is not built;
 - *workbook only*: the sheet serves the workbook itself and has no place in
   the window.
 
-The owner decided every row the window lacked on 2026-12-17; the *add* rows
+Every row the window lacked was decided on 2026-12-17; the *add* rows
 are built in #1014.
 
 ## 🗂️ The sheets

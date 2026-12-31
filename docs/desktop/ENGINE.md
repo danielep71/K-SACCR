@@ -1,5 +1,8 @@
 # Excel/VBA engine of the desktop application
 
+Status: an unfinished preview, not completed and not continued after 1.3.7
+([decision record](ARCHITECTURE.md)). This page describes what the code does today.
+
 How the desktop application runs the certified workbook (#696), what it needs, what it
 changes and what it does when something fails. The design is in
 [`ARCHITECTURE.md`](ARCHITECTURE.md) (section 4); the code is in
@@ -149,5 +152,5 @@ The check uses the synthetic files of `desktop/ksaccr_engine/live_fixtures` (six
 - Holidays: at most 100, as the workbook's table holds.
 - One run at a time. The workbook is a single-user, single-run engine.
 - Excel is slow to start and open the workbook; a run costs that time plus the calculation.
-- This adapter is a transitional engine: it is not evidence of the independence of the
-  Python engine of v2.1.0 (#450–#459).
+- This adapter is the only engine built. The standalone Python engine of the design
+  (#450–#459) is not built, and the adapter is no evidence for it.

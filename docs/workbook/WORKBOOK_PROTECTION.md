@@ -26,7 +26,8 @@ lists of `CORE_Config` that the macros apply.
   sheet again for the user interface only: the macros write every sheet,
   the user changes only the unlocked cells. Excel does not save that
   setting, so every operation (Run SA-CCR, Validate inputs, Clear outputs,
-  Import CSV, Validate staging, Commit import, Restore parameters) and the
+  Import CSV, Clear staging, Validate staging, Commit import, Restore
+  parameters) and the
   Navigation bar toggle run `ProtectWorkbook` first, also when the workbook
   was opened without `Auto_Open`. A sheet already
   protected this way is left as it is.
@@ -111,7 +112,10 @@ its cells. Filtering works through the AutoFilter the template gives a sheet
 - **Staging keeps its provenance.** On `Import_NettingSets` and
   `Import_Trades` the staged values are editable; the CSV line column, the
   status, the source file and the other metadata above the block stay locked.
-  Loading and clearing a staging block keep it that way.
+  Loading a file and **Clear staging** (#1091), which puts the sheet back as
+  the template ships it, keep it that way: the data columns stay text and
+  unlocked, the CSV line column and the metadata cells locked, and the sheet
+  protected.
 - **Bank figures are inputs.** The bank's netting-set and trade figures, the
   amount scale and the two tolerances are editable; the reconciliation sheets
   built from them are outputs.

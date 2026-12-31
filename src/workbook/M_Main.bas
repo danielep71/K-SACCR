@@ -46,7 +46,11 @@ Attribute VB_Name = "M_Main"
 '   ImportNettingSetsCsv and ImportTradesCsv: load a CSV file into the
 '   staging sheet Import_NettingSets or Import_Trades, as text, for
 '   checking and correction before it replaces the inputs (#208);
-'   ImportCsv_Silent: the same for a given file. ClearBankNettingSets and
+'   ImportCsv_Silent: the same for a given file. ClearNettingSetsStaging
+'   and ClearTradesStaging: put a staging sheet back as the template has
+'   it, its staged rows and load details cleared, after a confirmation
+'   (#1091); ClearStaging_Silent: the same without one.
+'   ClearBankNettingSets and
 '   ClearBankTrades: clear the bank figures of a bank sheet after a
 '   confirmation (#815); ClearBank_Silent: the same without one.
 '   ImportCounterpartiesCsv, ClearCounterparties and
@@ -90,12 +94,13 @@ Attribute VB_Name = "M_Main"
 '   NavigationBarAfterSave: show the bar for a save and hide it again
 '   after, for ThisWorkbook, so that a saved file always shows it.
 '   The Ribbon (M_Ribbon) calls the first three, ExportEvidence, the two
-'   template exports, the two imports, ValidateStaging, CommitImport,
+'   template exports, the two imports, the two staging clears,
+'   ValidateStaging, CommitImport,
 '   ExportImportSpecification, RestoreRegulatoryParameters,
 '   ShowNavigationBar and NavigationBarShown; the
 '   buttons of the staging sheets call the
 '   imports, ValidateStaging, CommitImport and ExportImportSpecification
-'   by name (#217).
+'   by name (#217), and the two staging clears (#1091).
 '   These macros are not listed in docs/PUBLIC_API.txt.
 '
 ' DEPENDENCIES
@@ -147,7 +152,8 @@ Attribute VB_Name = "M_Main"
 '   once the new staging block has been written (#208).
 '   gTestFault = "bank-write" raises ERR_INJECTED_FAULT in LoadBank once
 '   the bank records have been written (#718). gTestFault = "running"
-'   makes ClearBankFigures act as if an operation were running (#815).
+'   makes ClearBankFigures act as if an operation were running (#815),
+'   and ClearStagingSheet too (#1091).
 '   gTestFault = "commit-write" raises ERR_INJECTED_FAULT in
 '   CommitStaging once the first input sheet has been written;
 '   "commit-verify" makes its read-back fail, and "commit-rollback" makes
@@ -158,7 +164,7 @@ Attribute VB_Name = "M_Main"
 '   faults;
 '   tests/modules/TEST_Reconcile.bas uses "recalc", "reconcile" and the
 '   evidence faults; tests/modules/TEST_Import.bas uses "cleanup",
-'   "evidence-write", "staging-write" and the commit faults.
+'   "evidence-write", "staging-write", "running" and the commit faults.
 '   gLastMessage keeps the last message passed to Notify (a failure
 '   message is not kept), so that a test can read it in silent mode.
 '   gKeepProtection lists, between bars, sheets whose protection
@@ -174,7 +180,7 @@ Attribute VB_Name = "M_Main"
 '   Excel VBA; no references beyond the defaults.
 '
 ' UPDATED
-'   2026-12-19
+'   2026-12-30
 '
 ' AUTHOR
 '   Daniele Penza
@@ -287,8 +293,8 @@ Attribute VB_Name = "M_Main"
         Private Const RPT_PRINT_HEIGHT        As Double = 487#          'Page height less the end margins
         Private Const RPT_CHART_GAP           As Double = 12#           'Points around and between pictures
         Private Const RPT_CHART_ZOOM          As Long = 300             'Window zoom the charts are pictured at
-    'What the PDF keeps of long tables, as report.json gives it (owner's
-    'decision of 2026-11-26, after a real portfolio gave 163 pages).
+    'What the PDF keeps of long tables, as report.json gives it
+    '(decision of 2026-11-26, after a large portfolio gave 163 pages).
         Private Const RPT_PDF_TRADE_DIFFERENCES As Long = 50            'Largest differences of the trade legs
         Private Const RPT_PDF_CHECKS_PER_CODE   As Long = 10            'Rows of Checks of each code
 
@@ -2584,11 +2590,10 @@ Private Sub WriteCorep()
 ' NOTES
 '   Codes and names are written with a leading apostrophe, so that Excel
 '   keeps an LEI or a national code of digits only as text. The cells the
-'   run does not fill, among them those waiting for #850 and #851, are not
-'   touched.
+'   run does not fill are not touched.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-30
 '==============================================================================
 '
 
@@ -2655,14 +2660,14 @@ Private Sub ClearCorep()
 ' PURPOSE
 '   Empty every COREP C 34 cell a run fills and the completeness indicator
 '   of every COREP sheet (#666); labels, formats, notes and the cells
-'   waiting for another issue stay. Every operation starts with this, so
+'   that are not filled stay. Every operation starts with this, so
 '   that no COREP figure outlives the results it came from.
 '
 ' ERROR POLICY
 '   Best effort: clear each available status and each locatable value.
 '
 ' UPDATED
-'   2026-12-04
+'   2026-12-30
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'Sheet, workbook name
@@ -4634,7 +4639,7 @@ Private Function WriteReportCharts( _
 '   does not show, with screen updating off, a chart came out empty, its
 '   frame and title alone. Exported at the window's 100% zoom a chart is
 '   pictured at screen resolution, which the PDF showed blurred, and a
-'   row of charts could be cut by a page break (owner's verification of
+'   row of charts could be cut by a page break (seen on
 '   2026-11-26)
 '
 ' INPUTS
@@ -4676,7 +4681,7 @@ Private Function WriteReportCharts( _
 '   its selection is not changed
 '
 ' UPDATED
-'   2026-11-27
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -4805,7 +4810,7 @@ Private Function LayOutReportCharts( _
 '
 ' WHY THIS EXISTS
 '   A row of charts cut by a page break showed half charts on two pages
-'   (owner's verification of 2026-11-26, #259). Excel ignores manual page
+'   (seen on 2026-11-26, #259). Excel ignores manual page
 '   breaks on a sheet printed to fit a number of pages, so the Charts
 '   sheet is printed at a zoom computed here instead
 '
@@ -4841,7 +4846,7 @@ Private Function LayOutReportCharts( _
 '   the fit to one page wide did
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -5664,8 +5669,8 @@ Private Function WriteReportChecks( _
 '   code in the PDF
 '
 ' WHY THIS EXISTS
-'   The owner's decisions of 2026-11-26 on Checks by code (#259): with a
-'   real portfolio Checks can hold a row per trade
+'   The decisions of 2026-11-26 on Checks by code (#259): with a
+'   large portfolio Checks can hold a row per trade
 '
 ' INPUTS
 '   ReportSheet
@@ -5697,7 +5702,7 @@ Private Function WriteReportChecks( _
 '   starts the next code
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -5827,8 +5832,8 @@ Private Function WriteReportReconciliation( _
 '   trade legs, with a line saying what is left out
 '
 ' WHY THIS EXISTS
-'   The owner's decisions of 2026-11-26 on the reconciliation rows (#259):
-'   a real portfolio gave a PDF of 163 pages, most of them trade legs
+'   The decisions of 2026-11-26 on the reconciliation rows (#259):
+'   a large portfolio gave a PDF of 163 pages, most of them trade legs
 '   not in the bank's file
 '
 ' INPUTS
@@ -5863,7 +5868,7 @@ Private Function WriteReportReconciliation( _
 '   the result the eleventh in both tables
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -5963,7 +5968,7 @@ Private Function LargestDifferences( _
 '   order on the sheet
 '
 ' WHY THIS EXISTS
-'   The PDF shows the largest differences of the trade legs (#259, owner's
+'   The PDF shows the largest differences of the trade legs (#259,
 '   decision of 2026-11-26); tools/report.py (pdf_trade_rows) is the
 '   reference
 '
@@ -5999,7 +6004,7 @@ Private Function LargestDifferences( _
 '   None
 '
 ' UPDATED
-'   2026-11-26
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11336,6 +11341,504 @@ Public Sub ImportTradesCsv()
 End Sub
 
 
+Public Sub ClearNettingSetsStaging()
+
+'
+'------------------------------------------------------------------------------
+'                   CLEAR THE STAGING BLOCK OF IMPORT_NETTINGSETS
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Clears the staged rows and the load details of Import_NettingSets,
+'   after a confirmation (#1091)
+'
+' WHY THIS EXISTS
+'   After a commit the staging sheet kept every staged row, the source
+'   file with its local path, the load time and the record count, and only
+'   the next load cleared them
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - As ClearStagingCommand, for Import_NettingSets
+'
+' ERROR POLICY
+'   As ClearStagingCommand: reported, never raised
+'
+' DEPENDENCIES
+'   ClearStagingCommand
+'
+' NOTES
+'   The Clear staging button of Import_NettingSets, the Import CSV menu of
+'   the K-SACCR Ribbon tab, or the Macros dialog
+'
+' UPDATED
+'   2026-12-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ClearNettingSetsStaging") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' CLEAR
+'------------------------------------------------------------------------------
+    'Ask, clear and say so
+        ClearStagingCommand "NettingSets"
+
+End Sub
+
+
+Public Sub ClearTradesStaging()
+
+'
+'------------------------------------------------------------------------------
+'                     CLEAR THE STAGING BLOCK OF IMPORT_TRADES
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Clears the staged rows and the load details of Import_Trades, after a
+'   confirmation (#1091)
+'
+' WHY THIS EXISTS
+'   After a commit the staging sheet kept every staged row, the source
+'   file with its local path, the load time and the record count, and only
+'   the next load cleared them
+'
+' INPUTS
+'   None
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - As ClearStagingCommand, for Import_Trades
+'
+' ERROR POLICY
+'   As ClearStagingCommand: reported, never raised
+'
+' DEPENDENCIES
+'   ClearStagingCommand
+'
+' NOTES
+'   The Clear staging button of Import_Trades, the Import CSV menu of the
+'   K-SACCR Ribbon tab, or the Macros dialog
+'
+' UPDATED
+'   2026-12-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' PRESS THE BUTTON
+'------------------------------------------------------------------------------
+    'Show the click, and run the command once Excel has drawn the button back
+        PressFeedback
+        If ClickDeferred("M_Main.ClearTradesStaging") Then Exit Sub
+
+'------------------------------------------------------------------------------
+' CLEAR
+'------------------------------------------------------------------------------
+    'Ask, clear and say so
+        ClearStagingCommand "Trades"
+
+End Sub
+
+
+Public Function ClearStaging_Silent( _
+    ByVal Kind As String) _
+    As String
+'
+'------------------------------------------------------------------------------
+'                  CLEAR A STAGING SHEET, WITHOUT A DIALOG
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The automation entry point of Clear staging (#1091): clears the staged
+'   rows and the load details of the staging sheet of Kind and says how
+'   many rows its block held
+'
+' WHY THIS EXISTS
+'   The tests and the checks on the runner clear a staging sheet without
+'   the confirmation the command asks for
+'
+' INPUTS
+'   Kind
+'     NettingSets or Trades, as for ImportCsv_Silent
+'
+' RETURNS
+'   "RESULT=CLEARED; sheet=<name>; rows=<n>"
+'
+' BEHAVIOR
+'   - As ClearStagingSheet; asks nothing
+'   - A sheet that is already empty is cleared again, with rows=0
+'
+' ERROR POLICY
+'   Raises ERR_RUN_ACTIVE while an operation runs, ERR_CSV_READ for
+'   another kind, and the errors of ClearStagingSheet
+'
+' DEPENDENCIES
+'   ClearStagingSheet, StagingSheetOf
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim ClearedRows     As Long       'Rows of the block before the clear
+
+'------------------------------------------------------------------------------
+' CLEAR
+'------------------------------------------------------------------------------
+    'Clear and say how many rows the block held
+        ClearedRows = ClearStagingSheet(Kind)
+        ClearStaging_Silent = "RESULT=CLEARED; sheet=" & StagingSheetOf(Kind) & "; rows=" & ClearedRows
+
+End Function
+
+
+Private Sub ClearStagingCommand( _
+    ByVal Kind As String)
+'
+'------------------------------------------------------------------------------
+'                    ASK, THEN CLEAR A STAGING SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   The interactive Clear staging (#1091): asks whether to clear the
+'   staged rows and the load details of the staging sheet of Kind, clears
+'   them and says so
+'
+' WHY THIS EXISTS
+'   One path for the two buttons and the two Ribbon entries
+'
+' INPUTS
+'   Kind
+'     NettingSets or Trades
+'
+' RETURNS
+'   Nothing
+'
+' BEHAVIOR
+'   - Refuses while an operation runs
+'   - A sheet as the template has it (StagingIsEmpty) is left as it is,
+'     with a message
+'   - Asks first, with No as the default; silent mode, which shows no
+'     question, clears nothing (automation calls ClearStaging_Silent)
+'   - NettingSets, Trades, the outputs and the run are not changed
+'
+' ERROR POLICY
+'   Reports an error in a message, or in the Immediate window in silent
+'   mode; never raises
+'
+' DEPENDENCIES
+'   StagingSheetOf, StagingIsEmpty, ClearStagingSheet, RibbonStateChanged,
+'   CountText, Notify
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME     As String = "M_Main.ClearStagingCommand"
+
+    Dim SheetName       As String     'The staging sheet
+    Dim ClearedRows     As Long       'Rows of the block before the clear
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+        On Error GoTo ErrorHandler
+        SheetName = StagingSheetOf(Kind)
+
+'------------------------------------------------------------------------------
+' REFUSE OR ASK
+'------------------------------------------------------------------------------
+    'One operation at a time
+        If mRunning Then
+            Notify "An SA-CCR operation is already running.", vbExclamation
+            Exit Sub
+        End If
+    'A sheet as the template has it is left as it is
+        If StagingIsEmpty(Kind) Then
+            Notify SheetName & " holds no staged rows and no load: nothing to clear.", vbInformation
+            Exit Sub
+        End If
+    'Silent mode cannot ask
+        If gSilent Then
+            Notify "Nothing was cleared." & vbLf & vbLf & "Clearing " & SheetName & " asks first, which silent mode " & _
+                   "does not show. Automation calls ClearStaging_Silent.", vbExclamation
+            Exit Sub
+        End If
+    'No is the default
+        If MsgBox("Clear the staged rows of " & SheetName & ", with its source file, load time and record count?" & _
+                  vbLf & vbLf & Kind & ", the outputs and the results do not change. A staging validation that " & _
+                  "judged these rows no longer holds.", _
+                  vbYesNo + vbExclamation + vbDefaultButton2, MSG_TITLE) <> vbYes Then
+            Exit Sub
+        End If
+
+'------------------------------------------------------------------------------
+' CLEAR AND REPORT
+'------------------------------------------------------------------------------
+    'Clear, then say how many rows were cleared
+        ClearedRows = ClearStagingSheet(Kind)
+        RibbonStateChanged
+        Notify SheetName & ": " & CountText(ClearedRows, "staged row") & " cleared. The sheet reads " & _
+               STAGING_EMPTY & ", as the template ships it.", vbInformation
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+        Exit Sub
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Say what failed
+        Notify "Clear staging " & Kind & ": " & Err.Description, vbCritical
+
+End Sub
+
+
+Private Function ClearStagingSheet( _
+    ByVal Kind As String) _
+    As Long
+'
+'------------------------------------------------------------------------------
+'               CLEAR THE BLOCK AND THE LOAD DETAILS OF A STAGING SHEET
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Puts a staging sheet back as the template has it (#1091): the block
+'   below its header cleared as a load clears it, Source file, Loaded at
+'   and Records blank, the status EMPTY and the fingerprint of the last
+'   load empty; returns how many rows the block held
+'
+' WHY THIS EXISTS
+'   A workbook shared after an import carried a second copy of the
+'   portfolio and the folder it came from
+'
+' INPUTS
+'   Kind
+'     NettingSets or Trades
+'
+' RETURNS
+'   The rows of the block, up to its last row with a value, before the
+'   clear; 0 for an empty block
+'
+' BEHAVIOR
+'   - Holds the operation guard while it writes
+'   - Turns off screen updating, events and calculation while it writes,
+'     so that the change handler does not mark the clear as an edit, and
+'     puts them back on every path
+'   - Clears the values, formats and validation marks of the block with
+'     ClearStagingBlock: the data columns text and unlocked, the CSV line
+'     column locked, as the template has them; the protection is kept
+'   - Then refreshes the staging statuses (RefreshStagingStatus): the
+'     other sheet reads OUT OF DATE when it read VALID, since the last
+'     validation judged this block too
+'
+' ERROR POLICY
+'   Raises ERR_RUN_ACTIVE while an operation runs (or with the test seam
+'   gTestFault = "running"), ERR_CSV_READ for another kind and
+'   ERR_STAGING_WRITE for a missing staging name, before the sheet
+'   changes; an error while clearing is raised after the settings are put
+'   back, with the settings not restored, and the sheet is not put back
+'
+' DEPENDENCIES
+'   StagingHeaderRow, StagingWidth, StagingMetaCell, LastStagingRow,
+'   ClearStagingBlock, StagedNameOf, ProtectWorkbook, RestoreSettings,
+'   RefreshStagingStatus
+'
+' NOTES
+'   NettingSets, Trades, Params, the outputs, Checks and the stored run
+'   and validation fingerprints are left as they are
+'
+' UPDATED
+'   2026-12-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Const PROC_NAME         As String = "M_Main.ClearStagingSheet"
+
+    Dim Sheet               As Worksheet       'The staging sheet
+    Dim FirstRow            As Long            'First row below its header
+    Dim Width               As Long            'CSV line column and the contract's columns
+    Dim MetaCells(1 To 4)   As Range           'File, load time, record count, status
+    Dim Staged              As Long            'Rows of the block before the clear
+    Dim SavedCalculation    As XlCalculation   'Calculation mode before the clear
+    Dim SavedEvents         As Boolean         'EnableEvents before the clear
+    Dim SavedScreen         As Boolean         'ScreenUpdating before the clear
+    Dim StateCaptured       As Boolean         'True once all three were read
+    Dim ErrorNumber         As Long            'First error number; 0 for none
+    Dim ErrorSource         As String          'Its source
+    Dim ErrorDescription    As String          'Its description
+    Dim CleanupDetails      As String          'Settings not restored
+    Dim m                   As Long            'Metadata cell
+
+'------------------------------------------------------------------------------
+' VALIDATE INPUTS
+'------------------------------------------------------------------------------
+    'One operation at a time (gTestFault "running" stands for one), then the
+    'sheet, its header and its metadata cells, before anything changes
+        If mRunning Or gTestFault = "running" Then
+            Err.Raise ERR_RUN_ACTIVE, PROC_NAME, "An SA-CCR operation is already running."
+        End If
+        FirstRow = StagingHeaderRow(Kind, Sheet) + 1
+        Width = StagingWidth(Kind)
+        For m = 1 To 4
+            Set MetaCells(m) = StagingMetaCell(Kind, m)
+        Next m
+
+'------------------------------------------------------------------------------
+' COUNT THE STAGED ROWS
+'------------------------------------------------------------------------------
+    'Up to the last row with a value; none for an empty block
+        Staged = LastStagingRow(Sheet, FirstRow, Width) - FirstRow + 1
+
+'------------------------------------------------------------------------------
+' INITIALIZE
+'------------------------------------------------------------------------------
+    'Hold the guard, then capture and prepare Excel
+        mRunning = True
+        ProtectWorkbook
+        On Error GoTo ErrorHandler
+        SavedCalculation = Application.Calculation
+        SavedEvents = Application.EnableEvents
+        SavedScreen = Application.ScreenUpdating
+        StateCaptured = True
+        Application.ScreenUpdating = False
+        Application.EnableEvents = False
+        Application.Calculation = xlCalculationManual
+
+'------------------------------------------------------------------------------
+' CLEAR
+'------------------------------------------------------------------------------
+    'The block as a load clears it, then the metadata and the fingerprint of
+    'the last load as the template has them: nothing loaded
+        ClearStagingBlock Sheet, FirstRow, Width
+        For m = 1 To 3
+            MetaCells(m).Value2 = Empty
+        Next m
+        MetaCells(4).Value2 = STAGING_EMPTY
+        ThisWorkbook.Names.Add Name:=StagedNameOf(Kind), RefersTo:="=""""", Visible:=False
+        ClearStagingSheet = Staged
+
+'------------------------------------------------------------------------------
+' EXIT PROCEDURE
+'------------------------------------------------------------------------------
+    'Reached on success and, through the handler, after an error
+CleanUp:
+        On Error GoTo 0
+        If StateCaptured Then
+            CleanupDetails = RestoreSettings(SavedCalculation, SavedEvents, SavedScreen)
+        End If
+        mRunning = False
+        If ErrorNumber <> 0 Then
+            If VBA.Len(CleanupDetails) > 0 Then
+                ErrorDescription = ErrorDescription & " Excel settings not restored: " & CleanupDetails
+            End If
+            Err.Raise ErrorNumber, ErrorSource, ErrorDescription
+        End If
+    'The other sheet no longer reads VALID: the validation judged this block
+        RefreshStagingStatus
+        If VBA.Len(CleanupDetails) > 0 Then
+            Err.Raise ERR_CLEANUP_FAILED, PROC_NAME, _
+                      "The staging sheet was cleared, but Excel settings were not restored: " & CleanupDetails
+        End If
+        Exit Function
+
+'------------------------------------------------------------------------------
+' ERROR HANDLER
+'------------------------------------------------------------------------------
+ErrorHandler:
+    'Keep the first error for the caller
+        ErrorNumber = Err.Number
+        ErrorSource = Err.Source
+        ErrorDescription = Err.Description
+        Resume CleanUp
+
+End Function
+
+
+Private Function StagingIsEmpty( _
+    ByVal Kind As String) _
+    As Boolean
+'
+'------------------------------------------------------------------------------
+'                  TELL WHETHER A STAGING SHEET IS AS SHIPPED
+'------------------------------------------------------------------------------
+' PURPOSE
+'   Tells whether a staging sheet is as the template ships it (#1091): no
+'   value in its block, Source file, Loaded at and Records blank and the
+'   status EMPTY
+'
+' WHY THIS EXISTS
+'   Clear staging says there is nothing to clear instead of asking
+'
+' INPUTS
+'   Kind
+'     NettingSets or Trades
+'
+' RETURNS
+'   True when there is nothing to clear
+'
+' BEHAVIOR
+'   - A load of a file with no record leaves an empty block but its load
+'     details, so it is not empty
+'
+' ERROR POLICY
+'   Raises ERR_CSV_READ for another kind and ERR_STAGING_WRITE for a
+'   missing staging name
+'
+' DEPENDENCIES
+'   StagingHeaderRow, StagingWidth, LastStagingRow, StagingMetaCell,
+'   SafeStr (CORE_Util)
+'
+' NOTES
+'   None
+'
+' UPDATED
+'   2026-12-30
+'------------------------------------------------------------------------------
+
+'------------------------------------------------------------------------------
+' DECLARE
+'------------------------------------------------------------------------------
+    Dim Sheet       As Worksheet    'The staging sheet
+    Dim FirstRow    As Long         'First row below its header
+    Dim m           As Long         'Metadata cell
+
+'------------------------------------------------------------------------------
+' COMPARE WITH THE TEMPLATE
+'------------------------------------------------------------------------------
+    'No value in the block
+        FirstRow = StagingHeaderRow(Kind, Sheet) + 1
+        If LastStagingRow(Sheet, FirstRow, StagingWidth(Kind)) >= FirstRow Then Exit Function
+    'No load details, and the status of nothing loaded
+        For m = 1 To 3
+            If VBA.Len(SafeStr(StagingMetaCell(Kind, m).Value2)) > 0 Then Exit Function
+        Next m
+        StagingIsEmpty = (SafeStr(StagingMetaCell(Kind, 4).Value2) = STAGING_EMPTY)
+
+End Function
+
+
 Public Sub ImportCounterpartiesCsv()
 
 '
@@ -11348,7 +11851,7 @@ Public Sub ImportCounterpartiesCsv()
 '   follows the CSV contract, and nothing changes otherwise
 '
 ' WHY THIS EXISTS
-'   The counterparty input of a real portfolio is too long to type; the
+'   The counterparty input of a large portfolio is too long to type; the
 '   file has no staging sheet, as a bank file has none
 '
 ' INPUTS
@@ -11373,7 +11876,7 @@ Public Sub ImportCounterpartiesCsv()
 '   dialog
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11605,10 +12108,10 @@ Public Sub OpenDesktopPreview()
 '   Explorer, or the command to run in a terminal (#861)
 '
 ' WHY THIS EXISTS
-'   The preview of the v2.0.0 desktop application (#694) is reached from
-'   the workbook. Managed endpoints block Office macros that start a
-'   program, so the workbook starts none: the launcher of the checkout,
-'   run by the user, starts the preview (owner, 2026-11-30)
+'   The Python desktop preview (#694) is reached from the workbook.
+'   Managed endpoints block Office macros that start a program, so the
+'   workbook starts none: the launcher of the checkout, run by the user,
+'   starts the preview (decided on 2026-11-30)
 '
 ' INPUTS
 '   None
@@ -11623,8 +12126,8 @@ Public Sub OpenDesktopPreview()
 '   - Says so when the checkout has no launcher, an older checkout
 '   - Otherwise copies the launcher's full path to the clipboard, from a
 '     cell of the hidden Lists sheet, and says so in a message box, with
-'     where to paste it: File Explorer's address bar or Run (owner,
-'     2026-11-30)
+'     where to paste it: File Explorer's address bar or Run
+'     (decided on 2026-11-30)
 '
 ' ERROR POLICY
 '   An error is reported in a message box, never raised: the macro runs
@@ -11641,7 +12144,7 @@ Public Sub OpenDesktopPreview()
 '   missing; SECURITY.md describes it
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11763,7 +12266,7 @@ Private Function DesktopCheckout() As String
 '   with it
 '
 ' UPDATED
-'   2026-11-30
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -11805,7 +12308,7 @@ Private Function DesktopCheckout() As String
 ' ASK THE USER
 '------------------------------------------------------------------------------
     'Say first which folder to choose and why, since the picker alone does not
-    'tell a user who has never seen it (owner, 2026-11-30); Cancel stops here
+    'tell a user who has never seen it (decided on 2026-11-30); Cancel stops
         If MsgBox("The desktop preview is not part of the workbook: it is a Python program in the " & _
             "K-SACCR repository, the folder you cloned from GitHub or unpacked from the source " & _
             "archive (for example C:\Dev\K-SACCR). It holds the folders desktop, docs, src and " & _
@@ -12082,7 +12585,7 @@ Private Function SheetHelpText( _
 '   Sheet help on the Ribbon shows it (#988)
 '
 ' UPDATED
-'   2026-12-28
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------
@@ -12346,7 +12849,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12359,7 +12861,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12371,7 +12872,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12384,7 +12884,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12397,7 +12896,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12407,12 +12905,10 @@ Private Function SheetHelpText( _
                 Text = "The COREP template C_34.03(0002) of the EBA reporting framework 4.2, laid out " & _
                     "as the EBA does: CCR exposures treated with standardised approaches (CCR 3), for " & _
                     "the simplified SA-CCR."
-                Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
-                    "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
-                    "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
-                Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
-                    "reason."
+                Text = Text & vbLf & vbLf & "- No cell is filled: simplified SA-CCR (Article 281 CRR) is not " & _
+                    "implemented in K-SACCR, as the note on each grey cell says."
+                Text = Text & vbLf & "- C8 gives how many CRR netting sets a run read and how many it " & _
+                    "withheld."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
                 Text = Text & vbLf & vbLf & "The mapping of every cell is specified in " & _
                     "docs/corep/C34.md of the repository."
@@ -12422,7 +12918,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -12434,7 +12929,6 @@ Private Function SheetHelpText( _
                 Text = Text & vbLf & vbLf & "- White cells are written by every run that completes, " & _
                     "from the CRR netting sets with status VALID; C8 gives how many were read and " & _
                     "how many withheld. Every run, Validate inputs and Clear outputs empty them first."
-                Text = Text & vbLf & "- Orange cells wait for the issue they name."
                 Text = Text & vbLf & "- Grey cells are not filled; the note of the cell gives the " & _
                     "reason."
                 Text = Text & vbLf & "- Hatched cells have no datapoint."
@@ -15596,13 +16090,13 @@ Private Function InputsRecalculated() As Boolean
 ' RETURNS
 '   True when Excel finished recalculating; False when it did not, for
 '   example after Esc. Excel can report the calculation unfinished just
-'   after Calculate returns, also with nothing left to interrupt it: an
-'   owner certification run of 2026-11-05 refused two runs this way. So
+'   after Calculate returns, also with nothing left to interrupt it: a
+'   certification run of 2026-11-05 refused two runs this way. So
 '   Calculate is tried up to RECALC_ATTEMPTS times, and only a
 '   recalculation that never reports done returns False.
 '
 ' UPDATED
-'   2026-11-05
+'   2026-12-30
 '==============================================================================
 '
 '------------------------------------------------------------------------------
@@ -22749,25 +23243,44 @@ Private Sub RefreshResultsStatus()
 '   Overview, the Counterparty type view and the Top 10 view of the Reports
 '   sheet (#834, #835, #836), the Limits view (#837) and the Netting set
 '   view (#838). The Cover is recalculated whole: its status block reads
-'   the Dashboard (#1038).
+'   the Dashboard (#1038). The helper cells of the summary tiles of each
+'   reconciliation sheet are recalculated too: they read the table the
+'   operation wrote or emptied, and in manual calculation the tiles would
+'   keep the counts and sums of the recalculation before the operation
+'   (#1096, review of #733). Each tile shows the helper cell it is linked
+'   to. ReconSummary is recalculated after them: its figures per measure
+'   read both tables and the tile helper R1 of each sheet.
 '
 ' ERROR POLICY
 '   Best effort: a status that cannot be recalculated here is refreshed by
 '   the next recalculation, and the outcome of the operation is unchanged.
+'   A workbook without the name of the tiles is left as it is.
 '
 ' UPDATED
-'   2026-12-19
+'   2026-12-30
 '==============================================================================
 '
     Dim SheetPairs  As Variant    'COREP sheet, workbook name
     Dim Index       As Long       'COREP sheet
         On Error GoTo Failed
         GetSheet(SH_RESULTS).Range(RESULTS_STATUS_CELL).Calculate
+    'The tiles read the table and the summary line, never the status, so
+    'the order of the two does not matter; Range.Calculate orders the
+    'helpers that read one another
         If ReconciliationSheetsPresent(RECON_NS) Then
             GetSheet(SH_RECON).Range(RECON_STATUS_CELL).Calculate
+            If NameExists(NM_RECON_TILES) Then
+                ThisWorkbook.Names(NM_RECON_TILES).RefersToRange.Calculate
+            End If
         End If
         If ReconciliationSheetsPresent(RECON_TR) Then
             GetSheet(SH_TRADE_RECON).Range(RECON_STATUS_CELL).Calculate
+            If NameExists(NM_TRECON_TILES) Then
+                ThisWorkbook.Names(NM_TRECON_TILES).RefersToRange.Calculate
+            End If
+        End If
+        If SheetExists(SH_RECON_SUMMARY) Then
+            GetSheet(SH_RECON_SUMMARY).Range(RECON_SUMMARY_FIGURES).Calculate
         End If
         If SheetExists(SH_DASHBOARD) Then
             GetSheet(SH_DASHBOARD).Calculate
@@ -24166,7 +24679,7 @@ Public Function ClickDeferred( _
 '   moved them has returned and Excel has been idle: a message box, a
 '   file dialog or a question opened by the same macro, or by a macro
 '   scheduled for at once, left the button drawn pressed behind it,
-'   whatever redraw was asked for before it (owner's check, 2026-12-06)
+'   whatever redraw was asked for before it (checked on 2026-12-06)
 '
 ' INPUTS
 '   MacroName
@@ -24204,7 +24717,7 @@ Public Function ClickDeferred( _
 '   rounded, and the wait is always between 0.25 and 1.25 seconds
 '
 ' UPDATED
-'   2026-12-06
+'   2026-12-30
 '------------------------------------------------------------------------------
 
 '------------------------------------------------------------------------------

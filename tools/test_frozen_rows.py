@@ -1,6 +1,6 @@
 """The frozen rows of the workbook template keep the same height from sheet to sheet (#777).
 
-Moving from one sheet to another must not make the view jump (owner, 2026-11-25): the sheets of a group
+Moving from one sheet to another must not make the view jump (decided on 2026-11-25): the sheets of a group
 freeze rows of the same total height, and the tables of the output sheets start their column headers
 at the same point, with the same height, whatever the row they are on.
 """

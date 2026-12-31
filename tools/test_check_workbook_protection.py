@@ -202,7 +202,7 @@ class ProtectionGateTests(unittest.TestCase):
         self.assertNotIn("FinalReleaseComObject", script)
         # Excel is left idle before the close, so that a refresh scheduled with Application.OnTime runs
         # while the workbook is open: closed first, Excel reopened it under the Trust Center setting and
-        # asked the owner to enable macros, then held the file.
+        # asked to enable macros, then held the file.
         self.assertLess(close.index("Start-Sleep -Seconds $IdleSecondsBeforeClose"), close.index("$Workbook.Close($false)"))
         self.assertIn("Earlier Excel sessions still running: [", script)
         self.assertIn("$holds = $value -is [System.__ComObject]", script)

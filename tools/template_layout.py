@@ -2,7 +2,7 @@
 
 The tests and gates find a header row, a table or a parameter cell from the workbook
 name that the VBA code also reads (NettingSets_Header, Params_Code, FX_Table, AsOfDate,
-...), never from a row number, so that the owner can move rows in Excel without a
+...), never from a row number, so that rows can be moved in Excel without a
 change to the code or the tests. Excel keeps the names on their cells when rows move.
 
 The helpers also read a formula as Excel may save it: a cell of a shared formula holds

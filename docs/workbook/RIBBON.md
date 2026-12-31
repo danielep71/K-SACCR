@@ -9,7 +9,7 @@ controls, callbacks and targets.
 
 The Ribbon reaches the existing macros; it is not a new implementation.
 Since #217 it is the only place for the calculation and export commands: the
-sheet buttons left are the rounded shapes of the staging sheets, of FormulaTest, of Counterparties and the two bank sheets (Import CSV, Export CSV template and Clear; #718, #831), **Download prices** on Params (#745), the Clear outputs shapes of the output sheets (#727), and the navigation triangle of every sheet (#777). The help of a sheet is on the Ribbon since #988: its Help button, on every sheet since #863 and #926, is gone. Every command runs an `M_Main` macro, and that macro keeps
+sheet buttons left are the rounded shapes of the staging sheets (Import CSV, Validate staging, Commit import, Export import specifications and Clear staging, #1091), of FormulaTest, of Counterparties and the two bank sheets (Import CSV, Export CSV template and Clear; #718, #831), **Download prices** on Params (#745), the Clear outputs shapes of the output sheets (#727), and the navigation triangle of every sheet (#777). The help of a sheet is on the Ribbon since #988: its Help button, on every sheet since #863 and #926, is gone. Every command runs an `M_Main` macro, and that macro keeps
 its protection, busy guard, error handling and every gate: staging
 validation, commit and export eligibility. The Ribbon's enabled states help
 the user. They never replace those gates.
@@ -20,13 +20,13 @@ the user. They never replace those gates.
   best effort. The source uses the `customUI14` namespace
   (`http://schemas.microsoft.com/office/2009/07/customui`), which those hosts
   read. The icons are the workbook's own (#803): a navy rounded tile, the
-  header fill `1F3864` of the tables, with a white glyph, the style the owner
-  chose on 2026-11-26. The source names each with `image="ksiGlyphSize"`,
+  header fill `1F3864` of the tables, with a white glyph, the style
+  chosen on 2026-11-26. The source names each with `image="ksiGlyphSize"`,
   `Large` for a large button and `Small` for a menu entry or a normal button;
   `tools/ribbon_icons.py` draws them into `src/workbook/ribbon-icons/` at twice
   their size on the Ribbon (64 and 32 px), so that they stay sharp on a display
   scaled up, and Office scales them to the control. The entries of the
-  menus have small icons too (the owner's verification of 2026-11-26): the
+  menus have small icons too (verified on 2026-11-26): the
   files of Import CSV and Templates, and the sheets of Go to, one glyph for each
   kind of sheet. Netting sets are a stack of cards and trades a single card, on
   NettingSets and Trades, their staging sheets, files and templates; a bank's
@@ -35,7 +35,7 @@ the user. They never replace those gates.
   and the README.
 - **Packaging:** the macro-free template carries the source as its
   `customUI/customUI14.xml` part (#214). The build's `SaveAs .xlsm` keeps
-  it, and so do ordinary saves; the owner's spike of 2026-11-05 checked
+  it, and so do ordinary saves; a spike of 2026-11-05 checked
   both in Excel. `tools/ribbon_template.py --write` embeds the source, and
   the `ribbon-template` gate of `tools/check.py` fails when the template's
   part differs from it.
@@ -53,7 +53,7 @@ the user. They never replace those gates.
 | Group | Controls |
 | --- | --- |
 | Calculation | Split button **Run SA-CCR** (#905): the primary click runs SA-CCR; the menu holds Run SA-CCR and Validate inputs · **Clear outputs**, a button of its own beside it (#719) |
-| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, RunHistory template, ResultsHistory template, Import specification) |
+| CSV import | Menu **Import CSV** (NettingSets file, Trades file, Clear Import_NettingSets, Clear Import_Trades, Counterparties file, Clear Counterparties) · **Validate staging** · **Commit import** · menu **Templates** (NettingSets template, Trades template, Counterparties template, BankNettingSets template, BankTrades template, RunHistory template, ResultsHistory template, Import specification) |
 | Reconciliation | The bank's figures and their comparison with the results (#905): menu **Import bank figures** (BankNettingSets file, BankTrades file) · menu **Clear bank figures** (BankNettingSets, BankTrades) · menu **Open** (BankNettingSets, Reconciliation, BankTrades, TradeReconciliation, ReconSummary). The bank templates stay in Templates. |
 | Evidence | **Export evidence** · **Export report**, the formatted report of the run as a PDF or an XLSX (#259) |
 | History | Menu **Run history** (#832): **Record run**, which adds the TOTAL rows of the current run to RunHistory and their VALID netting sets to ResultsHistory (#1011) · **Export RunHistory file** · **Import RunHistory file** · **Export ResultsHistory file** · **Import ResultsHistory file** · RunHistory and ResultsHistory, which open the sheets |
@@ -62,7 +62,7 @@ the user. They never replace those gates.
 | Navigate | **Dashboard**, which opens the Dashboard (#905) · split button **Go to**: the primary click opens Home; the menu lists every sheet in seven titled sections, in the order of the sheet tabs (#329) · toggle **Navigation bar**, which shows or hides the bar of sheet links on every sheet (#620) |
 | COREP | Menu **COREP**: the eight COREP C 34 sheets, as in the COREP section of Go to (#905) |
 | Help | **Sheet help**, which shows the help of the active sheet in a message box (#988) · **README** · **Checks**, which open those sheets |
-| Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (owner, 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview of the planned v2.0.0 application, in the repository checkout, to paste in File Explorer (#861) |
+| Python app | **K-SACCR Desktop** (named Desktop preview until #905), the last group (decided on 2026-11-30), which copies to the clipboard the path of the launcher of the Python desktop preview, not completed and not continued after 1.3.7, in the repository checkout, to paste in File Explorer (#861) |
 
 The workbook opens with this tab selected: `RibbonOnLoad` calls
 `ActivateTab` for it (#726), and a failure never stops the load. An add-in that
@@ -89,6 +89,8 @@ Each command calls `RibbonAction`, which runs the macro named here.
 | `ksClearOutputs` | Clear outputs | C | `ClearOutputs` |
 | `ksImportNettingSets` | NettingSets file... | I, N | `ImportNettingSetsCsv` |
 | `ksImportTrades` | Trades file... | I, T | `ImportTradesCsv` |
+| `ksClearImportNettingSets` | Clear Import_NettingSets... | I, S | `ClearNettingSetsStaging` |
+| `ksClearImportTrades` | Clear Import_Trades... | I, R | `ClearTradesStaging` |
 | `ksImportCounterparties` | Counterparties file... | I, P | `ImportCounterpartiesCsv` |
 | `ksClearCounterparties` | Clear Counterparties... | I, E | `ClearCounterparties` |
 | `ksImportBankNettingSets` | BankNettingSets file... | F, N | `ImportBankNettingSetsCsv` |
@@ -118,6 +120,16 @@ Each command calls `RibbonAction`, which runs the macro named here.
 
 A completed run leaves the user on Results; a run that stops, and Validate
 inputs, leave the user on Checks (#589). Clear outputs keeps the active sheet.
+
+**Clear Import_NettingSets** and **Clear Import_Trades** (#1091), like the
+**Clear staging** button of each staging sheet, put that sheet back as the
+template ships it, after a confirmation with **No** as the default: the
+staged rows go, with their formats and validation marks; Source file, Loaded
+at and Records are blank and the status reads `EMPTY`; the data columns stay
+text and unlocked, and the sheet protected. NettingSets, Trades, Params, the
+outputs and the run are not changed. A staging validation judged both blocks,
+so the other staging sheet reads `OUT OF DATE` if it read `VALID`. Automation
+calls `M_Main.ClearStaging_Silent("NettingSets")` or `("Trades")`.
 
 **Restore parameters** (#357) writes the regulatory parameter set
 `CRE52-CRR-2026-10-09` back to Params, from the engine's own definition of the
@@ -153,10 +165,10 @@ Ribbon is now the only way to the help, so with macros disabled there is
 none, as before.
 
 **K-SACCR Desktop** (#861; called Desktop preview before #905) helps start
-`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of the v2.0.0 desktop
-application on the five CRE99 examples; the preview reads no workbook data. The
+`desktop/preview/ksaccr_desktop_preview.py`, a mock-up of a desktop
+application, not completed and not continued after 1.3.7, on the five CRE99 examples; the preview reads no workbook data. The
 workbook starts no program: managed endpoints block Office macros that do
-(owner, 2026-11-30). The launcher of the checkout, run by the user, starts it
+(decided on 2026-11-30). The launcher of the checkout, run by the user, starts it
 ([`desktop/preview/README.md`](../../desktop/preview/README.md)):
 
 - **Checkout.** The first of: the folder in the environment variable
@@ -165,7 +177,7 @@ workbook starts no program: managed endpoints block Office macros that do
   folder above it; a folder the user picks, which is then stored. Before the
   folder picker opens, a message says which folder to choose and why: the
   repository cloned or unpacked, with the desktop, docs, src and tests folders,
-  asked only once (owner, 2026-11-30); Cancel stops there. A folder is a
+  asked only once (decided on 2026-11-30); Cancel stops there. A folder is a
   checkout when it holds `desktop\preview\ksaccr_desktop_preview.py`. Every
   path is absolute, so Excel's current folder plays no part.
 - **Clipboard and message.** The full path of the launcher
@@ -174,7 +186,7 @@ workbook starts no program: managed endpoints block Office macros that do
   holds it as text and is copied. A message box gives the path and says to paste
   it in the File Explorer address bar or in Run (Windows+R) and press Enter,
   before working in Excel again, since Esc or an edit there empties the
-  clipboard (owner, 2026-11-30). No form, COM object or Windows API is used. A checkout without the launcher, an older
+  clipboard (decided on 2026-11-30). No form, COM object or Windows API is used. A checkout without the launcher, an older
   one, is told to update.
 - **Launcher.** It finds the checkout from its own folder, runs
   `.venv\Scripts\python.exe` on the script with `--check` (exit code 0 ready,
@@ -272,7 +284,7 @@ tooltips come from this menu, in its order, with two placements:
   the frozen rows: Home is at the top of the bar, and the block stays in view
   when the sheet scrolls in either direction. Every sheet freezes at least its
   first four rows, which hold the block as they are: no row is made taller for
-  it (#798, the owner's request of 2026-11-26).
+  it (#798, requested on 2026-11-26).
 - The other sections follow from the first row below the frozen rows; that
   block scrolls with the rows.
 

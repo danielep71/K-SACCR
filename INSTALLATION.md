@@ -194,7 +194,7 @@ git switch release/1.3.7
 
 The branch to switch to is the
 [active release branch](docs/GOVERNANCE.md#branches); `main` receives it only
-on the owner's request. For the released source, run
+through a requested integration. For the released source, run
 `git switch --detach v1.3.6` instead.
 
 Do not use **Code → Download ZIP**. `.gitattributes` excludes repository
@@ -307,7 +307,7 @@ The layout and file conventions are defined in
    | 11 | `src/core/CORE_Util.bas` | `CORE_Util` | Internal; value conversions, keyed lookups and sheet helpers |
    | 12 | `src/modules/SACCR_Formulas.bas` | `SACCR_Formulas` | Public worksheet functions `SACCR_*` (`docs/PUBLIC_API.txt`) |
    | 13 | `src/workbook/M_FormulaTest.bas` | `M_FormulaTest` | The macros of the Randomize inputs and Restore defaults buttons of the FormulaTest sheet and the generator behind them: reproducible random inputs within the sheet's range table, and the shipped inputs back (#165) |
-   | 14 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; the run history commands `RecordRun`, `ExportRunHistoryCsv`, `ImportRunHistoryCsv` and `ExportRunHistoryCsvTemplate` (#832), `ExportResultsHistoryCsv`, `ImportResultsHistoryCsv` and `ExportResultsHistoryCsvTemplate` (#1011); `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (Sheet help on the Ribbon, #988) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726) and opens on the Cover with its macro notice hidden (`OpenOnCover`, #1038), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`, and those of the Cover's macro notice, `CoverNoticeShown`, `CoverNoticeBeforeSave` and `CoverNoticeAfterSave` (#1038); the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `RecordRun_Silent`, `ExportRunHistory_Silent`, `ImportRunHistory_Silent`, `ExportResultsHistory_Silent`, `ImportResultsHistory_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
+   | 14 | `src/workbook/M_Main.bas` | `M_Main` | Command macros `RunSACCR`, `ValidateInputs`, `ClearOutputs`, `ExportEvidence`, `ExportTradesCsvTemplate`, `ExportNettingSetsCsvTemplate`, `ImportTradesCsv`, `ImportNettingSetsCsv`, `ClearNettingSetsStaging`, `ClearTradesStaging` (#1091), `ValidateStaging`, `CommitImport`, `ExportImportSpecification` and `DownloadClosingPrices`, `RestoreRegulatoryParameters` and `ExportReport` (#259, the formatted run report, Export report on the Ribbon), and `ClearBankNettingSets` and `ClearBankTrades` (#815); the counterparty and bank file commands `ImportCounterpartiesCsv`, `ClearCounterparties`, `ExportCounterpartiesCsvTemplate`, `ImportBankNettingSetsCsv`, `ImportBankTradesCsv`, `ExportBankNettingSetsCsvTemplate` and `ExportBankTradesCsvTemplate`; the run history commands `RecordRun`, `ExportRunHistoryCsv`, `ImportRunHistoryCsv` and `ExportRunHistoryCsvTemplate` (#832), `ExportResultsHistoryCsv`, `ImportResultsHistoryCsv` and `ExportResultsHistoryCsvTemplate` (#1011); `OpenDesktopPreview` (K-SACCR Desktop, #861), `ShowSheetHelp` (Sheet help on the Ribbon, #988) and `ReportingCurrencyChanged`; `Auto_Open`, which protects the workbook again when a user opens it and gives every visible sheet a zoom of 100% (`ApplyOpeningView`, #726) and opens on the Cover with its macro notice hidden (`OpenOnCover`, #1038), and `ProtectWorkbook`, which does the same from the Macros dialog after maintenance; the navigation bar macros `ShowNavigationBar`, `ToggleNavigationBar` and `NavigationBarShown`, with the save handlers `NavigationBarBeforeSave` and `NavigationBarAfterSave`, and those of the Cover's macro notice, `CoverNoticeShown`, `CoverNoticeBeforeSave` and `CoverNoticeAfterSave` (#1038); the CSV check macros `CheckTradesCsv` and `CheckNettingSetsCsv`; the [automation entry points](#automation-entry-points) `RunSACCR_Silent`, `ValidateInputs_Silent`, `ClearOutputs_Silent`, `ExportEvidence_Silent`, `ExportReport_Silent`, `ExportCsvTemplate_Silent`, `ExportImportSpecification_Silent`, `ReadCsv_Silent`, `ImportCsv_Silent`, `ClearStaging_Silent`, `ImportBankCsv_Silent`, `ClearBank_Silent`, `RecordRun_Silent`, `ExportRunHistory_Silent`, `ImportRunHistory_Silent`, `ExportResultsHistory_Silent`, `ImportResultsHistory_Silent`, `ValidateStaging_Silent`, `CommitStaging_Silent`, `DownloadClosingPrices_Silent`, `RebaseFxTable_Silent`, `RestoreRegulatoryParameters_Silent`, `SetNavigationBar_Silent`, `ResultsStatus` and `StagingValidationCurrent`; the status-cell worksheet functions `ResultsStatusText`, `ReconciliationStatusText` and `TradeReconciliationStatusText`; the change handler of the staging sheets; reads and writes the reconciliation and staging sheets |
    | 15 | `src/workbook/M_Ribbon.bas` | `M_Ribbon` | The callbacks of the K-SACCR Ribbon tab ([contract](docs/workbook/RIBBON.md)): `RibbonOnLoad` keeps the Ribbon object and selects the K-SACCR tab, once more 3 seconds later for an add-in that took it (`ActivateRibbonTab`, #726), `RibbonAction` runs the `M_Main` macro of a command, `RibbonGoTo` opens a sheet, `RibbonToggle` answers the Navigation bar toggle, `RibbonGetEnabled`, `RibbonGetLabel` and `RibbonGetPressed` give the state of the controls; keeps the Ribbon's pointer in a hidden name and recovers it after a VBA state reset with `RtlMoveMemory` of `kernel32` (#216) |
    | 16 | `tests/modules/TEST_Aggregation.bas` | `TEST_Aggregation` | Test suite; row-order independence and offsets; development workbook only |
    | 17 | `tests/modules/TEST_Benchmark.bas` | `TEST_Benchmark` | Benchmark of the engine on large synthetic portfolios; not a suite; development workbook only |
@@ -361,6 +361,22 @@ The layout and file conventions are defined in
 Do not paste source into arbitrarily named modules: the component name
 (`VB_Name`) is part of the contract, and `tools/check_source.py` requires it to
 match the file name.
+
+<a id="repeatable-build"></a>
+
+**The build is repeatable.** Nothing is compiled from the source outside Excel:
+a build takes the committed template and the VBA text of one commit, and
+`tools/Sync-SACCR-VBA.ps1` imports the components that
+`tools/vba-projects.json` lists for the mode, in a fixed order, so the same
+commit gives the same VBA project. The
+[source round trip](docs/EXCEL_EVIDENCE.md#source-round-trip) verifies it:
+the VBA exported from the built workbook must match the source of that commit,
+component by component, apart from line endings, trailing blank lines, the
+letter case that the VBE gives to names, and the attributes Excel writes in
+the document modules. Each release runs it in production and development
+mode ([`RELEASING.md`](RELEASING.md)). The `.xlsm` file itself is not identical
+byte for byte from one save to the next, since Excel writes it; the
+`SHA256SUMS.txt` of a release identifies the published file.
 
 ### Exporting changes back
 
@@ -641,7 +657,12 @@ validation; a failed write or read-back (`gTestFault = "commit-write"`,
 verified; a failed put-back (`"commit-rollback"`), reported apart from the
 error; both sheets committed, with leading zeros, numbers and dates checked,
 after the **Commit import** button in silent mode has committed nothing;
-and Trades alone, which leaves NettingSets as it was. The suite puts the
+and Trades alone, which leaves NettingSets as it was. It then clears the
+staging sheets through `M_Main.ClearStaging_Silent` (#1091): after a load,
+after a commit and when already empty, each back as the template ships it,
+with the other sheet's rows, the live inputs, the run and the outputs
+unchanged; the **Clear staging** command in silent mode and a clear while an
+operation runs (`gTestFault = "running"`) clear nothing. The suite puts the
 input sheets back after each commit. The live inputs and the run fingerprints must
 be unchanged at the end. Both staging sheets and Checks are put back as they
 were, as values. It needs a workbook built from the current template.
@@ -677,7 +698,7 @@ C 34.06, a transaction with legs in two asset classes and the independent
 portfolio of #903. It then runs the demonstration portfolio as the Ribbon does
 (`RunSACCR_Silent`) and checks every filled cell at the cell its row and column
 codes name, C 34.02.a and C 34.03 against the CRR netting sets of Results, the
-ranking of C 34.06, the cells waiting for #850 and #851, the completeness
+ranking of C 34.06, the cells that are not filled, the completeness
 indicator in C8 and the status formula in C5; Clear outputs and a run that
 fails must leave every filled cell and the indicator empty. The inputs are put
 back at the end; Counterparties is only read. It needs a workbook built from
@@ -744,8 +765,8 @@ made from VBA: a click is simulated by running the macro of the shape by name
 in this workbook, with its sheet active and in silent mode, never through its
 `OnAction` text, which Excel would take for a workbook named `0`. After a run,
 Clear outputs clears the results; the commands that ask first (Commit import,
-Download prices, Clear counterparties, Clear bank figures) refuse in silent mode
-and change nothing; Validate staging reports; the two triangles of the
+Clear staging, Download prices, Clear counterparties, Clear bank figures) refuse
+in silent mode and change nothing; Validate staging reports; the two triangles of the
 navigation bar hide and show it; Randomize inputs changes the FormulaTest
 inputs and Restore defaults puts the shipped ones back; Sheet help, the
 macro `M_Ribbon.RibbonMacro` gives for `ksHelp`, gives the help of every sheet. Each click leaves the Excel settings as they were. The Import CSV
@@ -1019,6 +1040,23 @@ than a cell holds (32,767 characters), raise `ERR_STAGING_WRITE` before the
 sheet changes; while an operation is running it raises `ERR_RUN_ACTIVE`. The buttons
 **Import CSV** on the two staging sheets do the same for a file chosen in a
 dialog, list the findings, and ask before they replace changes.
+
+### ClearStaging_Silent
+
+`ClearStaging_Silent(kind)` puts the staging sheet of `kind` (`NettingSets` or
+`Trades`) back as the template ships it, without a dialog (#1091), and returns
+`RESULT=CLEARED; sheet=...; rows=N`, N being the rows of the block up to its
+last row with a value. The staged rows go with their formats and marks;
+Source file, Loaded at and Records are blank, the status reads `EMPTY` and the
+fingerprint of the last load is empty, so a new load is not taken for a
+replacement of changes. The data columns stay text and unlocked, and the
+sheet protected. NettingSets, Trades, Params, the outputs and the run are not
+changed; a staging sheet that read `VALID` reads `OUT OF DATE`, as the last
+validation judged both blocks. An unknown kind raises `ERR_CSV_READ`, a
+missing staging name `ERR_STAGING_WRITE`, and while an operation is running it
+raises `ERR_RUN_ACTIVE`. The **Clear staging** buttons on the two staging
+sheets and the Clear entries of the Import CSV menu do the same after a
+confirmation, No being the default.
 
 ### ImportBankCsv_Silent
 
@@ -1329,8 +1367,8 @@ Suspected security problems follow [`SECURITY.md`](SECURITY.md), not issues.
 ## 🖥️ Desktop preview (optional)
 
 **K-SACCR Desktop** on the Ribbon (Python app group, #861, #905) copies to the
-clipboard the path of the launcher of a Python mock-up of the planned desktop
-application: `desktop\preview\Start-Desktop-Preview.cmd`
+clipboard the path of the launcher of a Python mock-up of a desktop application,
+not completed and not continued after 1.3.7: `desktop\preview\Start-Desktop-Preview.cmd`
 in the repository checkout, which needs a Python 3.10+ environment with PySide6
 in `.venv`. The workbook starts no program, and nothing else of it depends on
 the preview. Setup, how the workbook finds the checkout (`KSACCR_HOME`) and

@@ -201,7 +201,7 @@ report as failures.
 ### Automatic quick check
 
 The workflow [`excel-quick.yml`](../.github/workflows/excel-quick.yml) (#713) runs
-an Excel check on the owner's self-hosted Windows runner, so that a pull request
+an Excel check on the self-hosted Windows runner, so that a pull request
 carries its result without anyone running the script by hand. It starts:
 
 - for a pull request into `main` or `release/**` **from a branch of this
@@ -211,8 +211,10 @@ carries its result without anyone running the script by hand. It starts:
   and the mode: `full`, the default, for the **full quick check**, `smoke`,
   `screenshots`, the smoke check followed by the documentation screenshots
   (#616), whose pictures go into the artifact
-  ([screenshots](assets/README.md#screenshots)), or `benchmark`, the smoke check
-  followed by the phase benchmark (#917, [below](#phase-benchmark)).
+  ([screenshots](assets/README.md#screenshots)), `benchmark`, the smoke check
+  followed by the phase benchmark (#917, [below](#phase-benchmark)), or
+  `example`, the pseudo-real example workbook of a release (#1093,
+  [below](#example-workbook)).
 
 The two checks differ in what they run:
 
@@ -221,13 +223,13 @@ The two checks differ in what they run:
 | Smoke (`Verify-SACCR-Branch.ps1 -Smoke`) | The build, `Auto_Open`, the compile, then the harness and the calculation suites `TEST_Formulas`, `TEST_Cases`, `TEST_Aggregation` and `TEST_Invariants` (`TEST_Suite.Smoke`, about 20 s of tests), in `saccr-smoke-SHORTSHA` | A few minutes | Every pull request |
 | Full quick (`-Quick`) | The build, the compile, `Test_RunAll`, the sheet review and the 14 protection checks, in `saccr-verify-SHORTSHA` | 8 to 16 minutes | By hand, and before a release with the certification |
 
-The owner decided on 2026-11-26 that a pull request gets a smoke test and that
+It was decided on 2026-11-26 that a pull request gets a smoke test and that
 the thorough tests belong at the end, before a release: the full quick check by
 hand when a change calls for it, and certification on the release candidate.
 
 It never starts for the branch of a fork. The job takes the machine's Excel runner lock right
 after its checkout and releases it in a last step that always runs (`tools/ExcelRunnerLock.ps1`,
-the same file in each of my repositories whose runners share the machine, so that two
+a machine-wide lock, so that two
 jobs never drive Excel at once; it waits up to 90 minutes for another job, then up to 10 for an
 Excel already open, which it never closes). `tools/Run-SACCR-QuickCheck.ps1` runs
 `Verify-SACCR-Branch.ps1 -Smoke -Commit` or `-Quick -Commit` on the commit the workflow checked out (the
@@ -242,7 +244,7 @@ pull request's head, or the branch tip when a run by hand starts), then:
 
 Before it releases the lock, a step that runs whenever the job took the lock, also after a failure, ends every Excel
 left on the machine, with a window or hidden (`tools/Close-SACCR-Excel.ps1`, #999). It ends
-every `EXCEL` process, also one opened by hand on the runner machine, as the owner chose on
+every `EXCEL` process, also one opened by hand on the runner machine, as decided on
 2026-12-14, so an opened workbook's unsaved work is lost. The run log and the job summary list
 each process ended, by ID, start time and whether it had a window, never by the window's title;
 the step fails, and names the process, when an Excel is still running after it. A job that
@@ -254,6 +256,28 @@ check then runs the benchmark too, in the same Excel session after the sheet rev
 into `benchmark.log`, which goes into the artifact; its BENCH lines are added to the
 summary. The benchmark measures the machine, so it never changes the result of the
 quick check, and neither a pull request nor a smoke check runs it.
+
+<a id="example-workbook"></a>
+
+### Example workbook
+
+The mode `example` (`Verify-SACCR-Branch.ps1 -Example`, #1093) builds the
+pseudo-real example workbook that a release attaches beside the certified
+workbook ([`RELEASING.md`](../RELEASING.md#example-workbook)). It runs no suite:
+in `saccr-example-SHORTSHA` it builds the production workbook of the commit and
+makes it the release workbook (compile, a run of the demonstration portfolio,
+**Clear outputs**, saved), then `tools/Build-SACCR-Example.ps1 -Prepare` imports
+the files of `examples/pseudo-real` into a copy through the workbook's public
+silent entry points, commits and clears the staging sheets, runs, records the
+run of the reporting date and saves it on Cover with personal information
+removed. Its `CHECK` lines, in `example-build.txt`, compare the figures with the
+run of the files that the README of `examples/pseudo-real` records. The run then
+exports the example's VBA and compares it with the commit's production source
+(`round-trip.txt`), and runs `tools/check_package_privacy.py --allow-author
+K-SACCR` on it (`package-privacy.txt`). It passes only when all three pass, the
+round trip with `binding=VERIFIED`; the example of a run that passed is kept as
+the artifact `K-SACCR-pseudo-real-example-RUN-ATTEMPT` for 30 days, apart from
+the text results.
 
 ### Phase benchmark
 
@@ -285,7 +309,7 @@ Windows API. Every step must give its expected result and leave Excel's
 calculation mode, screen updating and events as they were, and the log of each
 portfolio must be written whole (`write_errors=0`), or the run fails; the times
 never fail it. They are recorded in [`docs/excel-runs`](excel-runs/README.md)
-against the threshold the owner set on 2026-12-23: a run of **Run SA-CCR** under
+against the threshold set on 2026-12-23: a run of **Run SA-CCR** under
 60 seconds.
 
 A full run also checks the Reports sheet at bank scale (#839), in the same Excel session
@@ -307,8 +331,8 @@ its own run.
 
 The comment is a pull-request check, as the quick run always is: it is not release
 evidence, `check_excel_evidence.py` does not validate it, and the release
-certification stays manual. Whether it counts as the owner's Excel verification
-before a VBA or template merge is the owner's call
+certification stays manual. Whether it counts as the Excel verification
+before a VBA or template merge is recorded in the pull request
 ([`GOVERNANCE.md`](GOVERNANCE.md#ownership-authorization-and-review)). The check is not a
 required one: with the machine off the job waits in the queue and the pull request
 shows it as pending.

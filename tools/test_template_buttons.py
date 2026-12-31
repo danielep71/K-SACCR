@@ -1,4 +1,4 @@
-"""Tests of the buttons and notes of the workbook template and of the Ribbon (#719, #727, #731, #988).
+"""Tests of the buttons and notes of the workbook template and of the Ribbon (#719, #727, #731, #988, #1091).
 
 Every command on a sheet is a rounded-rectangle shape with its macro assigned, in the title row of the sheet,
 and the template holds no form control any more. The staging sheets carry a note on D8 that explains
@@ -29,7 +29,8 @@ CLEAR = (("btn_ClearOutputs", "ClearOutputs", "Clear outputs", BLUE),)
 STAGING = (("btn_ImportCsv", "{import}", "Import CSV", NAVY),
            ("btn_ValidateStaging", "ValidateStaging", "Validate staging", NAVY),
            ("btn_CommitImport", "CommitImport", "Commit import", NAVY),
-           ("btn_ExportImportSpecification", "ExportImportSpecification", "Export import specifications", BLUE))
+           ("btn_ExportImportSpecification", "ExportImportSpecification", "Export import specifications", BLUE),
+           ("btn_ClearStaging", "{clear}", "Clear staging", BLUE))  # #1091
 BANK_IMPORT = ("btn_ImportCsv", "{import}", "Import CSV", NAVY)
 BANK_TEMPLATE = ("btn_ExportCsvTemplate", "{export}", "Export CSV template", BLUE)
 BANK_CLEAR = ("btn_ClearBank", "{clear}", "Clear bank figures", BLUE)  # #815
@@ -40,8 +41,10 @@ EXPECTED = {
     "Params": (("btn_DownloadClosingPrices", "DownloadClosingPrices", "Download prices", BLUE),),
     "FormulaTest": (("btn_RandomizeInputs", "RandomizeFormulaTestInputs", "Randomize inputs", NAVY),
                     ("btn_RestoreDefaults", "RestoreFormulaTestDefaults", "Restore defaults", BLUE)),
-    "Import_NettingSets": tuple((a, b.replace("{import}", "ImportNettingSetsCsv"), c, d) for a, b, c, d in STAGING),
-    "Import_Trades": tuple((a, b.replace("{import}", "ImportTradesCsv"), c, d) for a, b, c, d in STAGING),
+    "Import_NettingSets": tuple((a, b.replace("{import}", "ImportNettingSetsCsv").replace("{clear}", "ClearNettingSetsStaging"), c, d)
+                                for a, b, c, d in STAGING),
+    "Import_Trades": tuple((a, b.replace("{import}", "ImportTradesCsv").replace("{clear}", "ClearTradesStaging"), c, d)
+                           for a, b, c, d in STAGING),
     "Counterparties": (("btn_ImportCsv", "ImportCounterpartiesCsv", "Import CSV", NAVY),  # #831
                        ("btn_ExportCsvTemplate", "ExportCounterpartiesCsvTemplate", "Export CSV template", BLUE),
                        ("btn_ClearCounterparties", "ClearCounterparties", "Clear counterparties", BLUE)),
@@ -59,7 +62,8 @@ EXPECTED = {
 NOTES = ("Import_NettingSets", "Import_Trades")  # the sheets with a note on D8 (#731)
 HEADER_NOTES = ("NettingSets", "Trades")  # the sheets with a note on every header (#756)
 # The COREP sheets: a note on every cell K-SACCR does not fill, with the reason (#666).
-COREP_NOTES = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.06", "C_34.10")
+COREP_NOTES = ("C_34.02.a(0001)", "C_34.02.a(0002)", "C_34.02.b(0001)", "C_34.02.b(0002)", "C_34.03(0002)", "C_34.06",
+               "C_34.10")
 LATEST_START_PX = 480
 EMU = 9525
 GAP_PX = 8
@@ -184,7 +188,7 @@ class ShapeButtonTests(unittest.TestCase):
                 self.assertEqual("".join(item.text or "" for item in shape.iter(A + "t")), label, (name, button))
 
     def test_the_price_button_sits_beside_the_fx_table_and_clear_of_the_stamp_and_the_closing_days_title(self) -> None:
-        # Not in the title row's text: the owner put the button at the FX table, left of the date stamp in G59.
+        # Not in the title row's text: the button is at the FX table, left of the date stamp in G59.
         strings = [re.sub("<[^>]+>", "", item) for item in
                    re.findall(r"<si>(.*?)</si>", self.package.read("xl/sharedStrings.xml").decode("utf-8"), re.S)]
         sheet = self.package.read(self.parts["Params"]).decode("utf-8")

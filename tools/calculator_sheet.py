@@ -5,7 +5,7 @@ The Calculator takes one trade and the netting set it sits alone in, and shows
 every SA-CCR step under the EU CRR and under Basel CRE52 side by side, from
 the notional in the reporting currency to the EAD. It is made of Excel
 formulas only, with no call to the workbook's VBA, so that it works with
-macros disabled and changes as the user types (owner's decision of
+macros disabled and changes as the user types (decision of
 2026-12-28). It reads Params as the engine does: the reporting date and
 currency, the FX rates, the supervisory table, alpha, the floors and the
 closing days of the calendar table.
@@ -13,9 +13,11 @@ closing days of the calendar table.
 * the inputs (yellow, unlocked) are the fields of Trades and NettingSets that
   matter for one trade, each with a workbook name ``Calc_<Field>``; the two
   blocks are ``Calc_TradeInputs`` and ``Calc_NettingSetInputs``;
-* the steps are rows with a CRR column and a BCBS column; the status row says
-  why a regime gives no figure (a check the engine makes); the figures the
-  engine reports are named ``Calc_AddOn``, ``Calc_RC``, ``Calc_Multiplier``,
+* the steps are rows with a CRR column and a BCBS column; the trade check, the
+  netting set check and the status hold OK or why a regime gives no figure (a
+  check the engine makes), shown as Rejected so that the rows keep the sheet's
+  height, with the reason in the Rule and reference column (#1092); the
+  figures the engine reports are named ``Calc_AddOn``, ``Calc_RC``, ``Calc_Multiplier``,
   ``Calc_PFE`` and ``Calc_EAD`` (a CRR cell and a BCBS cell each);
 * a credit sub-class of one regime is read under the other as its equivalent
   row (CQS1 = AAA and AA, ..., CQS6 = CCC), which the sheet states; the engine
@@ -365,13 +367,12 @@ def option_delta(column: str, rows: dict[str, int]) -> str:
 
 STEPS = (
     Step("trade_check", "Trade check", "status", trade_check,
-         "The first rule of the engine the trade fails under this regime, or OK.", gated=False),
+         "OK, or Rejected: the first rule of the engine the trade fails is then shown here.", gated=False),
     Step("set_check", "Netting set check", "status", netting_set_check,
-         "VM on an unmargined set: posted is invalid under the CRR (Art. 272(7a)), held in both regimes; "
-         "STM in a margined set; IRBucketOffset FALSE under the CRR.", gated=False),
+         "OK, or Rejected: the rule of the engine the netting set fails is then shown here.", gated=False),
     Step("status", "Status", "status",
          lambda c, r: 'IF(%s<>"OK",%s,%s)' % (at(c, r, "trade_check"), at(c, r, "trade_check"), at(c, r, "set_check")),
-         "OK, or why the engine would give this netting set no EAD. The figures below need OK.", gated=False),
+         "OK when both checks above are OK, else Rejected. The figures below need OK.", gated=False),
     Step("key", "Supervisory factor row", "text", key_formula,
          "SF_Key of the Params table. Credit: the equivalent row of the regime (CQS1 = AAA and AA, CQS2 = A, "
          "CQS3 = BBB, CQS4 = BB, CQS5 = B, CQS6 = CCC).", gated=False),
@@ -529,6 +530,37 @@ STEPS = (
 STEP_ROWS = {step.key: FIRST_STEP_ROW + index for index, step in enumerate(STEPS)}
 OUTPUT_NAMES = {"Calc_Status": "status", "Calc_AddOn": "AddOn", "Calc_RC": "RC", "Calc_Multiplier": "multiplier",
                 "Calc_PFE": "PFE", "Calc_EAD": "EAD"}
+
+# The check rows keep the sheet's row height (#1092). Their CRR and BCBS cells still hold OK or the full reason,
+# which Calc_Status and the gates of the steps read; a conditional format shows a reason as Rejected, and the
+# Rule and reference cell of the trade and netting set checks shows the reason itself, where there is room.
+REJECTED = "Rejected"
+NO_TRADE = "Enter a trade"       # the checks of an empty trade: short enough to show as it is
+CHECK_ROWS = tuple(step.key for step in STEPS if step.style == "status")
+REASON_ROWS = ("trade_check", "set_check")   # the Status row repeats one of their reasons: its rule stays
+
+
+def reason_formula(row: int, rule: str) -> str:
+    """The Rule and reference cell of a check row: the rule while both regimes are OK, else the reason of each
+    regime that is not OK, once when both give the same."""
+    crr, bcbs = "%s%d" % (CRR, row), "%s%d" % (BCBS, row)
+    return ('IF(OR(AND(%s="OK",%s="OK"),%s="%s"),"%s",IF(%s=%s,%s,IF(%s="OK",%s&": "&%s,IF(%s="OK",%s&": "&%s,'
+            '%s&": "&%s&"; "&%s&": "&%s))))') % (
+        crr, bcbs, crr, NO_TRADE, rule.replace('"', '""'), crr, bcbs, crr, crr, regime(BCBS), bcbs, bcbs,
+        regime(CRR), crr, regime(CRR), crr, regime(BCBS), bcbs)
+
+
+def reason_text(crr: object, bcbs: object, rule: str) -> str:
+    """What `reason_formula` shows, for the values of the two regimes."""
+    if (_eq(crr, "OK") and _eq(bcbs, "OK")) or _eq(crr, NO_TRADE):
+        return rule
+    if _text(crr).upper() == _text(bcbs).upper():
+        return _text(crr)
+    if _eq(crr, "OK"):
+        return "BCBS: " + _text(bcbs)
+    if _eq(bcbs, "OK"):
+        return "CRR: " + _text(crr)
+    return "CRR: %s; BCBS: %s" % (_text(crr), _text(bcbs))
 
 NOTES = (
     ("How it works", "The trade is the only one of its netting set. Each step is an Excel formula that reads Params "
@@ -933,13 +965,25 @@ class SheetStyles(Styles):
             ' applyProtection="1"' if unlocked else "", alignment, '<protection locked="0"/>' if unlocked else "")
         return self._index("cellXfs", element)
 
+    def rejected(self) -> int:
+        """The conditional format of a check cell that holds a reason: the reason shows as Rejected, in the red of
+        the workbook's other problem cells."""
+        code = escape(';;;"%s"' % REJECTED, {'"': "&quot;"})
+        found = re.search(r'<numFmt numFmtId="(\d+)" formatCode="%s"/>' % re.escape(code), self.xml)
+        number = int(found.group(1)) if found else 1 + max(int(n) for n in re.findall(r'numFmtId="(\d+)"', self.xml))
+        element = ('<dxf><font><color rgb="FF9C0006"/></font><numFmt numFmtId="%d" formatCode="%s"/><fill>'
+                   '<patternFill><bgColor rgb="FFFFC7CE"/></patternFill></fill></dxf>' % (number, code))
+        return self._index("dxfs", element)
+
 
 @dataclass
 class Formats:
     label: int
     note: int
     rule: int
+    reason: int
     status: int
+    rejected: int
     inputs: dict[str, int]
     steps: dict[str, int]
     key_value: int
@@ -957,7 +1001,9 @@ def formats(styles: SheetStyles) -> Formats:
     return Formats(label=styles.format(plain, border=styles.grid, horizontal="left"),
                    note=styles.format(plain, horizontal="left", wrap=True),
                    rule=styles.format(grey, border=styles.grid, horizontal="left", wrap=True),
-                   status=steps["status"], inputs=inputs, steps=steps,
+                   # A reason longer than the column runs on into the empty columns: the row keeps its height.
+                   reason=styles.format(grey, border=styles.grid, horizontal="left"),
+                   status=steps["status"], rejected=styles.rejected(), inputs=inputs, steps=steps,
                    key_value=styles.format(bold, 4, light, styles.grid, "center"))
 
 
@@ -1097,7 +1143,6 @@ NS_MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 NS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 REL_WORKSHEET = NS_R + "/worksheet"
 CT_WORKSHEET = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
-STATUS_HEIGHT = 48.0             # four lines of a status in the regime columns
 NOTE_CHARS = 118                 # characters of a note on one line across G:I
 RULE_CHARS = 84                  # characters of a rule on one line in column I
 CONVENTION_HEIGHT = 63.0
@@ -1179,9 +1224,17 @@ def sheet_xml(package: Package, styles: SheetStyles, strings: Strings, existing:
             same = step.shared and not step.gated and column == BCBS
             formula = ("%s%d" % (CRR, row)) if same else step.formula(column, STEP_ROWS)
             cells[row][column] = formula_cell("%s%d" % (column, row), style, formula, values[step.key][index])
-        cells[row][RULE] = string_cell("%s%d" % (RULE, row), look.rule, strings, step.rule)
-        heights[row] = max(heights[row], STATUS_HEIGHT if step.style == "status" else 0,
-                           lines(step.rule, RULE_CHARS) * 11.0 + 4)
+        if step.key in REASON_ROWS:
+            cells[row][RULE] = formula_cell("%s%d" % (RULE, row), look.reason, reason_formula(row, step.rule),
+                                            reason_text(*values[step.key], step.rule))
+        else:
+            cells[row][RULE] = string_cell("%s%d" % (RULE, row), look.rule, strings, step.rule)
+        heights[row] = max(heights[row], lines(step.rule, RULE_CHARS) * 11.0 + 4)
+    checks = "%s%d:%s%d" % (CRR, STEP_ROWS[CHECK_ROWS[0]], BCBS, STEP_ROWS[CHECK_ROWS[-1]])
+    first = "%s%d" % (CRR, STEP_ROWS[CHECK_ROWS[0]])
+    conditional = ('<conditionalFormatting sqref="%s"><cfRule type="expression" dxfId="%d" priority="1"><formula>%s'
+                   '</formula></cfRule></conditionalFormatting>') % (
+        checks, look.rejected, escape('AND(%s<>"OK",%s<>"%s")' % (first, first, NO_TRADE)))
 
     # The notes.
     cells[NOTES_ROW][STEP] = string_cell("%s%d" % (STEP, NOTES_ROW), EXISTING["section"], strings, "Notes")
@@ -1219,13 +1272,14 @@ def sheet_xml(package: Package, styles: SheetStyles, strings: Strings, existing:
         '<dimension ref="A1:I%d"/>%s<sheetFormatPr defaultRowHeight="15"/><cols>%s</cols>'
         '<sheetData>%s</sheetData>'
         '<sheetProtection sheet="1" objects="1" scenarios="1"/>'
-        '<mergeCells count="%d">%s</mergeCells>'
+        '<mergeCells count="%d">%s</mergeCells>%s'
         '<dataValidations count="%d">%s</dataValidations>'
         '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>'
         '<pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/>%s'
         '</worksheet>') % (
         NS_MAIN, NS_R, CODE_NAME, TAB_COLOR, LAST_ROW, views, cols, rows, len(merges),
-        "".join('<mergeCell ref="%s"/>' % m for m in merges), len(validations), "".join(validations), drawing)
+        "".join('<mergeCell ref="%s"/>' % m for m in merges), conditional, len(validations), "".join(validations),
+        drawing)
 
 
 def header(cells: dict[int, dict[str, str]], strings: Strings, row: int,

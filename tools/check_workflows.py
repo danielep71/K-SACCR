@@ -32,6 +32,7 @@ WRITE_ALLOWED: dict[tuple[str, str], set[str]] = {
     ("release-signing.yml", "sign"): {"contents", "id-token"},
     ("excel-quick.yml", "quick"): {"pull-requests"},
     ("codeql.yml", "analyze"): {"security-events"},
+    ("scorecard.yml", "analysis"): {"id-token"},
 }
 INTEGRITY_FILE = "static-checks.yml"
 INTEGRITY_JOB = "repository-integrity"
@@ -57,15 +58,15 @@ MILESTONE_EVENTS: dict[str, Any] = {
 LABEL_SYNC_GUARD = "github.event_name != 'pull_request' && " + DEFAULT_BRANCH_GUARD
 # No pull_request_target: GitHub refuses it on public repositories by default (#967).
 MILESTONE_GUARD = "github.event_name == 'schedule' || " + DEFAULT_BRANCH_GUARD
-# The schedule-only variant of the K-TEMPLATE standard (#1033): its scheduled scan is watched by a job of
+# The schedule-only milestone workflow (#1033): its scheduled scan is watched by a job of
 # the workflow and by a daily job of labels-drift.yml, both with the same inline script and a read token.
 MILESTONE_JOBS = ["reconcile", "watch"]
 MILESTONE_WATCH_GUARD = "github.event_name != 'schedule' && " + DEFAULT_BRANCH_GUARD
 MILESTONE_SCAN_FILE = "labels-drift.yml"
 MILESTONE_SCAN_JOB = "milestone-scan"
 MILESTONE_SCAN_GUARD = "github.event_name != 'pull_request'"
-MILESTONE_VARIANT = "schedule-only variant of the K-TEMPLATE standard"
-# The one job that may run on a self-hosted runner, and what keeps it safe (#713): the owner's machine
+MILESTONE_VARIANT = "schedule-only, with no pull request event"
+# The one job that may run on a self-hosted runner, and what keeps it safe (#713): the runner machine
 # runs the code of the branch, so only a branch of this repository, or a run started by hand, may start it.
 SELF_HOSTED_FILE = "excel-quick.yml"
 SELF_HOSTED_JOB = "quick"
@@ -84,11 +85,22 @@ CODEQL_LANGUAGES = ["actions", "javascript-typescript", "python"]
 CODEQL_SUITE = "security-extended"
 CODEQL_PUSH_JOB = "analyze"
 CODEQL_PR_JOB = "analyze-pr"
-# Every ecosystem whose versions the repository pins.
+# OpenSSF Scorecard (#1096): the Scorecard service refuses a published result when the workflow or the
+# job has anything outside these limits, so a violation would stop the public score, not only this check.
+SCORECARD_FILE = "scorecard.yml"
+SCORECARD_JOB = "analysis"
+SCORECARD_ACTION = "ossf/scorecard-action"
+SCORECARD_EVENTS = {"push", "schedule", "workflow_dispatch"}
+SCORECARD_PERMISSIONS = {"contents": "read", "id-token": "write"}
+SCORECARD_ACTIONS = {"actions/checkout", "actions/upload-artifact", SCORECARD_ACTION}
+# The keys that the Scorecard service refuses at the top level of the workflow and in its job.
+SCORECARD_REFUSED_TOP = ("env", "defaults")
+SCORECARD_REFUSED_JOB = ("env", "defaults", "container", "services")
 SETTINGS_FILE = "settings-drift.yml"
 SETTINGS_JOB = "detect"
 SETTINGS_EVENTS = {"schedule", "workflow_dispatch"}
 SETTINGS_READ = {"contents": "read"}
+# Every ecosystem whose versions the repository pins.
 PINNED_ECOSYSTEMS = ("github-actions", "pip")
 PRIORITIES = ("P1", "P2", "P3")
 # A version update waits this many days after its release (Dependabot cooldown); security updates do not.
@@ -281,7 +293,7 @@ def check_milestones(workflows: Docs, governance: str) -> list[str]:
         except ValueError as error:
             findings.append(f"{MILESTONE_FILE}: {error}")
     if MILESTONE_VARIANT not in " ".join(governance.split()):
-        findings.append(f"docs/GOVERNANCE.md does not record the {MILESTONE_VARIANT}")
+        findings.append(f"docs/GOVERNANCE.md does not record that {MILESTONE_FILE} is {MILESTONE_VARIANT}")
     return findings
 
 
@@ -352,6 +364,53 @@ def check_settings_drift(workflows: Docs) -> list[str]:
     if not any("tools/check_settings.py" in str(step.get("run", "")) for step in steps(job)):
         findings.append(f"{SETTINGS_FILE}/{SETTINGS_JOB}: does not run tools/check_settings.py")
     return findings
+
+
+def check_scorecard_job(job: Mapping[str, Any]) -> list[str]:
+    """The Scorecard job: its condition, permissions and steps, within what the service accepts."""
+    where = f"{SCORECARD_FILE}/{SCORECARD_JOB}"
+    findings = []
+    if job.get("if") != DEFAULT_BRANCH_GUARD:
+        findings.append(f"{where}: not limited to the default branch")
+    if job.get("permissions") != SCORECARD_PERMISSIONS:
+        findings.append(f"{where}: permissions are not {SCORECARD_PERMISSIONS}")
+    if not str(job.get("runs-on", "")).startswith("ubuntu-"):
+        findings.append(f"{where}: not on a GitHub-hosted Ubuntu runner")
+    for key in SCORECARD_REFUSED_JOB:
+        if key in job:
+            findings.append(f"{where}: has '{key}', which the Scorecard service refuses")
+    for step in steps(job):
+        action = str(step.get("uses", "")).split("@")[0]
+        if action not in SCORECARD_ACTIONS:
+            findings.append(f"{where}: step '{action or 'run'}' is not one of {sorted(SCORECARD_ACTIONS)}")
+    scans = [step for step in steps(job) if str(step.get("uses", "")).startswith(f"{SCORECARD_ACTION}@")]
+    inputs = (scans[0].get("with") or {}) if len(scans) == 1 else {}
+    for key in ("publish_results", "fail_on_publish_error"):
+        if inputs.get(key) is not True:
+            findings.append(f"{where}: needs one {SCORECARD_ACTION} step with {key}: true")
+    return findings
+
+
+def check_scorecard(workflows: Docs) -> list[str]:
+    """OpenSSF Scorecard publishes from the default branch only, within the limits of its service (#1096)."""
+    workflow = workflows.get(SCORECARD_FILE)
+    if not isinstance(workflow, dict):
+        return [f"{SCORECARD_FILE} is missing"]
+    findings = []
+    on = events(workflow)
+    if not isinstance(on, dict) or set(on) != SCORECARD_EVENTS:
+        findings.append(f"{SCORECARD_FILE}: events are not {sorted(SCORECARD_EVENTS)}")
+    elif on["push"] != {"branches": ["main"]}:
+        findings.append(f"{SCORECARD_FILE}: push is not limited to main")
+    if workflow.get("permissions") != {"contents": "read"}:
+        findings.append(f"{SCORECARD_FILE}: top-level permissions are not contents: read")
+    for key in SCORECARD_REFUSED_TOP:
+        if key in workflow:
+            findings.append(f"{SCORECARD_FILE}: has a top-level '{key}', which the Scorecard service refuses")
+    job = jobs(workflow).get(SCORECARD_JOB)
+    if not isinstance(job, dict):
+        return findings + [f"{SCORECARD_FILE}: job '{SCORECARD_JOB}' is missing"]
+    return findings + check_scorecard_job(job)
 
 
 def runs_on_self_hosted(job: Mapping[str, Any]) -> bool:
@@ -544,6 +603,7 @@ def all_findings(root: Path = ROOT) -> list[str]:
         lambda: check_self_hosted(workflows),
         lambda: check_codeql(workflows),
         lambda: check_settings_drift(workflows),
+        lambda: check_scorecard(workflows),
         lambda: check_no_pull_request_target(workflows),
         lambda: check_triage_runtimes(workflows),
         lambda: check_supply_chain(workflows,

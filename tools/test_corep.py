@@ -71,14 +71,41 @@ class LayoutAndMapping(unittest.TestCase):
         self.assertTrue(any("not mapped" in f and removed["column"] in f for f in findings), findings)
         self.assertTrue(any("is not the layout's" in f for f in findings), findings)
 
-    def test_simplified_and_original_exposure_cells_wait_for_their_issues(self) -> None:
+    def test_simplified_and_original_exposure_cells_are_not_filled(self) -> None:
+        found = {"Article 281": 0, "Article 282": 0}
         for entry in self.mapping["cells"]:
-            if entry["status"] == "NOT_FILLED":
-                continue  # risk-weighted amounts, the SA/IRB split and the output floor are never filled
-            if entry["sheet"] == "C_34.03(0002)" or (entry["sheet"].startswith("C_34.02.a") and entry["row"] == "0020"):
-                self.assertEqual((entry["status"], entry["issue"]), ("NOT_YET", 850), entry)
-            if entry["sheet"].startswith("C_34.02.a") and entry["row"] == "0010":
-                self.assertEqual((entry["status"], entry["issue"]), ("NOT_YET", 851), entry)
+            in_part_a = entry["sheet"].startswith("C_34.02.a")
+            if entry["sheet"] == "C_34.03(0002)" or (in_part_a and entry["row"] == "0020"):
+                article = "Article 281"  # simplified SA-CCR
+            elif in_part_a and entry["row"] == "0010":
+                article = "Article 282"  # original exposure method
+            else:
+                article = ""
+            if article:
+                self.assertEqual(entry["status"], "NOT_FILLED", entry)
+            for named in found:
+                if f"({named} CRR) is not implemented" in entry.get("reason", ""):
+                    self.assertEqual(named, article, entry)
+                    found[named] += 1
+        # The other cells of those rows: risk-weighted amounts, the SA/IRB split and the output floor.
+        self.assertEqual(found, {"Article 281": 199, "Article 282": 19})
+
+    def test_a_reason_that_promises_a_later_fill_is_found(self) -> None:
+        for reason in ("Not yet: #850", "Simplified SA-CCR, filled after #107.", "Waiting for the OEM.",
+                       "A flag on Trades (#858) would allow it.", "Planned for a later version."):
+            mapping = copy.deepcopy(self.mapping)
+            entry = next(e for e in mapping["cells"] if e["status"] == "NOT_FILLED")
+            entry["reason"] = reason
+            with self.subTest(reason=reason):
+                findings = cp.check(self.layout, mapping)
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn("promises a later fill", findings[0])
+
+    def test_a_status_other_than_filled_or_not_filled_is_found(self) -> None:
+        mapping = copy.deepcopy(self.mapping)
+        mapping["cells"][0]["status"] = "NOT_YET"
+        findings = cp.check(self.layout, mapping)
+        self.assertTrue(any("unknown status 'NOT_YET'" in f for f in findings), findings)
 
     def test_the_enumerated_cells_of_c_34_06_name_their_dpm_members(self) -> None:
         enumerations = self.mapping["enumerations"]

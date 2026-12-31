@@ -3,7 +3,7 @@
 The check must work without PySide6, which CI does not install: it imports
 PySide6 through an importer the tests replace. The launcher maps the check's
 exit codes to its messages, so its codes must stay equal to the script's. The
-workbook's VBA starts no process (owner, 2026-11-30): managed endpoints block
+workbook's VBA starts no process (decided on 2026-11-30): managed endpoints block
 Office macros that do, so the Ribbon command only shows how to start the
 launcher.
 """
@@ -189,7 +189,7 @@ class CalendarTests(unittest.TestCase):
                 support.split_calendar_code(bad)
 
     def test_weekends_lists_the_days_of_the_weekend_mask_as_target_lists_its_holidays(self) -> None:
-        # The same rows as TARGET: date, the day's name and the weekday, none grey (owner, 2026-12-01; #892).
+        # The same rows as TARGET: date, the day's name and the weekday, none grey (decided on 2026-12-01; #892).
         days = support.calendar_days("2026-09-30", support.WEEKENDS, years=1)
         self.assertEqual(len(days), 104)  # 2026-09-30 to 2027-09-30
         self.assertEqual(days[0], {"date": "2026-10-03", "description": "Saturday", "weekday": "Sat", "weekend": False})
@@ -348,7 +348,7 @@ print(headers, fixing, model.item(0, 0).text(), model.item(1, 0).text(), saved[-
 """
 
     def test_the_fx_page_shows_the_pair_and_names_the_rate_after_its_source(self) -> None:
-        # Currency Pair, Description and Closing or Fixing (owner, 2026-12-01); a typed code shows as its pair.
+        # Currency Pair, Description and Closing or Fixing (decided on 2026-12-01); a typed code shows as its pair.
         result = subprocess.run([sys.executable, "-c", self.FX_PROBE, str(PREVIEW)], capture_output=True,
                                 text=True, timeout=120, check=False,
                                 env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
@@ -432,6 +432,7 @@ print(sorted(sections))
 print("Reporting date:" in forms and "Days of the year:" in forms, views > 0)
 print(sorted(primaries))
 print("#0B2545" in gui.STYLE and "border-radius: 14px" in gui.STYLE)
+print("not completed, not continued after 1.3.7" in window.statusBar().currentMessage())
 """
 
     def test_every_page_has_header_bars_bold_labels_alternating_rows_and_main_buttons(self) -> None:
@@ -441,7 +442,7 @@ print("#0B2545" in gui.STYLE and "border-radius: 14px" in gui.STYLE)
                                 text=True, timeout=180, check=False,
                                 env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
         self.assertEqual(result.returncode, 0, result.stderr)
-        lines = result.stdout.strip().splitlines()[-4:]
+        lines = result.stdout.strip().splitlines()[-5:]
         for title in ("Calendar", "EAD by netting set", "Latest run", "Run", "Saved settings", "Table of closing days",
                       "Trade details"):
             self.assertIn(f"'{title}'", lines[0])
@@ -450,6 +451,7 @@ print("#0B2545" in gui.STYLE and "border-radius: 14px" in gui.STYLE)
                        "Run SA-CCR"):
             self.assertIn(f"'{button}'", lines[2])
         self.assertEqual(lines[3], "True")
+        self.assertEqual(lines[4], "True")    # the status bar says what the preview is (#1096)
 
 
 class SettingsFileTests(unittest.TestCase):
@@ -543,7 +545,7 @@ class SettingsFileTests(unittest.TestCase):
         self.assertEqual(support.fx_pair("EUR", "usd "), "EUR/USD")
         self.assertEqual(support.fx_pair("USD", "EUR"), "USD/EUR")
         self.assertEqual(support.fx_pair("EUR", " "), "")
-        # The page shows the pair alone: the code is what follows the slash, or the whole text (owner, 2026-12-01).
+        # The page shows the pair alone: the code is what follows the slash, or the whole text (decided on 2026-12-01).
         for typed, code in (("EUR/USD", "USD"), ("eur/usd ", "USD"), ("try", "TRY"), ("", ""), ("EUR/", "")):
             self.assertEqual(support.fx_code(typed), code, typed)
         self.assertEqual(support.fx_rate_header("ECB reference rate"), "Fixing")
@@ -659,7 +661,7 @@ class WorkbookTests(unittest.TestCase):
         code = "\n".join(line for line in body.group(0).splitlines() if not line.lstrip().startswith("'"))
         self.assertNotIn("CreateObject", code)
         self.assertNotIn("Declare", code)
-        # The path reaches the clipboard as Excel copies a cell of the hidden Lists sheet (owner, 2026-11-30).
+        # The path reaches the clipboard as Excel copies a cell of the hidden Lists sheet (decided on 2026-11-30).
         self.assertIn("Holder.Copy", code)
         self.assertIn("DESKTOP_CLIP_SHEET", code)
 

@@ -32,11 +32,12 @@ function Test-QuickRunAllowed {
 
 function Get-QuickCheckMode {
     # The check a run makes (#801): "smoke" on a pull request, and on a run by
-    # hand unless its mode is "full", "screenshots" (#616) or "benchmark"
-    # (#917); the full quick check, the screenshots and the benchmark run only
-    # by hand.
+    # hand unless its mode is "full", "screenshots" (#616), "benchmark" (#917)
+    # or "example" (#1093); the full quick check, the screenshots, the
+    # benchmark and the example workbook run only by hand.
     param([string]$EventName, [string]$Mode)
-    if ($EventName -eq "workflow_dispatch" -and ($Mode -eq "full" -or $Mode -eq "screenshots" -or $Mode -eq "benchmark")) {
+    if ($EventName -eq "workflow_dispatch" -and
+        ($Mode -eq "full" -or $Mode -eq "screenshots" -or $Mode -eq "benchmark" -or $Mode -eq "example")) {
         return $Mode
     }
     return "smoke"
@@ -71,8 +72,12 @@ function Hide-QuickPaths {
 function Get-QuickMode {
     # The mode of a run, from its summary: "smoke", "screenshots" (the smoke
     # check followed by the documentation screenshots, #616), "benchmark" (the
-    # smoke check followed by the phase benchmark, #917) or "full".
+    # smoke check followed by the phase benchmark, #917), "example" (the
+    # pseudo-real example workbook, #1093) or "full".
     param([string]$Summary)
+    if ($Summary -match '(?m)^Mode: example') {
+        return "example"
+    }
     if ($Summary -match '(?m)^Mode: smoke.*documentation screenshots') {
         return "screenshots"
     }
@@ -96,7 +101,7 @@ function Get-QuickMarker {
 function New-QuickReport {
     # The pull-request comment of one run: what it checked, its verdict, the
     # first lines of the summary and the rest folded.
-    # Mode: the mode the runner chose (full, smoke, screenshots, benchmark); without it, the mode the summary
+    # Mode: the mode the runner chose (full, smoke, screenshots, benchmark, example); without it, the mode the summary
     # names. A run that wrote no summary keeps the mode it was started in (#828, Codex on #830).
     param([string]$Summary, [string]$Sha, [bool]$Passed, [string]$RunUrl, [string]$ArtifactName, [string]$Mode = "")
     $verdict = "FAIL"
@@ -127,10 +132,19 @@ function New-QuickReport {
                  "check, by hand, and in certification before a release.")
         $folded = "Suites"
     }
+    if ($summaryMode -eq "example") {
+        $kind = "example"
+        $what = ("The pseudo-real example workbook (#1093), built on the self-hosted Windows runner from the production " +
+                 "workbook of this commit: a release asset only when built from the certified candidate.")
+        $folded = "Build, round trip and package privacy"
+    }
     $lines = @($Summary -split "\r?\n")
     $split = [array]::IndexOf($lines, "Test_RunAll (summary.log):")
     if ($split -lt 0) {
         $split = [array]::IndexOf($lines, "Suites (summary.log):")
+    }
+    if ($split -lt 0) {
+        $split = [array]::IndexOf($lines, "Example build (example-build.txt):")
     }
     $head = $lines
     $rest = @()
@@ -144,8 +158,8 @@ function New-QuickReport {
     $out.Add((Get-QuickMarker -Sha $Sha -Mode $markerMode))
     $out.Add("### Excel $kind check of ``$short``: $verdict")
     $out.Add("")
-    $out.Add($what + " It does not replace the maintainer's verification before a VBA or template change is merged, " +
-             "unless the maintainer says so here.")
+    $out.Add($what + " It does not replace the Excel verification a VBA or template change needs before its merge, " +
+             "unless the pull request records that it does.")
     $out.Add("")
     $out.Add($fence + "text")
     $head | ForEach-Object { $out.Add($_) }
@@ -166,6 +180,9 @@ function New-QuickReport {
         if ($smoke) {
             $contents = "the text results"
         }
+        if ($summaryMode -eq "example") {
+            $contents = "the text results (the workbook is in an artifact of its own)"
+        }
         $links += "; $contents are in the run's artifact ``$ArtifactName``, kept for 14 days"
     }
     $out.Add($links + ".")
@@ -180,13 +197,15 @@ function New-QuickReport {
 function Get-QuickArtifactFiles {
     # The files of a bundle that go into the artifact: the text results, the
     # benchmark's log when one ran (#771), the log of the reports at scale
-    # (#839), the logs of the phase benchmark (#917), the sheet pictures and
-    # the documentation screenshots (#616), never the workbooks nor the
-    # portfolios the phase benchmark wrote.
+    # (#839), the logs of the phase benchmark (#917), the results of the example
+    # workbook's build, round trip and package check (#1093), the sheet
+    # pictures and the documentation screenshots (#616), never the workbooks
+    # nor the portfolios the phase benchmark wrote.
     param([string]$Bundle)
     $found = New-Object System.Collections.Generic.List[object]
     foreach ($name in @("verify-summary.txt", "verify.log", "summary.log", "sheet-review.txt", "protection-checks.txt",
-                       "benchmark.log", "reports-scale.log", "screenshots.txt", "benchmark-phases.txt")) {
+                       "benchmark.log", "reports-scale.log", "screenshots.txt", "benchmark-phases.txt",
+                       "example-build.txt", "round-trip.txt", "package-privacy.txt")) {
         $path = Join-Path $Bundle $name
         if (Test-Path -LiteralPath $path -PathType Leaf) {
             $found.Add([pscustomobject]@{ Source = $path; Relative = $name; Text = $true })
@@ -231,6 +250,21 @@ function Copy-QuickArtifacts {
     return $count
 }
 
+function Copy-QuickExample {
+    # Copy the example workbook of an example run (#1093), the one *_pseudo-real_example.xlsm of the bundle,
+    # into a new folder for its own artifact; returns its file name. Anything but exactly one such file is refused.
+    param([string]$Bundle, [string]$Destination)
+    $examples = @(Get-ChildItem -LiteralPath $Bundle -Filter "K-SACCR_*_pseudo-real_example.xlsm" -File -ErrorAction SilentlyContinue)
+    if ($examples.Count -ne 1) {
+        throw ("The bundle holds " + $examples.Count + " example workbooks, not one.")
+    }
+    if (-not (Test-Path -LiteralPath $Destination)) {
+        New-Item -ItemType Directory -Path $Destination -Force | Out-Null
+    }
+    Copy-Item -LiteralPath $examples[0].FullName -Destination (Join-Path $Destination $examples[0].Name) -Force
+    return $examples[0].Name
+}
+
 function Find-QuickReportComment {
     # The id of the comment that carries the marker of this commit, or $null.
     # Comments: objects with id and body, as the GitHub API returns them.
@@ -250,13 +284,13 @@ function Find-QuickReportComment {
 }
 
 function Remove-OldQuickBundles {
-    # Delete the saccr-verify-* and saccr-smoke-* folders of old runs next to the checkout, so
+    # Delete the saccr-verify-*, saccr-smoke-* and saccr-example-* folders of old runs next to the checkout, so
     # the runner's disk does not fill up. Only direct children whose name is
     # exactly that of a quick bundle, and only when older than the given days.
     param([string]$Parent, [int]$KeepDays, [datetime]$Now = (Get-Date))
     $removed = New-Object System.Collections.Generic.List[string]
     foreach ($folder in @(Get-ChildItem -LiteralPath $Parent -Directory -ErrorAction SilentlyContinue)) {
-        if ($folder.Name -notmatch '^saccr-(verify|smoke)-[0-9a-f]{7}(-[0-9]{8}-[0-9]{6})?$') {
+        if ($folder.Name -notmatch '^saccr-(verify|smoke|example)-[0-9a-f]{7}(-[0-9]{8}-[0-9]{6})?$') {
             continue
         }
         if ($folder.LastWriteTime -lt $Now.AddDays(-$KeepDays)) {

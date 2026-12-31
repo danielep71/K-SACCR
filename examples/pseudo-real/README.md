@@ -1,15 +1,14 @@
 # 🧪 Pseudo-real example portfolio
 
-A portfolio of a realistic size and mix for trying K-SACCR and for scale
-tests (#847), completed for the bank demonstration (#916): 738 netting
-sets, 18,181 trade legs and 623 counterparties, with a bank's figures for the
-reconciliation that carry typical errors on purpose, and a history of four
-recorded quarters. It was built from a real bank portfolio, which no file here
-reproduces: every identifier and name is invented, every amount, date and
-price is changed, and synthetic trades fill what the portfolio lacked. It runs
+A portfolio for trying K-SACCR and for scale tests (#847), completed in #916: 738 netting
+sets, 18,181 trade legs and 623 counterparties, with invented bank figures for
+the reconciliation that carry typical errors on purpose, and a history of four
+recorded quarters. Its size and composition are realistic. Every identifier
+and name is invented, the amounts, dates and prices are not those of any real
+portfolio, and synthetic trades complete the mix. It runs
 on a workbook made from the template with no manual step, and gives content to
 every report view and to every row of COREP C 34 that the workbook fills.
-Its CRR EAD is spread as the owner asked on reviewing it (2026-12-26), the
+Its CRR EAD is spread, since the review of 2026-12-26, with the
 profile of a universal bank: about 32% banks (8% of the group), 3% clearing
 brokers, 20% NBFIs, 30% corporates and 15% CCPs.
 
@@ -77,7 +76,7 @@ without a finding and with no manual step, and gave:
 Every difference is one of the errors below, and every error but one shows
 (an `MTM-SIGN` that moves no figure of its netting set beyond the tolerance):
 the differences and missing rows are those of the run of the files of #847
-(owner, 2026-11-30, on commit `f3de3c8`), which #916 left as they were. The
+(decided on 2026-11-30, on commit `f3de3c8`), which #916 left as they were. The
 ten netting sets #916 adds are in the bank file with the figures of the
 simplified calculation, and the workbook matches them: the 110 MATCH
 figures more than in that run are theirs. The cleared swaps of the three
@@ -120,9 +119,9 @@ The completion of #916 adds what the portfolio of #847 left empty:
   corporates and an NBFI of the group as before; the five report categories
   are all there; the ten largest counterparties hold about three fifths of
   the EAD, the largest about a sixth.
-- **Mix of the EAD.** On reviewing the completed files, the owner asked for
-  the profile of a universal bank with a large business in derivatives
-  (2026-12-26): banks 32% with 8% of the group, NBFIs 20%, CCPs 14%, the
+- **Mix of the EAD.** On review of the completed files (2026-12-26), the
+  profile asked for is that of a universal bank with a large business in
+  derivatives: banks 32% with 8% of the group, NBFIs 20%, CCPs 14%, the
   corporates the rest, about 31%, which stands also for the 6% of the public
   sector and other counterparties the report categories do not have yet.
   Three qualifying CCPs, each with a netting set of cleared interest-rate
@@ -172,7 +171,7 @@ reconciliation shows no difference, as it would with a real bank.
 ## 🧬 How they were built
 
 [`tools/example_portfolio.py`](../../tools/example_portfolio.py) reads the
-bank's Trades and NettingSets files and writes the files above:
+Trades and NettingSets files of an input portfolio and writes the files above:
 
 ```sh
 python tools/example_portfolio.py build --trades TRADES.csv --netting-sets NETTINGSETS.csv \
@@ -202,7 +201,7 @@ python tools/example_portfolio.py recode --source FINAL --out FINAL
   into counterparties at random; margin terms are added (independent
   collateral, thresholds, weekly calls, an illiquid, a disputed and an
   overridden MPOR).
-- **Supplemented.** Netting sets and trades the bank's portfolio lacked,
+- **Supplemented.** Netting sets and trades the input portfolio lacked,
   each with the comment `Synthetic supplement`: three CCPs (qualifying,
   qualifying that retains the VM, not qualifying), two client clearing sets
   as clearing member, single-name and index credit, two CDO tranches, a
@@ -237,7 +236,7 @@ python tools/example_portfolio.py recode --source FINAL --out FINAL
   Italian check digit, so it could be a real company's. No other value of
   any file changes, and a second run changes nothing.
 
-The real files, any mapping from real to invented identifiers and the seed
+The input files, any mapping from their identifiers to the invented ones and the seed
 of `build` are not in the repository, and the script writes no mapping. The
 seed of `build` was drawn at random and not kept, so the files of #847 cannot
 be rebuilt exactly; the script with another seed gives files of the same
@@ -248,6 +247,6 @@ kind. `complete` works on those files only, so its seed is no secret.
 - **Yes:** trying the workbook on a realistic portfolio, the import and the
   reconciliation at scale, training on the errors a reconciliation finds,
   performance measurements, the reports and their history, COREP C 34, a
-  demonstration to a bank.
+  demonstration of the workbook.
 - **No:** validating a calculation, comparing with a real bank's figures,
-  any statement about the real portfolio.
+  any statement about a real portfolio.

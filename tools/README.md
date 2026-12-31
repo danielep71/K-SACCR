@@ -70,12 +70,17 @@ or `WEEKENDS+TABLE`, #884), on a weekend mask (#892), over the days of the conve
 run in `tool-tests`.
 
 `example_portfolio.py` builds the pseudo-real example portfolio of
-[`examples/pseudo-real`](../examples/pseudo-real/README.md) from a bank's own files (#847):
+[`examples/pseudo-real`](../examples/pseudo-real/README.md), with invented identifiers and names and a realistic size and composition (#847):
 `build` writes the example files from a seed kept outside the repository, `limits` sets the example
-limits from the EAD of a run, and `complete` completes them for the bank demonstration (#916): the template's
+limits from the EAD of a run, and `complete` completes them (#916): the template's
 FX table, banks of the reporting group, netting sets for the empty COREP C 34 rows and a history of four quarters. `template_layout.py` finds a header row, a table or a parameter
 cell of the template from its workbook name, never from a row number (#756), and `_gatelib.py`
 holds primitives the gates share. None of the three is a gate.
+
+`check_package_privacy.py` reads published `.xlsx` or `.xlsm` files and reports a person's name or a
+local folder in the package (#1094). It is not a `check.py` gate, since it needs the built workbooks:
+[`RELEASING.md`](../RELEASING.md#7-build-artifacts) runs it before the hashes. Its tests,
+`test_check_package_privacy.py`, run in `tool-tests`.
 
 `benchmark_portfolio.py` cuts a portfolio of exactly N trade legs, at most 100,000, from the files of
 `examples/pseudo-real` for the phase benchmark of `Verify-SACCR-Branch.ps1 -Benchmark` (#917): whole netting
@@ -151,18 +156,32 @@ bank figures per leg, unfiltered and filtered to the Notional measure (#819,
 #821), and the Dashboard of the demonstration portfolio with every notional and
 MtM times 70, an EAD near a billion (#810). `screenshots.py` then reduces them to
 the palette of `docs/assets` and writes them there
-([screenshots](../docs/assets/README.md#screenshots)). Either way
+([screenshots](../docs/assets/README.md#screenshots)); its `--redact` covers one
+rectangle of a picture with a visible grey box and changes no other pixel (#1096). Either way
 the script never pushes or discards changes, and checks made by eye, such
 as the Ribbon's labels, stay with the operator. With `-Quick -BenchmarkSizes 1000,10000` the
 quick run also runs `TEST_Benchmark` in the same Excel session, after the sheet review, into
 `benchmark.log` (#771); its timings never change the result of the quick check. The workflow
 input `benchmark_sizes` passes them to a full quick check run by hand.
 
+`Build-SACCR-Example.ps1` builds the pseudo-real example workbook of a release (#1093) from a
+release workbook, which it copies and never changes: in one Excel session it imports the files of
+`examples/pseudo-real` in the order of their README through the workbook's public silent entry points,
+commits and clears both staging sheets (`ClearStaging_Silent`), runs, records the run of the reporting
+date, checks the figures against the run of the files that README records (`test_build_example_script.py`
+keeps the two in step), saves the copy on Cover and, once Excel has closed, removes from the package the
+author, the last author, the company, the manager and the saved folder (`absPath`); each step and check
+goes to `example-build.txt`. With `-Prepare` it
+first makes the release workbook from a fresh production build, as step 7 of `RELEASING.md` does.
+`Verify-SACCR-Branch.ps1 -Example` (mode `example` of the workflow) runs it on the production build of
+the commit, then the source round trip of the example in production mode and `check_package_privacy.py`
+on it; the workflow keeps the example of a run that passed as an artifact of its own.
+
 `Run-SACCR-QuickCheck.ps1` is what the workflow `excel-quick.yml` runs on the
 self-hosted runner (#713): it refuses a run that is not a branch of this
 repository, runs `Verify-SACCR-Branch.ps1 -Smoke
 -Commit SHA` (a pull request, or a run by hand in mode `smoke`), `-Screenshots -Commit SHA`
-(mode `screenshots`; #616) or `-Quick -Commit SHA`
+(mode `screenshots`; #616), `-Example -Commit SHA` (mode `example`; #1093) or `-Quick -Commit SHA`
 (a run by hand in mode `full`; #801) on the commit the workflow checked out (that switch fetches and checks
 out nothing, and stops when HEAD is another commit) and reports the result as a
 comment of the pull request and an artifact of the run. Its functions that need no
@@ -170,14 +189,13 @@ Excel are in `QuickCheck-Report.ps1`; `test_quick_check_script.py` tests them an
 runs the script end to end against a fake verification; see the
 [automatic quick check](../docs/EXCEL_EVIDENCE.md#automatic-quick-check).
 
-`ExcelRunnerLock.ps1` keeps the Excel jobs of my repositories, whose self-hosted
-runners share one machine, from driving Excel at once: a check of one repository crashed with
+`ExcelRunnerLock.ps1` keeps the Excel jobs of the self-hosted runners that share one
+machine from driving Excel at once: a check crashed with
 RPC 0x800706BE while another runner had Excel open. `excel-quick.yml` runs it with `-Acquire`
 right after the checkout and with `-Release` in a last step that always runs. The lock is the
 file `C:\ProgramData\excel-runner-lock\excel.lock`, which names the job's `Runner.Worker`; a
 job waits up to 90 minutes while another holds it, takes over a lock whose job is gone, then
-waits up to 10 minutes for an Excel already open and fails without closing it. The file is a
-byte-for-byte copy of `ci/ExcelRunnerLock.ps1` in VBA-PROBABILITY-DISTRIBUTIONS, the reference;
+waits up to 10 minutes for an Excel already open and fails without closing it.
 `test_excel_runner_lock.py` tests it. `Certify-SACCR.ps1` takes the same lock for a local
 certification, tied to its own PowerShell process (`-OwnerProcessId`), and skips it inside a
 workflow job, which already holds it (#869).
@@ -185,7 +203,7 @@ workflow job, which already holds it (#869).
 `Close-SACCR-Excel.ps1` is the last step but one of `excel-quick.yml` (#999): it runs whenever
 the job took the lock (`steps.lock.outcome == 'success'`), also after a failure, right before the
 lock is released, and ends every `EXCEL` process on the machine, with a window
-or hidden, also one opened by hand, as the owner chose. The run log and the job summary list
+or hidden, also one opened by hand, as decided. The run log and the job summary list
 each one ended, with its ID, its start time and whether it had a window (never the window's
 title, which names the workbook); the step fails when an Excel is still running after it.
 `check_workflows.py` requires the step in that place, and `test_close_excel.py` runs the script
@@ -615,7 +633,7 @@ release, [`INSTALLATION.md`](../INSTALLATION.md#released-workbook) the user's
 verification.
 
 `.github/workflows/codeql.yml`, **CodeQL**, is the code scanning advanced
-setup, laid out as in the template: `actions`, `javascript-typescript` and
+setup, with three languages: `actions`, `javascript-typescript` and
 `python` with the `security-extended` suite. Pushes to `main`, the weekly run
 and manual runs upload to code scanning from a job holding
 `security-events: write`; pull requests into `main` or `release/**` run a job
@@ -623,6 +641,20 @@ with `contents: read` only, which uploads nothing and keeps the SARIF as a
 30-day artifact. It is not a required check. See
 [GitHub settings](../docs/GOVERNANCE.md#github-settings) for the switch from
 the default setup.
+
+`.github/workflows/scorecard.yml`, **OpenSSF Scorecard**, scores the
+repository's supply-chain practices with
+[OpenSSF Scorecard](https://github.com/ossf/scorecard) on pushes to `main`,
+weekly on Thursday at 04:53 UTC and by hand on `main`, and publishes the result,
+which the [public report](https://scorecard.dev/viewer/?uri=github.com/danielep71/K-SACCR)
+and the README badge show. Its one job holds `id-token: write`, to sign the
+result, and `contents: read`; it changes nothing in the repository and is not a
+required check. The Scorecard service refuses a result when the workflow has a
+top-level `env` or `defaults`, or the job a `run` step or another action, and
+the run then fails (`fail_on_publish_error`). The findings stay in the published
+report and in the run's 30-day artifact: they are not uploaded to code scanning.
+The checks that count reviewers and contributors cannot score well with one
+maintainer.
 
 `.github/workflows/excel-quick.yml`, **Excel quick check**, runs the smoke check of
 a pull request, or by hand the full quick check, the smoke check (#801) or the
@@ -643,11 +675,12 @@ them against the repository and against a deliberate violation of each:
 | --- | --- |
 | Pins | A `uses:` is not pinned to a 40-character commit SHA, or an `actions/checkout` lacks `persist-credentials: false` |
 | Limits | A workflow declares no top-level `permissions`, or a job has no `timeout-minutes` |
-| Write permissions | A job holds a write permission other than `pull-requests` in `excel-quick.yml`/`quick`, `issues` in `labels-sync.yml`/`reconcile`, `issues` in `external-links.yml`/`audit`, `contents` in `daily-traffic.yml`/`traffic`, `issues` in `daily-traffic.yml`/`alert`, `pull-requests` in `pr-milestones.yml`/`reconcile`, `contents` and `id-token` in `release-signing.yml`/`sign`, or `security-events` in `codeql.yml`/`analyze`; or a workflow grants one at its top level |
+| Write permissions | A job holds a write permission other than `pull-requests` in `excel-quick.yml`/`quick`, `issues` in `labels-sync.yml`/`reconcile`, `issues` in `external-links.yml`/`audit`, `contents` in `daily-traffic.yml`/`traffic`, `issues` in `daily-traffic.yml`/`alert`, `pull-requests` in `pr-milestones.yml`/`reconcile`, `contents` and `id-token` in `release-signing.yml`/`sign`, `security-events` in `codeql.yml`/`analyze`, or `id-token` in `scorecard.yml`/`analysis`; or a workflow grants one at its top level |
 | Code scanning | `codeql.yml` does not analyze `actions`, `javascript-typescript` and `python` with `security-extended` in both its push job and its pull-request job, its pull-request job uploads or holds a write permission, a job runs on the other kind of event, or its branches differ from `main` (push) and `main` plus `release/**` (pull request) |
 | Repository integrity | The `static-checks.yml` job has an `if` or a `strategy`, another name, `pull_request` or `push` filters other than branches `main` and `release/**`, a concurrency group that is not one per pull request (cancelling only its superseded run) and one per other run, or `docs/GOVERNANCE.md` no longer names it as the required check |
 | Label sync | The `reconcile` job of `labels-sync.yml` is not limited to the default branch |
 | Settings drift | `settings-drift.yml` is missing, has events other than the schedule and manual runs, permissions other than `contents: read` at the top or in its `detect` job, a `detect` job not limited to the default branch, or no step that runs `tools/check_settings.py` |
+| Scorecard | `scorecard.yml` is missing, has events other than pushes to `main`, the schedule and manual runs, top-level permissions other than `contents: read` or a top-level `env` or `defaults`; or its `analysis` job is not limited to the default branch, has permissions other than `contents: read` and `id-token: write`, an `env`, `defaults`, `container` or `services`, a runner that is not Ubuntu, a step other than checkout, the scan and the artifact upload, or does not publish the result and fail when it is refused |
 | No `pull_request_target` | A workflow is triggered by `pull_request_target` |
 | Milestones | `pr-milestones.yml` changes its events, its permissions, its concurrency (one group that never cancels a scan), its jobs (`reconcile` and `watch`) or their conditions, a job is not one inline step whose script contains no `${{`, the `milestone-scan` job of `labels-drift.yml` changes or runs another script than `watch`, either watch checks another workflow, or `docs/GOVERNANCE.md` no longer records the schedule-only variant |
 | Self-hosted runner | A job other than `excel-quick.yml`/`quick` may run on a self-hosted runner (an expression or a group counts as one), or that job is started by an event other than `pull_request` (with `branches`) and `workflow_dispatch`, loses its condition (this repository's branches, or a run by hand), holds permissions other than `contents: read` and `pull-requests: write`, has no `timeout-minutes` of at most 220, may be cancelled while running, uses a secret, has a `run` step with `${{` or a `run` step whose `shell` lacks `-ExecutionPolicy Bypass`; its workflow has top-level permissions other than `{}` |
@@ -670,7 +703,7 @@ job:
 
 | Step | Checks |
 | --- | --- |
-| Ruff | `ruff check tools` with the rules in `pyproject.toml`; a probe proves the complexity ceiling of 15 is active |
+| Ruff | `ruff check tools desktop`, all the Python of the repository, with the rules in `pyproject.toml`; a probe proves the complexity ceiling of 15 is active |
 | mypy | `mypy --strict` over every module in `tools/`, tests included; a probe proves an unannotated function is rejected |
 | actionlint | Every workflow in `.github/workflows/`, including shellcheck on `run:` scripts |
 
@@ -681,8 +714,47 @@ the uploaded report. To run Ruff and mypy locally, with Python 3.10:
 
 ```sh
 python -m pip install --require-hashes --only-binary=:all: -r tools/requirements-quality-ci.txt
-ruff check tools
+ruff check tools desktop
 mypy
+```
+
+The Python packages used outside CI are pinned in `tools/requirements-local.txt`:
+PySide6 for the desktop application and preview, pywin32 for the desktop
+application's Excel engine (Windows only), Pillow for `ribbon_icons.py --write`
+and `screenshots.py`, and the ORE release of `ore_saccr_probe.py`. CI installs
+none of them; the tests that need PySide6 or Pillow are skipped without them.
+Install what is needed into the checkout's environment, for example
+`python -m pip install -r tools/requirements-local.txt`. Between the two files
+every external Python package the code imports is listed.
+
+<a id="test-coverage"></a>
+
+### Test coverage
+
+The Python tests cover **88%** of the statements of `tools/` and `desktop/`
+with PySide6 and Pillow installed, and **72%** without them, as in CI, where
+the tests that need them are skipped. Measured on 2026-12-30 on
+`release/1.3.7`, with coverage.py 7.18.1 and Python 3.13, over 21,368
+statements:
+
+| Environment | Tests run | Skipped | `tools/` | `desktop/` | Total |
+| --- | --- | --- | --- | --- | --- |
+| PySide6 6.12.1 and Pillow installed | 1475 | 64 | 88% | 88% | 88% |
+| Without them, as in CI | 1475 | 141 | 87% | 44% | 72% |
+
+Not counted: the test modules themselves (`tools/test_*.py`) and files without
+a statement. The Python that the tests start in a subprocess is counted too.
+Outside the measure: VBA, which no free tool measures (its suites run in
+Excel; see [`tests/README.md`](../tests/README.md)), PowerShell and the
+JavaScript label scripts; the tests that need PowerShell 7 (`pwsh`) were
+skipped in both runs. The settings are under `[tool.coverage]` in
+`pyproject.toml`. To measure again, from the repository root:
+
+```sh
+python -m pip install coverage
+python -m coverage run -m unittest discover -s tools -p 'test_*.py'
+python -m coverage combine
+python -m coverage report
 ```
 
 ### Label workflows
@@ -714,8 +786,7 @@ runs only on the schedule and the default branch. It has no
 repositories by default (#967), and the policy is not relaxed, so a milestone
 set on a pull request by mistake stays until the next daily run. The inline
 script still clears a single pull request when its event names one; the
-tests cover that path. Its license notice is in
-[`docs/licenses/THIRD_PARTY_NOTICES.md`](../docs/licenses/THIRD_PARTY_NOTICES.md).
+tests cover that path.
 
 ### Settings drift workflow
 
@@ -728,7 +799,7 @@ report to the job summary. It is not a required check.
 
 The workflow's token cannot read every value: the merge settings and the
 bypass lists of the rulesets are listed as not checked, never as a match. An
-administrator's token reads them all, so the owner runs the same tool with one,
+administrator's token reads them all, so the same tool is run by hand with one,
 for example before an integration, from an up-to-date clone of `main`:
 
 ```powershell
@@ -742,8 +813,8 @@ The comparison ignores the order of rules, refs and other arrays and the
 response metadata (ids, links, dates); a ruleset that is on the repository but
 not in the manifest is drift too. A change to a ruleset or a merge setting
 updates the manifest and the [GitHub settings](../docs/GOVERNANCE.md#github-settings)
-table in the same pull request; the manifest records K-SACCR's deliberate
-differences from the template as they are.
+table in the same pull request; the manifest records the settings as decided
+for K-SACCR.
 
 ### Issue triage workflow
 
@@ -819,7 +890,7 @@ new App, a new key or a re-installation:
    configuration, token, fetch and push steps, then verify a new commit on
    `traffic-history` with the expected updated `data/` CSVs.
 5. Delete any replaced key or personal token, such as an old `TRAFFIC_TOKEN`
-   secret in `analytics`. These steps are performed by the owner.
+   secret in `analytics`. These steps are performed by hand.
 
 Missing credentials fail with an error naming the `analytics` environment.
 Token creation failures require checking the Client ID, private key and App
@@ -831,7 +902,7 @@ manual run; do not restore a PAT fallback. Missed data older than GitHub's
 ### Private-key rotation
 
 Rotate every 90 days, immediately on suspected exposure, or when someone other
-than the owner changes the workflow. Generate a new App key, replace
+than the maintainer changes the workflow. Generate a new App key, replace
 `TRAFFIC_APP_PRIVATE_KEY` in **analytics**, and run the workflow on `main`.
 Verify successful fetching and the data commit, then delete the old key from
 App settings after checking its fingerprint. If a key is compromised, revoke
@@ -845,9 +916,10 @@ set `skip-token-revoke`.
 Monday at 06:00 Europe/Rome:
 
 - GitHub Actions pinned in the workflows.
-- Python quality-tool dependencies in `/tools`, including the hash-locked
-  `requirements-quality-ci.txt`. Eligible Python updates are grouped into one
-  `python-tools` pull request.
+- Python dependencies in `/tools`: the hash-locked
+  `requirements-quality-ci.txt` of CI and `requirements-local.txt`, the
+  packages used outside CI (the desktop application among them). Eligible
+  Python updates are grouped into one `python-tools` pull request.
 - The steps of `github/codeql-action` are grouped into one `codeql-action`
   pull request: CodeQL fails when `init` and `analyze` run different versions.
 

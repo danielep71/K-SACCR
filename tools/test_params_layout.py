@@ -4,7 +4,7 @@ The day-count convention is chosen from a list kept in hidden cells; the FX tabl
 pair and a closing-price column that the engine does not read; the table of closing days sits right of
 them, and the names, the validations and the editable cells follow the layout. The source of the rates
 Download prices writes is chosen beside the button and stated with their date (#745). Every position is
-read from a workbook name (#756): the owner may move rows in Excel, which keeps the names on their cells.
+read from a workbook name (#756): rows may be moved in Excel, which keeps the names on their cells.
 """
 
 from __future__ import annotations
@@ -208,7 +208,7 @@ class ParamsLayoutTests(unittest.TestCase):
         self.assertTrue(self.text(f"D{below}").startswith("Add currencies directly below the last row"))
         self.assertEqual(self.text(f"C{below}"), "")  # a note in column C would be read as a currency
 
-    def test_the_parameters_are_in_the_owners_order_with_their_names(self) -> None:
+    def test_the_parameters_are_in_the_decided_order_with_their_names(self) -> None:
         # Each parameter is a row: its code in column C, its value in column E under its own workbook name.
         groups = (["AsOfDate", "ReportingCcy", "Regime", "Alpha", "MultiplierFloor"],
                   ["LambdaThresholdIR", "LambdaThresholdCO", "DaycountConvention", "YearConvention", "Calendar",

@@ -19,13 +19,13 @@ What a user can expect from the workbook and its releases:
 
 | # | Requirement |
 | --- | --- |
-| R1 | **Confidentiality.** The workbook sends no portfolio data anywhere. Its only network access is the ECB request of **Download prices** (#745), made after a confirmation, over HTTPS, carrying only currency codes and two dates. It writes files only where the user chooses in a save dialog. |
+| R1 | **Confidentiality.** The workbook sends no portfolio data anywhere. Its only network access is the ECB request of **Download prices** (#745), made after a confirmation, over HTTPS, carrying only currency codes and two dates. It writes files only where the user chooses in a save dialog, apart from the picture of each chart of the PDF report, which passes through the user's temporary folder and is deleted at once. |
 | R2 | **No code from data.** Nothing the workbook reads (a CSV file, a cell, a parameter) is executed as code or as an Excel formula. |
 | R3 | **Input integrity.** A CSV file is accepted or rejected as a whole against a published contract, and staged rows reach the input sheets only after a validation that still holds and an explicit confirmation. |
 | R4 | **Result integrity.** Results that no longer match their inputs are shown as out of date, and the evidence export refuses them, so stale or hand-edited results are not exported as a run. |
 | R5 | **Bounded resources.** A malformed or oversized file is rejected before it can exhaust memory or time. |
-| R6 | **Host settings.** The workbook changes no Excel Trust Center setting, installs nothing, and goes beyond Excel only through the two owner-approved exceptions of [`SECURITY.md`](../SECURITY.md): the Windows function `RtlMoveMemory` and the `MSXML2.XMLHTTP.6.0` request of Download prices. |
-| R7 | **Delivery integrity.** Releases are delivered over HTTPS with published SHA-256 sums and a Sigstore signature of every file; the source is public and every change reaches it through a reviewed pull request with required checks. |
+| R6 | **Host settings.** The workbook changes no Excel Trust Center setting, installs nothing, and goes beyond Excel only through the two approved exceptions of [`SECURITY.md`](../SECURITY.md): the Windows function `RtlMoveMemory` and the `MSXML2.XMLHTTP.6.0` request of Download prices. |
+| R7 | **Delivery integrity.** Releases are delivered over HTTPS with published SHA-256 sums and, from 1.2.0 on, a Sigstore signature of every file; the source is public and every change reaches it through a reviewed pull request with required checks. |
 | R8 | **No secrets in the repository.** The repository and the releases hold no credentials and no real portfolio data. |
 
 ## 🧭 Assets, threats and trust boundaries
@@ -63,10 +63,16 @@ model is the boundary there, and K-SACCR does not try to replace it.
    the engine at every run; an invalid value makes its trade or netting set
    invalid, never a silently different figure.
 4. **Pull request to CI.** Code from a pull request runs only in jobs with a
-   read-only token and no secrets. The one workflow that runs with write
-   access to pull requests (`pr-milestones.yml`) runs only on its schedule and
-   from the default branch, and never checks out or runs a pull request's
-   code. No workflow uses `pull_request_target`.
+   read-only token and no secrets, with one exception: the Excel quick check
+   (`excel-quick.yml`) runs the code of a branch of this repository on the
+   self-hosted Windows runner with `pull-requests: write`, to post its
+   comment, and never starts for a branch of a fork (#713). Only someone with
+   write access can push such a branch, and write access to the repository
+   is write access to that machine
+   ([`GOVERNANCE.md`](GOVERNANCE.md#ownership-authorization-and-review)). The
+   other workflow that writes to pull requests (`pr-milestones.yml`) runs only
+   on its schedule and from the default branch, and never checks out or runs
+   a pull request's code. No workflow uses `pull_request_target`.
 5. **ECB answer to Params.** The answer to the request of **Download
    prices** is untrusted data, never code: it is read as the text of a CSV
    file, and only the rates it gives for the currencies asked are written to
@@ -87,7 +93,7 @@ The principles of Saltzer and Schroeder, as applied here:
 | Fail-safe defaults | A file is rejected as a whole on any finding; an unreadable value makes a trade invalid rather than taking a default; a status that cannot be read leaves a Ribbon control enabled while the macro still refuses the operation; the commit confirmation defaults to Cancel | [CSV contract](csv/CSV_CONTRACT.md), `TEST_InputValidation`, `TEST_Import` |
 | Complete mediation | Every run validates every input row; every commit re-checks that the validation is still current; every evidence export re-checks that the results match their inputs | `M_Main.StagingValidationCurrent`, `M_Main.ResultsStatus`, `TEST_MainState`, `TEST_Import` |
 | Open design | All source, contracts, tests and evidence rules are public; no secret is part of the design | This repository |
-| Separation of privilege | A change to the release branch needs a pull request and the required check **Repository integrity**; VBA changes also need an Excel run by the owner before merge | [`docs/GOVERNANCE.md`](GOVERNANCE.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md#validation-and-evidence) |
+| Separation of privilege | A change to the release branch needs a pull request and the required check **Repository integrity**; VBA changes also need an Excel run before merge | [`docs/GOVERNANCE.md`](GOVERNANCE.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md#validation-and-evidence) |
 | Least privilege | Workflows default to no or read-only permissions and grant write scopes per job; the traffic export uses a GitHub App with only Administration: read, a short-lived token and an environment secret seen by one step | `.github/workflows/`, [`tools/README.md`](../tools/README.md#github-actions) |
 | Least common mechanism | The workbook shares no state with other workbooks: every callback acts on `ThisWorkbook`; the Ribbon pointer is kept per Excel session and removed before every save | [`docs/workbook/RIBBON.md`](workbook/RIBBON.md), `M_Ribbon` |
 | Psychological acceptability | Findings name the CSV line, the record and the field and link to the staged cell; protection guards against mistakes without a password the user must manage | [`docs/workbook/WORKBOOK_PROTECTION.md`](workbook/WORKBOOK_PROTECTION.md) |
@@ -105,7 +111,7 @@ The principles of Saltzer and Schroeder, as applied here:
 | Memory safety (CWE-119) | VBA and Python are memory-safe. The one Windows call, `RtlMoveMemory`, copies only a pointer the same Excel session stored, checked against that session's window handle | `M_Ribbon.CurrentRibbon`; `TEST_MainState` case `ribbon.pointer` |
 | Integrity of results (CWE-345) | An input fingerprint binds results to their inputs; out-of-date or edited results are flagged and refused by the evidence export; the evidence record binds logs to a commit with SHA-256 digests | `CORE_Engine.InputFingerprint`, `M_Main.ResultsStatus`; [`docs/EXCEL_EVIDENCE.md`](EXCEL_EVIDENCE.md) |
 | Download without an integrity check (CWE-494) | Each release file has a SHA-256 in `SHA256SUMS.txt` and a Sigstore signature, `<file>.sigstore.json`, bound to the repository's signing workflow and recorded in Sigstore's public transparency log; the user checks both before unblocking the workbook | `.github/workflows/release-signing.yml`; [`INSTALLATION.md`](../INSTALLATION.md#released-workbook) |
-| Untrusted code in CI and the supply chain (CWE-494, CWE-829) | Actions pinned by full commit SHA with version comments; Python tools installed from hash-locked requirements; Dependabot alerts and updates; actionlint and CodeQL on the workflows; no `pull_request_target` workflow | `tools/check_workflows.py`; `tools/requirements-quality-ci.txt`; [`docs/GOVERNANCE.md`](GOVERNANCE.md) |
+| Untrusted code in CI and the supply chain (CWE-494, CWE-829) | Actions pinned by full commit SHA with version comments; Python tools installed from hash-locked requirements; Dependabot alerts and updates; actionlint and CodeQL on the workflows; no `pull_request_target` workflow; OpenSSF Scorecard measures these practices from outside the repository's own gates and publishes the result | `tools/check_workflows.py`; `.github/workflows/scorecard.yml`; `tools/requirements-quality-ci.txt`; [`docs/GOVERNANCE.md`](GOVERNANCE.md) |
 | Credentials in the repository (CWE-798, CWE-522) | No credential is stored in the repository; secret scanning and push protection are enabled; the only automation key is an environment secret, rotated as `SECURITY.md` prescribes | [`SECURITY.md`](../SECURITY.md#runtime-risk-surface); [`docs/GOVERNANCE.md`](GOVERNANCE.md) |
 | Static analysis gaps | CodeQL (`security-extended`) covers the Python tooling, the label scripts and the workflows; VBA, which CodeQL does not support, is covered by the repository's own gates: undeclared identifiers, call resolution, dependency direction, jump targets, conditional compilation and public API | [`tools/README.md`](../tools/README.md#gates) |
 
@@ -118,14 +124,14 @@ The principles of Saltzer and Schroeder, as applied here:
 - **Protection is not a security boundary.** The sheets are protected
   without a password, against accidental edits only.
 - **The workflow signs, not the builder.** The workbook is built and
-  certified on the owner's machine; the release workflow signs the files
+  certified on a Windows machine with desktop Excel; the release workflow signs the files
   attached to the release after checking them against `SHA256SUMS.txt`. A
   signature shows that a file is the one this repository's workflow signed
   for the release, not who built it: anyone able to publish a release here
   could have it signed. A release published before the workflow existed is
   signed only when the workflow is run for it by hand.
 - **One maintainer.** Every change is reviewed by automated checks and by
-  the owner, not by a second person.
+  the maintainer alone, not by a second person.
 - **No dynamic analysis tool.** There is no fuzzer; the CSV cases, the
   input-validation suite and the randomized FormulaTest inputs of #165
   (`TEST_FormulaRandom`) cover malformed and random input.
@@ -135,4 +141,12 @@ The principles of Saltzer and Schroeder, as applied here:
 This case is reviewed with every change to [`SECURITY.md`](../SECURITY.md), to
 a trust boundary above (a new way data enters the workbook, a new file
 written, a new workflow with write access or a secret) and before each
-release. Last reviewed: 2026-12-06, on `release/1.3.5`.
+release. Last reviewed: 2026-12-30, on `release/1.3.7`, against what changed
+since the review of 2026-12-06 on `release/1.3.5`: the workflows added or
+changed since then (the versioned CodeQL workflow, the read-only settings
+drift check, the schedule-only milestone workflow and its watch, the OpenSSF
+Scorecard workflow, whose one write scope signs the published score, the step
+of the Excel quick check that ends every Excel on the runner), the files the run
+report writes, and the signatures of the published releases. The review
+added the Excel quick check to trust boundary 4, the temporary chart pictures
+of the PDF report to R1 and the first signed release, 1.2.0, to R7.

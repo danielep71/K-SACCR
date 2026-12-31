@@ -195,7 +195,7 @@ class ReportsSheetTests(unittest.TestCase):
                 self.assertEqual((fill.attrib["val"], ink.attrib["val"]), active if index == 0 else plain)
                 geometry = tab.find(f"{XDR}spPr/{A}prstGeom")
                 assert geometry is not None
-                self.assertEqual(geometry.attrib["prst"], "rect")  # flat tabs (owner's reference, 2026-12-14)
+                self.assertEqual(geometry.attrib["prst"], "rect")  # flat tabs (reference of 2026-12-14)
                 position = tab.find(f"{XDR}spPr/{A}xfrm/{A}off")
                 size = tab.find(f"{XDR}spPr/{A}xfrm/{A}ext")
                 assert position is not None and size is not None
