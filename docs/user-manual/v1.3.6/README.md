@@ -134,6 +134,12 @@ box covers the folder of the machine that took the picture; nothing else in the
 picture changed. The text of the manual and the released PDF are unchanged, so
 a PDF built from this folder now differs from the released one in that picture.
 
+**Known error, noted on 2026-12-31** (#1095): the section on the input
+fingerprint says that 1.3.5 and 1.3.6 give the same inputs the same
+fingerprint. They do not: since 1.3.6 the fingerprint includes the limit levels
+of `Params`, as *Moving inputs from 1.3.5* says. The 1.3.7 manual is correct;
+this text and its PDF stay as released.
+
 ## Building the PDF
 
 Requires pandoc 3 and a XeLaTeX distribution with the `needspace` package
