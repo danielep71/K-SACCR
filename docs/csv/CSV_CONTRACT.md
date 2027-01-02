@@ -687,7 +687,7 @@ input fingerprint, so an edit there shows the results as out of date.
 ## 🏦 The bank files
 
 `BankNettingSets` and `BankTrades` files have no staging sheet: **BankNettingSets
-file...** and **BankTrades file...** in the Import CSV menu of the K-SACCR tab, and the
+file...** and **BankTrades file...** in the **Import bank figures** menu of the K-SACCR tab, and the
 **Import CSV** button of each bank sheet (#718), read the file with the reader of this
 contract and write it onto the sheet at once, because the sheet holds figures only and
 the reconciliation reports what does not match.

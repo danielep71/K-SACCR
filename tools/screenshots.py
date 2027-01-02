@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Process the documentation screenshots of an Excel run (#616) into docs/assets.
 
-tools/Take-SACCR-Screenshots.ps1 pictures the sheets of the documentation on the self-hosted
-Windows runner, through the Excel quick check workflow in its mode ``screenshots``; the
-pictures come in the run's artifact, folder ``screenshots``. This script reduces each
+tools/Take-SACCR-Screenshots.ps1 pictures the sheets of the documentation, through
+tools/Verify-SACCR-Branch.ps1 -Screenshots; the pictures are in the folder
+``screenshots`` of the run's bundle. This script reduces each
 picture to a 256-colour PNG palette without dithering, the processing of docs/assets
 (docs/assets/README.md, screenshots), and writes it as docs/assets/NAME.png. The pictures
 are not otherwise edited: they are already cut to their rows and columns.
@@ -89,7 +89,7 @@ def redact(picture: Path, box: tuple[int, int, int, int]) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("source", type=Path, nargs="+",
-                        help="the folder screenshots of the run's artifact; with --redact, the pictures to cover")
+                        help="the folder screenshots of the run's bundle; with --redact, the pictures to cover")
     parser.add_argument("--redact", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"),
                         help="cover this rectangle, in pixels, of each picture with a grey box, in place")
     parser.add_argument("--root", type=Path, default=ROOT)

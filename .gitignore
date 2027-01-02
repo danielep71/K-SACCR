@@ -272,7 +272,7 @@ renv/local/
 #------------------------------------------------------------------------------
 # These are documentation guardrails, not negation rules:
 #   *.bas, *.cls, *.frm, *.frx, *.xml
-#   src/**, tests/**, tools/**, docs/**, .github/**, examples/** (reserved)
+#   src/**, tests/**, tools/**, docs/**, .github/**, examples/**
 #   *.md, *.txt, *.yml, *.yaml, *.json, *.csv
 #   .editorconfig, .gitattributes, .gitignore
 #

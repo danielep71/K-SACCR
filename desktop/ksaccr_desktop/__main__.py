@@ -16,7 +16,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--check", action="store_true",
                         help="check that PySide6 can be imported and exit: 0 when it can, 2 with the report when it "
                              "cannot (the launcher Start-Desktop.cmd runs it first)")
-    parser.add_argument("--screenshots", metavar="FOLDER", help="save one PNG per page after a demo run, and exit")
+    parser.add_argument("--screenshots", metavar="FOLDER",
+                        help="with --demo: save one PNG per page after a demonstration run, and exit")
     parser.add_argument("--scale", metavar="FACTOR", default=None,
                         help="screen scale of the run, 1 to 4 (1.5 or 150%% is a high-DPI screen), in place of the "
                              "display's own; the files are named after the scale the window had")

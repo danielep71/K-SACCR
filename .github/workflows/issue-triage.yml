@@ -6,7 +6,7 @@ run-name: "Issue triage — ${{ github.event_name }} by ${{ github.actor }}"
 # labels, a dependency section, and `blocked` only while a named
 # prerequisite or external condition is unresolved. Traffic alerts need no
 # milestone or dependency section. Read-only: it never changes an issue. A
-# failed run is the triage signal; I resolve each finding by hand
+# failed run is the triage signal; each finding is resolved by hand
 # (docs/GOVERNANCE.md, Issue metadata and completion).
 # Issue events run the workflow from the default branch only.
 

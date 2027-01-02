@@ -1,4 +1,4 @@
-"""Run the Excel/VBA engine from a terminal and watch the steps (#698), before the screens exist.
+"""Run the Excel/VBA engine from a terminal and watch the steps (#698), without the window.
 
 Usage, from the ``desktop`` folder, in the application's Python environment::
 
@@ -61,10 +61,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     from ksaccr_engine.excel_com import ComExcelFactory
+    # Asked before the Windows process tools are made: they need Windows themselves.
+    excel = ComExcelFactory()
+    usable = excel.availability()
+    if not usable.available:
+        print(f"UNAVAILABLE: {usable.reason}")
+        return 3
     # Imported by name: the Windows process tools use ctypes' Windows API and stay out of the type check.
     win_process = importlib.import_module("ksaccr_engine.win_process")
 
-    engine = ExcelVBAEngine(args.workbook, args.work_dir, ComExcelFactory(), win_process.WinProcessTools(),
+    engine = ExcelVBAEngine(args.workbook, args.work_dir, excel, win_process.WinProcessTools(),
                             macro_security=args.macro_security, evidence_dir=args.work_dir / "evidence")
     available = engine.check_available()
     if not available.available:

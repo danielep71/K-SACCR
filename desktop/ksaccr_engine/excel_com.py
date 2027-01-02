@@ -1,7 +1,7 @@
 """The real Excel host of the Excel/VBA engine: COM through pywin32, on Windows only (#696).
 
-This is the only module of the desktop application that touches COM or the Windows API; it is
-imported only when a run starts, so the rest of the application and its tests need neither
+This is the only module of the desktop application that touches COM; ``win_process`` makes the
+Windows process calls. It is imported only when a run starts, so the rest of the application and its tests need neither
 Windows nor pywin32. It follows docs/desktop/ARCHITECTURE.md section 4: its own Excel instance
 (``DispatchEx``), invisible, never another workbook, and a process that is ended when it does not
 exit. It cannot be run without Windows and Excel, so tools/test_desktop_engine.py tests the adapter
@@ -50,8 +50,8 @@ class ComExcelFactory:
         try:
             importlib.import_module("win32com.client")
         except ImportError:
-            return Availability(False, "The Python package pywin32 is not installed: "
-                                       "run `python -m pip install pywin32` in the application's environment.")
+            return Availability(False, "The Python package pywin32 is not installed: in the checkout's folder "
+                                       "run `.venv\\Scripts\\python.exe -m pip install pywin32`.")
         return Availability(True)
 
     def create(self) -> "ComExcelHost":

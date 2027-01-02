@@ -14,12 +14,13 @@ be run on its own. It:
    protects the sheets for the user interface only, so Excel refuses an
    automation write to a locked cell as it refuses a user's typing. Checks 2,
    3, 4, 6 and 14 write, paste and add sheets this way; check 5 reads the
-   protection settings Excel enforces for sorting, filtering, inserting rows,
-   row groups and formula display;
+   protection settings Excel enforces for filtering, inserting rows, copying
+   and formula display; the row groups are checked under 1;
 3. opens it again following the Trust Center macro setting, as
-   Certify-SACCR.ps1 does, or with -Unattended with its macros enabled for
+   Certify-SACCR.ps1 -Attended does, or with -Unattended with its macros enabled for
    that Excel session only (AutomationSecurity Low, no prompt; the Trust
-   Center is not changed), as Verify-SACCR-Branch.ps1 -Quick runs it (#618);
+   Center is not changed), as Certify-SACCR.ps1 without -Attended and
+   Verify-SACCR-Branch.ps1 -Quick run it (#618);
    runs its Auto_Open, and runs checks 1 and 7 to 13
    through the macros' silent entry points (M_Main.RunSACCR_Silent,
    ValidateInputs_Silent, ClearOutputs_Silent, ImportCsv_Silent,
@@ -37,8 +38,9 @@ It never changes the macro setting or VBA-project access. Two steps of the
 manual checks stay with a person if one wants them: the confirmation dialog of
 Commit import, which the silent entry point does not show, and the sheet-tab
 menu, whose effect, a protected workbook structure, check 6 tests.
+OutputDir must exist and hold no protection folder: create an empty one first.
 .EXAMPLE
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-SACCR-Protection.ps1 -OutputDir ..\saccr-evidence-1234567
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Check-SACCR-Protection.ps1 -OutputDir ..\saccr-protection
 #>
 [CmdletBinding()]
 param(

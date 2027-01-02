@@ -283,7 +283,7 @@ function Get-PictureFailureNote {
     if ([string]::IsNullOrEmpty($note)) {
         return ""
     }
-    return ("; " + $note + ". A run on a desktop in use is not reliable; the runner is the reference")
+    return ("; " + $note + ". A run on a desktop in use is not reliable; run it again and leave the desktop alone")
 }
 
 function Save-ReportViewPictures {

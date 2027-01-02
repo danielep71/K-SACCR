@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reference implementation of the K-SACCR CSV input contract (docs/csv/contract.json).
 
-It parses a Trades or NettingSets CSV file exactly as the contract specifies,
+It parses a CSV file of any kind of the contract exactly as the contract specifies,
 reports every finding with its stable code, physical line and record number,
 and writes the blank templates. The workbook importer (#207) follows the same
 contract; this module is what the contract tests and the gate run.
@@ -452,7 +452,7 @@ def validate(data: bytes, kind: str, contract: dict[str, Any],
              max_records: int | None = None,
              max_bytes: int | None = None,
              keep_records: bool = False) -> tuple[list[dict[str, str]], list[Finding]]:
-    """The records of a CSV file of kind (Trades or NettingSets) as dictionaries, and all findings.
+    """The records of a CSV file of kind (a file of the contract, such as Trades) as dictionaries, and all findings.
 
     The records are returned only when there is no finding: a file is accepted or
     rejected as a whole, never in part. With keep_records, a readable file's records

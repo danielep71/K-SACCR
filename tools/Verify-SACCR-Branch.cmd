@@ -23,7 +23,7 @@ set "QUICK="
 set "KNOWN="
 if not defined BRANCH (
     set /p "BRANCH=Branch to verify, as on GitHub: "
-    set /p "MODE=Quick run for a pull request, without prompts (Y/N)? "
+    set /p "MODE=Quick run instead of the full certification (Y/N)? "
 )
 if not defined BRANCH (
     echo ERROR: no branch given.

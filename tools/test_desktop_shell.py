@@ -889,7 +889,7 @@ class WindowTest(unittest.TestCase):
         again = self.live_window(folder)
         self.assertIsNotNone(again.portfolio)
         self.assertTrue(again.input_pages["Trades"].new_button.isEnabled())
-        self.assertIn("findings between records", again.input_pages["Trades"].banner.text())
+        self.assertIn("1 finding between records", again.input_pages["Trades"].banner.text())
         self.assertIn("CSV-ECON", " ".join(p.code for p in again.check_portfolio()))
 
     def test_a_folder_that_breaks_the_contract_is_neither_imported_nor_edited(self) -> None:

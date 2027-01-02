@@ -112,6 +112,11 @@ Use only the categories needed by a release.
   and manuals stay. `docs/GOVERNANCE.md` records that `release/1.3.7` is the one release branch left (#1096).
 - Outdated or wrong statements corrected in the documents, among them the Excel runner described as active, the last
   Excel run in `README.md`, and the number of buttons of the staging sheets in the source of the 1.3.7 manual.
+- `README.md`, Known limitations, warns that the input prompt of the FX rates on Params is inverted in 1.3.7, and lists
+  two wrong statements of the import specification. The calculation and the published workbook do not change.
+- `docs/diagnostics.json` and `docs/DIAGNOSTICS.md` describe 98 codes in full; two named the wrong forbidden character.
+- Scripts, desktop preview, website, slides and workflow comments: wrong or outdated texts corrected.
+  `Sync-SACCR-VBA.ps1` names the safety backup again when it fails.
 
 ### Maintenance
 

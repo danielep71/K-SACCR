@@ -44,7 +44,7 @@ on:
 
 # Least privilege. Write grants are split between collection and alerts:
 #   contents: write  pushes the CSV history to the traffic-history branch
-#   issues:   write  opens an alert issue on a traffic spike or new referrer
+#   issues:   write  opens an alert issue on a traffic spike, a new referrer or more stars or forks
 # Nothing else is granted.
 permissions:
   contents: read
@@ -570,7 +570,7 @@ jobs:
           name: traffic-alert-data
           path: data
 
-      - name: Create alert issue on spike or new referrer
+      - name: Create alert issue on spike, new referrer, stars or forks
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -743,7 +743,6 @@ jobs:
               "1. Go to **Insights → Traffic**",
               "2. Check whether one of the referrers is a blog, forum, Reddit, StackOverflow, GitHub project, or newsletter",
               "3. Check which page, release, screenshot, source file, or README section is attracting traffic",
-              "4. Consider adding a short README CTA asking users to star the repository if they are using the project",
           ])
 
           created = subprocess.run(

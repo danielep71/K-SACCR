@@ -122,7 +122,7 @@ or double-click `tools\Certify-SACCR.cmd`. The script:
    bundle. The script's exit code is 0 only when the bundle validates as
    `PASS` and the 14 protection checks pass.
 
-`-Operator` sets the record's operator (by default "Repository owner, local
+`-Operator` sets the record's operator (by default "Operator not named, local
 Windows workstation"), and `-Python` the Python command. The run asks
 nothing and needs no one at the keyboard. With `-Attended`, the operator
 enables content once for the development workbook and, unless Excel trusts

@@ -64,6 +64,11 @@ class Problem:
         return f"{self.code}: {where}: {self.message}"
 
 
+def counted(number: int, noun: str) -> str:
+    """A number with its noun, in the singular for one: 1 trade, 2 trades."""
+    return f"{number} {noun}" + ("" if number == 1 else "s")
+
+
 def load_contract() -> dict[str, Any]:
     return csv_contract.load_contract(ROOT)
 
@@ -275,9 +280,9 @@ class Portfolio:
         referrers = self._referrers(kind, old)
         if not referrers:
             return []
-        what = "trades" if kind == "NettingSets" else "netting sets"
+        what = counted(len(referrers), "trade" if kind == "NettingSets" else "netting set")
         return [Problem("INPUT-KEY-REFERENCED", kind, position, key, key_column(kind, self.contract),
-                        f"{old!r} cannot be renamed: {len(referrers)} {what} refer to it "
+                        f"{old!r} cannot be renamed: {what} {'refers' if len(referrers) == 1 else 'refer'} to it "
                         f"({', '.join(referrers[:5])}{', ...' if len(referrers) > 5 else ''})")]
 
     def put(self, kind: str, row: Mapping[str, str], replacing: int | None = None) -> list[Problem]:
@@ -297,8 +302,8 @@ class Portfolio:
         key = self.key_of(kind, self.rows[kind][index])
         referrers = self._referrers(kind, key)
         if referrers:
-            what = "trades" if kind == "NettingSets" else "netting sets"
-            return (f"{key} is kept: {len(referrers)} {what} refer to it "
+            what = counted(len(referrers), "trade" if kind == "NettingSets" else "netting set")
+            return (f"{key} is kept: {what} {'refers' if len(referrers) == 1 else 'refer'} to it "
                     f"({', '.join(referrers[:5])}{', ...' if len(referrers) > 5 else ''}). "
                     f"Move or delete them first.")
         del self.rows[kind][index]

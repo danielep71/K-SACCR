@@ -16,14 +16,14 @@ For the branch of a pull request, with one command on the Windows host:
    saccr-evidence-SHORTSHA, or saccr-evidence-SHORTSHA-yyyyMMdd-HHmmss when
    that folder exists already. Certification builds and compiles a
    development workbook, runs every suite on its own and Test_RunAll, runs
-   the 14 protection checks and validates the bundle; it may ask the
-   operator to enable content.
+   the 14 protection checks and validates the bundle. It asks nothing; only
+   tools\Certify-SACCR.ps1 -Attended asks the operator.
    With -Quick, runs the quick check of a pull request (#618) in the folder
    saccr-verify-SHORTSHA next to the checkout, unattended: it builds a
    development workbook, opens it with its macros enabled for that Excel
    session only (AutomationSecurity Low; the Trust Center is not changed),
    runs its Auto_Open as Excel does for a user, compiles it, runs
-   Test_RunAll once (TEST_Suite.Verify, into summary.log)
+   Test_RunAll once (TEST_Suite.Verify, into summary.log),
    reviews every sheet (#706): Clear outputs, a picture of every sheet, a run
    of the demonstration portfolio, a second picture, and in both states the
    checks of tools\Review-SACCR-Sheets.ps1 against
@@ -45,8 +45,8 @@ For the branch of a pull request, with one command on the Windows host:
    screenshots of tools\Take-SACCR-Screenshots.ps1, in the same Excel
    session, into the bundle's screenshots folder and screenshots.txt; the
    result is PASS only when the smoke check passed and every picture was
-   taken. It is started by hand from the Excel quick check workflow, mode
-   screenshots;
+   taken. Run the script with this switch by hand: the Excel quick check
+   workflow, which also started it, is disabled since 1.3.7;
    With -Benchmark (#917), the smoke check followed by the phase benchmark:
    the pseudo-real portfolio and the size ladder of 1,000, 10,000, 50,000
    and 100,000 legs, cut from it by tools\benchmark_portfolio.py, each in an Excel of its own
@@ -56,8 +56,8 @@ For the branch of a pull request, with one command on the Windows host:
    into phases-LABEL.log, and the peak memory of each Excel process is read
    from outside into benchmark-phases.txt. The result is PASS only when the
    smoke check passed and every step of every portfolio gave its expected
-   result and left Excel's state as it was. It is started by hand from the
-   Excel quick check workflow, mode benchmark;
+   result and left Excel's state as it was. Run the script with this switch
+   by hand, as with -Screenshots;
    With -Example (#1093), the pseudo-real example workbook, in the folder
    saccr-example-SHORTSHA, unattended and without the suites: the
    production workbook built from the commit (tools\Sync-SACCR-VBA.ps1
@@ -70,8 +70,9 @@ For the branch of a pull request, with one command on the Windows host:
    (tools\Export-SACCR-VBA.ps1, tools\compare_vba_export.py) and
    tools\check_package_privacy.py --allow-author K-SACCR on it. The result
    is PASS only when the build, the round trip with binding=VERIFIED and
-   the privacy check pass. It is started by hand from the Excel quick check
-   workflow, mode example, which keeps the example as an artifact;
+   the privacy check pass. Run the script with this switch by hand, as with
+   -Screenshots, and open no other Excel until it ends: a step that exceeds
+   its time is ended with every Excel started after it;
    With -Smoke, the smoke check of a pull request (#801), in the folder
    saccr-smoke-SHORTSHA: the quick check cut to the build, the Auto_Open,
    the compile and one pass of the harness and the calculation suites
@@ -89,9 +90,9 @@ For the branch of a pull request, with one command on the Windows host:
    window is what an antivirus's behavioural protection may block;
    With -Commit the script checks nothing out: it verifies the commit the
    checkout already is at, and stops when HEAD is another commit. The
-   automatic quick check of a pull request (#713) uses it, so that its result
-   belongs to the commit that triggered it even when the branch has moved on
-   while the run waited. -Branch then only names the branch in the summary;
+   automatic quick check of a pull request (#713), disabled since 1.3.7, used
+   it, so that its result belonged to the commit that triggered it even when
+   the branch had moved on while the run waited. -Branch then only names the branch in the summary;
 4. writes verify-summary.txt in the bundle and prints it: the branch, the
    commit, the mode, the duration, the Test_RunAll summary, the sheet review
    and the reports at scale (quick run), the 14 protection checks and the
@@ -106,15 +107,15 @@ as the Ribbon's labels, stay with the person. A quick run needs the branch to
 carry TEST_Suite.Verify and the -Unattended switch of
 Check-SACCR-Protection.ps1; on an older branch it stops and says so.
 .EXAMPLE
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch chore/218-tooling-cleanup
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch release/1.3.7
 .EXAMPLE
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Quick -Commit 0123456789abcdef0123456789abcdef01234567
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch main -Quick -Commit 0123456789abcdef0123456789abcdef01234567
 .EXAMPLE
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Quick
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch main -Quick
 .EXAMPLE
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Smoke
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch main -Smoke
 .EXAMPLE
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch fix/123-slug -Benchmark
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch main -Benchmark
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Verify-SACCR-Branch.ps1 -Branch release/1.3.7 -Example
 #>
@@ -191,12 +192,12 @@ $msoAutomationSecurityLow = 1
 $xlAutoOpen = 1
 $compileControlId = 578
 $compileSeconds = 60
-$screenshotSeconds = 600   # the watchdog of the documentation screenshots (#616); seven states with five runs (#1015)
+$screenshotSeconds = 600   # the watchdog of the documentation screenshots (#616); seven states with six runs (#1015)
 $phaseSeconds = 1800       # the watchdog of one portfolio of the phase benchmark (#917)
 $benchmarkLadder = @(1000, 10000, 50000, 100000)   # legs of the size ladder (#917): up to the contract's Trades limit
 $script:phaseLine = "Phase benchmark: NOT RUN"
 $exampleChildSeconds = 600     # the longest a step of the example run may take (#1093), the build excepted
-$exampleBuildSeconds = 1200    # the longest the example's build may take; its own watchdog ends its Excel at 900 s
+$exampleBuildSeconds = 1200    # the longest the example's build may take; its own watchdog ends its Excel at 600 s
 
 function Invoke-GitRaw {
     # Run git in the checkout; returns its exit code and its output, stdout
@@ -431,7 +432,7 @@ function Invoke-QuickRun {
         if ($outcome -eq "closed") {
             $script:compileLine = ("Compile: FAIL; Debug > Compile VBAProject did not return in $compileSeconds s, " +
                                    "as when a compile error opens a dialog in the VBE; this run's Excel was closed")
-            throw "The compile did not return; see the compile error in the VBE, without -Quick."
+            throw "The compile did not return; see the compile error in the VBE, or run tools\Certify-SACCR.ps1 -Attended."
         }
         if ($compileError -ne "") {
             $script:compileLine = "Compile: FAIL; Debug > Compile VBAProject could not be run: " + $compileError
@@ -439,7 +440,7 @@ function Invoke-QuickRun {
         }
         if (-not $compiled) {
             $script:compileLine = ("Compile: FAIL; Debug > Compile VBAProject did not complete on its own. " +
-                                   "Look at the VBE, or run without -Quick, which asks")
+                                   "Look at the VBE, or run tools\Certify-SACCR.ps1 -Attended, which asks")
             throw "The compile could not be confirmed without the operator."
         }
         $script:compileLine = "Compile: PASS; Debug > Compile VBAProject completed with no error"
@@ -871,8 +872,8 @@ function Invoke-PhaseBenchmark {
 function Invoke-ExampleChild {
     # Run a script or program of the example run (#1093) in a process of its own, with an empty standard
     # input, so that a question it asks ends it instead of waiting, and at most Seconds: a child still
-    # running then is ended, with every Excel started after it (the job holds the Excel runner lock, so no
-    # other job's Excel is among them). Its output, stdout then stderr, goes to the log and, when OutFile
+    # running then is ended, with every Excel started after it: in the workflow the job held the
+    # runner lock, so no other job's Excel was among them; in a run by hand, open no Excel until it ends. Its output, stdout then stderr, goes to the log and, when OutFile
     # is given, to that file. Returns its exit code, or -1 when it was ended.
     param([string]$Label, [string]$Program, [string[]]$Arguments, [string]$OutFile, [int]$Seconds)
     $base = Join-Path $script:exampleBundle ("child-" + ($Label -replace '[^A-Za-z0-9]+', '-'))
@@ -938,7 +939,7 @@ function Invoke-ExampleRun {
     $script:exampleLine = "Example build: NOT RUN"
     $script:roundTripLine = "Round trip: NOT RUN"
     $script:privacyLine = "Package privacy: NOT RUN"
-    Write-Log "K-SACCR example workbook of ${Sha}: built on the runner, a release asset only from the certified candidate"
+    Write-Log "K-SACCR example workbook of ${Sha}: built by this script, a release asset only from the certified candidate"
     Write-Log "Started at $((Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')); folder $Bundle"
     $built = $false
     try {
@@ -1175,7 +1176,7 @@ if ($code -eq 0) {
 $title = "K-SACCR branch verification"
 $resultLine = "Result: " + $verdict + " (Certify-SACCR exit code " + $code + ")"
 if ($Example) {
-    $title = "K-SACCR example workbook (#1093): built on the runner, not a release certification"
+    $title = "K-SACCR example workbook (#1093): built by Verify-SACCR-Branch.ps1 -Example, not a release certification"
     $resultLine = "Result: " + $verdict + " (example workbook; its build and figures, the round trip and the package privacy)"
 }
 elseif ($Smoke) {

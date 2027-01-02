@@ -68,9 +68,12 @@ def _request(run_id: str, trades: Path) -> RunRequest:
 
 
 def _digest(result: Any) -> str:
-    """What must repeat from run to run: the summary without the host fields, and every table."""
+    """What must repeat from run to run: the summary without the host fields, and every table but for its run times."""
     summary = {k: v for k, v in result.summary.items() if k not in ("macro_security",)}
-    return json.dumps({"summary": summary, "tables": result.tables}, sort_keys=True, default=str)
+    # The history records carry the time each run was recorded (#1014), which two runs never share.
+    tables = {name: [{k: v for k, v in row.items() if k != "recorded_at"} for row in rows]
+              for name, rows in result.tables.items()}
+    return json.dumps({"summary": summary, "tables": tables}, sort_keys=True, default=str)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -81,9 +84,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timeout", type=float, default=600.0, help="seconds allowed to a normal run")
     args = parser.parse_args(argv)
 
+    # Asked before the Windows process tools are made: they need Windows themselves.
+    excel = ComExcelFactory()
+    usable = excel.availability()
+    if not usable.available:
+        print(f"UNAVAILABLE: {usable.reason}")
+        return 2
     from .win_process import WinProcessTools
 
-    engine = ExcelVBAEngine(args.workbook, args.work_dir, ComExcelFactory(), WinProcessTools(),
+    engine = ExcelVBAEngine(args.workbook, args.work_dir, excel, WinProcessTools(),
                             macro_security=args.macro_security, evidence_dir=args.work_dir / "evidence")
     available = engine.check_available()
     if not available.available:
