@@ -1,6 +1,7 @@
-"""The window of the desktop application: sidebar, pages, run and dashboard on the demonstration engine (#695).
+"""The window of the desktop application: sidebar, pages, run and dashboard (#695).
 
-Qt widgets only; every figure shown is the engine's own, read through ``ksaccr_app.dashboard``. No screen
+It runs the Excel/VBA engine, or the demonstration engine with ``--demo``. Qt widgets only; every figure shown
+is the engine's own, read through ``ksaccr_app.dashboard``. No screen
 imports Excel: the engine is handed to ``MainWindow`` by whoever starts the application.
 """
 from __future__ import annotations
@@ -408,7 +409,7 @@ class MainWindow(QMainWindow):
             return "Demo mode: a synthetic portfolio, kept in memory and never saved.", True
         open_rules = [p for p in self.portfolio_problems if p.severity == pf.ERROR]
         if open_rules:
-            return (f"{len(open_rules)} findings between records, such as an economic trade still missing a leg: "
+            return (f"{pf.counted(len(open_rules), 'finding')} between records, such as an economic trade still missing a leg: "
                     "finish the entry; Check the portfolio lists them." + note, True)
         return note.strip(), True
 
@@ -600,7 +601,7 @@ class MainWindow(QMainWindow):
         problems = self.portfolio.check() if self.portfolio is not None else self.portfolio_problems
         contract = self.portfolio.contract if self.portfolio is not None else pf.load_contract()
         text = ("The portfolio keeps the CSV contract." if not problems else
-                f"{len(problems)} findings:\n" + problems_text(problems, contract))
+                f"{pf.counted(len(problems), 'finding')}:\n" + problems_text(problems, contract))
         for page in self.input_pages.values():
             page.status.setText(text)
         return problems

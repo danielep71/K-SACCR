@@ -8,8 +8,9 @@ rem missing; otherwise it starts the application with pythonw.exe, without a con
 rem and closes. Arguments are passed on: Start-Desktop.cmd --demo starts the
 rem demonstration engine. The Run button uses the engine workbook of Settings,
 rem Application. An error after the start is not shown without a console: run
-rem   .venv\Scripts\python.exe -m ksaccr_desktop
-rem in the desktop folder of the checkout to see it.
+rem   ..\.venv\Scripts\python.exe -m ksaccr_desktop
+rem in the desktop folder of the checkout to see it. A wrong argument (--theme takes
+rem Light or Dark) ends without a message for the same reason.
 
 setlocal
 for %%I in ("%~dp0..") do set "CHECKOUT=%%~fI"
@@ -44,6 +45,7 @@ echo In a terminal, once, with Python 3.10 or later:
 echo   cd /d "%CHECKOUT%"
 echo   python -m venv .venv
 echo   .venv\Scripts\python.exe -m pip install PySide6
+echo   .venv\Scripts\python.exe -m pip install pywin32
 goto :failed
 
 :failed

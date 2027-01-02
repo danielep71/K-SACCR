@@ -14,7 +14,7 @@ unless -Mode gives the answer:
   write to the input and output sheets; never run them on real data.
 
 With -SourceDir only the modules found in that folder are imported (see the
-third example). Standard modules are replaced from source. ThisWorkbook and worksheet document modules
+fourth example). Standard modules are replaced from source. ThisWorkbook and worksheet document modules
 keep their workbook objects and only their code text is replaced. The script
 does not write cells, formulas, names, formatting, tables, worksheets, or
 workbook structure.
@@ -877,7 +877,7 @@ try {
     }
 }
 catch {
-    Write-Error $_
+    Write-Error $_ -ErrorAction Continue
     if ($null -ne $workbook -and -not $saved) {
         Write-Warning "Synchronization failed. Workbook will close without saving."
     }

@@ -13,12 +13,12 @@
     },
     "PRM-DUP-SAME": {
       "constant": "DIAG_PRM_DUP_SAME",
-      "description": "Parameter listed twice with the same value (rows",
+      "description": "WARNING: a parameter code is listed twice on Params with the same value; the message gives both rows and the run continues.",
       "status": "active"
     },
     "PRM-DUP": {
       "constant": "DIAG_PRM_DUP",
-      "description": "Parameter listed twice with different values (rows",
+      "description": "A parameter code is listed twice on Params with different values; the message gives both rows and the run stops.",
       "status": "active"
     },
     "LAYOUT-SHEET": {
@@ -58,12 +58,12 @@
     },
     "PRM-DEFAULT": {
       "constant": "DIAG_PRM_DEFAULT",
-      "description": "Parameter missing - default   used.",
+      "description": "WARNING: a numeric parameter or a limit level on Params is blank; its default, given in the message, is used.",
       "status": "active"
     },
     "PRM-NUMBER": {
       "constant": "DIAG_PRM_NUMBER",
-      "description": "Parameter must be a number (found  ).",
+      "description": "A numeric parameter on Params holds text or an error value; the run stops.",
       "status": "active"
     },
     "LAYOUT-DATE-SYSTEM": {
@@ -73,7 +73,7 @@
     },
     "PRM-ASOF": {
       "constant": "DIAG_PRM_ASOF",
-      "description": "Reporting date missing or not a date (enter a date,",
+      "description": "The reporting date on Params is missing or is not a date; enter a date, or text in the form yyyy-mm-dd. The run stops.",
       "status": "active"
     },
     "PRM-CURRENCY-MISSING": {
@@ -83,7 +83,7 @@
     },
     "PRM-CURRENCY": {
       "constant": "DIAG_PRM_CURRENCY",
-      "description": "Reporting currency must be three letters A to Z,",
+      "description": "The reporting currency on Params is not three letters A to Z, such as EUR; the run stops.",
       "status": "active"
     },
     "PRM-ALPHA": {
@@ -93,12 +93,12 @@
     },
     "PRM-BOOLEAN": {
       "constant": "DIAG_PRM_BOOLEAN",
-      "description": "Parameter must be TRUE or FALSE (found",
+      "description": "IRBucketOffset on Params is not TRUE or FALSE; the run stops.",
       "status": "active"
     },
     "PRM-DAYCOUNT": {
       "constant": "DIAG_PRM_DAYCOUNT",
-      "description": "Day-count convention must be 366, 365, 364, 360, 252, 250 or ACTUAL, or the day-count numerator ACTUAL (found",
+      "description": "The day-count convention on Params is not 366, 365, 364, 360, 252, 250 or ACTUAL, or the day-count numerator is not ACTUAL; the run stops.",
       "status": "active"
     },
     "PRM-CALENDAR": {
@@ -113,7 +113,7 @@
     },
     "PRM-REGIME": {
       "constant": "DIAG_PRM_REGIME",
-      "description": "Regime must be BCBS or CRR (found an error value).",
+      "description": "The default regime on Params is neither BCBS nor CRR, or is an error value; the run stops.",
       "status": "active"
     },
     "PRM-REGIME-DEFAULT": {
@@ -123,7 +123,7 @@
     },
     "PRM-IR-CORRELATION": {
       "constant": "DIAG_PRM_IR_CORRELATION",
-      "description": "The IR bucket correlations  ,",
+      "description": "The three interest-rate bucket correlations on Params do not form a valid correlation matrix, so the effective notional would be undefined (CRE52.57); the run stops.",
       "status": "active"
     },
     "PRM-LIMITS": {
@@ -148,12 +148,12 @@
     },
     "SF-RANGE": {
       "constant": "DIAG_SF_RANGE",
-      "description": "Supervisory factor and correlation must be from 0 to 1 and",
+      "description": "A supervisory factor or a correlation is outside 0 to 1, or an option volatility is outside 0 to 5; the message gives the three values.",
       "status": "active"
     },
     "SF-DUP-SAME": {
       "constant": "DIAG_SF_DUP_SAME",
-      "description": "Supervisory factor key listed twice with the same values -",
+      "description": "WARNING: a supervisory-factor key is listed twice with the same values; the first row is used.",
       "status": "active"
     },
     "SF-DUP": {
@@ -168,7 +168,7 @@
     },
     "FX-TABLE": {
       "constant": "DIAG_FX_TABLE",
-      "description": "FX table not found (workbook name ' ').",
+      "description": "The FX table is not found through its workbook name.",
       "status": "active"
     },
     "FX-RATE": {
@@ -188,17 +188,17 @@
     },
     "FX-REPORTING-RATE": {
       "constant": "DIAG_FX_REPORTING_RATE",
-      "description": "Rate of the reporting currency must be 1 (found",
+      "description": "The FX table gives the reporting currency a rate other than 1; rates are units of the currency per 1 unit of the reporting currency. The run stops.",
       "status": "active"
     },
     "TABLE-KEY": {
       "constant": "DIAG_TABLE_KEY",
-      "description": "row has a value but no key - not read.",
+      "description": "A row of the supervisory-factor or the FX table has a value but no key; the row is not read and the run stops.",
       "status": "active"
     },
     "TABLE-GAP": {
       "constant": "DIAG_TABLE_GAP",
-      "description": "row below a blank row - not read;",
+      "description": "A row of the supervisory-factor or the FX table stands below a blank row, where the table ends; it is not read, and the run stops until the blank row is removed.",
       "status": "active"
     },
     "RUN-WHATIF": {
@@ -218,7 +218,7 @@
     },
     "NS-ID-RESERVED": {
       "constant": "DIAG_NS_ID_RESERVED",
-      "description": "Netting set ID   is reserved for a TOTAL row on Results - row ignored.",
+      "description": "A netting-set ID is TOTAL, TOTAL CRR or TOTAL BCBS, reserved for the TOTAL rows on Results; the row is ignored.",
       "status": "active"
     },
     "NS-DUP-ID": {
@@ -228,7 +228,7 @@
     },
     "NS-REMARGIN": {
       "constant": "DIAG_NS_REMARGIN",
-      "description": "Remargin frequency must be a whole number of business days",
+      "description": "The remargining frequency of a netting set is not a whole number of business days from 0 to 10000.",
       "status": "active"
     },
     "NS-REMARGIN-FLOOR": {
@@ -238,77 +238,77 @@
     },
     "NS-TH": {
       "constant": "DIAG_NS_TH",
-      "description": "Threshold TH must not be negative (found  ).",
+      "description": "The threshold (TH) of a netting set is negative.",
       "status": "active"
     },
     "NS-MTA": {
       "constant": "DIAG_NS_MTA",
-      "description": "MTA must not be negative (found  ).",
+      "description": "The minimum transfer amount (MTA) of a netting set is negative.",
       "status": "active"
     },
     "NS-ALPHA": {
       "constant": "DIAG_NS_ALPHA",
-      "description": "Alpha override must be greater than zero (found",
+      "description": "The alpha override of a netting set is not greater than zero; blank uses the alpha of Params.",
       "status": "active"
     },
     "NS-REGIME": {
       "constant": "DIAG_NS_REGIME",
-      "description": "Regime override must be BCBS or CRR (found",
+      "description": "The regime override of a netting set is neither BCBS nor CRR, or is an error value; blank uses the regime of Params.",
       "status": "active"
     },
     "NS-VM-RECEIVED": {
       "constant": "DIAG_NS_VM_RECEIVED",
-      "description": "VM received on an unmargined netting set: a counterparty",
+      "description": "Variation margin is received on an unmargined netting set: a counterparty that posts variation margin makes the set margined, so Margined must be Y.",
       "status": "active"
     },
     "NS-VM-POSTED": {
       "constant": "DIAG_NS_VM_POSTED",
-      "description": "VM posted on an unmargined CRR netting set: under CRR",
+      "description": "Variation margin is posted on an unmargined CRR netting set: under CRR a one-way margin agreement is a margin agreement (Art. 272(7a)), so Margined must be Y.",
       "status": "active"
     },
     "NS-ONEWAY": {
       "constant": "DIAG_NS_ONEWAY",
-      "description": "VM posted under a one-way margin agreement: unmargined",
+      "description": "INFO: variation margin is posted on an unmargined BCBS netting set under a one-way margin agreement; it is included in C with a negative sign (CRE52.10).",
       "status": "active"
     },
     "NS-MULTILEVEL": {
       "constant": "DIAG_NS_MULTILEVEL",
-      "description": "A multi-level client structure is not supported",
+      "description": "The clearing role of a netting set declares a multi-level client structure, which is not supported (CRE54.14(3); CRR Art. 305(4)).",
       "status": "active"
     },
     "NS-RETAINS-UNMARGINED": {
       "constant": "DIAG_NS_RETAINS_UNMARGINED",
-      "description": "CCP retains VM is Y on an unmargined netting set:",
+      "description": "CCP retains VM is Y on an unmargined netting set; variation margin needs Margined = Y.",
       "status": "active"
     },
     "NS-QCCP-ROLE": {
       "constant": "DIAG_NS_QCCP_ROLE",
-      "description": "QCCP applies only to Client clearing role CCP -",
+      "description": "QCCP is filled for a clearing role other than CCP; it must be blank.",
       "status": "active"
     },
     "NS-RETAINS-ROLE": {
       "constant": "DIAG_NS_RETAINS_ROLE",
-      "description": "CCP retains VM applies only to Client clearing role",
+      "description": "CCP retains VM is filled for a clearing role other than CCP; it must be blank.",
       "status": "active"
     },
     "NS-MARGIN-MULTIPLE": {
       "constant": "DIAG_NS_MARGIN_MULTIPLE",
-      "description": "Several margin agreements, or margined and unmargined",
+      "description": "A netting set is declared with several margin agreements, or with margined and unmargined trades; this is not supported (CRE52.74; CRR Art. 274(4)).",
       "status": "active"
     },
     "NS-MARGIN-SHARED": {
       "constant": "DIAG_NS_MARGIN_SHARED",
-      "description": "One margin agreement over several netting sets is not",
+      "description": "A margin agreement is declared over several netting sets; this is not supported (CRE52.75; CRR Art. 275(3), 278(2)).",
       "status": "active"
     },
     "NS-MPOR": {
       "constant": "DIAG_NS_MPOR",
-      "description": "MPOR override must be a whole number of business days",
+      "description": "The MPOR override of a netting set is not a whole number of business days greater than zero; blank means no override.",
       "status": "active"
     },
     "NS-MPOR-INFO": {
       "constant": "DIAG_NS_MPOR_INFO",
-      "description": "INFO: the MPOR floor, the rule and the clearing role applied to a margined netting set.",
+      "description": "INFO: the MPOR floor, the rule and the clearing role applied to a margined netting set whose clearing role is CM, CLIENT or CCP.",
       "status": "active"
     },
     "NS-MPOR-FLOOR": {
@@ -318,12 +318,12 @@
     },
     "NS-CLEARING-UNMARGINED": {
       "constant": "DIAG_NS_CLEARING_UNMARGINED",
-      "description": "Client clearing role   on an unmargined",
+      "description": "INFO: the clearing role CM or CLIENT is on an unmargined netting set: no MPOR floor applies, and the maturity factor of each trade uses its remaining maturity (CRE52.48; CRR Art. 279c(1)(a)).",
       "status": "active"
     },
     "NS-CCP-UNMARGINED": {
       "constant": "DIAG_NS_CCP_UNMARGINED",
-      "description": "on an unmargined netting set: no MPOR",
+      "description": "INFO: the clearing role CCP is on an unmargined netting set: no MPOR floor applies, and the maturity factor of each trade uses its remaining maturity; the line also states the risk-weight rule, which is not applied.",
       "status": "active"
     },
     "NS-NONE-VALID": {
@@ -333,12 +333,12 @@
     },
     "NS-FLAG": {
       "constant": "DIAG_NS_FLAG",
-      "description": "must be Y or N (found  ).",
+      "description": "A Y/N field of a netting set holds another value; the message names the field.",
       "status": "active"
     },
     "NS-CCP-FLAG-REQUIRED": {
       "constant": "DIAG_NS_CCP_FLAG_REQUIRED",
-      "description": "(Y/N) is required for Client clearing role CCP.",
+      "description": "QCCP or CCP retains VM is blank for the clearing role CCP, which requires both.",
       "status": "active"
     },
     "NS-CODE": {
@@ -348,7 +348,7 @@
     },
     "NS-NUMBER": {
       "constant": "DIAG_NS_NUMBER",
-      "description": "must be a number (found  ).",
+      "description": "A numeric field of a netting set holds text or an error value; the message names the field.",
       "status": "active"
     },
     "TR-DATE": {
@@ -358,52 +358,52 @@
     },
     "TR-TEXT": {
       "constant": "DIAG_TR_TEXT",
-      "description": "must be text or blank (found an error value)",
+      "description": "An optional text field of a trade holds an Excel error value; the message names the field.",
       "status": "active"
     },
     "ECON-NETTING-SET": {
       "constant": "DIAG_ECON_NETTING_SET",
-      "description": "its legs are in different netting sets ( ,",
+      "description": "The legs of an economic trade are in different netting sets.",
       "status": "active"
     },
     "ECON-SETTLEMENT": {
       "constant": "DIAG_ECON_SETTLEMENT",
-      "description": "its legs have different settlement types (",
+      "description": "The legs of an economic trade have different settlement types.",
       "status": "active"
     },
     "ECON-RESET": {
       "constant": "DIAG_ECON_RESET",
-      "description": "its legs have different next reset dates",
+      "description": "The legs of an economic trade have different next reset dates.",
       "status": "active"
     },
     "ECON-ID": {
       "constant": "DIAG_ECON_ID",
-      "description": "Economic trade ID must be text or blank (found an error value on row",
+      "description": "An Economic trade ID is an Excel error value; it must be text or blank.",
       "status": "active"
     },
     "ECON-MTM-FLAG": {
       "constant": "DIAG_ECON_MTM_FLAG",
-      "description": "MtM leg must be Y or N (found an error value on row",
+      "description": "MtM leg is neither Y nor N, or is an error value.",
       "status": "active"
     },
     "ECON-WHOLE-MTM": {
       "constant": "DIAG_ECON_WHOLE_MTM",
-      "description": "a trade without an Economic trade ID carries its own MtM, so",
+      "description": "MtM leg is N on a trade without an Economic trade ID, which carries its own MtM; it must be Y or blank.",
       "status": "active"
     },
     "ECON-MTM-COUNT": {
       "constant": "DIAG_ECON_MTM_COUNT",
-      "description": "exactly one leg must be the MtM leg (MtM leg = Y), found",
+      "description": "An economic trade does not have exactly one MtM leg (MtM leg = Y); the message gives the number found.",
       "status": "active"
     },
     "ECON-MTM-VALUE": {
       "constant": "DIAG_ECON_MTM_VALUE",
-      "description": "leg   is not the MtM leg, so its MtM",
+      "description": "A leg that is not the MtM leg of its economic trade has an MtM other than 0.",
       "status": "active"
     },
     "ECON-ASSET-CLASS": {
       "constant": "DIAG_ECON_ASSET_CLASS",
-      "description": "it has   legs in asset class",
+      "description": "An economic trade has several legs in one asset class that are not all options; only an option structure may be split into options (CRE52.42-43; CRR Art. 274(6), 277(3)).",
       "status": "active"
     },
     "TR-EMPTY": {
@@ -418,7 +418,7 @@
     },
     "TR-DUP-ID": {
       "constant": "DIAG_TR_DUP_ID",
-      "description": "duplicate Trade ID (first used on row  )",
+      "description": "A Trade ID repeats an earlier row of Trades; the message gives that row and the later trade is rejected.",
       "status": "active"
     },
     "TR-NETTING-SET": {
@@ -438,12 +438,12 @@
     },
     "TR-REFERENCE-CHAR": {
       "constant": "DIAG_TR_REFERENCE_CHAR",
-      "description": "risk factor / reference must not contain '/' or '#'",
+      "description": "The risk factor / reference of a trade contains | or #, which are not allowed; / is allowed, as in EUR/USD.",
       "status": "active"
     },
     "TR-IR-CURRENCY": {
       "constant": "DIAG_TR_IR_CURRENCY",
-      "description": "interest-rate risk factor must be a 3-letter currency code such as EUR,",
+      "description": "The risk factor of an interest-rate trade is not a 3-letter currency code such as EUR, or EUR-INFL for inflation.",
       "status": "active"
     },
     "TR-INSTRUMENT": {
@@ -463,7 +463,7 @@
     },
     "TR-LABEL-CHAR": {
       "constant": "DIAG_TR_LABEL_CHAR",
-      "description": "hedging-set label must not contain '/' or '#'",
+      "description": "The hedging-set label of a trade contains | or #, which are not allowed.",
       "status": "active"
     },
     "TR-BASIS-LABEL": {
@@ -508,7 +508,7 @@
     },
     "TR-NOTIONAL-NUMBER": {
       "constant": "DIAG_TR_NOTIONAL_NUMBER",
-      "description": "notional must be a number (found  )",
+      "description": "The notional of a trade is text or an error value, not a number.",
       "status": "active"
     },
     "TR-NOTIONAL-CURRENCY": {
@@ -523,7 +523,7 @@
     },
     "TR-MTM-NUMBER": {
       "constant": "DIAG_TR_MTM_NUMBER",
-      "description": "MtM must be a number (found  )",
+      "description": "The MtM of a trade is text or an error value, not a number.",
       "status": "active"
     },
     "TR-MTM-CURRENCY": {
@@ -543,7 +543,7 @@
     },
     "TR-DATE-ORDER": {
       "constant": "DIAG_TR_DATE_ORDER",
-      "description": "end date must be after start date",
+      "description": "The end date of an interest-rate or credit trade is not after the later of its start date and the reporting date.",
       "status": "active"
     },
     "TR-START-REQUIRED": {
@@ -553,7 +553,7 @@
     },
     "TR-SETTLEMENT": {
       "constant": "DIAG_TR_SETTLEMENT",
-      "description": "settlement type must be N, STM or blank (found",
+      "description": "The settlement type of a trade is not N, STM or blank.",
       "status": "active"
     },
     "TR-RESET-NONSTM": {
@@ -578,7 +578,7 @@
     },
     "NS-STM-MARGINED": {
       "constant": "DIAG_NS_STM_MARGINED",
-      "description": "Trade   is settled-to-market (STM) in a",
+      "description": "A settled-to-market (STM) trade is in a margined netting set: STM requires unmargined treatment, and mixed sets are not supported (CRE52.74; CRR Art. 274(4)). The netting set is INVALID and its EAD is withheld.",
       "status": "active"
     },
     "TR-OPTION-TYPE": {
@@ -598,7 +598,7 @@
     },
     "TR-EXPIRY-MATURITY": {
       "constant": "DIAG_TR_EXPIRY_MATURITY",
-      "description": "option expiry is after the maturity date (M is the latest",
+      "description": "The option expiry of a trade is after its maturity date, the latest date the contract may still be active.",
       "status": "active"
     },
     "TR-OPTION-INPUTS": {
@@ -608,7 +608,7 @@
     },
     "TR-LAMBDA-NUMBER": {
       "constant": "DIAG_TR_LAMBDA_NUMBER",
-      "description": "lambda must be a number (found  )",
+      "description": "The lambda shift of an option is text or an error value, not a number.",
       "status": "active"
     },
     "TR-LAMBDA-IGNORED": {
@@ -648,12 +648,12 @@
     },
     "TR-FX-NOTIONAL": {
       "constant": "DIAG_TR_FX_NOTIONAL",
-      "description": "notional currency ' ' is not a currency of the pair",
+      "description": "The notional currency of an FX trade, or the reporting currency when it is blank, is not a currency of the pair.",
       "status": "active"
     },
     "TR-FX-QUOTE": {
       "constant": "DIAG_TR_FX_QUOTE",
-      "description": "FX option must be entered in market quote order as",
+      "description": "An FX option is not entered in market quote order, such as USD/JPY and not JPY/USD, with its price and strike in that order (CRE52.59 FAQ1).",
       "status": "active"
     },
     "TR-COMMODITY-GROUP": {
@@ -663,17 +663,17 @@
     },
     "TR-REFERENCE-CONFLICT": {
       "constant": "DIAG_TR_REFERENCE_CONFLICT",
-      "description": "Reference ' ' is   here but",
+      "description": "One reference has different supervisory-factor keys on two trades of a netting set; the netting set is INVALID and its EAD is withheld.",
       "status": "active"
     },
     "NS-IR-OFFSET": {
       "constant": "DIAG_NS_IR_OFFSET",
-      "description": "IRBucketOffset is FALSE, but the",
+      "description": "IRBucketOffset is FALSE for a CRR netting set with interest-rate trades: the CRR allows only the formula with offsets across maturity buckets (Art. 280a(3)). The netting set is INVALID and its EAD is withheld.",
       "status": "active"
     },
     "NS-LARGE": {
       "constant": "DIAG_NS_LARGE",
-      "description": "WARNING: a netting set with more than 5,000 trades; the large-netting-set flag may apply (20-day MPOR floor).",
+      "description": "WARNING: a margined netting set not flagged large or illiquid has more than 5,000 trades; the flag may apply (20-day MPOR floor).",
       "status": "active"
     },
     "NS-INPUT-INCOMPLETE": {
@@ -708,157 +708,157 @@
     },
     "CSV-ENCODING": {
       "constant": "CSV_ENCODING",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The file is not valid UTF-8 or contains a NUL character.",
       "status": "active"
     },
     "CSV-SYNTAX": {
       "constant": "CSV_SYNTAX",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The file is not valid CSV: a quote inside an unquoted field, text after a closing quote, a carriage return that does not end a line, or a quoted field left open at the end of the file; reading stops there.",
       "status": "active"
     },
     "CSV-EMPTY": {
       "constant": "CSV_EMPTY",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The file has no header record.",
       "status": "active"
     },
     "CSV-DELIMITER": {
       "constant": "CSV_OTHER_DELIMITER",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The header is a single field that contains a comma or a tab: the file uses another delimiter than ;.",
       "status": "active"
     },
     "CSV-HEADER-DUPLICATE": {
       "constant": "CSV_HEADER_DUPLICATE",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A column name appears more than once in the header.",
       "status": "active"
     },
     "CSV-HEADER-MISSING": {
       "constant": "CSV_HEADER_MISSING",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A column of the contract is missing from the header.",
       "status": "active"
     },
     "CSV-HEADER-UNKNOWN": {
       "constant": "CSV_HEADER_UNKNOWN",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The header names a column that is not in the contract.",
       "status": "active"
     },
     "CSV-FIELD-COUNT": {
       "constant": "CSV_FIELD_COUNT",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A record has a different number of fields from the header.",
       "status": "active"
     },
     "CSV-BLANK-RECORD": {
       "constant": "CSV_BLANK_RECORD",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "An empty line, or a record with every field blank.",
       "status": "active"
     },
     "CSV-TOO-MANY-RECORDS": {
       "constant": "CSV_TOO_MANY_RECORDS",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The file or the staging sheet has more records than the contract allows for its kind; the message gives the limit.",
       "status": "active"
     },
     "CSV-TOO-LARGE": {
       "constant": "CSV_TOO_LARGE",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The file has more than 134,217,728 bytes (128 MiB).",
       "status": "active"
     },
     "CSV-REQUIRED": {
       "constant": "CSV_REQUIRED",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A required field is blank.",
       "status": "active"
     },
     "CSV-TYPE": {
       "constant": "CSV_TYPE",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A value does not have the form its type requires, or has a leading or trailing space, a control character or, in an identifier, | or #; the message says which.",
       "status": "active"
     },
     "CSV-RANGE": {
       "constant": "CSV_RANGE",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A number or a date is outside the range the contract allows for its column or type.",
       "status": "active"
     },
     "CSV-ALLOWED": {
       "constant": "CSV_ALLOWED",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A code or a flag is not one of the allowed values of its column; the message lists them.",
       "status": "active"
     },
     "CSV-LENGTH": {
       "constant": "CSV_LENGTH",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "An identifier has more than 64 characters or a text more than 500.",
       "status": "active"
     },
     "CSV-FORMULA": {
       "constant": "CSV_FORMULA",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A value other than a number starts with =, +, -, @, a tab or a carriage return, so it could become a formula.",
       "status": "active"
     },
     "CSV-DUPLICATE-KEY": {
       "constant": "CSV_DUPLICATE_KEY",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The key of a record repeats that of an earlier record, compared case-insensitively.",
       "status": "active"
     },
     "CSV-RESERVED-KEY": {
       "constant": "CSV_RESERVED_KEY",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A netting-set ID is TOTAL, TOTAL CRR or TOTAL BCBS, reserved for the TOTAL rows on Results.",
       "status": "active"
     },
     "CSV-ROW-RULE": {
       "constant": "CSV_ROW_RULE",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A record breaks a rule between its fields: a field that another field requires is blank, a field that must be blank is filled, or an end date or a detachment point is not after or above its start or attachment.",
       "status": "active"
     },
     "CSV-NETTING-SET-UNKNOWN": {
       "constant": "CSV_NS_UNKNOWN",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The netting set of a leg is not among the netting sets it is checked against, the staged ones or those on NettingSets.",
       "status": "active"
     },
     "CSV-ECON-MTM-LEG": {
       "constant": "CSV_ECON_MTM_LEG",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "An economic trade does not have exactly one MtM leg, or MtM leg is N on a trade without an Economic trade ID.",
       "status": "active"
     },
     "CSV-ECON-MTM-VALUE": {
       "constant": "CSV_ECON_MTM_VALUE",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A leg that is not the MtM leg of its economic trade has an MtM other than 0.",
       "status": "active"
     },
     "CSV-ECON-NETTING-SET": {
       "constant": "CSV_ECON_NS",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The legs of an economic trade are in different netting sets.",
       "status": "active"
     },
     "CSV-ECON-SETTLEMENT": {
       "constant": "CSV_ECON_SETTLEMENT",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The legs of an economic trade have different settlement types or next reset dates.",
       "status": "active"
     },
     "CSV-ECON-ASSET-CLASS": {
       "constant": "CSV_ECON_ASSET_CLASS",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "An economic trade has several legs in one asset class that are not all options.",
       "status": "active"
     },
     "CSV-CONTEXT-MATURED": {
       "constant": "CSV_CONTEXT_MATURED",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The maturity date of a trade, or else its end date, or else its option expiry, is on or before the reporting date.",
       "status": "active"
     },
     "CSV-CONTEXT-EXPIRED": {
       "constant": "CSV_CONTEXT_EXPIRED",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The expiry of an option that has not matured is on or before the reporting date.",
       "status": "active"
     },
     "CSV-CONTEXT-RESET": {
       "constant": "CSV_CONTEXT_RESET",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The next reset date of an STM trade is on or before the reporting date.",
       "status": "active"
     },
     "CSV-CONTEXT-CURRENCY": {
       "constant": "CSV_CONTEXT_CURRENCY",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The notional or the MtM currency of a trade has no rate in the FX table.",
       "status": "active"
     },
     "CSV-CONTEXT-PAIR": {
       "constant": "CSV_CONTEXT_PAIR",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "A currency of the pair of an FX trade has no rate in the FX table.",
       "status": "active"
     },
     "CSV-CONTEXT-FX-NOTIONAL": {
@@ -868,17 +868,17 @@
     },
     "CSV-CONTEXT-FACTOR": {
       "constant": "CSV_CONTEXT_FACTOR",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The supervisory-factor table has no row for the asset class and sub-class of a trade.",
       "status": "active"
     },
     "CSV-CONTEXT-REGIME": {
       "constant": "CSV_CONTEXT_REGIME",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "The asset class of a trade (OT), or its supervisory-factor row, is not available under the regime of its netting set.",
       "status": "active"
     },
     "CSV-CONTEXT-PARAMS": {
       "constant": "STAGING_PARAMS_CODE",
-      "description": "Existing CSV contract diagnostic; meaning unchanged.",
+      "description": "Params, the supervisory-factor table or the FX table cannot be read as a run reads them, so the rules that depend on them are not checked; the message gives the reason.",
       "status": "active"
     },
     "CP-ID": {

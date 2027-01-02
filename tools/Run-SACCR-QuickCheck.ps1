@@ -3,6 +3,9 @@
 Run the quick Excel check of a branch on the self-hosted runner and report it
 in the pull request (#713).
 .DESCRIPTION
+This is the script of the workflow excel-quick.yml, disabled since 1.3.7. On a
+PC run tools\Verify-SACCR-Branch.ps1 instead: without the variables of the
+workflow this script refuses to run.
 The step of .github\workflows\excel-quick.yml that needs Excel. In order:
 1. refuses a run that is neither a branch of this repository nor started by
    hand (Test-QuickRunAllowed), so no code of a fork runs on the machine, and
@@ -13,7 +16,8 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
    with the other runners of the machine), so that two runs
    never drive Excel at once;
 4. runs tools\Verify-SACCR-Branch.ps1 -Smoke -Commit (a pull request, or a
-   run by hand with CHECK_MODE smoke; #801), -Example -Commit (a run by hand
+   run by hand with CHECK_MODE smoke, screenshots or benchmark, the last two
+   with their own switch; #801), -Example -Commit (a run by hand
    with CHECK_MODE example; #1093) or -Quick -Commit (a run by hand
    with CHECK_MODE full) on the commit the
    workflow checked out, in its own PowerShell. The
@@ -29,8 +33,8 @@ The step of .github\workflows\excel-quick.yml that needs Excel. In order:
 The exit code is that of the quick check: 0 only when it passed. A failure of
 the reporting itself is a warning and does not change it. The report never
 replaces a verification by hand and is not release evidence.
-The environment supplies the event (EVENT_NAME, HEAD_REPO, REPOSITORY, PR_NUMBER,
-RUN_URL, ARTIFACT_NAME) and GITHUB_TOKEN; nothing from the event is put into a
+The environment supplies the event (EVENT_NAME, HEAD_REPO, HEAD_SHA, REPOSITORY,
+PR_NUMBER, RUN_URL, ARTIFACT_NAME) and GITHUB_TOKEN; nothing from the event is put into a
 command line. A run started by hand supplies CHECK_MODE, full or smoke (#801)
 or screenshots (#616: the smoke check, then the documentation screenshots)
 or benchmark (#917: the smoke check, then the phase benchmark) or example

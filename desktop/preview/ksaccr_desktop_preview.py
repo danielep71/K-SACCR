@@ -6,13 +6,16 @@ tests/fixtures and the figures are the values CRE99 prints, from
 tests/expected; the counterparties are invented. The Settings pages show the
 parameters of the workbook template, from desktop/preview/demo_params.json,
 which tools/preview_params.py writes (#871). Nothing is calculated, no
-workbook is opened and no file is written; edits stay in the window.
+workbook is opened. Edits of the Settings pages are saved in the user's
+preview_settings.json; the only other files written are those you export, the
+screenshots and the log of start-up errors.
 
     python -m pip install PySide6
     python desktop/preview/ksaccr_desktop_preview.py
 
 ``--check`` imports PySide6 and looks for the demo data, then exits: 0 when
-both are there, 2 when PySide6 is missing, 3 when the data is. The launcher
+both are there, 2 when PySide6 cannot be imported, 3 when the data is missing.
+The launcher
 Start-Desktop-Preview.cmd runs it before it starts the preview (#861).
 An error while the preview starts is written to K-SACCR_desktop_preview.log
 in the temporary folder and shown in a message box when Qt can show one.
@@ -938,7 +941,7 @@ class MainWindow(QMainWindow):
         frame, inner = card()
         form = Form()
         self.engine = QComboBox()
-        self.engine.addItems(["Demo: published CRE99 values", "Excel/VBA engine (hidden workbook): not found",
+        self.engine.addItems(["Demo: published CRE99 values", "Excel/VBA engine: not connected in this preview",
                               "Python engine: not built"])
         regime = QComboBox()
         regime.addItems(["Basel (CRE52)", "CRR (Articles 274-280f)"])
@@ -1010,7 +1013,7 @@ class MainWindow(QMainWindow):
             text = f"{self.last_run:%Y-%m-%d %H:%M:%S}, completed"
             self.dash_run.setText(text)
             self.results_meta.setText(f"Run {text}  |  engine: demo  |  regime: Basel  |  parameters: "
-                                      "REGULATORY  |  inputs: demo-cre99")
+                                      f"{self.param_state.text()}  |  inputs: demo-cre99")
             return
         value, text = self.steps.pop(0)
         self.progress.setValue(value)
@@ -1056,8 +1059,8 @@ class MainWindow(QMainWindow):
         tree.expandAll()
         tree.header().setSectionResizeMode(QHeaderView.ResizeToContents)
         layout.addWidget(tree, 1)
-        note = QLabel("Only the quantities CRE99 prints are shown; the Excel/VBA and Python engines will "
-                      "return every intermediate (RC, add-ons by asset class, multiplier, PFE).")
+        note = QLabel("Only the quantities CRE99 prints are shown; the preview calculates nothing "
+                      "and is connected to no engine.")
         note.setObjectName("subtitle")
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -1571,8 +1574,8 @@ class MainWindow(QMainWindow):
     def fx_rates(self):
         reporting = setting("ReportingCcy")["value"]
         widget, layout = page("FX Rates", f"Units of each currency per 1 {reporting}, quoted as the market "
-                              f"does (with {reporting} reporting, EUR/USD 1.13 is entered as 1.13). The "
-                              "reporting currency is 1. The values of the template until you change them; "
+                              "does. The template's rates are per 1 EUR; the preview does not rebase them to "
+                              "another reporting currency. The values of the template until you change them; "
                               "your changes are saved for you.")
         layout.addWidget(self.notes_label())
         frame, inner = card(QHBoxLayout)
@@ -1588,8 +1591,8 @@ class MainWindow(QMainWindow):
         inner.addLayout(form, 1)
         download = primary(QPushButton("Download ECB rates"))
         download.setEnabled(False)
-        download.setToolTip("The preview makes no network call. In the workbook, Download ECB rates on "
-                            "Params fetches the ECB reference rates (#745).")
+        download.setToolTip("The preview makes no network call. In the workbook, Download prices on "
+                            "Params fetches the rates of the source chosen beside it (#745).")
         inner.addWidget(download, 0, Qt.AlignTop)
         layout.addWidget(frame)
 
@@ -1660,8 +1663,8 @@ class MainWindow(QMainWindow):
         return widget
 
     def application(self):
-        widget, layout = page("Application", "Local settings of this installation: how the window looks, where "
-                              "its data is kept and which engine it runs.")
+        widget, layout = page("Application", "Local settings of this installation. The preview keeps them but "
+                              "applies none: the window does not change.")
         frame, inner = card()
         form = Form()
         saved = self.settings.get("application", {})

@@ -108,7 +108,7 @@ appear in no picture.
 | `screenshots/check-369abf4-NettingSets.png` | The NettingSets input sheet with the demonstration netting sets | [2026-11-15](../excel-runs/2026-11-15-quick-369abf4.md) |
 | `screenshots/check-369abf4-Params.png` | Params: the run parameters and the supervisory-factor table (first 60 rows) | [2026-11-15](../excel-runs/2026-11-15-quick-369abf4.md) |
 
-The root README shows these four in its [status](../../README.md#status).
+The [run of 2026-11-15](../excel-runs/2026-11-15-quick-369abf4.md) links these four.
 Keep only the pictures a page shows: a quick run writes 38 of about 18 MB,
 and the others stay in its run folder.
 

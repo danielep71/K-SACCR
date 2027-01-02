@@ -75,7 +75,7 @@ subprocess.run = fake_run
 import atexit
 atexit.register(lambda: print('CALLS=' + json.dumps(calls)))
 """
-        result = self.run_script(prefix + embedded("alert", "Create alert issue on spike or new referrer"))
+        result = self.run_script(prefix + embedded("alert", "Create alert issue on spike, new referrer, stars or forks"))
         self.assertEqual(result.returncode, 0, result.stderr)
         calls: list[list[str]] = json.loads(result.stdout.split("CALLS=")[1])
         return calls

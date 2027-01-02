@@ -47,7 +47,7 @@ Suites (summary.log):
 RESULT=PASS; suites=5; passed=5; failed=0; seconds=21,4
 """
 
-EXAMPLE_SUMMARY = """K-SACCR example workbook (#1093): built on the runner, not a release certification
+EXAMPLE_SUMMARY = """K-SACCR example workbook (#1093): built by Verify-SACCR-Branch.ps1 -Example, not a release certification
 Branch: release/1.3.7
 Commit: 0123456789abcdef0123456789abcdef01234567
 Mode: example: the production workbook, then the pseudo-real example workbook (#1093)

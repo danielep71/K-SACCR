@@ -8,9 +8,11 @@ name fails here and not on a user's machine.
 """
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import importlib
+import io
 import json
 import os
 import platform
@@ -22,6 +24,7 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Sequence
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -344,6 +347,29 @@ class ComHostTest(unittest.TestCase):
         from ksaccr_engine import excel_com
         self.assertEqual(excel_com._as_rows(5.0, 1, 1), [[5.0]])
         self.assertEqual(excel_com._as_rows(((1, 2), (3, 4)), 2, 2), [[1, 2], [3, 4]])
+
+
+class CommandLineTest(unittest.TestCase):
+    """The two commands that run the real Excel, as far as they go without it."""
+
+    @unittest.skipIf(platform.system() == "Windows", "the engine may be available here")
+    def test_without_windows_each_command_returns_its_unavailable_code(self) -> None:
+        from ksaccr_app import run_cli
+        live_check = importlib.import_module("ksaccr_engine.live_check")
+        for main, code in ((run_cli.main, 3), (live_check.main, 2)):
+            with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertEqual(main(["--workbook", "none.xlsm", "--work-dir", folder]), code)
+            self.assertIn("UNAVAILABLE: ", output.getvalue())
+
+    def test_the_results_of_two_runs_differ_in_their_record_time_only(self) -> None:
+        live_check = importlib.import_module("ksaccr_engine.live_check")
+
+        def digest(recorded_at: str, ead: float) -> str:
+            return str(live_check._digest(SimpleNamespace(summary={"RESULT": "OK", "macro_security": "any"}, tables={
+                "Results": [{"EAD": ead}], "run_history": [{"reference_date": "2026-09-30", "recorded_at": recorded_at}]})))
+
+        self.assertEqual(digest("2026-09-30T10:00:00", 1.0), digest("2026-09-30T10:05:00", 1.0))
+        self.assertNotEqual(digest("2026-09-30T10:00:00", 1.0), digest("2026-09-30T10:00:00", 2.0))
 
 
 @unittest.skipUnless(platform.system() == "Windows" and os.environ.get("KSACCR_ENGINE_WORKBOOK"),

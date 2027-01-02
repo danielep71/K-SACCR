@@ -203,7 +203,11 @@ class RecordTest(Base):
         self.assertEqual(self.refused("NettingSets", netting_set("NS-RENAMED"), book, ns), {"INPUT-KEY-REFERENCED"})
         self.assertIn("refer to it", book.delete("NettingSets", ns))
         self.assertIn("NS-1 is kept", book.delete("NettingSets", ns))
-        self.assertIn("refer to it", book.delete("Counterparties", cp))
+        self.assertIn("1 netting set refers to it", book.delete("Counterparties", cp))
+        # One reference is told in the singular.
+        for index in [i for i, row in enumerate(book.rows["Trades"]) if row["netting_set_id"] == "NS-1"][:0:-1]:
+            self.assertEqual(book.delete("Trades", index), "")
+        self.assertIn("1 trade refers to it", book.delete("NettingSets", ns))
         self.assertEqual(book.counts()["NettingSets"], 2)
         # A netting set no trade refers to is deleted.
         ccp = book.find("NettingSets", "NS-CCP")

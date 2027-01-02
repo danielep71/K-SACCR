@@ -16,9 +16,11 @@ the example portfolio in examples/pseudo-real:
   figures of an invented bank system for the reconciliation, and the key of the
   errors put in them, ``K-SACCR_Bank_errors_key.csv``.
 
-The figures assume the FX table of the template. Two more commands work on
+The figures assume the FX table of the template. Four more commands work on
 the example files: ``limits`` sets the counterparties' limits from the EAD of a
-run, and ``complete`` completes the files (#916):
+run; ``rebalance`` gives the completed files the shares by category the README
+states; ``recode`` gives the counterparties national codes that no register
+holds; and ``complete`` completes the files (#916):
 the FX table of the template, banks of the reporting group, synthetic netting
 sets for the COREP C 34 rows the portfolio left empty, and a history of four
 recorded quarters (``K-SACCR_RunHistory_example.csv`` and
@@ -1729,7 +1731,7 @@ def complete(args: argparse.Namespace) -> int:
 # The shares of the CRR EAD asked for on review of the completed files (#916, 2026-12-26), the profile of a
 # universal bank: the CCPs and the entities of the group reach theirs, the NBFIs and the banks give up what is
 # above theirs to the corporates, which end near 31%. The corporates stand in for the 6% of the public sector and
-# other counterparties until these categories exist, and the banks with the clearing brokers make about 35%.
+# other counterparties, which have no category of their own, and the banks with the clearing brokers make about 35%.
 TARGET_SHARES = {"CCP": 0.14, "NBFI": 0.20, "BANK": 0.32, "INTRAGROUP": 0.08}
 # How near a share must come to its target: a counterparty is moved only whole.
 SHARE_TOLERANCE = 0.005

@@ -13,8 +13,8 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 
 CONTRACT_VERSION = 1
 
-# The input files of the CSV contract (docs/csv/CSV_CONTRACT.md, version 6), by kind; the
-# RunHistory file of the recorded run totals is not an input.
+# The input files of the CSV contract (docs/csv/CSV_CONTRACT.md, version 7), by kind; the
+# RunHistory and ResultsHistory files of the recorded runs are not among them.
 INPUT_KINDS = ("NettingSets", "Trades", "Counterparties", "BankNettingSets", "BankTrades")
 # The files of the recorded runs (CSV contract version 7, #832 and #1011), given to an engine so that its report
 # views compare the run with the recorded ones (#1014); added within version 1, optional.
