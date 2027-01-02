@@ -4,7 +4,7 @@
 
 ### Set up, build, validate and upgrade K-SACCR in Excel
 
-[![Release](https://img.shields.io/badge/Release-1.3.7-2ea44f?style=flat-square)](#current-status)
+[![Release](https://img.shields.io/badge/Release-1.3.8-2ea44f?style=flat-square)](#current-status)
 [![Checks](https://img.shields.io/badge/Checks-python_tools%2Fcheck.py-0969da?style=flat-square)](#run-the-checks)
 [![Security](https://img.shields.io/badge/Security-Private_policy-d73a49?style=flat-square)](SECURITY.md)
 
@@ -30,10 +30,10 @@ removal**. Contribution workflow is owned by
 
 ## 🧭 Current status
 
-The current release is **1.3.7**, tagged `v1.3.7`; its
-[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7)
+The current release is **1.3.8**, tagged `v1.3.8`; its
+[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.8)
 carries a built production workbook ([released workbook](#released-workbook))
-and an example workbook. 1.3.7 is the last public release. The workbook is built
+and an example workbook. 1.3.8 is the last public release. The workbook is built
 from the macro-free template `src/workbook/SACCR_Template.xlsx` and the VBA in
 `src/` (engine, worksheet functions, sheet macros) and `tests/modules/`
 (regression harness and test suites).
@@ -44,7 +44,7 @@ from the macro-free template `src/workbook/SACCR_Template.xlsx` and the VBA in
 | Import/export conventions and host support | Defined below and in [`docs/VBA_HOUSE_STYLE.md`](docs/VBA_HOUSE_STYLE.md) |
 | Test suites | `tests/modules/`: the harness `TEST_Harness`, sixteen suites (`TEST_Formulas`, `TEST_MainState`, `TEST_Cases`, `TEST_InputValidation`, `TEST_Aggregation`, `TEST_Invariants`, `TEST_Calculator`, `TEST_Reconcile`, `TEST_CsvReader`, `TEST_Import`, `TEST_FormulaRandom`, `TEST_Dashboard`, `TEST_Corep`, `TEST_Report`, `TEST_ReportViews`, `TEST_Buttons`), the shared suite lifecycle `TEST_Kit`, the shared case runner `TEST_CaseRunner`, `TEST_Suite`, which runs the harness and every suite, and the benchmark `TEST_Benchmark`, which is not a suite; see [running the harness](#running-the-harness) |
 | Excel evidence | Record and validator defined in [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md) |
-| Released versions | 1.3.7 (2026-12-31), tag `v1.3.7`; 1.3.6 (2026-12-29), tag `v1.3.6`; 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
+| Released versions | 1.3.8 (2027-01-03), tag `v1.3.8`; 1.3.7 (2026-12-31), tag `v1.3.7`; 1.3.6 (2026-12-29), tag `v1.3.6`; 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
 
 ## 🧰 Prerequisites
 
@@ -140,25 +140,25 @@ set was `VALID` at each size.
 
 ## 📦 Released workbook
 
-The [1.3.7 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7)
-carries `K-SACCR_1.3.7.xlsm`, a **production** workbook: the template and the
-engine and sheet macros of `src/` at `v1.3.7`, without the test modules. It
+The [1.3.8 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.8)
+carries `K-SACCR_1.3.8.xlsm`, a **production** workbook: the template and the
+engine and sheet macros of `src/` at `v1.3.8`, without the test modules. It
 holds the demonstration portfolio of the template.
 
-The release also carries `K-SACCR_1.3.7_pseudo-real_example.xlsm`, the same
+The release also carries `K-SACCR_1.3.8_pseudo-real_example.xlsm`, the same
 workbook with the invented portfolio of
 [`examples/pseudo-real`](examples/pseudo-real/README.md) imported and run, to see
 the reports, history, limits and reconciliations at a bank's scale. Check it in
 the same way, under its own name; work in the first one.
 
-1. Download `K-SACCR_1.3.7.xlsm` and `SHA256SUMS.txt` from the release.
+1. Download `K-SACCR_1.3.8.xlsm` and `SHA256SUMS.txt` from the release.
 2. Check the workbook's SHA-256 in PowerShell, in the download folder:
 
    ```powershell
-   Get-FileHash .\K-SACCR_1.3.7.xlsm -Algorithm SHA256
+   Get-FileHash .\K-SACCR_1.3.8.xlsm -Algorithm SHA256
    ```
 
-   The hash must equal the line for `K-SACCR_1.3.7.xlsm` in `SHA256SUMS.txt`
+   The hash must equal the line for `K-SACCR_1.3.8.xlsm` in `SHA256SUMS.txt`
    (letter case aside). If it differs, delete the file.
 
    The hash shows the file is the one the release lists; the signature also
@@ -166,10 +166,10 @@ the same way, under its own name; work in the first one.
    has a Sigstore signature, `<file>.sigstore.json`, made by the workflow
    **Sign release assets** with no long-lived key. To check it, install
    [cosign](https://docs.sigstore.dev/cosign/system_config/installation/),
-   download `K-SACCR_1.3.7.xlsm.sigstore.json` and run, in PowerShell:
+   download `K-SACCR_1.3.8.xlsm.sigstore.json` and run, in PowerShell:
 
    ```powershell
-   cosign verify-blob .\K-SACCR_1.3.7.xlsm --bundle .\K-SACCR_1.3.7.xlsm.sigstore.json `
+   cosign verify-blob .\K-SACCR_1.3.8.xlsm --bundle .\K-SACCR_1.3.8.xlsm.sigstore.json `
      --certificate-oidc-issuer https://token.actions.githubusercontent.com `
      --certificate-identity-regexp '^https://github\.com/danielep71/K-SACCR/\.github/workflows/release-signing\.yml@refs/(heads/main|tags/v[0-9]+\.[0-9]+\.[0-9]+)$'
    ```
@@ -179,7 +179,7 @@ the same way, under its own name; work in the first one.
 3. Windows marks a downloaded file as coming from the internet, and Office
    then blocks its macros. If your organization's macro policy allows it,
    right-click the file → **Properties** → tick **Unblock** → **OK**, or run
-   `Unblock-File .\K-SACCR_1.3.7.xlsm`. Do this only after the hash check.
+   `Unblock-File .\K-SACCR_1.3.8.xlsm`. Do this only after the hash check.
 4. Open the workbook and enable macros as your policy allows.
 
 To run the test suites, build a **development** workbook from source instead,
@@ -194,10 +194,10 @@ Use a **Git clone**:
 ```sh
 git clone https://github.com/danielep71/K-SACCR.git
 cd K-SACCR
-git switch --detach v1.3.7
+git switch --detach v1.3.8
 ```
 
-`v1.3.7` is the last released source; what `main` holds after it changes no
+`v1.3.8` is the last released source; what `main` holds after it changes no
 calculation, VBA or template.
 
 Do not use **Code → Download ZIP**. `.gitattributes` excludes repository
@@ -882,7 +882,7 @@ Ribbon or the staging buttons, such as a script or a test. None of them shows a 
 `RunSACCR_Silent` runs **Run SA-CCR**, writes its messages to the Immediate
 window and raises any failure to the caller. It returns a result line; for the
 demonstration portfolio as the template ships it, with the bank sheets empty
-(#815), at `v1.3.7`:
+(#815), at `v1.3.8`:
 
 ```text
 RESULT=OK; operation=run; errors=6; warnings=0; trades_used=62; trades_read=65; economic_trades_used=62; economic_trades_read=65; incomplete=2; total_ead_crr=48686745.5146867; total_ead_bcbs=40784020.3398879; inputs=358360D4; run_class=REGULATORY; reconciliation=NONE; trade_reconciliation=NONE; year_convention=365; calendar=TABLE; weekend_mask=96; holiday_table=empty; fx_source=Manual; codes=TR-SHIFTED-PRICE,TR-OTHER-REGIME,TR-FACTOR-REGIME,TR-MATURED,NS-TRADE-INCOMPLETE; cleanup=PASS

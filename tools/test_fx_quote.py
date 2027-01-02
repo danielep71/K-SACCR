@@ -42,6 +42,24 @@ class FxQuoteTests(unittest.TestCase):
         self.assertIn(f"<t>{header}</t>", strings)
         self.assertNotIn(f"<t>{before}</t>", strings)
 
+    def test_the_input_prompt_gives_the_direction_of_the_header(self) -> None:
+        # #1129: the prompt of 1.3.7 said the opposite of the header, and a rate typed as it said gave a wrong EAD.
+        sheet = ElementTree.fromstring(self.package.read(sheet_parts(self.package)["Params"]))
+        prompts = {item.attrib["sqref"]: item.attrib["prompt"] for item in sheet.iter(f"{MAIN}dataValidation")
+                   if item.attrib.get("promptTitle") == "FX rate"}
+        first = named_cell(self.package, "FX_Table").row + 1
+        self.assertEqual(list(prompts), [f"E{first}:E{first + 29}"])
+        prompt = prompts[f"E{first}:E{first + 29}"]
+        self.assertEqual(self.headers()[0], "Units of ccy per 1 unit of reporting ccy")
+        self.assertTrue(prompt.startswith("Units of this currency per 1 unit of the reporting currency"), prompt)
+        self.assertIn("EUR/USD 1.16 is entered as 1.16", prompt)
+        self.assertLessEqual(len(prompt), 255)  # the longest input message Excel accepts
+
+    def test_the_comments_of_the_engine_give_the_same_direction(self) -> None:
+        engine = (ROOT / "src" / "core" / "CORE_Engine.bas").read_text(encoding="cp1252")
+        prose = re.sub(r"\s*\n'\s*", " ", engine).lower()
+        self.assertNotRegex(prose, r"units of (the )?reporting currency per (one|1) unit")
+
     def test_the_illustrative_rates_are_market_style(self) -> None:
         parts = sheet_parts(self.package)
         sheet = ElementTree.fromstring(self.package.read(parts["Params"]))

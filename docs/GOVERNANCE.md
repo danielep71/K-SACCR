@@ -9,14 +9,15 @@ release runbook is in [`RELEASING.md`](../RELEASING.md).
 
 ## Branches
 
-The active release branch is `release/1.3.7`. 1.3.7 is the last public release:
-no new version is developed in this repository, and the branch takes only the
-changes that follow its publication (website, documentation and repository
-configuration), which reach `main` through an integration.
+The active release branch is `release/1.3.8`, for one corrective release after
+1.3.7 (#1129): the input prompt of the FX rates, which 1.3.0 to 1.3.7 give in
+the wrong direction, and two statements of the import specification. No other
+version is developed in this repository.
 
 | Branch | Purpose and allowed work |
 | --- | --- |
-| `release/1.3.7` | Completed: release 1.3.7, the last public release, was published on 2026-12-31 from `main` at `03d59a0` (tag `v1.3.7`). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. Retained, as the branch-deletion ruleset requires; it takes only the changes that follow the release. |
+| `release/1.3.8` | Active: the corrective release 1.3.8 (#1129). Created on 2027-01-02 from `main` at `eaf3164`. It takes the corrections of that issue and what the release needs, nothing else. |
+| `release/1.3.7` | Completed: release 1.3.7 was published on 2026-12-31 from `main` at `03d59a0` (tag `v1.3.7`). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. Retained, as the branch-deletion ruleset requires; it takes no further changes. |
 | `release/1.3.6` | Completed: release 1.3.6, dated 2026-12-29 in the changelog, was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.6` and its release page; all former branch commits are retained in `main`. |
 | `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.5` and its release page; all former branch commits are retained in `main`. |
 | `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Deleted after authorized cleanup on 2026-11-30. Published history remains available through tag `v1.3.0` and its release page; all former branch commits are retained in `main`. |
@@ -36,10 +37,10 @@ released without explicit authorization. Closing a milestone does
 not publish a tag, release or workbook, or authorize a merge into main. Never
 force-push or reset shared branches.
 
-No release branch follows `release/1.3.7`: it is the one release branch that is
-retained, and no other version number is a development target.
+No release branch follows `release/1.3.8`, and no other version number is a
+development target.
 
-After 1.3.7, the last public release, four scheduled workflows are disabled in
+After 1.3.7, four scheduled workflows are disabled in
 Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
 issue-only** (`pr-milestones.yml`), **External documentation links**
 (`external-links.yml`) and **Detect settings drift** (`settings-drift.yml`).
@@ -144,7 +145,7 @@ maintainer:
   until 2027-12-31, the end of the
   [security-only window](../SECURITY.md#security-only-window), accept and
   assess security reports as [`SECURITY.md`](../SECURITY.md) describes. They
-  add no feature and no new version is expected of them: 1.3.7 is the last.
+  add no feature and no new version is expected of them: 1.3.8 is the last.
   GitHub redirects the old repository address to the new one.
 - A lasting incapacity of the maintainer is not covered by GitHub's process, and
   no one else holds the maintainer's credentials. In that case the person with
@@ -342,7 +343,7 @@ configuration.
 | Secret scanning and push protection | Enabled. Push protection blocks a push that contains a detected secret; never bypass it for a real credential, remove the secret and rotate it instead. Non-provider patterns and validity checks are off. |
 | Dependency graph, Dependabot alerts and security updates | Enabled. The dependency graph reads the actions of the workflows and both requirements files of `tools/`, `requirements-quality-ci.txt` (CI) and `requirements-local.txt` (the packages used outside CI, the desktop application's among them), so the alerts monitor every external dependency. Review alerts rather than assuming a clean dependency graph proves application security. Security update pull requests target `main`; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Low-impact development-dependency alert auto-dismissal | Disabled by explicit decision. Keep those alerts visible. |
-| Automatic Dependabot updates | Version updates are off: `.github/dependabot.yml` was removed after 1.3.7, the last public release. Alerts and security updates are separate features and stay on; see [Dependency updates](../tools/README.md#dependency-updates). |
+| Automatic Dependabot updates | Version updates are off: `.github/dependabot.yml` was removed after 1.3.7. Alerts and security updates are separate features and stay on; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the maintainer's review. |
 | Repository integrity CI | See [GitHub Actions](../tools/README.md#github-actions). Static checks only; no Excel execution. |
 | Self-hosted runner | None: unregistered on 2026-12-31, after 1.3.7. Until then, a Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). The workflow is disabled since 2027-01-02, as a pull request that started it would only leave a job waiting. Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |

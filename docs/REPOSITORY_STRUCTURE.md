@@ -55,7 +55,7 @@ docs/               contracts, architecture, governance, evidence record
   workbook/         Ribbon contract and protection matrix of the workbook template
   methodology/      regulatory basis, support matrix, traceability, test-case format
     sources/        regulatory source documents
-  user-manual/      user manual source, one folder per version (v1.0.0/, v1.0.1/, v1.0.2/, v1.1.0/, v1.2.0/, v1.3.0/, v1.3.5/, v1.3.6/, v1.3.7/)
+  user-manual/      user manual source, one folder per version (v1.0.0/, v1.0.1/, v1.0.2/, v1.1.0/, v1.2.0/, v1.3.0/, v1.3.5/, v1.3.6/, v1.3.7/, v1.3.8/)
 src/                production VBA source: the only input to the workbook
   core/             calculation engine (internal)
   modules/          public worksheet functions
@@ -240,6 +240,7 @@ enforced by `tools/check_source.py`; the others by review.
 - [`user-manual/v1.3.5/README.md`](user-manual/v1.3.5/README.md)
 - [`user-manual/v1.3.6/README.md`](user-manual/v1.3.6/README.md)
 - [`user-manual/v1.3.7/README.md`](user-manual/v1.3.7/README.md)
+- [`user-manual/v1.3.8/README.md`](user-manual/v1.3.8/README.md)
 - [`../tools/README.md`](../tools/README.md)
 - [`../examples/pseudo-real/README.md`](../examples/pseudo-real/README.md)
 - [`../desktop/preview/README.md`](../desktop/preview/README.md)

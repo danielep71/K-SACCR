@@ -99,11 +99,21 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
-1.3.7 is the last public release: the changes below are on `main` and are part of no release.
+## [1.3.8] - 2027-01-03
+
+A correction of 1.3.7, and the last public release. The SA-CCR rules and every EAD, RC and PFE of the same inputs are those
+of 1.3.7. **Check the direction of the FX rates typed in 1.3.0 to 1.3.7.**
+
+### Fixed
+
+- **FX rate prompt** (#1129): on Params it now says units of the currency per 1 unit of the reporting currency, as the
+  column header does; 1.3.0 to 1.3.7 said the opposite, and rates typed that way give a wrong EAD. No calculation changes.
+- The import specification, on its page and in the workbook, says that an unassigned country code is refused and that
+  the bank files are loaded from **Import bank figures** (#1129).
 
 ### Documentation
 
-- The website and `docs/GOVERNANCE.md` name release 1.3.7 as published and as the last public release (#1095).
+- The website and `docs/GOVERNANCE.md` name the last public release, 1.3.8 after this correction (#1095, #1129).
 - Outdated statements corrected in `README.md`, `INSTALLATION.md` (demonstration result line), the CSV, Ribbon,
   protection and desktop documents and three phrases of the 1.3.7 manual source; the released PDF is unchanged (#1096).
 - `docs/GOVERNANCE.md` says how the project continues without the maintainer, through a second person with write access,
@@ -112,8 +122,8 @@ Use only the categories needed by a release.
   and manuals stay. `docs/GOVERNANCE.md` records that `release/1.3.7` is the one release branch left (#1096).
 - Outdated or wrong statements corrected in the documents, among them the Excel runner described as active, the last
   Excel run in `README.md`, and the number of buttons of the staging sheets in the source of the 1.3.7 manual.
-- `README.md`, Known limitations, warns that the input prompt of the FX rates on Params is inverted in 1.3.7, and lists
-  two wrong statements of the import specification. The calculation and the published workbook do not change.
+- `README.md`, Known limitations, asks to check the FX rates typed in 1.3.0 to 1.3.7 (#1129).
+- **User manual 1.3.8** (#1129): the correction, and the check of the FX rates when moving inputs from 1.3.7.
 - `docs/diagnostics.json` and `docs/DIAGNOSTICS.md` describe 98 codes in full; two named the wrong forbidden character.
 - Scripts, desktop preview, website, slides and workflow comments: wrong or outdated texts corrected.
   `Sync-SACCR-VBA.ps1` names the safety backup again when it fails.
@@ -125,7 +135,7 @@ Use only the categories needed by a release.
 
 ## [1.3.7] - 2026-12-31
 
-The last public release. The SA-CCR rules and every EAD, RC and PFE are those of 1.3.6.
+The SA-CCR rules and every EAD, RC and PFE are those of 1.3.6.
 
 ### Added
 
@@ -3896,7 +3906,8 @@ For a workbook built from `release/1.0.0` or `main` before the release:
 
 ---
 
-[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.7...HEAD
+[Unreleased]: https://github.com/danielep71/K-SACCR/compare/v1.3.8...HEAD
+[1.3.8]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.8
 [1.3.7]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7
 [1.3.6]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6
 [1.3.5]: https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5

@@ -152,3 +152,6 @@ of the Excel quick check that ends every Excel on the runner), the files the run
 report writes, and the signatures of the published releases. The review
 added the Excel quick check to trust boundary 4, the temporary chart pictures
 of the PDF report to R1 and the first signed release, 1.2.0, to R7.
+Reviewed again on 2027-01-02, on `release/1.3.8`: since 1.3.7 only texts changed;
+no data enters, no file is written and no workflow permission is granted in a
+new way.

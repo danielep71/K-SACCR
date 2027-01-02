@@ -238,9 +238,9 @@ def overview(contract: dict[str, Any]) -> str:
         "<p>The two bank files carry a bank's own figures, one record per netting set or per leg, for the sheets "
         "<code>BankNettingSets</code> and <code>BankTrades</code>, which <code>Reconciliation</code> and "
         "<code>TradeReconciliation</code> compare with the workbook's results. They have no staging sheet: "
-        "<strong>BankNettingSets file...</strong> and <strong>BankTrades file...</strong> in the Import CSV menu, "
-        "or <strong>Import CSV</strong> on the sheet, replace the figures of the sheet with the records of a file "
-        "that follows the contract, and change nothing otherwise. <strong>BankNettingSets template...</strong> and "
+        "<strong>BankNettingSets file...</strong> and <strong>BankTrades file...</strong> in the Import bank figures "
+        "menu of the Reconciliation group, or <strong>Import CSV</strong> on the sheet, replace the figures of the "
+        "sheet with the records of a file that follows the contract, and change nothing otherwise. <strong>BankNettingSets template...</strong> and "
         "<strong>BankTrades template...</strong> write the blank template.</p>",
         "<p>The RunHistory file carries the totals of recorded runs, one record per reference date and regime, for "
         "the sheet <code>RunHistory</code>, so that the history moves to the workbook of the next period. "
@@ -321,8 +321,8 @@ def value_types(contract: dict[str, Any]) -> str:
         ("currency", "Three capital letters", code("EUR") + ", not " + code("eur") + "."),
         ("lei", "Twenty capital letters or digits", "A Legal Entity Identifier (ISO 17442): 18 capital letters or "
          "digits, then 2 check digits that pass ISO 7064 MOD 97-10. A lower-case or shortened code is rejected."),
-        ("country", "Two capital letters", "An ISO 3166-1 alpha-2 code: " + code("IT") + ", not " + code("it")
-         + " or " + code("ITA") + "; whether the code is assigned is not checked."),
+        ("country", "Two capital letters", "An assigned ISO 3166-1 alpha-2 code: " + code("IT") + ", not " + code("it")
+         + ", " + code("ITA") + " or the unassigned " + code("ZZ") + "."),
         ("integer", code("-?digits"), "No sign " + code("+") + ", no leading zero, no decimal point."),
         ("number", code("-?digits[.digits][e±digits]"), "As under Numbers above; a non-zero magnitude from "
          "2.2250738585072014e-308 to 9.99999999999999e307."),
