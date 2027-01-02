@@ -2,7 +2,7 @@
 """Check issue metadata and dependency status that issue forms cannot enforce.
 
 Read-only: the check never changes an issue. It reports findings for
-me to resolve by hand (docs/GOVERNANCE.md, Issue metadata and completion).
+the maintainer to resolve by hand (docs/GOVERNANCE.md, Issue metadata and completion).
 """
 
 from __future__ import annotations

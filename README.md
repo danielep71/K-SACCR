@@ -288,7 +288,7 @@ afterwards ([progress](docs/workbook/RIBBON.md#progress), #807).
 | --- | --- | --- |
 | **Run SA-CCR** (Calculation) | `RunSACCR` | Validates the inputs, calculates, writes every output sheet and opens Results; a run that stops opens Checks |
 | **Validate inputs** (Run SA-CCR menu) | `ValidateInputs` | Checks the inputs and lists the findings on Checks, which it opens, without calculating |
-| **Clear outputs** (Calculation, and on every output sheet) | `ClearOutputs` | Empties the output sheets; the inputs, Params and the evidence record stay |
+| **Clear outputs** (Calculation, and on every output sheet) | `ClearOutputs` | Empties the output sheets, the Dashboard, Reports, Limits, the COREP sheets and both reconciliations included; the inputs, Params, `RunHistory` and `ResultsHistory` stay. Evidence and the report need a new run |
 | **Export evidence** (Evidence) | `ExportEvidence` | Writes the evidence report of the current run to a CSV file |
 | **Export report** (Evidence) | `ExportReport` | Writes a formatted report of the current run, as a PDF or an XLSX workbook chosen in the Save As dialog: the Dashboard, the totals, Results, Checks by code, and the reconciliations, with dates and numbers that do not depend on the regional settings. It refuses in the cases of Export evidence and leaves the workbook as it was ([report](docs/workbook/REPORT.md)) |
 | **Restore parameters** (Parameters) | `RestoreRegulatoryParameters` | After a confirmation that lists what it overwrites, puts the reference parameters, the two conventions and the factor table on Params back to the regulatory set, so that the next run is `REGULATORY`; the reporting date, currency, regime, FX rates, the source of the rates and alpha overrides are not changed ([scope](docs/workbook/RIBBON.md#-commands)) |
@@ -381,9 +381,9 @@ leg's row also shows its Economic trade ID from Trades, so legs can be grouped
 as the bank groups its trades.
 
 The bank's figures can be typed on the two bank sheets or loaded from a CSV file:
-**BankNettingSets file...** and **BankTrades file...** in the Import CSV menu of the
-K-SACCR tab, or the Import CSV button of the sheet, replace the figures with those of a
-file that follows the [CSV contract](docs/csv/CSV_CONTRACT.md) (10,000 netting sets or
+**BankNettingSets file...** and **BankTrades file...** in the **Import bank figures**
+menu of the K-SACCR tab, or the Import CSV button of the sheet, replace the figures with
+those of a file that follows the [CSV contract](docs/csv/CSV_CONTRACT.md) (10,000 netting sets or
 50,000 legs at most), or change nothing and list what is wrong with the file.
 
 Both sheets show eight summary tiles above the table (the time of the last
@@ -988,6 +988,17 @@ and the VBA references are listed in `INSTALLATION.md`.
   results.
 - **No public release after 1.3.7.** Corrections and later milestones are
   developed privately; this repository does not receive them.
+- **The input prompt of the FX rates is inverted in 1.3.7.** On Params, the
+  prompt shown when an FX rate cell is selected says "Units of the reporting
+  currency per 1 unit of this currency". Enter the opposite, as the column
+  header and the note below the table say: units of the currency per 1 unit of
+  the reporting currency, so EUR/USD 1.16 is entered as 1.16. Rates entered as
+  the prompt says give a wrong EAD; the rates of the template and those of
+  **Download prices** are right.
+- **Two statements of the import specification are wrong in 1.3.7**, on
+  [its page](docs/csv/K-SACCR_Import_Specification.html) and in the workbook's copy.
+  A country code that ISO 3166-1 does not assign is refused, and the bank files are
+  loaded from **Import bank figures** in the Reconciliation group.
 - **CRR validation covers what two sources exercise.** The only published
   reference values are Basel examples. The CRR calculation is validated by a
   production reconciliation on a real bank portfolio (#667) and by an

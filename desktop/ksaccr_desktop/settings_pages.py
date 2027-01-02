@@ -923,8 +923,8 @@ class FxRatesPage(QWidget):
         currency = self.settings.run.reporting_ccy
         rates = self.rates()
         fx = self.settings.fx
-        self.subtitle.setText(f"Units of each currency per 1 {currency}, quoted as the market does: with {currency} "
-                              f"reporting, {currency}/USD 1.17 is entered as 1.17. The reporting currency is 1.")
+        self.subtitle.setText(f"Units of each currency per 1 {currency}, quoted as the market does: the rate of the "
+                              f"pair {currency}/XYZ is the number of XYZ for 1 {currency}. The reporting currency is 1.")
         if fx is None:
             self.state.setText(f"The template's rates ({self.template_source} of {self.template_date}) are shown; "
                                "the engine workbook keeps its own FX table until you change a rate here.")

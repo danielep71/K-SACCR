@@ -23,6 +23,9 @@ its ID.
 
 ProcessName replaces EXCEL for the tests, which need neither a runner nor
 Excel. SummaryPath replaces GITHUB_STEP_SUMMARY; empty writes no summary.
+
+Do not run it on a PC in use: it ends every open Excel without asking. Its
+workflow is disabled since 1.3.7.
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Close-SACCR-Excel.ps1
 #>

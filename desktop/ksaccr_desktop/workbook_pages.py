@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
     QHBoxLayout,
+    QMessageBox,
     QPushButton,
     QScrollArea,
     QTabWidget,
@@ -38,8 +39,8 @@ def part_widget(part: views.Part, rows: list[dict[str, Any]] | None, units: str)
     if part.kind != views.KIND_LINES:
         layout.addWidget(label(vd.part_title(part, units), "formlabel"))
     if rows is None:
-        layout.addWidget(label(f"The engine workbook did not supply {part.title.lower()} ({part.sheet}).", "note",
-                               wrap=True))
+        layout.addWidget(label(f"The engine workbook did not supply the part \"{part.title}\" (sheet "
+                               f"{part.sheet}).", "note", wrap=True))
         return box
     if part.kind == views.KIND_LINES:
         for row in rows:
@@ -107,7 +108,11 @@ class PartsPage(QTabWidget):
         start = str(self.folder()) if self.folder is not None else ""
         name, _ = QFileDialog.getSaveFileName(self, "Export as CSV", str(Path(start) / f"{key}.csv"), "CSV (*.csv)")
         if name:
-            self.export_csv(key, Path(name))
+            try:
+                self.export_csv(key, Path(name))
+            except OSError as error:
+                QMessageBox.warning(self, "Export as CSV",
+                                    f"The file could not be written ({error.strerror or error}): {name}")
 
     def export_csv(self, key: str, path: Path) -> Path:
         """Write a part as a CSV file: the workbook's values, unscaled and unrounded, under its headers."""

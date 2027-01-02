@@ -155,7 +155,9 @@ exposure figure, which are not taken up after 1.3.7.
   name `ksDesktopCheckout` by the user's earlier choice, the workbook's folder
   or one above it, or a folder the user picks) and copies the path of the
   launcher `desktop\preview\Start-Desktop-Preview.cmd` to the clipboard,
-  through a cell of the hidden Lists sheet, to paste in File Explorer. The user runs the launcher from File Explorer or a terminal, not
+  through a cell of the hidden Lists sheet, to paste in File Explorer. Both
+  places keep the path when the workbook is saved: to share the workbook, use
+  a copy in which the command was never run. The user runs the launcher from File Explorer or a terminal, not
   Office: it runs the checkout's `.venv\Scripts\python.exe` on
   `desktop\preview\ksaccr_desktop_preview.py --check`, then `pythonw.exe` on
   the same script. **Trust boundary:** whoever can write to the checkout, its

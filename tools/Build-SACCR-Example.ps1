@@ -46,8 +46,8 @@ the output); the last line is RESULT=PASS or RESULT=FAIL. The exit code is
 0 only on RESULT=PASS. The VBA project is not touched: the source round
 trip of the output (tools\Export-SACCR-VBA.ps1, tools\compare_vba_export.py
 --mode production) and tools\check_package_privacy.py --allow-author K-SACCR
-are run on it afterwards, by tools\Verify-SACCR-Branch.ps1 -Example on the
-runner or by hand as RELEASING.md describes. Needs Windows desktop Excel and,
+are run on it afterwards, by tools\Verify-SACCR-Branch.ps1 -Example or one
+by one as RELEASING.md describes. Needs Windows desktop Excel and,
 with -Prepare, Trust access to the VBA project object model.
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Build-SACCR-Example.ps1 -WorkbookPath .\K-SACCR_1.3.7.xlsm -OutputPath .\K-SACCR_1.3.7_pseudo-real_example.xlsm
@@ -98,7 +98,7 @@ $xlPart = 2
 $compileControlId = 578
 $compileSeconds = 60
 # The longest the whole Excel session may take: a dialog that waits for a person would otherwise hold
-# the runner until the workflow's timeout. The pseudo-real run takes a few minutes.
+# the run without end. The pseudo-real run takes a few minutes.
 $sessionSeconds = 600
 # Seconds Excel is left idle before a save or a close, so that what it has
 # scheduled with Application.OnTime runs first (#869).

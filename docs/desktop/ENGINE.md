@@ -96,7 +96,7 @@ endpoint's block is a decision of the organisation.
 | Error | When | What to do |
 | --- | --- | --- |
 | `ENGINE-UNAVAILABLE` | not Windows; `pywin32` missing; the workbook missing or not `.xlsm`; Excel not installed; the workbook is not a K-SACCR engine workbook; macros disabled | the message names the cause; for macros see above |
-| `INPUT-REJECTED` | a file fails the CSV contract; a setting is not a parameter code; a currency is not in the workbook's FX table; more than 100 holidays | correct the input; the detail holds the workbook's own finding |
+| `INPUT-REJECTED` | a file fails the CSV contract; a setting is not a parameter code; the FX table would exceed its 200 rows, or its rebase is refused; more than 100 holidays | correct the input; the detail holds the workbook's own finding |
 | `RUN-STOPPED` | the inputs loaded but the run stopped | the detail lists the first findings of the Checks sheet |
 | `ENGINE-TIMEOUT` | the run exceeded its time limit | the Excel process is ended; raise the limit or reduce the portfolio |
 | `RUN-CANCELLED` | the user cancelled the run (`CancelToken`) | the Excel process is ended and the run folder removed; nothing else to do |

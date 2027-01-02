@@ -48,14 +48,14 @@ docs\EXCEL_EVIDENCE.md stays available as a fallback.
 .EXAMPLE
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Certify-SACCR.ps1
 .EXAMPLE
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Certify-SACCR.ps1 -BundleDir "C:\Evidence\saccr-1.1.0" -Operator "Owner, release workstation"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\Certify-SACCR.ps1 -BundleDir "C:\Evidence\saccr-1.3.7" -Operator "Release operator, Windows workstation"
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $false)]
     [string]$BundleDir,
     [Parameter(Mandatory = $false)]
-    [string]$Operator = "Repository owner, local Windows workstation",
+    [string]$Operator = "Operator not named, local Windows workstation",
     [Parameter(Mandatory = $false)]
     [string]$Python = "python",
     [Parameter(Mandatory = $false)]

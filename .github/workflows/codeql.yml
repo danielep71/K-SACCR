@@ -15,12 +15,8 @@ name: CodeQL
 # is reviewed with the code it scans, follows the same pinning and permission
 # rules as every other workflow.
 #
-# Migration from default setup: GitHub refuses an upload from this workflow
-# while the default setup is enabled, and runs both otherwise. Turn the default
-# setup off (Settings -> Code security -> CodeQL analysis) just before the
-# integration that brings this file to main, and do not run it by hand on
-# another branch before then. Until it reaches main, only its pull-request job
-# runs, which uploads nothing.
+# The default setup stays off (Settings -> Code security -> CodeQL analysis):
+# GitHub refuses an upload from this workflow while it is enabled.
 #
 # The push and pull_request branch lists name the default branch, because
 # branch filters cannot refer to it. A push to a release branch is not

@@ -272,7 +272,8 @@ class InputPage(QWidget):
         book = self.book()
         total = len(book.rows[self.kind]) if book is not None else 0
         shown = self.proxy.rowCount()
-        self.count.setText(f"{total} records" if shown == total else f"{shown} of {total} records shown")
+        self.count.setText(pf.counted(total, "record") if shown == total
+                           else f"{shown} of {pf.counted(total, 'record')} shown")
 
     def selected_index(self) -> int | None:
         rows = self.table.selectionModel().selectedRows()

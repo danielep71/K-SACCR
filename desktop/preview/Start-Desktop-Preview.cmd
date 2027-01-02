@@ -6,7 +6,7 @@ rem the repository checkout from its own folder, checks the checkout's Python
 rem environment, PySide6 and the demo data with the preview's --check, and says
 rem what to install when something is missing; otherwise it starts the preview
 rem with pythonw.exe, without a console, and closes. The workbook's Ribbon
-rem command Desktop preview shows where this file is; Excel starts no program.
+rem command K-SACCR Desktop copies the path of this file; Excel starts no program.
 
 setlocal
 for %%I in ("%~dp0..\..") do set "CHECKOUT=%%~fI"
