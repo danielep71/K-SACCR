@@ -15,10 +15,12 @@ The images below show sheets of the workbook built from
 taken in Excel for Windows on 2026-12-31 by
 `tools/Take-SACCR-Screenshots.ps1` (#616, #1015), which the
 [Excel quick check](../EXCEL_EVIDENCE.md#automatic-quick-check) runs in its mode
-`screenshots` on the self-hosted runner (since unregistered), from commit `cc6a5e9` of the branch
-that prepared 1.3.7 (#1095, run 52932732119). Two are older: `SACCR_Ribbon.png`, taken
-by hand on 2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its
-eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The
+`screenshots` on the self-hosted runner (unregistered after 1.3.7, and registered
+again for 1.3.8), from commit `cc6a5e9` of the branch that prepared 1.3.7 (#1095,
+run 52932732119). `SACCR_Cover.png`, which shows the version, was taken again in
+the same way on 2027-01-02, from commit `cda9fa8` of the branch that prepared
+1.3.8 (#1129, run 53301153418). Two are older: `SACCR_Ribbon.png`, taken by hand on
+2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The
 staging files were loaded from the public documents of Windows, so the Source
 file cell names no folder of the runner (#1096).
 
