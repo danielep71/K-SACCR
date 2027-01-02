@@ -50,6 +50,8 @@ docs/               contracts, architecture, governance, evidence record
   release-audits/   dated reports of the maintenance audit before a release
   corep/            COREP C 34 layouts, the mapping of their cells and its specification (#666)
   csv/              CSV input contract, its specification and blank templates
+  desktop/          architecture, engine, database and coverage of the desktop application
+  setup/            recorded GitHub settings
   workbook/         Ribbon contract and protection matrix of the workbook template
   methodology/      regulatory basis, support matrix, traceability, test-case format
     sources/        regulatory source documents
@@ -72,6 +74,9 @@ tools/              static checks, case generator, VBA synchronizer and
 examples/           example portfolios as CSV files
   pseudo-real/      the pseudo-real example portfolio, realistic in size and composition (#847)
 desktop/            Python desktop application, an unfinished preview not continued after 1.3.7
+  ksaccr_desktop/   the windows and pages of the application
+  ksaccr_app/       the portfolio database, the settings and the runs
+  ksaccr_engine/    the adapters that run the engine, the hidden Excel among them
   preview/          the preview and its launcher (#861)
 ```
 

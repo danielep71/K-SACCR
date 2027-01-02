@@ -56,7 +56,7 @@ On a workbook made from the template, with its reporting date
 
 ## 📊 A run of the files
 
-The full Excel quick check runs the files on a workbook built from the template at every full run
+The full quick run (`tools/Verify-SACCR-Branch.ps1 -Quick`) runs the files on a workbook built from the template
 (`TEST_Suite.ReportsAtScale`, into `reports-scale.log`; `docs/EXCEL_EVIDENCE.md`). Its run of
 2026-12-26 (run 52015675155, commit `b912d64`, Excel 365 64-bit on Windows) imported every file
 without a finding and with no manual step, and gave:

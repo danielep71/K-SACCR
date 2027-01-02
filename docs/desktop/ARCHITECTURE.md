@@ -80,7 +80,7 @@ complete dependency inventory with versions and licences.
 ### 3. Engine contract, version 1
 
 The contract follows the CSV contract of the workbook
-([`docs/csv/CSV_CONTRACT.md`](../csv/CSV_CONTRACT.md), version 6), so that
+([`docs/csv/CSV_CONTRACT.md`](../csv/CSV_CONTRACT.md), version 7), so that
 both engines read the same input files and the Excel adapter needs no new
 format.
 

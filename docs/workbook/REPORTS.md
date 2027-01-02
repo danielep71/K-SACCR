@@ -7,8 +7,8 @@ as it is, and is an output sheet: nothing on it is typed, except the two
 selections of the Netting set view (#838), the only unlocked cells of the
 protected sheet.
 
-This page is the contract of the sheet's layout and navigation, and of the
-views filled so far. Each view's figures come with its own issue: Overview
+This page is the contract of the sheet's layout, its navigation and its five
+views: Overview
 #834 ([below](#-overview)), Counterparty type #835
 ([below](#-counterparty-type)), Top 10 #836 ([below](#-top-10)), Limits #837
 ([below](#-limits)), Netting set #838 ([below](#-netting-set)). [`REPORT.md`](REPORT.md) is a different thing: the formatted run
@@ -26,12 +26,12 @@ report of Export report (#259).
   over its 16:9 landscape area, rows 5 to 34: `Reports_Overview`,
   `Reports_CounterpartyType`, `Reports_Top10`, `Reports_Limits`,
   `Reports_NettingSet`. The Overview and the Top 10 (#836) go on to row 41,
-  under that area: rows 35 to 41 are 18 points high on the whole sheet. Every block starts with twelve columns 11 wide;
-  a view's issue may change its widths, in `REPORT_WIDTHS_<VIEW>` of
-  `CORE_Config` and in the template together.
+  under that area: rows 35 to 41 are 18 points high on the whole sheet. Every block has twelve columns;
+  the widths of each view are in `REPORT_WIDTHS_<VIEW>` of `CORE_Config` and in
+  the template, which agree.
 - **Row 6** of a block is the view's title, bold 20 navy; **row 7** a line
   under it, which a filled view makes the reference date, the unit and the
-  source (`31 October 2026 · EUR millions`).
+  source (`Reference date 2026-09-30 | CRR netting sets | Amounts in EUR`).
 
 ## 🗂️ The bar
 
@@ -135,7 +135,7 @@ outputs or a failed run, nothing is written. The figures are computed by
 `CORE_Reports.OverviewFigures`, reached through `CORE_Engine.ReportOverview`,
 which reads no sheet.
 
-**Views of later issues.** The bar chart *EAD by counterparty type* came with
+**Added after the first version.** The bar chart *EAD by counterparty type* came with
 #835: it reads the columns of the Counterparty type block, hidden while the
 Overview is shown, so it plots hidden cells too. The table *Exposure
 concentration* came with #836 and is written with the Top 10; with fewer

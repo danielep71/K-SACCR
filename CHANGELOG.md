@@ -62,7 +62,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for change and evidence requirements and
 | Release heading | `## [X.Y.Z] - YYYY-MM-DD` |
 | Date | Gregorian calendar date in ISO `YYYY-MM-DD` format |
 | Ordering | Unreleased first; released versions newest to oldest |
-| Comparison | Unreleased → latest tag; each release → preceding tag |
+| Links | Unreleased → comparison with the latest tag; each release → its release page |
 | Patch | Backward-compatible correction or hardening |
 | Minor | Backward-compatible capability |
 | Major | Incompatible public-contract change |
@@ -99,6 +99,8 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
+1.3.7 is the last public release: the changes below are on `main` and are part of no release.
+
 ### Documentation
 
 - The website and `docs/GOVERNANCE.md` name release 1.3.7 as published and as the last public release (#1095).
@@ -108,6 +110,8 @@ Use only the categories needed by a release.
   and that the Excel runner was unregistered after 1.3.7 (#1096).
 - The workbook is published for 1.3.7 only: those of 1.0.0 to 1.3.6 are removed from their releases, whose tags, notes
   and manuals stay. `docs/GOVERNANCE.md` records that `release/1.3.7` is the one release branch left (#1096).
+- Outdated or wrong statements corrected in the documents, among them the Excel runner described as active, the last
+  Excel run in `README.md`, and the number of buttons of the staging sheets in the source of the 1.3.7 manual.
 
 ### Maintenance
 
