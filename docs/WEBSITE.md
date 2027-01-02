@@ -7,8 +7,8 @@ calculator or a software release.
 
 ## Publishing
 
-After the normal task PR into the active release branch, integrate the reviewed
-website change into `main` through an authorized integration PR. In
+A website change goes through a task PR into `release/1.3.7` and then an
+authorized integration PR into `main`. In
 **Settings > Pages**, use **Deploy from a branch**, branch **main**, folder
 **/docs**. GitHub's built-in Pages deployment publishes this directory.
 `.nojekyll` disables Jekyll processing: the landing page needs no
@@ -26,13 +26,11 @@ Markdown is not converted to HTML by this static deployment.
 ## Maintenance and checks
 
 - Keep the page's scope, release status, evidence classes, and installation
-  links aligned with the root README and methodology. At each release, update
-  the release named in the social preview before tagging (RELEASING step 3)
-  and the release named on the page after publication (RELEASING step 9). The
+  links aligned with the root README and methodology. The page, the social
+  preview and the download links name 1.3.7, the last public release. The
   download buttons and the `SHA256SUMS.txt` link point straight at the release
-  assets, whose URLs and file names carry the version: update all three and
-  check that each still starts a download, with the `data-direct-download`
-  attribute that the script uses.
+  assets, whose URLs and file names carry the version, and start a download
+  with the `data-direct-download` attribute that the script uses.
 - Do not copy transient test counts onto the landing page. Link the current
   evidence instead; illustrative results must not be called independent
   validation.

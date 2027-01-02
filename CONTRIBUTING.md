@@ -66,9 +66,10 @@ label, milestone, dependency section) and the issue triage check are described i
    Excel verification made before the update still counts only if the
    incoming changes touch nothing in `src/`, `tests/modules/` or the
    template; otherwise compile and the affected suites are run again. For
-   that check, the smoke check of the pull request is enough: the build, the
-   compile and the calculation suites, which the workflow runs on every pull
-   request (`tools/Verify-SACCR-Branch.ps1 -Branch NAME -Smoke`, #801). The
+   that check, the smoke check is enough: the build, the
+   compile and the calculation suites
+   (`tools/Verify-SACCR-Branch.ps1 -Branch NAME -Smoke`, #801). It ran on every pull
+   request until the Excel runner was unregistered on 2026-12-31, and is now run by hand. The
    full quick run (`-Quick`: compile, `Test_RunAll` once, the sheet review
    and the 14 protection checks, unattended) runs by hand when a change calls
    for it, and before a release

@@ -15,7 +15,7 @@ checks between its sheets (#864) and stays one file.
 | Schema | [`portfolio-schema.sql`](portfolio-schema.sql), generated from the [CSV contract](../csv/CSV_CONTRACT.md) |
 | Gate | `python tools/portfolio_schema.py --check`, run by `tools/check.py` |
 | File | `portfolio.sqlite` in the data folder, or the file chosen as **Portfolio file** on Calculation |
-| Schema version | `PRAGMA user_version` = 1; `PRAGMA application_id` = `0x4B534352` |
+| Schema version | `PRAGMA user_version` = 2; `PRAGMA application_id` = `0x4B534352` |
 
 ## 📐 One definition: the CSV contract
 

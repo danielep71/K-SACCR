@@ -33,7 +33,8 @@ Current source:
   computed from the run's totals and netting sets and the rows of
   RunHistory and ResultsHistory that `M_Main` reads: the change and the
   history of the Overview (#834), the figures by counterparty type and
-  their change against the previous recorded period (#835), and the check
+  their change against the previous recorded period (#835), the ten largest
+  counterparties (#836), the limit figures (#837), and the check
   that the rows of ResultsHistory add up to RunHistory (#1011); it reads no
   sheet;
 - `core/CORE_Util.bas`: value conversions, keyed lookups and sheet helpers;

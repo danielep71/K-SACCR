@@ -53,5 +53,5 @@ pandoc K-SACCR_v1.1.0_User_Manual.md \
   --resource-path=. -o K-SACCR_User_Manual_1.1.0.pdf
 ```
 
-Edit the Markdown, not the PDF. A later version of the manual goes in its own
-folder (`docs/user-manual/v1.1.1/` and so on); this one stays as released.
+Edit the Markdown, not the PDF. Each version of the manual has a folder of its
+own in `docs/user-manual/`; this one stays as released.

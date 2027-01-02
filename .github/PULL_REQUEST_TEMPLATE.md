@@ -1,4 +1,6 @@
 <!--
+  1.3.7 is the last public release: pull requests opened here are not taken up
+  (see CONTRIBUTING.md). What follows is for the repository's own changes.
   Target: the active release branch (see docs/GOVERNANCE.md#branches). Never
   main, except for a requested integration.
   Write NOT RUN or NOT APPLICABLE with a reason; never manufacture PASS
@@ -25,7 +27,7 @@ Closes #
 ## Validation
 
 - `python tools/check.py`: <!-- PASS / FAIL -->
-- Excel `TEST_Suite.Test_RunAll`: <!-- the RESULT= line verbatim and the full commit SHA it ran on, or NOT RUN and the reason; the smoke check that runs on the pull request (tools/Verify-SACCR-Branch.ps1 -Smoke, #801) is enough for a pull request -->
+- Excel `TEST_Suite.Test_RunAll`: <!-- the RESULT= line verbatim and the full commit SHA it ran on, or NOT RUN and the reason; the smoke check run by hand (tools/Verify-SACCR-Branch.ps1 -Smoke, #801) is enough for a pull request -->
 - Evidence record (`tools/check_excel_evidence.py`): <!-- PASS / FAIL with the record's candidate SHA, or N/A -->
 
 ## Documentation

@@ -3,7 +3,8 @@
 Dated records of Excel runs that are not release certifications: the full
 quick run of `tools/Verify-SACCR-Branch.ps1 -Quick`, run by hand on a branch or
 on the release branch before an integration, when its result is worth
-keeping, and the times of the phase benchmark (`-Benchmark`, #917). A pull request gets the automatic smoke check instead
+keeping, and the times of the phase benchmark (`-Benchmark`, #917). A pull request got the automatic smoke check instead,
+until the Excel runner was unregistered on 2026-12-31
 ([evidence](../EXCEL_EVIDENCE.md)). A record
 names the exact commit, the command, the host, each step's result and what
 its pictures showed when looked at, and links the pictures kept in

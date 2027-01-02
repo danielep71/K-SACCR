@@ -15,7 +15,7 @@ The images below show sheets of the workbook built from
 taken in Excel for Windows on 2026-12-31 by
 `tools/Take-SACCR-Screenshots.ps1` (#616, #1015), which the
 [Excel quick check](../EXCEL_EVIDENCE.md#automatic-quick-check) runs in its mode
-`screenshots` on the self-hosted runner, from commit `cc6a5e9` of the branch
+`screenshots` on the self-hosted runner (since unregistered), from commit `cc6a5e9` of the branch
 that prepared 1.3.7 (#1095, run 52932732119). Two are older: `SACCR_Ribbon.png`, taken
 by hand on 2026-11-27 from the 1.3.0 workbook, before the K-SACCR tab had its
 eleven groups, and `SACCR_Evidence_CSV.png`, taken on 2026-10-16. The
@@ -83,9 +83,9 @@ that day.
   regression fixture enters 270 days over 360, exactly 0.75 years as printed,
   and matches 5,406.
 
-Retake the screenshots when the layout or content of a sheet changes: run the
-Excel quick check by hand in mode `screenshots` and process its artifact as
-above. The rows and columns of each picture are in `Get-ScreenshotPlan` of the
+Retake the screenshots when the layout or content of a sheet changes: run
+`tools/Verify-SACCR-Branch.ps1 -Branch NAME -Screenshots` on a Windows machine with
+Excel and process its pictures as above. The rows and columns of each picture are in `Get-ScreenshotPlan` of the
 script.
 
 <a id="run-pictures"></a>

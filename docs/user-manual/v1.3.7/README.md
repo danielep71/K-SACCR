@@ -69,8 +69,14 @@ is listed in the release's `SHA256SUMS.txt`. The 1.0.0, 1.0.1, 1.0.2, 1.1.0,
 **Corrected on 2026-12-31** (#1095), after the release: the RunHistory and
 ResultsHistory files are new in 1.3.6, not 1.3.7; the staging sheets have five
 buttons, not four; one reference names the section *Moving inputs from 1.3.6*.
+
+**Corrected on 2027-01-02:** the check of the delivered workbook names the five
+buttons of the staging sheets, not four; the workbooks before 1.3.7 are built from
+their tags, as they are no longer attached to their releases; the caption under the
+picture of Checks is printed again.
+
 The released PDF is unchanged, so a PDF built from this folder now differs
-from it in these three phrases.
+from it in these passages.
 
 ## Building the PDF
 

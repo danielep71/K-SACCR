@@ -18,10 +18,10 @@ when evidence is required is in [`CONTRIBUTING.md`](../CONTRIBUTING.md) and
 > `UNAVAILABLE`, static checks and synthetic fixtures are never an Excel pass.
 
 Execution is **manual**: an operator runs Excel interactively on the Windows
-host, with one command or step by step. The one automated Excel job is the quick
-check of a pull request on the self-hosted runner
-([Automatic quick check](#automatic-quick-check)); it is not a certification and
-writes no record. Neither way changes macro security or Trust Center settings.
+host, with one command or step by step. The one automated Excel job was the quick
+check of a pull request on the self-hosted runner, unregistered on 2026-12-31
+([Automatic quick check](#automatic-quick-check)); it was not a certification and
+wrote no record. Neither way changes macro security or Trust Center settings.
 
 <a id="what-a-record-binds"></a>
 
@@ -145,15 +145,15 @@ session only (the Trust Center is not changed), compiles it, runs
 checks with `Check-SACCR-Protection.ps1 -Unattended`. Its
 `verify-summary.txt` says so in its first line.
 
-A run on a desktop in use is not reliable, and the
-[runner](#automatic-quick-check) is the reference (#869). The sheet review's
+A run on a desktop in use is not reliable (#869): leave the machine alone while
+it runs. The sheet review's
 pictures copy what the screen shows, so a window in front of Excel or a locked
 screen can leave one empty; its line in `sheet-review.txt` then says so. Office
 add-ins and dialogs of an interactive session can keep an Excel from exiting:
 the scripts release every Excel object they hold and wait for each Excel they
 close to exit, refuse a workbook that opens read-only, check that every save reached the file,
-and leave no Excel they started behind. A failure on a desktop that passes on
-the runner is a reason to run the check there, not to accept it.
+and leave no Excel they started behind. Repeat a run that failed on a desktop in
+use with the machine left alone; do not accept it.
 
 The sheet review (#706), `tools/Review-SACCR-Sheets.ps1`, runs in the same
 Excel session after `Test_RunAll`:
@@ -203,8 +203,8 @@ report as failures.
 The workflow [`excel-quick.yml`](../.github/workflows/excel-quick.yml) (#713) runs
 an Excel check on the self-hosted Windows runner, so that a pull request
 carries its result without anyone running the script by hand. The runner was
-unregistered on 2026-12-31, after 1.3.7, so this check no longer runs; this section
-stays as the record of how it worked. It starts:
+unregistered on 2026-12-31, after 1.3.7, so this check no longer runs, and its workflow is
+disabled since 2027-01-02; this section stays as the record of how it worked. It started:
 
 - for a pull request into `main` or `release/**` **from a branch of this
   repository** that changes `src/`, `tests/`, `docs/workbook/` or the scripts of
@@ -222,7 +222,7 @@ The two checks differ in what they run:
 
 | Check | Runs | Takes | When |
 | --- | --- | --- | --- |
-| Smoke (`Verify-SACCR-Branch.ps1 -Smoke`) | The build, `Auto_Open`, the compile, then the harness and the calculation suites `TEST_Formulas`, `TEST_Cases`, `TEST_Aggregation` and `TEST_Invariants` (`TEST_Suite.Smoke`, about 20 s of tests), in `saccr-smoke-SHORTSHA` | A few minutes | Every pull request |
+| Smoke (`Verify-SACCR-Branch.ps1 -Smoke`) | The build, `Auto_Open`, the compile, then the harness and the calculation suites `TEST_Formulas`, `TEST_Cases`, `TEST_Aggregation`, `TEST_Invariants` and `TEST_Calculator` (`TEST_Suite.Smoke`, about 20 s of tests), in `saccr-smoke-SHORTSHA` | A few minutes | Every pull request |
 | Full quick (`-Quick`) | The build, the compile, `Test_RunAll`, the sheet review and the 14 protection checks, in `saccr-verify-SHORTSHA` | 8 to 16 minutes | By hand, and before a release with the certification |
 
 It was decided on 2026-11-26 that a pull request gets a smoke test and that
@@ -339,9 +339,9 @@ before a VBA or template merge is recorded in the pull request
 required one: with the machine off the job waits in the queue and the pull request
 shows it as pending.
 
-The runner is a Windows 64-bit machine with desktop Excel, Git and Windows
+The runner was a Windows 64-bit machine with desktop Excel, Git and Windows
 PowerShell 5.1, with trusted access to the VBA project object model in Excel's
-Trust Center. It is registered for this repository with the label `excel` and
+Trust Center. It was registered for this repository with the label `excel` and
 started with its run command **in a logged-in session, not as a service**: a service
 runs outside the session and Excel cannot be driven from it. The workflow runs its step
 with the execution policy `Bypass` for that process only, like every script of the
@@ -741,8 +741,8 @@ Keep non-passing bundles too until the finding is resolved.
   except under `TEST_Suite.Certify`, nowhere else. A run that prints
   more loses its first lines, starting with the header and the first `CASE`
   lines, and its log fails validation (`EVIDENCE_INVALID`).
-  `TEST_InputValidation` prints about 220 lines on a pass (`SUITE`, `MODE`,
-  217 `CASE` lines and its result lines), more than the window keeps: its log
+  `TEST_InputValidation` prints more than 220 lines on a pass (`SUITE`, `MODE`,
+  221 `CASE` lines and its result lines), more than the window keeps: its log
   cannot be copied whole by hand, so run it through the one-command
   certification, whose `TEST_Suite.Certify` writes each log to a file; other
   suites can overflow too when many checks fail.
