@@ -63,7 +63,7 @@ that day.
   split sheets (Results, TradeCalc), and each view of Reports through its
   navigation routine to the end of its block, so that no window, tab, scroll
   bar or status bar is in the picture.
-  `tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.7 --write`
+  `tools/screenshots.py ARTIFACT/screenshots --manual docs/user-manual/v1.3.8 --write`
   then writes them here and replaces the user manual's copies of the same
   pictures. The Ribbon was taken by hand; the tabs of other add-ins were removed
   from its tab row, so that only Excel's own tabs and K-SACCR show.
@@ -321,7 +321,7 @@ It is a promotional image.
   -4 to +1.
 - **Name:** the title is the project name, K-SACCR; the method, SA-CCR, is
   named in the label beside the status.
-- **Status:** the image names the current release, "Release 1.3.7", the last
+- **Status:** the image names the current release, "Release 1.3.8", the last
   public release.
 
 Regenerate by opening the HTML in a Chromium browser with a 1280 x 640 viewport

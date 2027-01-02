@@ -10,9 +10,9 @@ release runbook is in [`RELEASING.md`](../RELEASING.md).
 ## Branches
 
 The active release branch is `release/1.3.8`, for one corrective release after
-1.3.7 (#1129): the input prompt of the FX rates, which 1.3.7 gives in the wrong
-direction, and two statements of the import specification. No other version is
-developed in this repository.
+1.3.7 (#1129): the input prompt of the FX rates, which 1.3.0 to 1.3.7 give in
+the wrong direction, and two statements of the import specification. No other
+version is developed in this repository.
 
 | Branch | Purpose and allowed work |
 | --- | --- |
@@ -145,7 +145,7 @@ maintainer:
   until 2027-12-31, the end of the
   [security-only window](../SECURITY.md#security-only-window), accept and
   assess security reports as [`SECURITY.md`](../SECURITY.md) describes. They
-  add no feature and no new version is expected of them: 1.3.7 is the last.
+  add no feature and no new version is expected of them: 1.3.8 is the last.
   GitHub redirects the old repository address to the new one.
 - A lasting incapacity of the maintainer is not covered by GitHub's process, and
   no one else holds the maintainer's credentials. In that case the person with
@@ -343,7 +343,7 @@ configuration.
 | Secret scanning and push protection | Enabled. Push protection blocks a push that contains a detected secret; never bypass it for a real credential, remove the secret and rotate it instead. Non-provider patterns and validity checks are off. |
 | Dependency graph, Dependabot alerts and security updates | Enabled. The dependency graph reads the actions of the workflows and both requirements files of `tools/`, `requirements-quality-ci.txt` (CI) and `requirements-local.txt` (the packages used outside CI, the desktop application's among them), so the alerts monitor every external dependency. Review alerts rather than assuming a clean dependency graph proves application security. Security update pull requests target `main`; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Low-impact development-dependency alert auto-dismissal | Disabled by explicit decision. Keep those alerts visible. |
-| Automatic Dependabot updates | Version updates are off: `.github/dependabot.yml` was removed after 1.3.7, the last public release. Alerts and security updates are separate features and stay on; see [Dependency updates](../tools/README.md#dependency-updates). |
+| Automatic Dependabot updates | Version updates are off: `.github/dependabot.yml` was removed after 1.3.7. Alerts and security updates are separate features and stay on; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the maintainer's review. |
 | Repository integrity CI | See [GitHub Actions](../tools/README.md#github-actions). Static checks only; no Excel execution. |
 | Self-hosted runner | None: unregistered on 2026-12-31, after 1.3.7. Until then, a Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). The workflow is disabled since 2027-01-02, as a pull request that started it would only leave a job waiting. Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |

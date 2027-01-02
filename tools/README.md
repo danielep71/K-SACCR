@@ -601,11 +601,10 @@ validated over further changes.
 
 `.github/workflows/static-checks.yml` runs the same command with `--ci` on
 pull requests targeting `main` or `release/**`, pushes to those branches, and
-manual dispatch. It is installed on both `main` and `release/1.3.7`.
+manual dispatch. It is installed on both `main` and `release/1.3.8`.
 The job is named **Repository integrity**.
 
-After 1.3.7, the last public release, four scheduled workflows are disabled in
-Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
+Since 1.3.7, four scheduled workflows are disabled in Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
 issue-only** (`pr-milestones.yml`), **External documentation links**
 (`external-links.yml`) and **Detect settings drift** (`settings-drift.yml`).
 The Excel runner was unregistered on 2026-12-31, and **Excel quick check**
@@ -923,16 +922,16 @@ set `skip-token-revoke`.
 
 ## Dependency updates
 
-After 1.3.7, the last public release, no version update is proposed:
+No version update is proposed in this repository:
 `.github/dependabot.yml`, which asked for them every week, was removed after
-the release. The pinned versions stay as they are: the GitHub Actions of the
+1.3.7. The pinned versions stay as they are: the GitHub Actions of the
 workflows, the hash-locked `requirements-quality-ci.txt` of CI and
 `requirements-local.txt`, the packages used outside CI.
 
 Dependabot alerts and security updates are repository settings and stay on.
 GitHub opens a security update pull request against the default branch,
 `main`. Do not merge it there: make the same dependency change on
-`release/1.3.7` in a reviewed pull request, then close the Dependabot pull
+`release/1.3.8` in a reviewed pull request, then close the Dependabot pull
 request with a link to it. Alerts are never dismissed automatically.
 
 Review such a change like any other:

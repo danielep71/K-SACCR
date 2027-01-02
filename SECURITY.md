@@ -4,7 +4,8 @@
 
 | Version | Supported |
 | --- | --- |
-| 1.3.7 (tag `v1.3.7`) | The last public release: security reports only, accepted and assessed until 2027-12-31 ([security-only window](#security-only-window)) |
+| 1.3.8 (tag `v1.3.8`) | The last public release: security reports only, accepted and assessed until 2027-12-31 ([security-only window](#security-only-window)) |
+| 1.3.7 (tag `v1.3.7`) | No: superseded by 1.3.8, which corrects the input prompt of the FX rates |
 | 1.3.6 (tag `v1.3.6`) | No: superseded by 1.3.7 |
 | 1.3.5 (tag `v1.3.5`) | No: superseded by 1.3.6 |
 | 1.3.0 (tag `v1.3.0`) | No: superseded by 1.3.5 |
@@ -13,9 +14,9 @@
 | 1.0.2 (tag `v1.0.2`) | No: superseded by 1.1.0 |
 | 1.0.1 (tag `v1.0.1`) | No: superseded by 1.0.2 |
 | 1.0.0 (tag `v1.0.0`) | No: superseded by 1.0.1, which changes no calculation |
-| `main` and `release/1.3.7` after the release | No: they take only documentation changes |
+| `main` and `release/1.3.8` after the release | No: they take only documentation changes |
 
-1.3.7 is the last public release of K-SACCR: development continues privately,
+1.3.8 is the last public release of K-SACCR: development continues privately,
 and no later version, patch release included, is published in this repository.
 The files of a published release are never replaced: the release workflow adds
 their Sigstore signatures, and the workbooks of 1.0.0 to 1.3.6 were removed after
@@ -82,7 +83,7 @@ Actions workflows.
 Node.js themselves; organization-controlled macro and deployment policy;
 malicious VBA already trusted in the same Excel process; modified copies; and
 ordinary defects without concrete security impact, such as an incorrect
-exposure figure, which are not taken up after 1.3.7.
+exposure figure, which are not taken up after 1.3.8.
 
 ## Runtime risk surface
 

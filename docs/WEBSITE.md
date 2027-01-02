@@ -7,7 +7,7 @@ calculator or a software release.
 
 ## Publishing
 
-A website change goes through a task PR into `release/1.3.7` and then an
+A website change goes through a task PR into `release/1.3.8` and then an
 authorized integration PR into `main`. In
 **Settings > Pages**, use **Deploy from a branch**, branch **main**, folder
 **/docs**. GitHub's built-in Pages deployment publishes this directory.

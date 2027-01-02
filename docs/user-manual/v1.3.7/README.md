@@ -75,6 +75,9 @@ buttons of the staging sheets, not four; the workbooks before 1.3.7 are built fr
 their tags, as they are no longer attached to their releases; the caption under the
 picture of Checks is printed again.
 
+1.3.8 corrects this version and replaces it as the last public release (#1129):
+read its [manual](../v1.3.8/README.md).
+
 The released PDF is unchanged, so a PDF built from this folder now differs
 from it in these passages.
 
@@ -94,4 +97,4 @@ pandoc K-SACCR_v1.3.7_User_Manual.md \
 ```
 
 Edit the Markdown, not the PDF. Each version of the manual has a folder of its
-own under `docs/user-manual/`, named after its version; 1.3.7 is the last.
+own under `docs/user-manual/`, named after its version.
