@@ -7,7 +7,7 @@ in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 [`CHANGELOG.md`](CHANGELOG.md#date-and-version-rules).
 
 > [!NOTE]
-> 1.3.7 is the last public release. This guide records how the releases of this
+> 1.3.8 is the last public release. This guide records how the releases of this
 > repository were made; what was done for the last one is in
 > [The last public release](#last-public-release).
 
@@ -22,9 +22,9 @@ in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 
 | Property | State |
 | --- | --- |
-| Released versions | 1.3.7 (2026-12-31), tag `v1.3.7`; 1.3.6 (2026-12-29), tag `v1.3.6`; 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
+| Released versions | 1.3.8 (2027-01-03), tag `v1.3.8`; 1.3.7 (2026-12-31), tag `v1.3.7`; 1.3.6 (2026-12-29), tag `v1.3.6`; 1.3.5 (2026-12-08), tag `v1.3.5`; 1.3.0 (2026-11-28), tag `v1.3.0`; 1.2.0 (2026-11-07), tag `v1.2.0`; 1.1.0 (2026-11-05), tag `v1.1.0`; 1.0.2 (2026-10-23), tag `v1.0.2`; 1.0.1 (2026-10-18), tag `v1.0.1`; 1.0.0 (2026-10-17), tag `v1.0.0` |
 | Active branch | See [`docs/GOVERNANCE.md`](docs/GOVERNANCE.md#branches) |
-| Version file | `VERSION`, holding `1.3.7` ([versioning](#versioning)) |
+| Version file | `VERSION`, holding `1.3.8` ([versioning](#versioning)) |
 | Release evidence tooling | Static checks (`tools/check.py`) and the Excel evidence validator (`tools/check_excel_evidence.py`) |
 | Excel certification | The harness and every suite listed in `.github/excel-evidence-policy.json`, recorded and validated as described in [`docs/EXCEL_EVIDENCE.md`](docs/EXCEL_EVIDENCE.md) |
 
@@ -496,10 +496,12 @@ when no page states an older version as the current one.
 
 ## 🧊 The last public release
 
-1.3.7 is the last version of this repository (#1095). After it the repository
-is left as it is, with its releases, source and history, and receives no new
-version, so what it says then stays said. For this release the steps above
-are done with the additions below.
+1.3.8 is the last version of this repository. 1.3.7 was made as the last one
+(#1095), with the whole-repository audit below (#1096); 1.3.8 corrects one
+instruction of it that could give a wrong EAD (#1129), and its audit looks at
+what changed since. After it the repository is left as it is, with its releases,
+source and history, and receives no new version, so what it says then stays
+said. For this release the steps above are done with the additions below.
 
 **With step 1.** The maintenance audit covers the whole repository, its
 history and its GitHub settings (#1096), not only the release milestone, and
@@ -527,7 +529,7 @@ it also checks that:
 4. **The text describes a finished repository.** No document promises later
    work here: no roadmap of later versions, "next release", "planned" or open
    follow-up. The README, the website and [`CONTRIBUTING.md`](CONTRIBUTING.md)
-   say that 1.3.7 is the last version and that no contribution is taken.
+   say that 1.3.8 is the last version and that no contribution is taken.
 5. **Every file has been read.** Every Markdown file against the code and the
    released workbook, and every other file (workflows, tools and their tests,
    templates and generated files, examples, the website, the wiki, the
@@ -537,8 +539,8 @@ it also checks that:
    criteria still missing are listed with what each needs; the Scorecard
    score is recorded per check, with what was raised.
 
-**After step 9.** Once the website and the wiki name 1.3.7 (done on 2026-12-31, as
-#1096 records):
+**After step 9.** Once the website and the wiki name the release (done for 1.3.7
+on 2026-12-31, as #1096 records; for 1.3.8, points 4, 5 and 7 are done again):
 
 1. **Remove the version updates in the last integration into `main`**, the one
    that carries the website change: `.github/dependabot.yml`, the checks of

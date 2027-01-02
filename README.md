@@ -11,7 +11,7 @@
 [![Excel VBA](https://img.shields.io/badge/Excel_VBA-64--bit-217346?style=for-the-badge&logo=microsoft-excel&logoColor=white)](#requirements)
 [![Windows](https://img.shields.io/badge/Platform-Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#requirements)
 [![Regimes](https://img.shields.io/badge/Regimes-EU_CRR_%C2%B7_Basel_CRE52-1f3a5f?style=for-the-badge)](#regimes)
-[![Release](https://img.shields.io/badge/Release-1.3.7-2ea44f?style=for-the-badge)](#status)
+[![Release](https://img.shields.io/badge/Release-1.3.8-2ea44f?style=for-the-badge)](#status)
 [![Excel suites](https://img.shields.io/badge/Excel_suites-17%2F17_PASS-2ea44f?style=for-the-badge)](#validation)
 [![Regression](https://img.shields.io/badge/Regression-703_cases_%C2%B7_3438_checks-2ea44f?style=for-the-badge)](#test-suites)
 [![License](https://img.shields.io/badge/License-MPL_2.0-2ea44f?style=for-the-badge)](LICENSE)
@@ -65,8 +65,8 @@
 </div>
 
 > [!IMPORTANT]
-> **Version 1.3.7** is the current release: the
-> [1.3.7 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7)
+> **Version 1.3.8** is the current release: the
+> [1.3.8 GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.8)
 > carries the workbook, the user manual and a pseudo-real example. The engine
 > implements EU CRR and Basel CRE52. Basel rules are **validated** by the
 > published CRE99 examples. The CRR rules that two sources exercise are
@@ -77,7 +77,7 @@
 > rules are tested against illustrative values, not validated: see
 > [Validation](#validation) and the [methodology](docs/methodology/README.md#assumptions-and-scope).
 >
-> **1.3.7 is the last public release.** Development continues privately after
+> **1.3.8 is the last public release.** Development continues privately after
 > it: later versions are not published in this repository, which stays public
 > with its releases, source and history. Until **2027-12-31** it is in a
 > [security-only window](SECURITY.md#security-only-window): security reports
@@ -193,8 +193,8 @@ supported, what the user must enter in a given form, and what is out of scope.
 # ⚡ Quick start
 
 To use the released workbook without building it, download
-`K-SACCR_1.3.7.xlsm` from the
-[1.3.7 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7)
+`K-SACCR_1.3.8.xlsm` from the
+[1.3.8 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.8)
 and check it as in [INSTALLATION.md › Released workbook](INSTALLATION.md#released-workbook),
 then go to [section 3](#3-run). The steps below build the workbook from source.
 
@@ -203,11 +203,11 @@ then go to [section 3](#3-run). The steps below build the workbook from source.
 ```sh
 git clone https://github.com/danielep71/K-SACCR.git
 cd K-SACCR
-git switch --detach v1.3.7
+git switch --detach v1.3.8
 python tools/check.py
 ```
 
-`v1.3.7` is the last released source; what `main` holds after it changes no
+`v1.3.8` is the last released source; what `main` holds after it changes no
 calculation, VBA or template.
 
 Use a clone, not **Download ZIP** or GitHub's **Raw** view: a clone checks the
@@ -984,21 +984,15 @@ and the VBA references are listed in `INSTALLATION.md`.
 
 ## ⚠️ Known limitations
 
-- **Use a released version.** Take the `v1.3.7` tag or its workbook for stable
+- **Use a released version.** Take the `v1.3.8` tag or its workbook for stable
   results.
-- **No public release after 1.3.7.** Corrections and later milestones are
+- **No public release after 1.3.8.** Corrections and later milestones are
   developed privately; this repository does not receive them.
-- **The input prompt of the FX rates is inverted in 1.3.7.** On Params, the
-  prompt shown when an FX rate cell is selected says "Units of the reporting
-  currency per 1 unit of this currency". Enter the opposite, as the column
-  header and the note below the table say: units of the currency per 1 unit of
-  the reporting currency, so EUR/USD 1.16 is entered as 1.16. Rates entered as
-  the prompt says give a wrong EAD; the rates of the template and those of
-  **Download prices** are right.
-- **Two statements of the import specification are wrong in 1.3.7**, on
-  [its page](docs/csv/K-SACCR_Import_Specification.html) and in the workbook's copy.
-  A country code that ISO 3166-1 does not assign is refused, and the bank files are
-  loaded from **Import bank figures** in the Reconciliation group.
+- **Check the FX rates typed in 1.3.0 to 1.3.7.** In those versions the input
+  prompt of the FX rates on Params gives the wrong direction (#1129). A rate is
+  the number of units of the currency per 1 unit of the reporting currency, so
+  EUR/USD 1.16 is entered as 1.16. Rates typed as the prompt said give a wrong
+  EAD; those of the template and of **Download prices** are right.
 - **CRR validation covers what two sources exercise.** The only published
   reference values are Basel examples. The CRR calculation is validated by a
   production reconciliation on a real bank portfolio (#667) and by an
@@ -1066,10 +1060,11 @@ credit risk; the diagram shows where, and which part K-SACCR covers.
 | [1.3.0](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.0) | 2026-11-28 | Diagnostics and independent validation: stable Checks codes, the R package `SACCR` cross-check, a production reconciliation, the Dashboard and the run report |
 | [1.3.5](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5) | 2026-12-08 | COREP C 34 sheets, the Counterparties input, calendars and conventions, example portfolios |
 | [1.3.6](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.6) | 2026-12-29 | Limits and the Reports sheet, the single-trade Calculator, the pseudo-real example portfolio and its measured run times |
-| [1.3.7](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7) | 2026-12-31 | The last public release: a pseudo-real example workbook, **Clear staging**, corrections of the Calculator, COREP C 34 and reconciliation sheets |
+| [1.3.7](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7) | 2026-12-31 | A pseudo-real example workbook, **Clear staging**, corrections of the Calculator, COREP C 34 and reconciliation sheets |
+| [1.3.8](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.8) | 2027-01-03 | The last public release: the input prompt of the FX rates gives the right direction |
 
-The workbook is published for 1.3.7 only: earlier versions stay available as
-tagged source. Each release is described in the [changelog](CHANGELOG.md). Securities
+The workbook is published for 1.3.8 and 1.3.7: use 1.3.8. Earlier versions
+stay available as tagged source. Each release is described in the [changelog](CHANGELOG.md). Securities
 financing transactions, risk-weighted assets and capital, default-fund
 contributions to CCPs and CVA risk are outside K-SACCR.
 
@@ -1086,7 +1081,7 @@ contributions to CCPs and CVA risk are outside K-SACCR.
 | [`tests/README.md`](tests/README.md) | Test catalogue and suites |
 | [`INSTALLATION.md`](INSTALLATION.md) | Developer setup, checks, Excel import, test suites, automation entry points, upgrade and removal |
 | [`docs/workbook/`](docs/workbook/RIBBON.md) | The [Ribbon contract](docs/workbook/RIBBON.md), the K-SACCR tab's controls, states and callbacks, and the [workbook protection](docs/workbook/WORKBOOK_PROTECTION.md) |
-| [`docs/user-manual/v1.3.7/`](docs/user-manual/v1.3.7/README.md) | Source of the user manual for 1.3.7; its PDF is attached to the 1.3.7 release: the [manual](docs/user-manual/v1.3.7/K-SACCR_v1.3.7_User_Manual.md) of Clear staging and the changes of 1.3.7, the Reports sheet and its Overview, the RunHistory and ResultsHistory sheets with Record run and their CSV files, the references between the input sheets and their drop-downs, Sheet help on the Ribbon, the K-SACCR tab in eleven groups, COREP C 34.03 under the EBA validation rules and the CSV contract version 7. The 1.0.0, 1.0.1, 1.0.2, 1.1.0, 1.2.0, 1.3.0, 1.3.5 and 1.3.6 manuals stay in [`docs/user-manual/v1.0.0/`](docs/user-manual/v1.0.0/README.md), [`docs/user-manual/v1.0.1/`](docs/user-manual/v1.0.1/README.md), [`docs/user-manual/v1.0.2/`](docs/user-manual/v1.0.2/README.md), [`docs/user-manual/v1.1.0/`](docs/user-manual/v1.1.0/README.md), [`docs/user-manual/v1.2.0/`](docs/user-manual/v1.2.0/README.md), [`docs/user-manual/v1.3.0/`](docs/user-manual/v1.3.0/README.md) and [`docs/user-manual/v1.3.5/`](docs/user-manual/v1.3.5/README.md), whose PDF is attached to the [1.3.5 release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.5) |
+| [`docs/user-manual/v1.3.8/`](docs/user-manual/v1.3.8/README.md) | Source of the user manual for 1.3.8; its PDF is attached to the 1.3.8 release: the [manual](docs/user-manual/v1.3.8/K-SACCR_v1.3.8_User_Manual.md) of the changes of 1.3.8, Clear staging, the Reports sheet and its Overview, the RunHistory and ResultsHistory sheets with Record run and their CSV files, the references between the input sheets and their drop-downs, Sheet help on the Ribbon, the K-SACCR tab in eleven groups, COREP C 34.03 under the EBA validation rules and the CSV contract version 7. The 1.0.0, 1.0.1, 1.0.2, 1.1.0, 1.2.0, 1.3.0, 1.3.5, 1.3.6 and 1.3.7 manuals stay in [`docs/user-manual/v1.0.0/`](docs/user-manual/v1.0.0/README.md), [`docs/user-manual/v1.0.1/`](docs/user-manual/v1.0.1/README.md), [`docs/user-manual/v1.0.2/`](docs/user-manual/v1.0.2/README.md), [`docs/user-manual/v1.1.0/`](docs/user-manual/v1.1.0/README.md), [`docs/user-manual/v1.2.0/`](docs/user-manual/v1.2.0/README.md), [`docs/user-manual/v1.3.0/`](docs/user-manual/v1.3.0/README.md), [`docs/user-manual/v1.3.5/`](docs/user-manual/v1.3.5/README.md), [`docs/user-manual/v1.3.6/`](docs/user-manual/v1.3.6/README.md) and [`docs/user-manual/v1.3.7/`](docs/user-manual/v1.3.7/README.md); each release carries its PDF |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Workflow, commit messages, evidence and pull requests; the review checklist is in the [pull-request template](.github/PULL_REQUEST_TEMPLATE.md) |
 | [`docs/REPOSITORY_STRUCTURE.md`](docs/REPOSITORY_STRUCTURE.md) | Profile decision, source layout, public API boundary |
 | [`docs/VBA_HOUSE_STYLE.md`](docs/VBA_HOUSE_STYLE.md) | VBA naming, contracts, errors, Excel-state cleanup, export rules |
@@ -1105,18 +1100,18 @@ contributions to CCPs and CVA risk are outside K-SACCR.
 
 ## 📌 Status
 
-**Version 1.3.7**, released on 2026-12-31 and tagged `v1.3.7`, after 1.3.6
-on 2026-12-29, 1.3.5 on 2026-12-08, 1.3.0 on 2026-11-28, 1.2.0 on 2026-11-07,
-1.1.0 on 2026-11-05, 1.0.2 on 2026-10-23, 1.0.1 on 2026-10-18 and 1.0.0 on
-2026-10-17. Its
-[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.7)
-carries the production workbook `K-SACCR_1.3.7.xlsm`, the user manual PDF, the
-example workbook `K-SACCR_1.3.7_pseudo-real_example.xlsm`,
+**Version 1.3.8**, released on 2027-01-03 and tagged `v1.3.8`, after 1.3.7
+on 2026-12-31, 1.3.6 on 2026-12-29, 1.3.5 on 2026-12-08, 1.3.0 on 2026-11-28,
+1.2.0 on 2026-11-07, 1.1.0 on 2026-11-05, 1.0.2 on 2026-10-23, 1.0.1 on
+2026-10-18 and 1.0.0 on 2026-10-17. Its
+[GitHub Release](https://github.com/danielep71/K-SACCR/releases/tag/v1.3.8)
+carries the production workbook `K-SACCR_1.3.8.xlsm`, the user manual PDF, the
+example workbook `K-SACCR_1.3.8_pseudo-real_example.xlsm`,
 their SHA-256 sums and a Sigstore signature of each. The release notes and the tag message record the Excel
 certification of the tagged source: compile, the harness and the sixteen suites
 each run on its own, the evidence validator and the 14 protection checks.
 
-1.3.7 is the last public release. Development continues privately: this
+1.3.8 is the last public release. Development continues privately: this
 repository keeps the released versions, their source and their history, and
 receives no new version.
 
@@ -1127,7 +1122,8 @@ new regime and no contribution is taken up, and no date for a fix is promised.
 After that date the repository stays public as it is, and security reports are
 no longer assessed.
 
-The latest Excel run is that certification, on 2026-12-31: the harness (4 cases
+The last complete Excel run recorded here is the certification of 1.3.7, on
+2026-12-31: the harness (4 cases
 and 6 checks), the sixteen suites (699 cases and 3432 checks) and the 14
 protection checks, all passing. Dated records of other Excel runs, with their pictures, are in
 [`docs/excel-runs/`](docs/excel-runs/README.md).

@@ -8,7 +8,7 @@ body:
     attributes:
       value: |
         > [!IMPORTANT]
-        > **No new feature or contribution requests are taken up.** 1.3.7 is the last public release, and issues opened here are not worked on. A suspected vulnerability never goes in an issue: report it from the **Security** tab, as [`SECURITY.md`](https://github.com/danielep71/K-SACCR/blob/main/SECURITY.md) describes.
+        > **No new feature or contribution requests are taken up.** 1.3.8 is the last public release, and issues opened here are not worked on. A suspected vulnerability never goes in an issue: report it from the **Security** tab, as [`SECURITY.md`](https://github.com/danielep71/K-SACCR/blob/main/SECURITY.md) describes.
 
         ## 🐛 Bug report
 

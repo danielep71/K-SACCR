@@ -1,5 +1,5 @@
 <!--
-  1.3.7 is the last public release: pull requests opened here are not taken up
+  1.3.8 is the last public release: pull requests opened here are not taken up
   (see CONTRIBUTING.md). What follows is for the repository's own changes.
   Target: the active release branch (see docs/GOVERNANCE.md#branches). Never
   main, except for a requested integration.
