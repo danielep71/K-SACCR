@@ -1,8 +1,8 @@
 # 🧭 Clearing coverage
 
-What K-SACCR does today for client clearing, central counterparties (CCPs) and
-listed derivatives, which rules govern each arrangement, and what is still to
-be defined (#358). It is the specification for the clearing work of v1.0.2:
+What K-SACCR does for client clearing, central counterparties (CCPs) and
+listed derivatives, which rules govern each arrangement, and the decisions
+behind it (#358). It was the specification for the clearing work of v1.0.2:
 client-clearing verification (#359), settlement and reset inputs (#360), CCP
 trade exposures (#112; default funds are outside K-SACCR,
 [decision 15](#decisions)), and the closing
@@ -10,7 +10,8 @@ evidence (#361). It changes
 no calculation.
 
 The inventory was taken at commit `d16eeba` of `release/1.0.2`, whose engine,
-workbook and tests are those of release 1.0.1. Rules are cited by the IDs of the
+workbook and tests are those of release 1.0.1, and updated as these issues were
+implemented. Rules are cited by the IDs of the
 [source register](README.md#source-register); every citation below was checked
 against the registered texts.
 
@@ -139,9 +140,7 @@ margined `CCP` netting set makes it `INVALID`, as in any margined netting set.
 
 **Upgrade.** A workbook built from an earlier template has no columns R and S:
 the NettingSets header check stops the run until the workbook is rebuilt from
-the new template, or the two columns are added with the headers above and
-`NettingSets!$C:$Q` is changed to `NettingSets!$C:$S` in the formulas of
-Results C5, Reconciliation C5 and TradeReconciliation C5. With R and S blank,
+the current template. With R and S blank,
 every netting set that is not `CCP` keeps its result.
 
 **Tests.** Numerical cases with values from a separate derivation,
@@ -327,10 +326,9 @@ The supported clearing rules and where each is carried.
 
 ## 🚫 Rejections and required attributes
 
-Required behaviour, from the [decisions](#decisions). Until the implementing
-issue is done, each case stays as described under *Today*.
+The behaviour of each case and the [decision](#decisions) it follows.
 
-| Case | Today | Required |
+| Case | Behaviour | Decision |
 | --- | --- | --- |
 | Netting set facing a CCP | Declared with role `CCP`: calculated as a trade exposure with its QCCP and retained-VM inputs, without which it is rejected (#112, implemented). Entered with role `N`: calculated as bilateral, undetectable | [Decisions 2 and 10](#decisions); [input contract](#ccp-trade-exposure-input-contract). The interim rejection of [decision 5](#decisions) is replaced |
 | VM retained by the CCP, member collateral unprotected | Declared in column S on a `CCP` netting set and given the Art. 304(3)(d) / CRE54.8(3) horizon per trade (#112, implemented); a margined netting set of another role cannot declare it | [Decisions 2 and 11](#decisions); [input contract](#ccp-trade-exposure-input-contract) |
@@ -338,7 +336,7 @@ issue is done, each case stays as described under *Today*.
 | QCCP status missing or unknown | Column R blank or not Y/N on a `CCP` netting set: `INVALID` (#112, implemented) | [Decision 10](#decisions); [input contract](#ccp-trade-exposure-input-contract) |
 | Settled-to-market option with a reset date before expiry | Entered with `STM` and its reset date, M and T kept (#360, implemented) | [Decision 4](#decisions); [input contract](#settled-to-market-input-contract) |
 | Settled-to-market trade in a margined netting set | `INVALID: STM requires unmargined treatment; mixed margined/unmargined netting sets are not supported` (#360, implemented) | A limitation: an all-`STM` set is misclassified, and a mixed set needs the CRE52.74 treatment, not implemented |
-| More than 5,000 trades where the floor does not apply | 20 days if the flag is set, also for `CCP` netting sets: a conservative limitation | Kept as one flag in v1.0.2 ([decision 12](#decisions)); a later split waives only the trade-count floor where eligible ([decision 3](#decisions)) (#359) |
+| More than 5,000 trades where the floor does not apply | 20 days if the flag is set, also for `CCP` netting sets: a conservative limitation | Kept as one flag ([decisions 3 and 12](#decisions)) (#359) |
 
 How the attributes of a CCP-facing netting set are carried (#112): the CCP is
 the netting set's counterparty, identified by its ID; QCCP status is column R
@@ -387,27 +385,26 @@ column or an EAD total:
 
 ## ✅ Decisions
 
-Settled for the clearing work of v1.0.2. Each is an acceptance
-criterion of the issue named; until that issue is done, the current behaviour
-described above stays.
+Settled for the clearing work of v1.0.2. Each was an acceptance
+criterion of the issue named.
 
 | # | Decision | Rationale | Acceptance criteria | Issue |
 | --- | --- | --- | --- | --- |
 | 1 | A `BCBS` client facing its clearing member keeps the 10-day MPOR floor; the clearing member facing its client keeps 5 days | A conservative interpretation. CRE54.2 has both parties capitalise the clearing member–client leg of an exchange-traded derivative cleared under a bilateral agreement as an OTC derivative, and its footnote says the treatment of CRE54.12 "would also apply". CRE54.12 grants at least five days to the clearing member for its exposure to its clients and does not name the client; the client's own treatment is CRE54.14–.17, with 10 days for OTC derivatives (CRE54.8(2)) or the bilateral floors (CRE52.50). Ten days is not lower than either reading of the footnote. `CRR` is unchanged: 5 days for both (Art. 279c(1)) | The rationale stays in the methodology; the four role cases keep their floors; cases cover the exchange-traded leg under a bilateral agreement in both directions | #359 |
 | 2 | A netting set facing a CCP is declared with its own role and a QCCP column, with inputs for VM retained by the CCP and for protection of the bank's collateral against the CCP's insolvency | Retained VM without that protection sets the horizon to the lesser of one year and the remaining maturity, floored at 10 business days (CRE54.8(3); Art. 304(3)(d)); neither can be inferred from other inputs | Missing or inconsistent CCP inputs reject the netting set. Risk weights, risk-weighted amounts and default-fund capital are separate outputs and never enter an EAD column or total. CCP trade EAD stays in its regime's EAD total and is separately identifiable there | #112 |
-| 3 | The single *large or illiquid* flag stays until CCP support arrives | The current treatment is a conservative limitation: 20 days whenever the flag is set, also where the trade-count floor does not apply | When split, only the trade-count floor is waived, and only where eligible: trade exposures to a CCP (Art. 285(3)(a); CRE54.8(1)) and a clearing member's netting sets with its clients without illiquid collateral, disputed trades or exotic options (Art. 304(3)(c)). The 20-day floor for illiquid collateral or hard-to-replace derivatives (Art. 285(3)(b); CRE52.51(2)) and the doubling for disputes (Art. 285(4); CRE52.51(3)) stay | #112, #359 |
+| 3 | The single *large or illiquid* flag stays | The current treatment is a conservative limitation: 20 days whenever the flag is set, also where the trade-count floor does not apply | A split would waive only the trade-count floor, and only where eligible: trade exposures to a CCP (Art. 285(3)(a); CRE54.8(1)) and a clearing member's netting sets with its clients without illiquid collateral, disputed trades or exotic options (Art. 304(3)(c)). The 20-day floor for illiquid collateral or hard-to-replace derivatives (Art. 285(3)(b); CRE52.51(2)) and the doubling for disputes (Art. 285(4); CRE52.51(3)) stay | #112, #359 |
 | 4 | A settled-to-market trade is declared with a settlement type and a next reset date | The reset treatment applies only where the settlement extinguishes the accumulated exposure and resets the value to zero (CRE52.37(5); Art. 279c(2)). A daily VM payment alone does not: such a contract is collateralised-to-market and margined | The contractual maturity and the option expiry are kept as separate inputs from the next reset date. The engine validates the declaration and the consistency of the dates, and rejects a missing, past or inconsistent reset date where the settlement type requires one. Whether the settlement extinguishes the exposure is a contractual fact the user attests by declaring `STM`, and remains the user's responsibility; no input can prove it ([input contract](#settled-to-market-input-contract)) | #360 |
 | 5 | Until CCP support is implemented, a netting set declared as facing a CCP is rejected | Documentation alone cannot prevent the understated exposure of a CCP-facing set calculated as bilateral, for example where the CCP retains VM (decision 2) | A recognised declaration makes the netting set `INVALID`, with a message naming the missing support; a netting set not declared stays undetectable, as stated above | #112 |
 | 6 | A multi-level client structure is declared with role `MULTI` and rejected | Its treatment depends on conditions at every level (CRE54.14(3); CRR Art. 305(4)), which the engine does not model; entered as `CM` or `CLIENT` it would silently take an ordinary role's floor | The netting set is `INVALID: multi-level client structure, not supported`, with an error on Checks | #359 |
 | 7 | The role and method applied are shown as an INFO line on Checks for every `CM` and `CLIENT` netting set, not as a Results column | The evidence must show the selected role; a Checks line does so without changing the Results layout, the reconciliation or the CSV export | Margined: the role, the MPOR floor and its rule (for a BCBS client, marked as the conservative interpretation), and the floor applied when the large or illiquid flag raises it; unmargined: that no floor applies | #359 |
 | 8 | There will be no independent reviewer, and none is required | The code under test and its expected values come from the same hand. An `independent` value can come only from an external implementation registered as a source; a derivation within the project is `illustrative` | Acceptance criteria ask for `published` values where a registered source prints them, otherwise for `illustrative` values from a derivation separate from the code under test, never for independent review. The client-clearing, CCP and settled-to-market values are `illustrative`, computed by the scripts in `tests/derivations/` | #359, #360, #361, #112 |
-| 9 | CCP support in v1.0.2 covers trade exposures; default-fund contributions follow much later, in their own issue | Trade exposures fit the SA-CCR engine with two inputs; default funds are a separate own funds calculation needing K_CCP, DF_CCP, DF_CM and unfunded commitments from the CCP, with no data in the repository to test it | Role `CCP` calculates the trade exposure; default funds, own funds requirements and the cap of Art. 303(2) and CRE54.40 stay unsupported and are listed as such | #112 |
+| 9 | CCP support in v1.0.2 covers trade exposures; default-fund contributions are outside K-SACCR (decision 15) | Trade exposures fit the SA-CCR engine with two inputs; default funds are a separate own funds calculation needing K_CCP, DF_CCP, DF_CM and unfunded commitments from the CCP, with no data in the repository to test it | Role `CCP` calculates the trade exposure; default funds, own funds requirements and the cap of Art. 303(2) and CRE54.40 stay unsupported and are listed as such | #112 |
 | 10 | QCCP status and retained VM are two NettingSets columns after Margin agreements, R and S, required for role `CCP` and blank for every other role | Appended columns move no existing input; requiring both keeps a CCP set from defaulting silently (decision 2) | A missing, invalid or misplaced value makes the netting set `INVALID`; S = `Y` needs a margined set | #112 |
 | 11 | With retained VM and unprotected collateral, each trade takes the larger of the netting set's MPOR and its own horizon, the lower of one year and its remaining maturity, floored at 10 business days | CRE54.8(3) gives that horizon as a minimum; Art. 304(3)(d) gives the same horizon; taking the larger never lowers the exposure below the netting set's MPOR | Each trade's margined maturity factor uses its horizon; the cases cover a trade under 10 business days, one between the MPOR and a year, and one over a year | #112 |
 | 12 | The single *large or illiquid* flag stays in v1.0.2, also for `CCP` netting sets | Splitting it would change column G for every workbook; keeping it can only overstate the exposure of a CCP set flagged for the trade count alone | The limitation is recorded; a `CCP` set with the flag gets 20 days | #112, #359 |
 | 13 | Client trades a clearing member need not reimburse on the CCP's default are not entered | Their exposure value is zero (Art. 306(1)(c); CRE54.7); an input to zero them would add a way to understate, while entering them can only overstate | The input contract says so; no column is added | #112 |
 | 14 | A `CCP` netting set's role, MPOR rule and risk-weight rule are an INFO line on Checks, and each regime gets an INFO line with its CCP EAD subtotal | As decision 7: the evidence names the method without changing Results; the subtotal makes the CCP share of the total identifiable (decision 2) | The QCCP weight of 2% is stated, not applied; for a non-qualifying CCP the line says the standardised weight is determined outside K-SACCR, which has no counterparty category or credit quality input; no risk-weighted amount is calculated | #112 |
-| 15 | Default-fund contributions, the own funds requirements for exposures to CCPs, the cap of Art. 303(2) and CRE54.40, and risk-weighted assets are outside K-SACCR's scope, with no tracker in this repository | K-SACCR calculates exposure values; these are own funds calculations on top of them, kept for a separate project not yet started. Decision 9 left them to an issue of their own; none is open | The documentation states them as not supported and outside K-SACCR, without claiming they are delivered and without a link to another project | #483 |
+| 15 | Default-fund contributions, the own funds requirements for exposures to CCPs, the cap of Art. 303(2) and CRE54.40, and risk-weighted assets are outside K-SACCR's scope, with no tracker in this repository | K-SACCR calculates exposure values; these are own funds calculations on top of them | The documentation states them as not supported and outside K-SACCR, without claiming they are delivered | #483 |
 
 ## 📜 Earlier releases
 

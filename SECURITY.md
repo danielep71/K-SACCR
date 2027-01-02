@@ -17,8 +17,9 @@
 
 1.3.7 is the last public release of K-SACCR: development continues privately,
 and no later version, patch release included, is published in this repository.
-A published release is never changed, apart from the Sigstore signatures of its
-files, which the release workflow attaches.
+The files of a published release are never replaced: the release workflow adds
+their Sigstore signatures, and the workbooks of 1.0.0 to 1.3.6 were removed after
+1.3.7.
 Modified copies and unofficial mirrors are unsupported
 unless the problem is reproduced in this repository. Reports must identify a
 full commit SHA.
@@ -81,7 +82,7 @@ Actions workflows.
 Node.js themselves; organization-controlled macro and deployment policy;
 malicious VBA already trusted in the same Excel process; modified copies; and
 ordinary defects without concrete security impact, such as an incorrect
-exposure figure, which are reported as issues.
+exposure figure, which are not taken up after 1.3.7.
 
 ## Runtime risk surface
 

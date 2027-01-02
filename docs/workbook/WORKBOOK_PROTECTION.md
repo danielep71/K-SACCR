@@ -163,7 +163,7 @@ candidate, and writes each outcome to `protection-checks.txt` in the bundle
 ([one-command certification](../EXCEL_EVIDENCE.md#one-command-certification)).
 The script can also be run on its own, or unattended with `-Unattended`,
 which enables the macros for its own Excel session instead of asking, as the
-[pull-request check](../EXCEL_EVIDENCE.md#pull-request-check) runs it.
+[pull-request check](../EXCEL_EVIDENCE.md#pull-request-check) ran it.
 
 How the script checks them:
 

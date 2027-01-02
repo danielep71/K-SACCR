@@ -17,7 +17,7 @@ configuration), which reach `main` through an integration.
 | Branch | Purpose and allowed work |
 | --- | --- |
 | `release/1.3.7` | Completed: release 1.3.7, the last public release, was published on 2026-12-31 from `main` at `03d59a0` (tag `v1.3.7`). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. Retained, as the branch-deletion ruleset requires; it takes only the changes that follow the release. |
-| `release/1.3.6` | Completed: release 1.3.6 was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.6` and its release page; all former branch commits are retained in `main`. |
+| `release/1.3.6` | Completed: release 1.3.6, dated 2026-12-29 in the changelog, was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.6` and its release page; all former branch commits are retained in `main`. |
 | `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.5` and its release page; all former branch commits are retained in `main`. |
 | `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Deleted after authorized cleanup on 2026-11-30. Published history remains available through tag `v1.3.0` and its release page; all former branch commits are retained in `main`. |
 | `release/1.2.0` | Deleted after authorized cleanup on 2026-11-07. Published history remains available through tag `v1.2.0` and its release page; all former branch content is retained in `main`. |
@@ -43,6 +43,8 @@ After 1.3.7, the last public release, four scheduled workflows are disabled in
 Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
 issue-only** (`pr-milestones.yml`), **External documentation links**
 (`external-links.yml`) and **Detect settings drift** (`settings-drift.yml`).
+**Excel quick check** (`excel-quick.yml`) is disabled since 2027-01-02, its runner
+being unregistered.
 Their files stay, and the sections of this document describe them as they
 ran. CodeQL, Scorecard and the daily traffic export keep running; see
 [`RELEASING.md`](../RELEASING.md#last-public-release).
@@ -292,7 +294,7 @@ so only a `blocked` issue is taken to wait for the open issues its section names
 Python 3.10.19 and Node 22.21.1, with setup actions pinned by commit SHA.
 
 Traffic alerts need no milestone or dependency section. The workflow never
-changes an issue: a failed run lists the findings, and I resolve each by hand.
+changes an issue: a failed run lists the findings, and each is resolved by hand.
 Issue events run it from `main`, so a change to it takes effect after the next
 integration. To audit locally, with an export of the issues as GitHub REST
 JSON:
@@ -343,10 +345,10 @@ configuration.
 | Automatic Dependabot updates | Version updates are off: `.github/dependabot.yml` was removed after 1.3.7, the last public release. Alerts and security updates are separate features and stay on; see [Dependency updates](../tools/README.md#dependency-updates). |
 | Automated review | The automated code review reviews every pull request; its review conversations must be resolved before merge (ruleset), like any other finding. It does not replace the maintainer's review. |
 | Repository integrity CI | See [GitHub Actions](../tools/README.md#github-actions). Static checks only; no Excel execution. |
-| Self-hosted runner | None: unregistered on 2026-12-31, after 1.3.7. Until then, a Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). A pull request that starts this workflow now only leaves a job waiting. Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |
-| Settings drift | `docs/setup/repository-settings.json` records the rulesets and the merge settings above, including auto-merge off, the **Copilot review for default branch** ruleset, and **Protect main** naming `refs/heads/main` rather than the default-branch placeholder. **Detect settings drift** (`settings-drift.yml`) compares them with the live repository every week, read-only, and lists what its token cannot read (the merge settings and the bypass lists) as not checked. Before an integration, `tools/check_settings.py` is run with an administrator's token, which reads every value; see [Settings drift workflow](../tools/README.md#settings-drift-workflow). A settings change updates the manifest and this table in the same pull request. |
+| Self-hosted runner | None: unregistered on 2026-12-31, after 1.3.7. Until then, a Windows machine with desktop Excel, registered for this repository with the label `excel`, started with its run command in a logged-in session, and used only by `excel-quick.yml` (see [Automatic quick check](EXCEL_EVIDENCE.md#automatic-quick-check)). The workflow is disabled since 2027-01-02, as a pull request that started it would only leave a job waiting. Keep Actions, General, Fork pull request workflows set to require approval for all outside collaborators. |
+| Settings drift | `docs/setup/repository-settings.json` records the rulesets and the merge settings above, including auto-merge off, the **Copilot review for default branch** ruleset, and **Protect main** naming `refs/heads/main` rather than the default-branch placeholder. **Detect settings drift** (`settings-drift.yml`, disabled after 1.3.7) compares them with the live repository every week, read-only, and lists what its token cannot read (the merge settings and the bypass lists) as not checked. Before an integration, `tools/check_settings.py` is run with an administrator's token, which reads every value; see [Settings drift workflow](../tools/README.md#settings-drift-workflow). A settings change updates the manifest and this table in the same pull request. |
 | Labels | See [Labels](#labels). |
-| Pull-request milestones | Removed by the **Keep milestones issue-only** workflow; see [Issue metadata and completion](#issue-metadata-and-completion). |
+| Pull-request milestones | Removed by the **Keep milestones issue-only** workflow, disabled after 1.3.7; see [Issue metadata and completion](#issue-metadata-and-completion). |
 | Traffic history | See [Traffic history](../tools/README.md#traffic-history). Analytics only, never CI. |
 
 <a id="labels"></a>
@@ -381,7 +383,7 @@ Type labels say what kind of work an issue or PR is. The forms set `bug`,
 | --- | --- |
 | `bug` | Confirmed defect in behavior, correctness, error handling, or a documented contract |
 | `enhancement` | New capability or meaningful improvement to supported behavior |
-| `documentation` | Documentation for users or for my repository maintenance |
+| `documentation` | Documentation for users or for repository maintenance |
 | `tests` | Regression coverage, test harnesses, fixtures, or manual validation |
 | `refactor` | Internal restructuring intended to preserve supported behavior |
 | `behavior-change` | Intentional externally observable behavior change |
@@ -395,10 +397,10 @@ Status and triage labels:
 | Label | Use when |
 | --- | --- |
 | `blocked` | Cannot proceed until a named dependency is complete |
-| `question` | I need further information or need to make a decision |
+| `question` | Further information or a decision is needed |
 | `duplicate` | An existing issue or pull request already covers this work |
 | `invalid` | Report is incomplete, unsupported, or not actionable as submitted |
-| `wontfix` | I have decided not to implement or continue this work |
+| `wontfix` | Decided not to implement or continue this work |
 
 Labels do not assign priorities or milestones automatically.
 

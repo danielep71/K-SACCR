@@ -429,7 +429,7 @@ A full synchronization first asks which workbook it is building, unless
 
 | Mode | Components | Use |
 | --- | --- | --- |
-| Production | The `production` configuration of `tools/vba-projects.json` (the fourteen standard modules of `src/`) and its document modules | A workbook that calculates |
+| Production | The `production` configuration of `tools/vba-projects.json` (the fifteen standard modules of `src/`) and its document modules | A workbook that calculates |
 | Development | The `development` configuration: the production modules and every test module of `tests/modules/` | A workbook that runs the test suites, which write to the input and output sheets |
 
 Any other answer cancels with exit code 2 and the workbook is not changed.
@@ -577,8 +577,8 @@ Anything else is reported as *unknown*, never as a defect.
 
 | Configuration | Modules |
 | --- | --- |
-| `production` | The fourteen standard modules of a workbook built from the template |
-| `development` | Those plus the nineteen test modules of `tests/modules/`, as in INSTALLATION.md |
+| `production` | The fifteen standard modules of a workbook built from the template |
+| `development` | Those plus the twenty-one test modules of `tests/modules/`, as in INSTALLATION.md |
 
 The document modules (`ThisWorkbook` and the sheet modules) are listed under
 `document_modules` and are not analysed. This key is a K-SACCR addition.
@@ -599,13 +599,15 @@ validated over further changes.
 
 `.github/workflows/static-checks.yml` runs the same command with `--ci` on
 pull requests targeting `main` or `release/**`, pushes to those branches, and
-manual dispatch. It is installed on both `main` and the active release branch.
+manual dispatch. It is installed on both `main` and `release/1.3.7`.
 The job is named **Repository integrity**.
 
 After 1.3.7, the last public release, four scheduled workflows are disabled in
 Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
 issue-only** (`pr-milestones.yml`), **External documentation links**
 (`external-links.yml`) and **Detect settings drift** (`settings-drift.yml`).
+The Excel runner was unregistered on 2026-12-31, and **Excel quick check**
+(`excel-quick.yml`) is disabled since 2027-01-02.
 Their files stay, and the sections below describe them as they
 ran. CodeQL, Scorecard and the daily traffic export keep running; see
 [`RELEASING.md`](../RELEASING.md#last-public-release).

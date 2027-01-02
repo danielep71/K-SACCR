@@ -25,7 +25,7 @@
     {
       "name": "documentation",
       "color": "0075CA",
-      "description": "Documentation for users or for my repository maintenance"
+      "description": "Documentation for users or for repository maintenance"
     },
     {
       "name": "duplicate",
@@ -60,7 +60,7 @@
     {
       "name": "question",
       "color": "D876E3",
-      "description": "I need further information or need to make a decision"
+      "description": "Further information or a decision is needed"
     },
     {
       "name": "refactor",
@@ -90,7 +90,7 @@
     {
       "name": "wontfix",
       "color": "6E7781",
-      "description": "I have decided not to implement or continue this work"
+      "description": "Decided not to implement or continue this work"
     }
   ]
 }

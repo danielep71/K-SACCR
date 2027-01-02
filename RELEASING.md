@@ -6,6 +6,11 @@ and the integration of the release branch into `main` are in
 in [`CONTRIBUTING.md`](CONTRIBUTING.md); version and changelog format are in
 [`CHANGELOG.md`](CHANGELOG.md#date-and-version-rules).
 
+> [!NOTE]
+> 1.3.7 is the last public release. This guide records how the releases of this
+> repository were made; what was done for the last one is in
+> [The last public release](#last-public-release).
+
 > [!IMPORTANT]
 > Nothing is released, versioned or tagged without an explicit
 > request. Closing a milestone does not authorize a release, and unreleased
@@ -532,7 +537,8 @@ it also checks that:
    criteria still missing are listed with what each needs; the Scorecard
    score is recorded per check, with what was raised.
 
-**After step 9.** Once the website and the wiki name 1.3.7:
+**After step 9.** Once the website and the wiki name 1.3.7 (done on 2026-12-31, as
+#1096 records):
 
 1. **Remove the version updates in the last integration into `main`**, the one
    that carries the website change: `.github/dependabot.yml`, the checks of
@@ -557,11 +563,12 @@ it also checks that:
    [rotation](tools/README.md#private-key-rotation). GitHub disables the
    schedules of a public repository after 60 days without activity: look at
    the three in Actions from time to time. The workflows without a schedule
-   run only on an event or by hand, and stay enabled.
+   run only on an event or by hand, and stay enabled, but **Excel quick check**.
 4. **Unregister the Excel runner** when no Excel run is needed any more:
    Settings → Actions → Runners → the runner → **Remove**, then its removal
-   command on the machine. **Excel quick check** can no longer run after it: a
-   pull request that starts it only leaves a job waiting for a runner.
+   command on the machine. **Excel quick check** (`excel-quick.yml`) can no longer
+   run after it, and a pull request that started it would leave a job waiting for a
+   runner, so the workflow was disabled too, on 2027-01-02.
 5. Bring the repository description, topics and website to the final state.
 6. Do not archive the repository during the
    [security-only window](SECURITY.md#security-only-window), until

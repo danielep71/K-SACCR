@@ -1116,47 +1116,10 @@ new regime and no contribution is taken up, and no date for a fix is promised.
 After that date the repository stays public as it is, and security reports are
 no longer assessed.
 
-The latest Excel run before the release is the full quick check of
-`2a55fad`, the last change of the VBA and the template but for the version on
-the Cover (#1108), a check and not a
-certification: compile, `Test_RunAll` 17 of 17 (the harness and sixteen suites,
-699 cases and 3432 checks), the sheet review of 36 sheets in two states, the
-reports at scale and the 14 protection checks, all passing on 2026-12-30. The
-latest quick run kept in `docs/excel-runs/` is the
-[quick run of 2026-11-15](docs/excel-runs/2026-11-15-quick-369abf4.md) at
-369abf4 (#707), made before release 1.3.0. Four of its pictures, after the run
-of the demonstration portfolio:
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/excel-runs/2026-11-15-quick-369abf4.md"><img width="420"
-         alt="Results after the demonstration run: one row per netting set from regime and margining to EAD and status, two INCOMPLETE rows in light red, and the TOTAL CRR and TOTAL BCBS rows"
-         src="docs/assets/screenshots/check-369abf4-Results.png"></a><br>
-      <sub>Results</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/excel-runs/2026-11-15-quick-369abf4.md"><img width="420"
-         alt="Checks after the demonstration run: six ERROR lines with sheet, row, reference, message, origin, code and field"
-         src="docs/assets/screenshots/check-369abf4-Checks.png"></a><br>
-      <sub>Checks</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/excel-runs/2026-11-15-quick-369abf4.md"><img width="420"
-         alt="NettingSets input sheet: one row per demonstration netting set with margining, clearing role, collateral, threshold, MTA and regime override, under navy headers"
-         src="docs/assets/screenshots/check-369abf4-NettingSets.png"></a><br>
-      <sub>NettingSets (input)</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/excel-runs/2026-11-15-quick-369abf4.md"><img width="420"
-         alt="Params sheet: reporting date, currency and regime in yellow, the grey regulatory parameters, and the supervisory-factor table"
-         src="docs/assets/screenshots/check-369abf4-Params.png"></a><br>
-      <sub>Params (parameters)</sub>
-    </td>
-  </tr>
-</table>
+The latest Excel run is that certification, on 2026-12-31: the harness (4 cases
+and 6 checks), the sixteen suites (699 cases and 3432 checks) and the 14
+protection checks, all passing. Dated records of other Excel runs, with their pictures, are in
+[`docs/excel-runs/`](docs/excel-runs/README.md).
 
 ---
 
