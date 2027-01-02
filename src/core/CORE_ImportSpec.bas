@@ -35,7 +35,7 @@ Attribute VB_Name = "CORE_ImportSpec"
 ' MODULE CONSTANTS
 '------------------------------------------------------------------------------
         Public Const IMPORT_SPEC_FILE   As String = "K-SACCR_Import_Specification_v7.html"    'File name the export offers
-        Public Const IMPORT_SPEC_BYTES  As Long = 67413    'Length of the page in UTF-8 bytes
+        Public Const IMPORT_SPEC_BYTES  As Long = 67446    'Length of the page in UTF-8 bytes
 
 
 Public Function ImportSpecificationText() As String
@@ -201,9 +201,9 @@ Private Sub AppendPart2( _
         Page = Page & "et: <strong>Counterparties file...</strong> in the Import CSV menu, or <strong>Import CSV</strong> on the sheet, replace the rows of the sheet with the records of a file that follows the contract, and"
         Page = Page & " change nothing otherwise.</p>" & vbLf
         Page = Page & "<p>The two bank files carry a bank's own figures, one record per netting set or per leg, for the sheets <code>BankNettingSets</code> and <code>BankTrades</code>, which <code>Reconciliation</code> and "
-        Page = Page & "<code>TradeReconciliation</code> compare with the workbook's results. They have no staging sheet: <strong>BankNettingSets file...</strong> and <strong>BankTrades file...</strong> in the Import CSV men"
-        Page = Page & "u, or <strong>Import CSV</strong> on the sheet, replace the figures of the sheet with the records of a file that follows the contract, and change nothing otherwise. <strong>BankNettingSets template..."
-        Page = Page & "</strong> and <strong>BankTrades template...</strong> write the blank template.</p>" & vbLf
+        Page = Page & "<code>TradeReconciliation</code> compare with the workbook's results. They have no staging sheet: <strong>BankNettingSets file...</strong> and <strong>BankTrades file...</strong> in the Import bank fi"
+        Page = Page & "gures menu of the Reconciliation group, or <strong>Import CSV</strong> on the sheet, replace the figures of the sheet with the records of a file that follows the contract, and change nothing otherwise"
+        Page = Page & ". <strong>BankNettingSets template...</strong> and <strong>BankTrades template...</strong> write the blank template.</p>" & vbLf
         Page = Page & "<p>The RunHistory file carries the totals of recorded runs, one record per reference date and regime, for the sheet <code>RunHistory</code>, so that the history moves to the workbook of the next perio"
         Page = Page & "d. <strong>Export RunHistory file...</strong> in the History group writes it from the sheet, and <strong>Import RunHistory file...</strong> replaces the rows of the sheet with the records of a file th"
         Page = Page & "at follows the contract.</p>" & vbLf
@@ -280,8 +280,8 @@ Private Sub AppendPart3( _
         Page = Page & "<tr><td><code>currency</code></td><td>Three capital letters</td><td><code>EUR</code>, not <code>eur</code>.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>lei</code></td><td>Twenty capital letters or digits</td><td>A Legal Entity Identifier (ISO 17442): 18 capital letters or digits, then 2 check digits that pass ISO 7064 MOD 97-10. A lower"
         Page = Page & "-case or shortened code is rejected.</td></tr>" & vbLf
-        Page = Page & "<tr><td><code>country</code></td><td>Two capital letters</td><td>An ISO 3166-1 alpha-2 code: <code>IT</code>, not <code>it</code> or <code>ITA</code>; whether the code is assigned is not checked.</td>"
-        Page = Page & "</tr>" & vbLf
+        Page = Page & "<tr><td><code>country</code></td><td>Two capital letters</td><td>An assigned ISO 3166-1 alpha-2 code: <code>IT</code>, not <code>it</code>, <code>ITA</code> or the unassigned <code>ZZ</code>.</td></tr"
+        Page = Page & ">" & vbLf
         Page = Page & "<tr><td><code>integer</code></td><td><code>-?digits</code></td><td>No sign <code>+</code>, no leading zero, no decimal point.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>number</code></td><td><code>-?digits[.digits][e" & ChrW(177) & "digits]</code></td><td>As under Numbers above; a non-zero magnitude from 2.2250738585072014e-308 to 9.99999999999999e307.</td></tr>" & vbLf
         Page = Page & "<tr><td><code>date</code></td><td><code>yyyy-mm-dd</code></td><td>A calendar date within the range above.</td></tr>" & vbLf

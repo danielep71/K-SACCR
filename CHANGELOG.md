@@ -99,7 +99,12 @@ Use only the categories needed by a release.
 
 ## [Unreleased]
 
-1.3.7 is the last public release: the changes below are on `main` and are part of no release.
+### Fixed
+
+- **FX rate prompt** (#1129): on Params it now says units of the currency per 1 unit of the reporting currency, as the
+  column header does; 1.3.7 said the opposite, and rates typed that way give a wrong EAD. No calculation changes.
+- The import specification, on its page and in the workbook, says that an unassigned country code is refused and that
+  the bank files are loaded from **Import bank figures** (#1129).
 
 ### Documentation
 

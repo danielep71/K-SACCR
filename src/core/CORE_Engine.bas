@@ -3446,7 +3446,7 @@ Private Function LoadFXTable() As Boolean
 ' PURPOSE
 '   Read the FX table on Params: the rows below the Currency Code header, down to
 '   the first blank currency. The third column of the table holds the
-'   units of reporting currency per one unit of the currency.
+'   units of the currency per one unit of the reporting currency (#725).
 '
 ' RETURNS
 '   True when the table was read. False, with an error logged, when the
@@ -3673,7 +3673,7 @@ Private Function FXRate( _
 '   currency.
 '
 ' RETURNS
-'   Units of reporting currency per one unit of the currency; -1 when
+'   Units of the currency per one unit of the reporting currency; -1 when
 '   unknown.
 '
 ' UPDATED

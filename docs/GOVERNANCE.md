@@ -9,14 +9,15 @@ release runbook is in [`RELEASING.md`](../RELEASING.md).
 
 ## Branches
 
-The active release branch is `release/1.3.7`. 1.3.7 is the last public release:
-no new version is developed in this repository, and the branch takes only the
-changes that follow its publication (website, documentation and repository
-configuration), which reach `main` through an integration.
+The active release branch is `release/1.3.8`, for one corrective release after
+1.3.7 (#1129): the input prompt of the FX rates, which 1.3.7 gives in the wrong
+direction, and two statements of the import specification. No other version is
+developed in this repository.
 
 | Branch | Purpose and allowed work |
 | --- | --- |
-| `release/1.3.7` | Completed: release 1.3.7, the last public release, was published on 2026-12-31 from `main` at `03d59a0` (tag `v1.3.7`). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. Retained, as the branch-deletion ruleset requires; it takes only the changes that follow the release. |
+| `release/1.3.8` | Active: the corrective release 1.3.8 (#1129). Created on 2027-01-02 from `main` at `eaf3164`. It takes the corrections of that issue and what the release needs, nothing else. |
+| `release/1.3.7` | Completed: release 1.3.7 was published on 2026-12-31 from `main` at `03d59a0` (tag `v1.3.7`). Created on 2026-12-30 from `release/1.3.6` at `c8a688d`. Retained, as the branch-deletion ruleset requires; it takes no further changes. |
 | `release/1.3.6` | Completed: release 1.3.6, dated 2026-12-29 in the changelog, was published on 2026-12-30 from `main` at `4df5c68` (tag `v1.3.6`). Created on 2026-12-08 from `release/1.3.5` at `8504ae4`; its website update (#1090) followed the release. Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.6` and its release page; all former branch commits are retained in `main`. |
 | `release/1.3.5` | Completed: release 1.3.5 was published on 2026-12-08 from `main` at `3abd5d5` (tag `v1.3.5`). Deleted after authorized cleanup on 2026-12-31. Published history remains available through tag `v1.3.5` and its release page; all former branch commits are retained in `main`. |
 | `release/1.3.0` | Completed: release 1.3.0 was published on 2026-11-28 from `main` at `ad5d5f5` (tag `v1.3.0`). Deleted after authorized cleanup on 2026-11-30. Published history remains available through tag `v1.3.0` and its release page; all former branch commits are retained in `main`. |
@@ -36,10 +37,10 @@ released without explicit authorization. Closing a milestone does
 not publish a tag, release or workbook, or authorize a merge into main. Never
 force-push or reset shared branches.
 
-No release branch follows `release/1.3.7`: it is the one release branch that is
-retained, and no other version number is a development target.
+No release branch follows `release/1.3.8`, and no other version number is a
+development target.
 
-After 1.3.7, the last public release, four scheduled workflows are disabled in
+After 1.3.7, four scheduled workflows are disabled in
 Actions: **Detect issue-label drift** (`labels-drift.yml`), **Keep milestones
 issue-only** (`pr-milestones.yml`), **External documentation links**
 (`external-links.yml`) and **Detect settings drift** (`settings-drift.yml`).
